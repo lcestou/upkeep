@@ -58,7 +58,7 @@ export type WindowHooks = {
 	browser: {
 		view: () => BrowserAccessView;
 		set: (patch: Partial<BrowserAccessSettings>) => BrowserAccessView & { problem?: "port" | "address" };
-		newLink: () => BrowserAccessView;
+		newLink: () => BrowserAccessView & { problem?: "write" };
 	};
 };
 

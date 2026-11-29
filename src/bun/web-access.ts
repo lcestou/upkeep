@@ -1,8 +1,7 @@
-import { mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { hostname, type NetworkInterfaceInfo, networkInterfaces } from "node:os";
 import { join } from "node:path";
 import type { Paths } from "../engine/paths";
-import { writeAtomic } from "../engine/store";
 import type { BrowserAccessSettings } from "../shared/types";
 
 /**
@@ -59,7 +58,11 @@ export function loadBrowserAccess(paths: Paths): BrowserAccessSettings {
 export function updateBrowserAccess(paths: Paths, patch: Partial<BrowserAccessSettings>): BrowserAccessSettings {
 	const next = clampBrowserAccess({ ...loadBrowserAccess(paths), ...patch });
 	mkdirSync(paths.state, { recursive: true });
-	writeAtomic(file(paths), JSON.stringify(next, null, "\t"));
+	// 0600 like the token beside it: whether this PC opens a port, and where, is no one else's to read.
+	const tmp = `${file(paths)}.${process.pid}.tmp`;
+	rmSync(tmp, { force: true });
+	writeFileSync(tmp, JSON.stringify(next, null, "\t"), { mode: 0o600, flag: "wx" });
+	renameSync(tmp, file(paths));
 	return next;
 }
 

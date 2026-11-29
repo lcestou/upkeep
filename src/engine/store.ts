@@ -1,3 +1,4 @@
+import { BROWSER_TOKEN } from "../shared/browser";
 import {
 	appendFileSync,
 	chmodSync,
@@ -451,7 +452,7 @@ const browserTokenFile = (paths: Paths) => join(paths.state, "browser-token");
 
 /** The browser-access token, or null when none is kept or the file holds something else. A file others can read is made 0600 first. Never throws. */
 export function readBrowserToken(paths: Paths): string | null {
-	return readSecret(browserTokenFile(paths), (t) => /^[A-Za-z0-9_-]{43}$/.test(t));
+	return readSecret(browserTokenFile(paths), (t) => BROWSER_TOKEN.test(t));
 }
 
 /** Keeps the browser-access token in a 0600 file, or deletes it for null. The caller made it with newToken. */

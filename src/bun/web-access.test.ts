@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
+import { statSync } from "node:fs";
 import type { NetworkInterfaceInfo } from "node:os";
+import { join } from "node:path";
 import { tempHome } from "../engine/testkit";
 import {
 	addressOrigin,
@@ -76,6 +78,7 @@ test("the settings file reads as off when absent and round-trips what update wro
 		address: null,
 	});
 	expect(loadBrowserAccess(t.paths)).toEqual({ on: true, port: 9000, listen: "local", address: null });
+	expect(statSync(join(t.paths.state, "browser-access.json")).mode & 0o777).toBe(0o600);
 	expect(updateBrowserAccess(t.paths, { listen: "network" }).port).toBe(9000);
 });
 

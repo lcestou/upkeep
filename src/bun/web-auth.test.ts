@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { BROWSER_TOKEN } from "../shared/browser";
 import {
 	createThrottle,
 	hostAllowed,
@@ -7,7 +8,6 @@ import {
 	sameSecret,
 	signinFromProtocols,
 	signinValue,
-	BROWSER_TOKEN,
 } from "./web-auth";
 
 test("a new token has the token's shape and never repeats", () => {
@@ -54,6 +54,8 @@ test("an Origin is allowed only when it is exactly an allowed origin", () => {
 	expect(originAllowed(null, allowed)).toBe(false);
 	expect(originAllowed("http://evil.test", allowed)).toBe(false);
 	expect(originAllowed("not a url", allowed)).toBe(false);
+	// Only the origin exactly as a browser writes it: a scheme in capitals is not the same text.
+	expect(originAllowed("HTTP://127.0.0.1:8753", allowed)).toBe(false);
 });
 
 test("the throttle pauses at the tenth wrong token for exactly the pause, and reset ends it", () => {

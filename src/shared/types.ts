@@ -842,7 +842,7 @@ export type Requests = {
 		response: BrowserAccessView & { problem?: "port" | "address" };
 	};
 	/** A new token: the old link stops working and every browser is signed out. Refused from a browser and while off. */
-	newBrowserLink: { params: Record<string, never>; response: BrowserAccessView };
+	newBrowserLink: { params: Record<string, never>; response: BrowserAccessView & { problem?: "write" } };
 };
 
 /** One answer per request, each taking that request's params: the main process's and the fixture's. */

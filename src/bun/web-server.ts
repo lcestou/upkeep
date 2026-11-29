@@ -2,6 +2,15 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Paths } from "../engine/paths";
 import { readBrowserToken, writeBrowserToken } from "../engine/store";
+import {
+	BROWSER_TOKEN,
+	JUMP_WAIT,
+	JUMP_WRONG_LINK,
+	ORIGIN_HEADER,
+	SIGNED_OUT_CODE,
+	SIGNIN_HEADER,
+	SIGNIN_KEY,
+} from "../shared/browser";
 import type { BrowserAccessSettings, BrowserAccessView, EngineEvent, RequestHandlers, Requests } from "../shared/types";
 import {
 	addressOrigin,
@@ -13,7 +22,6 @@ import {
 	updateBrowserAccess,
 } from "./web-access";
 import {
-	BROWSER_TOKEN,
 	createThrottle,
 	hostAllowed,
 	newToken,
@@ -41,7 +49,8 @@ export type BrowserAccessDeps = {
 export type BrowserAccess = {
 	view(): BrowserAccessView;
 	set(patch: Partial<BrowserAccessSettings>): BrowserAccessView & { problem?: "port" | "address" };
-	newLink(): BrowserAccessView;
+	/** A new token; problem "write" when it could not be saved, and then the old link still works. */
+	newLink(): BrowserAccessView & { problem?: "write" };
 	/** To every connected browser; "browser" and "chrome" events are dropped here. */
 	broadcast(event: EngineEvent): void;
 	/** The window hears each change of view(): status, link, browsers. */
@@ -58,8 +67,7 @@ type Conn = { handlers: RequestHandlers };
 const VIEW_CSP =
 	"default-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
 
-/** Close codes the view reads: 4401 signs the browser out; 1012 is a restart on a new port or address. */
-const SIGNED_OUT = 4401;
+/** The close code for a restart on a new port or listen choice; the view reads it, like any code but SIGNED_OUT_CODE, as lost. */
 const RESTARTING = 1012;
 
 /** The headers every answer carries: no sniffing, no referrer, never framed. */
@@ -83,7 +91,8 @@ function empty(status: number): Response {
  * write the browser's storage.
  */
 function jumpPage(target: string, signin: string | null): Response {
-	const save = signin === null ? "" : `try{localStorage.setItem("upkeep-signin",${JSON.stringify(signin)})}catch{}`;
+	const save =
+		signin === null ? "" : `try{localStorage.setItem(${JSON.stringify(SIGNIN_KEY)},${JSON.stringify(signin)})}catch{}`;
 	const body = `<!doctype html><meta charset="utf-8"><meta name="referrer" content="no-referrer"><script>${save}location.replace(${JSON.stringify(target)})</script>`;
 	return new Response(body, {
 		headers: guarded({
@@ -124,7 +133,9 @@ function readFrame(raw: string | Buffer): { id: number; name: string; params: ob
  */
 export function createBrowserAccess(deps: BrowserAccessDeps): BrowserAccess {
 	let settings = loadBrowserAccess(deps.paths);
-	let token = readBrowserToken(deps.paths);
+	// A token is read only while on. One left behind by an Off whose delete failed is never a live link: the next on
+	// writes a new one over it, and an Upkeep that starts with access off tries the delete again.
+	let token = settings.on ? readBrowserToken(deps.paths) : null;
 	let server: Bun.Server<Conn> | null = null;
 	let status: BrowserAccessView["status"] = "off";
 	let detail: string | null = null;
@@ -167,7 +178,7 @@ export function createBrowserAccess(deps: BrowserAccessDeps): BrowserAccess {
 
 	/** Closes every connection with code, so each page shows signed out (4401) or not answering (anything else). */
 	function closeAll(code: number): void {
-		for (const ws of sockets) ws.close(code, code === SIGNED_OUT ? "signed out" : "restarting");
+		for (const ws of sockets) ws.close(code, code === SIGNED_OUT_CODE ? "signed out" : "restarting");
 	}
 
 	/** Stops listening. The settings keep the port; Bun reports 0 after a stop. */
@@ -221,10 +232,15 @@ export function createBrowserAccess(deps: BrowserAccessDeps): BrowserAccess {
 		const dest = req.headers.get("sec-fetch-dest");
 		if (dest !== null && dest !== "document") return empty(400);
 		if (!hostOk(req)) return jumpPage("/", null);
-		if (throttle.paused()) return jumpPage("/#wait", null);
+		if (throttle.paused()) return jumpPage(`/${JUMP_WAIT}`, null);
 		if (token === null || !BROWSER_TOKEN.test(t) || !sameSecret(signinValue(t), signinValue(token))) {
-			throttle.fail();
-			return jumpPage("/#wrong-link", null);
+			// Counted only when a person opened it: typed, pasted, scanned or clicked. A page on another site that
+			// navigates a window to wrong links by script is not counted, so it cannot pause everyone's sign-in.
+			const site = req.headers.get("sec-fetch-site");
+			const person =
+				site === null || site === "none" || site === "same-origin" || req.headers.get("sec-fetch-user") === "?1";
+			if (person) throttle.fail();
+			return jumpPage(`/${JUMP_WRONG_LINK}`, null);
 		}
 		return jumpPage("/", signinValue(token));
 	}
@@ -235,7 +251,12 @@ export function createBrowserAccess(deps: BrowserAccessDeps): BrowserAccess {
 		const url = new URL(req.url);
 		if (url.pathname === "/hello") {
 			if (!hostOk(req)) return Response.json({ unknownAddress: true }, { status: 421, headers: guarded() });
-			const value = req.headers.get("x-upkeep-signin");
+			// The page states its own origin: the socket would refuse one that is not allowed (an https address opened
+			// as http), so /hello says so first, and the page shows the address page instead of reloading forever.
+			const stated = req.headers.get(ORIGIN_HEADER);
+			if (stated !== null && !originAllowed(stated, allowedOrigins(settings, deps.network())))
+				return Response.json({ unknownAddress: true }, { status: 421, headers: guarded() });
+			const value = req.headers.get(SIGNIN_HEADER);
 			const ok = signedIn(value);
 			return Response.json(
 				{ signedIn: ok, stale: value !== null && !ok },
@@ -287,6 +308,9 @@ export function createBrowserAccess(deps: BrowserAccessDeps): BrowserAccess {
 			server = Bun.serve<Conn>({
 				hostname,
 				port: settings.port,
+				// Bun 1.4 shares the port with another Bun server that has development off unless told not to; Settings
+				// would then say listening while a phone may reach the other program.
+				reusePort: false,
 				development: false,
 				fetch,
 				websocket: {
@@ -346,22 +370,28 @@ export function createBrowserAccess(deps: BrowserAccessDeps): BrowserAccess {
 		bind(generation, deps.retry.tries);
 	}
 
-	/** Stops listening, signs every browser out and forgets the token, so the next on makes a new link. */
-	function turnOff(): void {
-		generation++;
-		closeAll(SIGNED_OUT);
-		stopServer();
-		token = null;
+	/** Deletes the token file; a failure is logged and tried again at the next start with access off. */
+	function forgetToken(): void {
 		try {
 			writeBrowserToken(deps.paths, null);
 		} catch (err) {
 			deps.log(`browser access: ${codeOf(err)}`);
 		}
+	}
+
+	/** Stops listening, signs every browser out and forgets the token, so the next on makes a new link. */
+	function turnOff(): void {
+		generation++;
+		closeAll(SIGNED_OUT_CODE);
+		stopServer();
+		token = null;
+		forgetToken();
 		deps.log("browser access: off");
 		become("off");
 	}
 
 	if (settings.on) start();
+	else forgetToken();
 
 	return {
 		view,
@@ -386,7 +416,13 @@ export function createBrowserAccess(deps: BrowserAccessDeps): BrowserAccess {
 				return view();
 			}
 			if (!before.on) start();
-			else if (before.port !== settings.port || before.listen !== settings.listen) {
+			// A new port or listen choice binds again; so does any set while the port is taken or failed (Try again).
+			else if (
+				before.port !== settings.port ||
+				before.listen !== settings.listen ||
+				status === "taken" ||
+				status === "failed"
+			) {
 				closeAll(RESTARTING);
 				stopServer();
 				start();
@@ -400,11 +436,11 @@ export function createBrowserAccess(deps: BrowserAccessDeps): BrowserAccess {
 				writeBrowserToken(deps.paths, fresh);
 			} catch (err) {
 				deps.log(`browser access: ${codeOf(err)}`);
-				return view();
+				return { ...view(), problem: "write" };
 			}
 			token = fresh;
 			throttle.reset();
-			closeAll(SIGNED_OUT);
+			closeAll(SIGNED_OUT_CODE);
 			tell();
 			return view();
 		},

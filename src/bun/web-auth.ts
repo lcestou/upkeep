@@ -1,8 +1,5 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
-/** What a browser-access token is made of: 32 random bytes in base64url, 43 characters. */
-export const BROWSER_TOKEN = /^[A-Za-z0-9_-]{43}$/;
-
 /** The subprotocol every browser offers and the server answers; the sign-in rides beside it as "s.<value>". */
 export const SUBPROTOCOL = "upkeep";
 
@@ -16,7 +13,7 @@ export function newToken(): string {
  * token signs every browser out. It cannot sign one browser out alone.
  */
 export function signinValue(token: string): string {
-	return createHmac("sha256", token).update("upkeep-signin").digest("base64url");
+	return createHmac("sha256", token).update("upkeep browser sign-in").digest("base64url");
 }
 
 /** Compares two secrets in constant time for equal lengths; a length mismatch is false at once. */
