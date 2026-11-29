@@ -2,14 +2,15 @@
 
 Upkeep can show its window in a web browser: on the same PC, on a phone or laptop on your network, or through a reverse proxy with its own domain. It is off until you turn it on in **Settings, Browser access**.
 
-A browser that is signed in can do the update work the window does. That means installing apps, restoring them, restarting their services, running System installs and Cleanup with the commands you review, and picking what happens when a run ends, suspend and shut down included. Steps that need root run with `sudo -n`, so where sudo works without a password on the PC, a browser can start them with nobody at the PC. Turn it on only if you are fine with that.
+A browser that is signed in can do the update work the window does. That means checking, installing and restoring the apps already in the list, holding, skipping and pausing them, removing one from the list, restarting an app's service, running System installs and Cleanup with the commands you review, and picking what happens when a run ends, suspend and shut down included. Steps that need root run with `sudo -n`, so where sudo works without a password on the PC, a browser can start them with nobody at the PC. Turn it on only if you are fine with that.
 
 ## What a browser cannot do
 
 These stay in the window on the PC, and the browser says so where each one would be:
 
+- adding an app, since an added app's file can land anywhere in your home folder, and turning an AppImage's menu entry on or off
 - turning browser access on or off, changing its port or address, seeing the sign-in link or making a new one
-- Start at login, the `upkeep` command, the window's frame, buttons and corners
+- Start at login, the `upkeep` command, the window's frame, buttons and corners (a browser's change to these is dropped)
 - updating Upkeep itself, or switching its automatic update on
 - switching System installs, or the snapshot before them, on or off
 - Export, Import and Uninstall
@@ -29,7 +30,9 @@ The browser keeps its sign-in in its own storage for that address. Nothing is se
 
 The link's token stays wherever the link went: the browser's history and its sync, a clipboard manager (Copy link goes through the PC's clipboard), a chat app's link preview, a proxy's access log. Once your devices are signed in, press **New link**.
 
-Ten wrong links in ten minutes stop all sign-ins for ten minutes. Browsers already signed in keep working.
+Ten wrong links in ten minutes stop all sign-ins for ten minutes. Only links a person opens count (typed, pasted, scanned or clicked); a web page that opens wrong links by itself does not. Browsers already signed in keep working, and New link ends the pause.
+
+If another program holds the port, Settings says so; pick another port, or press **Try again** once it is free.
 
 ## This PC only
 
@@ -46,6 +49,8 @@ then open the sign-in link on that computer as it is, with `127.0.0.1`.
 ## Devices on my network
 
 **Devices on my network** listens on every IPv4 address of the PC, and the link names the address of the PC's main network connection. Phones and laptops on the same network can open it.
+
+On a phone the page shows the whole window, scaled down to fit the screen. Pinch to zoom in on what you want to read or press.
 
 The connection is plain http. Anyone else on that network can read what passes, the sign-in link included. Use it on a network you trust, or put Upkeep behind a proxy with https.
 
