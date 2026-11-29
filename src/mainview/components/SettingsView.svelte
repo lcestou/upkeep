@@ -785,6 +785,7 @@
 							>
 						</span>
 						{#if qr}
+							<div class="qr-line">
 							<svg
 								class="qr"
 								viewBox="-4 -4 {qr.size + 8} {qr.size + 8}"
@@ -796,6 +797,7 @@
 									fill="#000"
 								/></svg
 							>
+							</div>
 							<p class="help" data-testid="browser-link-qr-hint">{BROWSER.qrHint}</p>
 						{/if}
 						<p class="help" data-testid="browser-link-new-help">{BROWSER.newLinkHelp}</p>
@@ -1012,8 +1014,12 @@
 	.port {
 		width: 8em;
 	}
+	.qr-line {
+		flex-basis: 100%;
+	}
 	/* Black on white whatever the theme: a camera reads a QR code by its contrast. */
 	.qr {
+		display: block;
 		width: 200px;
 		height: 200px;
 		border-radius: var(--radius-sm);

@@ -57,7 +57,7 @@ function make(over: { tries?: number } = {}) {
 	mkdirSync(join(viewDir, "assets"), { recursive: true });
 	writeFileSync(
 		join(viewDir, "index.html"),
-		"<!doctype html><html><head><title>Upkeep</title></head><body></body></html>",
+		'<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>Upkeep</title></head><body></body></html>',
 	);
 	writeFileSync(join(viewDir, "assets", "a.js"), "export {};");
 	const net: NetworkFacts = { interfaces: {}, routeText: "", hostname: "desk" };
@@ -160,6 +160,8 @@ test("the view is served to anyone with the marker, the CSP and no framing; othe
 	expect(html.split('<meta name="upkeep-place" content="browser">').length).toBe(2);
 	expect(page.headers.get("content-security-policy")).toContain("frame-ancestors 'none'");
 	expect(page.headers.get("x-frame-options")).toBe("DENY");
+	expect(html).toContain('<meta name="viewport" content="width=760">');
+	expect(html).not.toContain("device-width");
 	expect(await (await fetch(`${base}/index.html`)).text()).toBe(html);
 	expect((await fetch(`${base}/`, { method: "POST" })).status).toBe(405);
 	expect((await fetch(`${base}/assets/a.js`)).status).toBe(200);

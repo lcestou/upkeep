@@ -194,7 +194,11 @@ export function createBrowserAccess(deps: BrowserAccessDeps): BrowserAccess {
 		} catch {
 			return empty(404);
 		}
-		const marked = html.replace("<head>", '<head><meta name="upkeep-place" content="browser">');
+		// A phone lays the view out at the window's narrowest (760 px, window-size.ts) and scales it to fit: the view
+		// has no layout narrower than the window's. A desktop browser ignores the viewport line.
+		const marked = html
+			.replace("<head>", '<head><meta name="upkeep-place" content="browser">')
+			.replace(/<meta name="viewport"[^>]*>/, '<meta name="viewport" content="width=760">');
 		return new Response(marked, {
 			headers: guarded({
 				"Content-Type": "text/html; charset=utf-8",
