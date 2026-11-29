@@ -19,6 +19,7 @@ const settings: Settings = {
 	webhookReady: true,
 	webhookRun: false,
 	watchUpdates: true,
+	hardwareAcceleration: false,
 };
 
 test("button layouts as the desktop writes them", () => {
@@ -44,27 +45,29 @@ test("an unreadable layout falls back to buttons on the right", () => {
 
 test("auto follows the desktop; a forced side mirrors the order so close stays at the edge", () => {
 	const system = parseButtonLayout("close,maximize,minimize:");
-	expect(windowChrome(settings, system, false)).toEqual({
+	expect(windowChrome(settings, system, false, false)).toEqual({
 		own: true,
 		side: "left",
 		order: ["close", "maximize", "minimize"],
 		maximized: false,
 		rounded: true,
+		gpuAtStart: false,
 	});
-	expect(windowChrome({ ...settings, buttons: "right" }, system, true)).toEqual({
+	expect(windowChrome({ ...settings, buttons: "right" }, system, true, false)).toEqual({
 		own: true,
 		side: "right",
 		order: ["minimize", "maximize", "close"],
 		maximized: true,
 		rounded: true,
+		gpuAtStart: false,
 	});
-	expect(windowChrome({ ...settings, frame: "system" }, system, false).own).toBe(false);
+	expect(windowChrome({ ...settings, frame: "system" }, system, false, false).own).toBe(false);
 });
 
 test("only Upkeep's own frame can be rounded", () => {
 	const system = parseButtonLayout("");
-	expect(windowChrome({ ...settings, corners: "square" }, system, false).rounded).toBe(false);
-	expect(windowChrome({ ...settings, frame: "system" }, system, false).rounded).toBe(false);
+	expect(windowChrome({ ...settings, corners: "square" }, system, false, false).rounded).toBe(false);
+	expect(windowChrome({ ...settings, frame: "system" }, system, false, false).rounded).toBe(false);
 });
 
 test("KWin's button letters read as the layout GNOME's gsettings gives, KWin's defaults when unset", () => {
@@ -81,4 +84,10 @@ test("KWin's button letters read as the layout GNOME's gsettings gives, KWin's d
 	});
 	// Set but empty on one side.
 	expect(kdeButtonLayout("", "IAX")).toBe(":minimize,maximize,close");
+});
+
+test("the acceleration the window was drawn with is the one read at start, not the setting now", () => {
+	const system = parseButtonLayout("");
+	expect(windowChrome({ ...settings, hardwareAcceleration: true }, system, false, false).gpuAtStart).toBe(false);
+	expect(windowChrome(settings, system, false, true).gpuAtStart).toBe(true);
 });

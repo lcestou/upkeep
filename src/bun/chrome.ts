@@ -58,10 +58,18 @@ function mirrored(order: WindowButton[]): WindowButton[] {
 	return order.toReversed();
 }
 
-/** Resolves the settings against the desktop's layout. `own` is false for the system frame, so the view draws no buttons of its own then. */
-export function windowChrome(settings: Settings, system: SystemLayout, maximized: boolean): WindowChrome {
+/**
+ * Resolves the settings against the desktop's layout. `own` is false for the system frame, so the view draws no buttons
+ * of its own then. gpuAtStart is passed through as read at start, never the setting now: a change waits for a restart.
+ */
+export function windowChrome(
+	settings: Settings,
+	system: SystemLayout,
+	maximized: boolean,
+	gpuAtStart: boolean,
+): WindowChrome {
 	const side = settings.buttons === "auto" ? system.side : settings.buttons;
 	const order = side === system.side ? system.order : mirrored(system.order);
 	const own = settings.frame === "own";
-	return { own, side, order, maximized, rounded: own && settings.corners === "rounded" };
+	return { own, side, order, maximized, rounded: own && settings.corners === "rounded", gpuAtStart };
 }

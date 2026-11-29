@@ -44,6 +44,7 @@ function ctx(): KindCtx {
 			webhookReady: true,
 			webhookRun: false,
 			watchUpdates: true,
+			hardwareAcceleration: false,
 		},
 		log: (l) => lines.push(l),
 		stage: () => {},

@@ -6,6 +6,7 @@ function openLibc() {
 	try {
 		return dlopen("libc.so.6", {
 			unsetenv: { args: [FFIType.cstring], returns: FFIType.i32 },
+			setenv: { args: [FFIType.cstring, FFIType.cstring, FFIType.i32], returns: FFIType.i32 },
 			getenv: { args: [FFIType.cstring], returns: FFIType.ptr },
 		});
 	} catch {
@@ -21,6 +22,20 @@ const cstr = (s: string) => Buffer.from(`${s}\0`);
 export function cEnv(name: string): string | null {
 	const p = libc?.symbols.getenv(cstr(name));
 	return p ? new CString(p).toString() : null;
+}
+
+/**
+ * Sets the variable where libc and so WebKit read it, and nowhere else: process.env is left as it is, so the commands
+ * Upkeep runs (whose environment the runner builds from process.env) never inherit it. An existing value is
+ * overwritten, so a caller that respects one checks cEnv first. False with no glibc (musl), and then nothing is set.
+ */
+export function setCEnv(name: string, value: string): boolean {
+	return libc?.symbols.setenv(cstr(name), cstr(value), 1) === 0;
+}
+
+/** Removes the variable where libc sees it; process.env is left as it is. Does nothing with no glibc. */
+export function unsetCEnv(name: string): void {
+	libc?.symbols.unsetenv(cstr(name));
 }
 
 /**
