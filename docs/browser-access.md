@@ -1,0 +1,77 @@
+# Browser access
+
+Upkeep can show its window in a web browser: on the same PC, on a phone or laptop on your network, or through a reverse proxy with its own domain. It is off until you turn it on in **Settings, Browser access**.
+
+A browser that is signed in can do the update work the window does. That means installing apps, restoring them, restarting their services, running System installs and Cleanup with the commands you review, and picking what happens when a run ends, suspend and shut down included. Steps that need root run with `sudo -n`, so where sudo works without a password on the PC, a browser can start them with nobody at the PC. Turn it on only if you are fine with that.
+
+## What a browser cannot do
+
+These stay in the window on the PC, and the browser says so where each one would be:
+
+- turning browser access on or off, changing its port or address, seeing the sign-in link or making a new one
+- Start at login, the `upkeep` command, the window's frame, buttons and corners
+- updating Upkeep itself, or switching its automatic update on
+- switching System installs, or the snapshot before them, on or off
+- Export, Import and Uninstall
+- opening a file on the PC (the app list, a log file), choosing a file on the PC, opening Update Manager
+
+Links to web pages (release notes, advisories, About) open in the browser.
+
+## Turning it on
+
+1. In the window, open **Settings, Browser access** and tick **Open Upkeep in a browser**.
+2. Copy the **Sign-in link**, or press **Show QR code** and scan it with a phone's camera.
+3. Open the link in the browser. It signs that browser in and drops the token from the address bar.
+
+The browser keeps its sign-in in its own storage for that address. Nothing is sent to other sites, or to other services on the same PC. A sign-in lasts until you press **New link**, turn browser access off, or clear the site's data in the browser.
+
+**New link** makes a new link and signs out every browser that used the old one. Turning browser access off forgets the link, so turning it on again makes a new one.
+
+The link's token stays wherever the link went: the browser's history and its sync, a clipboard manager (Copy link goes through the PC's clipboard), a chat app's link preview, a proxy's access log. Once your devices are signed in, press **New link**.
+
+Ten wrong links in ten minutes stop all sign-ins for ten minutes. Browsers already signed in keep working.
+
+## This PC only
+
+**Reachable from: This PC only** is the default. Upkeep listens on `127.0.0.1` at the port in Settings (8753 unless you change it), and only a browser on the PC reaches it.
+
+To use it from another computer without opening it to the network, tunnel the port over SSH:
+
+```sh
+ssh -L 8753:127.0.0.1:8753 you@your-pc
+```
+
+then open the sign-in link on that computer as it is, with `127.0.0.1`.
+
+## Devices on my network
+
+**Devices on my network** listens on every IPv4 address of the PC, and the link names the address of the PC's main network connection. Phones and laptops on the same network can open it.
+
+The connection is plain http. Anyone else on that network can read what passes, the sign-in link included. Use it on a network you trust, or put Upkeep behind a proxy with https.
+
+Upkeep answers only to the PC's own addresses and names (its IP addresses, its hostname and `hostname.local`). A name your router gives the PC is refused until you put it in **Address through a proxy**, as `http://name:8753`.
+
+## Behind a reverse proxy
+
+A reverse proxy gives Upkeep an https address, like `https://upkeep.example.com`:
+
+1. Turn on **Devices on my network**, unless the proxy runs on the same PC.
+2. In the proxy, forward a whole host (not a path) to `http://<the PC's address>:<port>`, and let WebSockets through. Nginx Proxy Manager calls that switch **Websockets Support**.
+3. In Upkeep, put the proxy's address in **Address through a proxy**. The sign-in link then uses it, and Upkeep accepts sign-ins that come through it.
+
+A path such as `https://example.com/upkeep` does not work: the page loads its files from the root of its address.
+
+## The sign-in pages
+
+A browser that is not signed in shows one of these instead of the window:
+
+- **no link**: open the sign-in link from Settings.
+- **not the current link**: someone pressed New link, or browser access was turned off and on. Copy the link Settings shows now.
+- **too many wrong links**: wait ten minutes.
+- **signed out**: a new link was made, or browser access was turned off.
+- **this address is not accepted**: use the link from Settings, or add the address in Settings.
+- **Upkeep is not answering**: Upkeep quit or restarted, or the PC is asleep. The page tries again every few seconds and opens Upkeep when it answers.
+
+## Where it is kept
+
+The settings are in `~/.local/state/upkeep/browser-access.json` and the token in `~/.local/state/upkeep/browser-token`, readable by you alone. Neither travels in an export, and an import never turns browser access on.
