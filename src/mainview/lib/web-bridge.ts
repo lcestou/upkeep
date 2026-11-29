@@ -1,5 +1,6 @@
+import { JUMP_WAIT, JUMP_WRONG_LINK, SIGNED_OUT_CODE } from "../../shared/browser";
 import type { Bridge, EngineEvent, Requests } from "../../shared/types";
-import type { SigninReason } from "./signin";
+import { helloHeaders, type SigninReason } from "./signin";
 
 /** What the adapter needs from the page, so tests pass fakes: fetch, the socket, storage, a new tab and the clipboard. */
 export type WebPage = {
@@ -11,7 +12,7 @@ export type WebPage = {
 	open: () => Window | null;
 	copy: (text: string) => Promise<boolean>;
 	languages: () => readonly string[];
-	location: { hash: string; host: string; protocol: string };
+	location: { hash: string; host: string; protocol: string; origin: string };
 	/** Drops the hash the sign-in page jumped to, so a reload does not show it again. */
 	clearHash: () => void;
 };
@@ -28,8 +29,8 @@ type Waiting = { resolve: (v: AnyResponse) => void; reject: (e: Error) => void; 
 
 /** The reason the sign-in page jumped here with, if any. */
 function hashReason(hash: string): SigninReason | null {
-	if (hash === "#wait") return "wait";
-	if (hash === "#wrong-link") return "wrong-link";
+	if (hash === JUMP_WAIT) return "wait";
+	if (hash === JUMP_WRONG_LINK) return "wrong-link";
 	return null;
 }
 
@@ -46,7 +47,7 @@ export async function openWeb(
 	const value = page.storage();
 	let hello: Response;
 	try {
-		hello = await page.fetch("/hello", { cache: "no-store", headers: value ? { "X-Upkeep-Signin": value } : {} });
+		hello = await page.fetch("/hello", { cache: "no-store", headers: helloHeaders(value, page.location.origin) });
 	} catch {
 		return "lost";
 	}
@@ -99,7 +100,7 @@ function connect(page: WebPage, value: string, timeoutFor: (name: keyof Requests
 	});
 	ws.addEventListener("close", (e) => {
 		if (closed) return;
-		closed = e.code === 4401 ? "signed-out" : "lost";
+		closed = e.code === SIGNED_OUT_CODE ? "signed-out" : "lost";
 		for (const [, w] of waiting) {
 			clearTimeout(w.timer);
 			w.reject(new Error("connection closed"));

@@ -24,7 +24,6 @@ export const REQUEST_PLACE = {
 	versions: "browser",
 	releaseNotes: "browser",
 	installVersion: "browser",
-	setMenu: "browser",
 	token: "browser",
 	webhook: "browser",
 	setWebhook: "browser",
@@ -34,7 +33,6 @@ export const REQUEST_PLACE = {
 	languages: "browser",
 	suggest: "browser",
 	scan: "browser",
-	addApps: "browser",
 	removeApp: "browser",
 	restartApp: "browser",
 	extras: "browser",
@@ -66,6 +64,10 @@ export const REQUEST_PLACE = {
 	setBrowserAccess: "pc",
 	newBrowserLink: "pc",
 	copy: "pc",
+	// An added app's file can land anywhere in the home folder (autostart, a shell's rc file) and run at the next
+	// login; a menu entry is written on the PC too. Both need the person at the PC.
+	addApps: "pc",
+	setMenu: "pc",
 } as const satisfies Record<keyof Requests, "browser" | "changed" | "pc">;
 
 /**
@@ -112,9 +114,12 @@ function browserPart<T extends object>(
 }
 
 /**
- * The requests a browser may make: the window's answers, minus what changes how Upkeep runs on the PC, with nothing
- * shown or started on the PC's desktop. Web links come back to the browser as `url` to open itself. Call once per
- * connection: each set keeps its own import ask and its own last opened link.
+ * The requests a browser may make: the window's answers, minus what changes how Upkeep runs on the PC or adds to it
+ * (REQUEST_PLACE). No dialog opens on the PC's desktop, no file opens there and nothing is copied to its clipboard;
+ * web links come back to the browser as `url` to open itself. The update work still acts on the PC: installs,
+ * restores, restarting an app's service, System and Cleanup runs, and When done's suspend and shut down. Settings
+ * that rebuild the window or write login entries are dropped (SETTING_PLACE). Call once per connection: each set
+ * keeps its own import ask and its own last opened link.
  */
 export function browserRequests(make: (desktop: Desktop) => RequestHandlers, osRelease: () => string): RequestHandlers {
 	let opened: string | null = null;
@@ -155,6 +160,11 @@ export function browserRequests(make: (desktop: Desktop) => RequestHandlers, osR
 		selfUpdate: () => ({ ok: false }),
 		selfRestart: () => ({ ok: false }),
 		uninstall: () => ({ ok: false, problem: MESSAGES.uninstallFromWindow() }),
+		addApps: ({ specs }) => ({
+			added: [],
+			problems: specs.map((s) => ({ key: s.key, detail: MESSAGES.onlyInWindow() })),
+		}),
+		setMenu: () => ({ ok: false, detail: MESSAGES.onlyInWindow() }),
 		setBrowserAccess: withoutLink,
 		newBrowserLink: withoutLink,
 	};

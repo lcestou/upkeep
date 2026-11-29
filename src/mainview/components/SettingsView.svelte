@@ -26,7 +26,7 @@
 		versionText,
 	} from "../lib/copy";
 	import { LOCKUP_SVG } from "../lib/brand";
-	import { qrPath } from "../lib/qr";
+	import type { QrDrawing } from "../lib/qr";
 	import { followSetting } from "../lib/language.svelte";
 	import type { Model } from "../lib/model.svelte";
 	import LanguagePicker from "./LanguagePicker.svelte";
@@ -208,9 +208,21 @@
 	/** Why the last port or address was not kept. */
 	let accessProblem = $state<"port" | "address" | null>(null);
 	let linkCopied = $state(false);
-	// The QR code shows the whole token, so it appears only when asked for and hides with a new link.
+	let newLinkFailed = $state(false);
+	// The QR code shows the whole token, so it appears only when asked for, and hides with a new link and with Off.
 	let showQr = $state(false);
-	const qr = $derived(showQr && access?.link ? qrPath(access.link) : null);
+	let qr = $state<QrDrawing | null>(null);
+	// The encoder loads only when a QR code is drawn, so the window does not carry it otherwise.
+	$effect(() => {
+		const link = showQr ? access?.link : null;
+		if (!link) {
+			qr = null;
+			return;
+		}
+		void import("../lib/qr").then(({ qrPath }) => {
+			if (showQr && access?.link === link) qr = qrPath(link);
+		});
+	});
 	let addressDraft = $state<string | null>(null);
 
 	/** Changes browser access; a port or address that does not read as one shows its line and changes nothing. */
@@ -220,11 +232,25 @@
 		accessProblem = r.problem ?? null;
 		model.browserAccess = r;
 		if (!r.problem && "address" in patch) addressDraft = null;
+		if ("on" in patch) showQr = false;
+	}
+
+	/** The link as the main process has it now: an address that came after Settings opened is in it. */
+	async function freshLink(): Promise<string | null> {
+		const r = await model.send("browserAccess", {});
+		if (r) model.browserAccess = r;
+		return model.browserAccess?.link ?? null;
+	}
+
+	/** Shows or hides the QR code, drawing the current link. */
+	async function toggleQr() {
+		if (!showQr) await freshLink();
+		showQr = !showQr;
 	}
 
 	/** Copies the whole link, token included; the page shows it masked. */
 	async function copyLink() {
-		const link = model.browserAccess?.link;
+		const link = await freshLink();
 		if (!link) return;
 		const r = await model.send("copy", { text: link });
 		linkCopied = r?.ok === true;
@@ -234,6 +260,7 @@
 	async function newLink() {
 		const r = await model.send("newBrowserLink", {});
 		if (r) model.browserAccess = r;
+		newLinkFailed = r?.problem === "write";
 		linkCopied = false;
 		showQr = false;
 	}
@@ -736,12 +763,16 @@
 				{#if access.status === "starting"}<p class="help" role="status" data-testid="browser-status-starting">
 						{BROWSER.starting}
 					</p>{/if}
-				{#if access.status === "taken"}<p class="problem" role="status" data-testid="browser-status-taken">
-						{browserPortTaken(access.port)}
-					</p>{/if}
-				{#if access.status === "failed"}<p class="problem" role="status" data-testid="browser-status-failed">
-						{browserFailed(access.detail ?? "")}
-					</p>{/if}
+				{#if access.status === "taken" || access.status === "failed"}
+					<div class="row stack">
+						<p class="problem" role="status" data-testid="browser-status-{access.status}">
+							{access.status === "taken" ? browserPortTaken(access.port) : browserFailed(access.detail ?? "")}
+						</p>
+						<button type="button" class="btn small" data-testid="browser-try-again" onclick={() => setAccess({})}
+							>{BROWSER.tryAgain}</button
+						>
+					</div>
+				{/if}
 				<div class="row stack">
 					<span class="text" id="browser-address-label" data-testid="setting-browser-address-label"
 						>{BROWSER.address}</span
@@ -781,7 +812,7 @@
 								class="btn small quiet"
 								aria-expanded={showQr}
 								data-testid="browser-link-qr-show"
-								onclick={() => (showQr = !showQr)}>{showQr ? BROWSER.hideQr : BROWSER.showQr}</button
+								onclick={toggleQr}>{showQr ? BROWSER.hideQr : BROWSER.showQr}</button
 							>
 						</span>
 						{#if qr}
@@ -800,6 +831,9 @@
 							</div>
 							<p class="help" data-testid="browser-link-qr-hint">{BROWSER.qrHint}</p>
 						{/if}
+						{#if newLinkFailed}<p class="problem" role="status" data-testid="browser-link-new-failed">
+								{BROWSER.newLinkFailed}
+							</p>{/if}
 						<p class="help" data-testid="browser-link-new-help">{BROWSER.newLinkHelp}</p>
 						<p class="help" data-testid="browser-browsers">{browsersNow(access.browsers)}</p>
 					</div>

@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import type { Bridge, EngineEvent, Requests } from "../../shared/types";
+import { helloHeaders, isSigninReason } from "./signin";
 import { openWeb, type WebPage } from "./web-bridge";
 
 /** A socket the test drives: it records what is sent and fires what the test says the server did. */
@@ -47,7 +48,12 @@ function page(over: { hello?: Response | "throw"; stored?: string | null; hash?:
 		open: () => (did.push("tab opened"), tab as unknown as Window),
 		copy: async (text) => (did.push(`copy ${text}`), over.copied ?? true),
 		languages: () => ["pl-PL", "en"],
-		location: { hash: over.hash ?? "", host: "192.168.1.194:8753", protocol: "http:" },
+		location: {
+			hash: over.hash ?? "",
+			host: "192.168.1.194:8753",
+			protocol: "http:",
+			origin: "http://192.168.1.194:8753",
+		},
 		clearHash: () => void did.push("hash cleared"),
 	};
 	return { p, did, sockets, tab };
@@ -79,7 +85,7 @@ test("the reason comes from the jump's hash first, then from /hello", async () =
 test("the stored sign-in goes out as a header to /hello and as the subprotocol beside upkeep", async () => {
 	const { p, did, sockets } = page();
 	await bridgeOf(p);
-	expect(did[0]).toBe('fetch /hello {"X-Upkeep-Signin":"SIGNIN"}');
+	expect(did[0]).toBe('fetch /hello {"X-Upkeep-Signin":"SIGNIN","X-Upkeep-Origin":"http://192.168.1.194:8753"}');
 	expect(sockets[0]?.url).toBe("ws://192.168.1.194:8753/rpc");
 	expect(sockets[0]?.protocols).toEqual(["upkeep", "s.SIGNIN"]);
 	const https = page();
@@ -172,4 +178,11 @@ test("a close says signed out for 4401 and lost for anything else, once, and end
 	b2.onClosed?.((w) => void why2.push(w));
 	lost.sockets[0]?.fire("close", { code: 1006 });
 	expect(why2).toEqual(["lost"]);
+});
+
+test("a sign-in reason is told apart from a bridge, and /hello is told the page's origin even with no sign-in", async () => {
+	const { p } = page();
+	expect(isSigninReason("wait")).toBe(true);
+	expect(isSigninReason(await bridgeOf(p))).toBe(false);
+	expect(helloHeaders(null, "http://x:1")).toEqual({ "X-Upkeep-Origin": "http://x:1" });
 });

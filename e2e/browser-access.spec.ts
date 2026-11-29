@@ -122,23 +122,28 @@ test("in a browser, the window-only parts are gone and each says where it is", a
 	await expect(page.getByTestId("setting-language-label")).toBeVisible();
 });
 
-test("in a browser, the add pane has no file chooser or apps.toml to open, and the log no file to open", async ({
-	page,
-}) => {
-	await load(page, "fixture&browser=on&speed=4");
-	await page.getByTestId("add-app").click();
-	await expect(page.getByTestId("add-scan")).toBeVisible();
+test("in a browser, adding an app is the window's: no Add app and no add pane, a line instead", async ({ page }) => {
+	await load(page, "fixture&browser=on");
+	await expect(page.getByTestId("add-app")).toHaveCount(0);
+	await expect(page.getByTestId("add-elsewhere")).toHaveText("Add apps in Upkeep's window on the PC.");
+	await page.getByTestId("app-list").focus();
+	await page.keyboard.press("a");
 	await expect(page.getByTestId("add-pick")).toHaveCount(0);
-	await page.getByTestId("add-scan").click();
-	await page.getByTestId("scan-add").click();
-	await expect(page.getByTestId("scan-fail-btop")).toBeVisible();
-	await expect(page.getByTestId("scan-open-manifest-btop")).toHaveCount(0);
+	await expect(page.getByTestId("add-scan")).toHaveCount(0);
 	await page.getByTestId("log-toggle").click();
 	await expect(page.getByTestId("open-log")).toHaveCount(0);
 });
 
+test("in a browser, an AppImage's menu entry shows its state and is changed in the window", async ({ page }) => {
+	await load(page, "fixture&browser=on");
+	await page.getByTestId("open-cursor").click();
+	await expect(page.getByTestId("menu-cursor")).toBeDisabled();
+	await expect(page.getByTestId("menu-cursor")).toHaveAttribute("title", "Change this in Upkeep's window on the PC.");
+});
+
 test("in the window, the same parts are all there", async ({ page }) => {
 	await load(page, "fixture&speed=4");
+	await expect(page.getByTestId("add-elsewhere")).toHaveCount(0);
 	await page.getByTestId("add-app").click();
 	await expect(page.getByTestId("add-pick")).toBeVisible();
 	await page.getByTestId("log-toggle").click();
@@ -161,4 +166,28 @@ test("the QR code of the link shows only when asked, black on white, and hides w
 	await expect(page.getByTestId("browser-link-qr-show")).toHaveText("Hide QR code");
 	await page.getByTestId("browser-link-new").click();
 	await expect(page.getByTestId("browser-link-qr")).toHaveCount(0);
+});
+
+test("a taken port offers Try again; a new link that cannot be saved says the old one still works", async ({
+	page,
+}) => {
+	await turnOn(page, "fixture&browserport=taken&newlink=fail");
+	await expect(page.getByTestId("browser-try-again")).toHaveText("Try again");
+	await page.getByTestId("browser-try-again").click();
+	await expect(page.getByTestId("browser-status-taken")).toBeVisible();
+	await page.getByTestId("browser-link-new").click();
+	await expect(page.getByTestId("browser-link-new-failed")).toHaveText(
+		"The new link could not be saved, so the old one still works.",
+	);
+});
+
+test("the QR code does not come back by itself after Off then On", async ({ page }) => {
+	await turnOn(page);
+	await page.getByTestId("browser-link-qr-show").click();
+	await expect(page.getByTestId("browser-link-qr")).toBeVisible();
+	await page.getByTestId("setting-browser").uncheck();
+	await page.getByTestId("setting-browser").check();
+	await expect(page.getByTestId("browser-link")).toBeVisible();
+	await expect(page.getByTestId("browser-link-qr")).toHaveCount(0);
+	await expect(page.getByTestId("browser-link-qr-show")).toHaveText("Show QR code");
 });

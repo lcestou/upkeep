@@ -2464,6 +2464,7 @@ msgid "Update Upkeep"
 msgstr "Upkeep を更新"
 
 #: src/mainview/lib/copy.ts
+#: src/mainview/lib/copy.ts
 msgid "Try again"
 msgstr "再試行"
 
@@ -3609,3 +3610,19 @@ msgstr "サインインリンクの QR コード"
 #: src/mainview/lib/copy.ts
 msgid "Scan it with a phone's camera to open the link there. Anyone who sees it can sign in too."
 msgstr "スマートフォンのカメラで読み取ると、そこでリンクが開きます。これを見た人も誰でもサインインできます。"
+
+#: src/mainview/lib/copy.ts
+msgid "The new link could not be saved, so the old one still works."
+msgstr "新しいリンクを保存できなかったため、古いリンクがそのまま使えます。"
+
+#: src/mainview/lib/copy.ts
+msgid "Add apps in Upkeep's window on the PC."
+msgstr "アプリの追加は PC 上の Upkeep のウィンドウで行ってください。"
+
+#: src/mainview/lib/copy.ts
+msgid "Change this in Upkeep's window on the PC."
+msgstr "これは PC 上の Upkeep のウィンドウで変更してください。"
+
+#: src/mainview/lib/engine-text.ts
+msgid "Only Upkeep's window on the PC can do this."
+msgstr "これは PC 上の Upkeep のウィンドウでしかできません。"

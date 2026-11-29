@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { LOCKUP_SVG } from "../lib/brand";
 	import { SIGNIN, WIN } from "../lib/copy";
-	import type { SigninReason } from "../lib/signin";
+	import { SIGNIN_KEY } from "../../shared/browser";
+	import { helloHeaders, type SigninReason } from "../lib/signin";
 
 	let { reason }: { reason: SigninReason } = $props();
 
@@ -23,11 +24,11 @@
 		const timer = setInterval(() => {
 			let value: string | null = null;
 			try {
-				value = localStorage.getItem("upkeep-signin");
+				value = localStorage.getItem(SIGNIN_KEY);
 			} catch {
 				value = null;
 			}
-			void fetch("/hello", { cache: "no-store", headers: value ? { "X-Upkeep-Signin": value } : {} })
+			void fetch("/hello", { cache: "no-store", headers: helloHeaders(value, location.origin) })
 				.then((r) => r.json())
 				.then((h: { signedIn?: boolean }) => {
 					if (h.signedIn === true) location.reload();

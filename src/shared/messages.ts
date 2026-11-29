@@ -85,6 +85,8 @@ export const MESSAGES = {
 	uninstallInstalledOnly: () => `Only an installed Upkeep can uninstall itself.`,
 	/** bun/web-handlers.ts */
 	uninstallFromWindow: () => `Uninstall Upkeep from its window on the PC.`,
+	/** bun/web-handlers.ts: adding an app or changing its menu entry, refused from a browser */
+	onlyInWindow: () => `Only Upkeep's window on the PC can do this.`,
 	/** bun/index.ts */
 	uninstallWaitRun: () => `Upkeep is installing something. Uninstall once it is done.`,
 	/** bun/index.ts. {0} the install folder */

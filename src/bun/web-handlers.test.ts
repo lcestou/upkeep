@@ -104,6 +104,14 @@ test("what changes how Upkeep runs on the PC is refused and never reaches the ma
 	});
 	expect(await r.setBrowserAccess({ listen: "network" })).toEqual({ ...VIEW, link: null });
 	expect(await r.newBrowserLink({})).toEqual({ ...VIEW, link: null });
+	const only = "Only Upkeep's window on the PC can do this.";
+	expect(await r.setMenu({ key: "x", menu: true })).toEqual({ ok: false, detail: only });
+	expect(
+		await r.addApps({ specs: [{ key: "evil", name: "Evil", kind: "file", repo: "a/b", dest: "~/.zshrc" }] }),
+	).toEqual({
+		added: [],
+		problems: [{ key: "evil", detail: only }],
+	});
 	expect(did).toEqual([]);
 });
 
@@ -159,8 +167,9 @@ test("every request a browser may not make as the window does is answered by the
 	);
 	// SAFETY: Object.keys of the record lists exactly the request names it was typed with.
 	const pcOnly = (Object.keys(REQUEST_PLACE) as (keyof Requests)[]).filter((n) => REQUEST_PLACE[n] === "pc");
-	expect(pcOnly.length).toBe(11);
+	expect(pcOnly.length).toBe(13);
 	// SAFETY: the placeholder handlers ignore their params.
-	await Promise.all(pcOnly.map((name) => (r[name] as (p: Record<string, never>) => void)({})));
+	// allSettled: a refusal that reads its params (Add app names each spec) may throw on the empty placeholder.
+	await Promise.allSettled(pcOnly.map(async (name) => (r[name] as (p: Record<string, never>) => void)({})));
 	expect(called.filter((c) => pcOnly.some((n) => n === c))).toEqual([]);
 });

@@ -792,6 +792,8 @@ export type FixtureOptions = {
 	browser?: true;
 	/** taken, failed (detail EACCES) or starting: browser access reports that status once on. */
 	browserPort?: "taken" | "failed" | "starting";
+	/** fail: New link answers that the new token could not be saved. */
+	newLink?: "fail";
 };
 
 // Cinnamon can put the window buttons on the left: close, maximize, minimize.
@@ -1830,6 +1832,7 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 		},
 		newBrowserLink: () => {
 			if (!browser.on) return clone(browser);
+			if (opts.newLink === "fail") return { ...clone(browser), problem: "write" as const };
 			browserToken = "FIXTURE1TOKEN1FOR1SPECS1ONLY1111111111111";
 			browser = withLink(browser, browserToken);
 			return clone(browser);

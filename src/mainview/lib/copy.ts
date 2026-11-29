@@ -1149,6 +1149,18 @@ export const BROWSER = {
 	get qrHint() {
 		return "Scan it with a phone's camera to open the link there. Anyone who sees it can sign in too.";
 	},
+	get tryAgain() {
+		return "Try again";
+	},
+	get newLinkFailed() {
+		return "The new link could not be saved, so the old one still works.";
+	},
+	get addElsewhere() {
+		return "Add apps in Upkeep's window on the PC.";
+	},
+	get menuElsewhere() {
+		return "Change this in Upkeep's window on the PC.";
+	},
 	get newLinkHelp() {
 		return "Makes a new sign-in link and signs out every browser that used the old one. Press it once your devices are signed in.";
 	},

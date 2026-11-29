@@ -2464,6 +2464,7 @@ msgid "Update Upkeep"
 msgstr "更新 Upkeep"
 
 #: src/mainview/lib/copy.ts
+#: src/mainview/lib/copy.ts
 msgid "Try again"
 msgstr "重试"
 
@@ -3609,3 +3610,19 @@ msgstr "登录链接的二维码"
 #: src/mainview/lib/copy.ts
 msgid "Scan it with a phone's camera to open the link there. Anyone who sees it can sign in too."
 msgstr "用手机相机扫描即可在手机上打开链接。看到它的人也都能登录。"
+
+#: src/mainview/lib/copy.ts
+msgid "The new link could not be saved, so the old one still works."
+msgstr "无法保存新链接，所以旧链接仍然有效。"
+
+#: src/mainview/lib/copy.ts
+msgid "Add apps in Upkeep's window on the PC."
+msgstr "请在电脑上的 Upkeep 窗口中添加应用。"
+
+#: src/mainview/lib/copy.ts
+msgid "Change this in Upkeep's window on the PC."
+msgstr "请在电脑上的 Upkeep 窗口中更改此项。"
+
+#: src/mainview/lib/engine-text.ts
+msgid "Only Upkeep's window on the PC can do this."
+msgstr "只有电脑上的 Upkeep 窗口可以执行此操作。"

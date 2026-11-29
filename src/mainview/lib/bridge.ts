@@ -1,6 +1,7 @@
 import type { Bridge, EngineEvent, Requests } from "../../shared/types";
 import type { FixtureVariant } from "./fixture";
 import type { SystemVariant } from "./fixture-system";
+import { SIGNIN_KEY } from "../../shared/browser";
 import { SIGNIN_REASONS, type SigninReason } from "./signin";
 import type { WebPage } from "./web-bridge";
 
@@ -66,7 +67,7 @@ function realPage(): WebPage {
 		socket: (url, protocols) => new WebSocket(url, protocols),
 		storage: () => {
 			try {
-				return localStorage.getItem("upkeep-signin");
+				return localStorage.getItem(SIGNIN_KEY);
 			} catch {
 				return null;
 			}
@@ -121,6 +122,7 @@ export async function getBridge(): Promise<Bridge | SigninReason> {
 			power: query.get("power") === "no" ? "no" : undefined,
 			browser: query.get("browser") === "on" ? true : undefined,
 			browserPort: BROWSER_PORTS.find((v) => v === query.get("browserport")),
+			newLink: query.get("newlink") === "fail" ? "fail" : undefined,
 		});
 	}
 

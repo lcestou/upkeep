@@ -578,6 +578,8 @@ export class Model {
 
 	/** Opens the add pane. When input is given it is handed over and findSeq is bumped to make the pane look it up; with none, what was typed before stays. */
 	openAdd(input?: string): void {
+		// Adding an app is the window's alone: its file can land anywhere in the home folder.
+		if (this.inBrowser) return;
 		this.openKey = null;
 		this.adding = true;
 		if (input !== undefined) {

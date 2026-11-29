@@ -2484,6 +2484,7 @@ msgid "Update Upkeep"
 msgstr "Update Upkeep"
 
 #: src/mainview/lib/copy.ts
+#: src/mainview/lib/copy.ts
 msgid "Try again"
 msgstr "Try again"
 
@@ -3634,3 +3635,19 @@ msgstr "QR code of the sign-in link"
 #: src/mainview/lib/copy.ts
 msgid "Scan it with a phone's camera to open the link there. Anyone who sees it can sign in too."
 msgstr "Scan it with a phone's camera to open the link there. Anyone who sees it can sign in too."
+
+#: src/mainview/lib/copy.ts
+msgid "The new link could not be saved, so the old one still works."
+msgstr "The new link could not be saved, so the old one still works."
+
+#: src/mainview/lib/copy.ts
+msgid "Add apps in Upkeep's window on the PC."
+msgstr "Add apps in Upkeep's window on the PC."
+
+#: src/mainview/lib/copy.ts
+msgid "Change this in Upkeep's window on the PC."
+msgstr "Change this in Upkeep's window on the PC."
+
+#: src/mainview/lib/engine-text.ts
+msgid "Only Upkeep's window on the PC can do this."
+msgstr "Only Upkeep's window on the PC can do this."

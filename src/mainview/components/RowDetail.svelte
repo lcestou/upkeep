@@ -31,6 +31,7 @@
 		quietLine,
 		statusText,
 		stopSkipLabel,
+		BROWSER,
 	} from "../lib/copy";
 	import { clockTime, formatBytes, relativeTime } from "../lib/format";
 	import type { Model } from "../lib/model.svelte";
@@ -533,8 +534,8 @@
 					<input
 						type="checkbox"
 						checked={app.menu === "on"}
-						disabled={inRun || menuBusy}
-						title={inRun ? ADD.waitRun : undefined}
+						disabled={inRun || menuBusy || model.inBrowser}
+						title={model.inBrowser ? BROWSER.menuElsewhere : inRun ? ADD.waitRun : undefined}
 						data-testid="menu-{app.key}"
 						onchange={(e) => setMenu(e.currentTarget)}
 					/>
