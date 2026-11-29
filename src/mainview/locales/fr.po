@@ -3643,3 +3643,19 @@ msgstr "L'accès par navigateur n'a pas pu démarrer : {0}"
 #: src/mainview/lib/copy.ts
 msgid "Browsers connected now: {0}"
 msgstr "Navigateurs connectés : {0}"
+
+#: src/mainview/lib/copy.ts
+msgid "Show QR code"
+msgstr "Afficher le code QR"
+
+#: src/mainview/lib/copy.ts
+msgid "Hide QR code"
+msgstr "Masquer le code QR"
+
+#: src/mainview/lib/copy.ts
+msgid "QR code of the sign-in link"
+msgstr "Code QR du lien de connexion"
+
+#: src/mainview/lib/copy.ts
+msgid "Scan it with a phone's camera to open the link there. Anyone who sees it can sign in too."
+msgstr "Scannez-le avec l'appareil photo d'un téléphone pour y ouvrir le lien. Toute personne qui le voit peut aussi se connecter."

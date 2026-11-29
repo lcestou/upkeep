@@ -3668,3 +3668,19 @@ msgstr "Не удалось запустить доступ из браузер�
 #: src/mainview/lib/copy.ts
 msgid "Browsers connected now: {0}"
 msgstr "Подключено браузеров: {0}"
+
+#: src/mainview/lib/copy.ts
+msgid "Show QR code"
+msgstr "Показать QR-код"
+
+#: src/mainview/lib/copy.ts
+msgid "Hide QR code"
+msgstr "Скрыть QR-код"
+
+#: src/mainview/lib/copy.ts
+msgid "QR code of the sign-in link"
+msgstr "QR-код ссылки для входа"
+
+#: src/mainview/lib/copy.ts
+msgid "Scan it with a phone's camera to open the link there. Anyone who sees it can sign in too."
+msgstr "Отсканируйте его камерой телефона, чтобы открыть там ссылку. Любой, кто его видит, тоже может войти."

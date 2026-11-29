@@ -3593,3 +3593,19 @@ msgstr "ブラウザーからのアクセスを開始できませんでした: {
 #: src/mainview/lib/copy.ts
 msgid "Browsers connected now: {0}"
 msgstr "現在接続中のブラウザー: {0}"
+
+#: src/mainview/lib/copy.ts
+msgid "Show QR code"
+msgstr "QR コードを表示"
+
+#: src/mainview/lib/copy.ts
+msgid "Hide QR code"
+msgstr "QR コードを隠す"
+
+#: src/mainview/lib/copy.ts
+msgid "QR code of the sign-in link"
+msgstr "サインインリンクの QR コード"
+
+#: src/mainview/lib/copy.ts
+msgid "Scan it with a phone's camera to open the link there. Anyone who sees it can sign in too."
+msgstr "スマートフォンのカメラで読み取ると、そこでリンクが開きます。これを見た人も誰でもサインインできます。"

@@ -500,6 +500,7 @@ test("browser access's words, every one a sentence or a label, and its three lin
 		expect(typeof value === "string" && value.length > 0, key).toBe(true);
 	}
 	expect(BROWSER.group).toBe("Browser access");
+	expect(BROWSER.showQr).toBe("Show QR code");
 	expect(browserPortTaken(8753)).toBe("Port 8753 is in use by another program. Pick another port.");
 	expect(browserFailed("EACCES")).toBe("Browser access could not start: EACCES");
 	expect(browsersNow(2)).toBe("Browsers connected now: 2");

@@ -3643,3 +3643,19 @@ msgstr "Impossibile avviare l'accesso dal browser: {0}"
 #: src/mainview/lib/copy.ts
 msgid "Browsers connected now: {0}"
 msgstr "Browser connessi ora: {0}"
+
+#: src/mainview/lib/copy.ts
+msgid "Show QR code"
+msgstr "Mostra codice QR"
+
+#: src/mainview/lib/copy.ts
+msgid "Hide QR code"
+msgstr "Nascondi codice QR"
+
+#: src/mainview/lib/copy.ts
+msgid "QR code of the sign-in link"
+msgstr "Codice QR del link di accesso"
+
+#: src/mainview/lib/copy.ts
+msgid "Scan it with a phone's camera to open the link there. Anyone who sees it can sign in too."
+msgstr "Inquadralo con la fotocamera di un telefono per aprire lì il link. Chiunque lo veda può accedere anche lui."

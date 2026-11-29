@@ -147,3 +147,18 @@ test("in the window, the same parts are all there", async ({ page }) => {
 	await expect(page.getByTestId("settings-group-window")).toBeVisible();
 	await expect(page.getByTestId("browser-elsewhere")).toHaveCount(0);
 });
+
+test("the QR code of the link shows only when asked, black on white, and hides with a new link", async ({ page }) => {
+	await turnOn(page);
+	await expect(page.getByTestId("browser-link-qr")).toHaveCount(0);
+	await expect(page.getByTestId("browser-link-qr-show")).toHaveText("Show QR code");
+	await page.getByTestId("browser-link-qr-show").click();
+	await expect(page.getByTestId("browser-link-qr")).toHaveAttribute("aria-label", "QR code of the sign-in link");
+	await expect(page.getByTestId("browser-link-qr")).toHaveAttribute("viewBox", "-4 -4 45 45");
+	await expect(page.getByTestId("browser-link-qr-hint")).toHaveText(
+		"Scan it with a phone's camera to open the link there. Anyone who sees it can sign in too.",
+	);
+	await expect(page.getByTestId("browser-link-qr-show")).toHaveText("Hide QR code");
+	await page.getByTestId("browser-link-new").click();
+	await expect(page.getByTestId("browser-link-qr")).toHaveCount(0);
+});

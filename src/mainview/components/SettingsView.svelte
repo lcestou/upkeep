@@ -26,6 +26,7 @@
 		versionText,
 	} from "../lib/copy";
 	import { LOCKUP_SVG } from "../lib/brand";
+	import { qrPath } from "../lib/qr";
 	import { followSetting } from "../lib/language.svelte";
 	import type { Model } from "../lib/model.svelte";
 	import LanguagePicker from "./LanguagePicker.svelte";
@@ -207,6 +208,9 @@
 	/** Why the last port or address was not kept. */
 	let accessProblem = $state<"port" | "address" | null>(null);
 	let linkCopied = $state(false);
+	// The QR code shows the whole token, so it appears only when asked for and hides with a new link.
+	let showQr = $state(false);
+	const qr = $derived(showQr && access?.link ? qrPath(access.link) : null);
 	let addressDraft = $state<string | null>(null);
 
 	/** Changes browser access; a port or address that does not read as one shows its line and changes nothing. */
@@ -231,6 +235,7 @@
 		const r = await model.send("newBrowserLink", {});
 		if (r) model.browserAccess = r;
 		linkCopied = false;
+		showQr = false;
 	}
 
 	// An address, not words: the same in every language.
@@ -771,7 +776,28 @@
 							<button type="button" class="btn small" data-testid="browser-link-new" onclick={newLink}
 								>{BROWSER.newLink}</button
 							>
+							<button
+								type="button"
+								class="btn small quiet"
+								aria-expanded={showQr}
+								data-testid="browser-link-qr-show"
+								onclick={() => (showQr = !showQr)}>{showQr ? BROWSER.hideQr : BROWSER.showQr}</button
+							>
 						</span>
+						{#if qr}
+							<svg
+								class="qr"
+								viewBox="-4 -4 {qr.size + 8} {qr.size + 8}"
+								role="img"
+								aria-label={BROWSER.qrLabel}
+								data-testid="browser-link-qr"
+								shape-rendering="crispEdges"><rect x="-4" y="-4" width={qr.size + 8} height={qr.size + 8} fill="#fff" /><path
+									d={qr.path}
+									fill="#000"
+								/></svg
+							>
+							<p class="help" data-testid="browser-link-qr-hint">{BROWSER.qrHint}</p>
+						{/if}
 						<p class="help" data-testid="browser-link-new-help">{BROWSER.newLinkHelp}</p>
 						<p class="help" data-testid="browser-browsers">{browsersNow(access.browsers)}</p>
 					</div>
@@ -985,6 +1011,12 @@
 	/* A choice under a stacked row, each on its own line below the field. */
 	.port {
 		width: 8em;
+	}
+	/* Black on white whatever the theme: a camera reads a QR code by its contrast. */
+	.qr {
+		width: 200px;
+		height: 200px;
+		border-radius: var(--radius-sm);
 	}
 	.link {
 		font-size: var(--fs-12);

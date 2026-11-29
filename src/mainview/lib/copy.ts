@@ -1137,6 +1137,18 @@ export const BROWSER = {
 	get newLink() {
 		return "New link";
 	},
+	get showQr() {
+		return "Show QR code";
+	},
+	get hideQr() {
+		return "Hide QR code";
+	},
+	get qrLabel() {
+		return "QR code of the sign-in link";
+	},
+	get qrHint() {
+		return "Scan it with a phone's camera to open the link there. Anyone who sees it can sign in too.";
+	},
 	get newLinkHelp() {
 		return "Makes a new sign-in link and signs out every browser that used the old one. Press it once your devices are signed in.";
 	},

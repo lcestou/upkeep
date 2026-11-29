@@ -3593,3 +3593,19 @@ msgstr "浏览器访问无法启动：{0}"
 #: src/mainview/lib/copy.ts
 msgid "Browsers connected now: {0}"
 msgstr "当前连接的浏览器：{0}"
+
+#: src/mainview/lib/copy.ts
+msgid "Show QR code"
+msgstr "显示二维码"
+
+#: src/mainview/lib/copy.ts
+msgid "Hide QR code"
+msgstr "隐藏二维码"
+
+#: src/mainview/lib/copy.ts
+msgid "QR code of the sign-in link"
+msgstr "登录链接的二维码"
+
+#: src/mainview/lib/copy.ts
+msgid "Scan it with a phone's camera to open the link there. Anyone who sees it can sign in too."
+msgstr "用手机相机扫描即可在手机上打开链接。看到它的人也都能登录。"
