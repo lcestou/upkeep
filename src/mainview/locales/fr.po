@@ -3503,3 +3503,15 @@ msgstr "La liste des instantanés de Timeshift n'a pas pu être lue"
 #: src/mainview/lib/engine-text.ts
 msgid "Upkeep was quitting, so this was not installed."
 msgstr "Upkeep était en train de quitter, donc ceci n'a pas été installé."
+
+#: src/mainview/lib/copy.ts
+msgid "Use hardware acceleration"
+msgstr "Utiliser l'accélération matérielle"
+
+#: src/mainview/lib/copy.ts
+msgid "Draws the window with the graphics card. Off, Upkeep uses the processor and leaves the graphics card's memory to other apps. Takes effect the next time Upkeep starts."
+msgstr "Dessine la fenêtre avec la carte graphique. Désactivé, Upkeep utilise le processeur et laisse la mémoire de la carte graphique aux autres applis. Prend effet au prochain démarrage d'Upkeep."
+
+#: src/mainview/lib/copy.ts
+msgid "Quit Upkeep and open it again to use this."
+msgstr "Quittez Upkeep et rouvrez-le pour l'appliquer."

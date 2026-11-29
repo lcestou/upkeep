@@ -667,6 +667,21 @@
 				<p class="help">{WIN.cornersHelp}</p>
 			</div>
 		{/if}
+		<label class="row">
+			<span class="text">
+				<span data-testid="setting-acceleration-label">{WIN.acceleration}</span>
+				<span class="hint" data-testid="setting-acceleration-hint">{WIN.accelerationHint}</span>
+				{#if model.chrome && model.chrome.gpuAtStart !== model.settings.hardwareAcceleration}
+					<span class="hint" role="status" data-testid="setting-acceleration-restart">{WIN.accelerationRestart}</span>
+				{/if}
+			</span>
+			<input
+				type="checkbox"
+				checked={model.settings.hardwareAcceleration}
+				data-testid="setting-acceleration"
+				onchange={(e) => set({ hardwareAcceleration: e.currentTarget.checked })}
+			/>
+		</label>
 	</div>
 	<h2 class="group" data-testid="settings-group-about">{WIN.about}</h2>
 	<div class="sheet about" data-testid="about">

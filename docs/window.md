@@ -8,6 +8,8 @@ Upkeep draws its own title bar: the header is the drag area, a double click on i
 
 Changing the frame or the corners rebuilds the window, which takes a moment.
 
+**Use hardware acceleration** is off by default. Off, Upkeep sets `WEBKIT_DISABLE_COMPOSITING_MODE=1` for its window before the window opens, so WebKit draws the page on the processor. The window then holds no graphics card memory, against about 200 to 330 MB with acceleration on, and looks and responds the same; the graphics memory stays free for apps that need it, such as local AI models and games. On, WebKit draws with the graphics card as it does by default. The choice is read once at start, so a change takes effect the next time Upkeep starts, and Settings says so until then. If you set `WEBKIT_DISABLE_COMPOSITING_MODE` or `WEBKIT_FORCE_COMPOSITING_MODE` yourself, Upkeep leaves it as it is, whatever the switch says. The variable is set for the window only: the commands Upkeep runs for your apps do not inherit it.
+
 ## Stopping a run
 
 While a run installs, the footer shows **Stop after this one**: the app being installed runs to its end and the rest go back to ready. Once pressed, **Stop now** appears beside it. Stop now puts the app being installed back the way it was and ends the run there; the button reads "Stopping Zen Browser…" until it is done. A row whose step has printed nothing for two minutes says so ("No output for 3 min. It stops on its own in 7 min.") and carries its own Stop now. A stopped app reads Stopped, with what was put back, and History shows it as Stopped by you. What Stop now cuts and what it waits for is in [What an install does](how-an-install-works.md#stop-now).
