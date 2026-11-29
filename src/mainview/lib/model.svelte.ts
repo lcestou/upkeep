@@ -1,4 +1,5 @@
 import type {
+	BrowserAccessView,
 	AppState,
 	AppStatus,
 	Bridge,
@@ -163,6 +164,8 @@ export class Model {
 	extras = $state<ExtrasSnapshot | null>(null);
 	/** Upkeep's own update; "none" until the main process says otherwise. */
 	self = $state<SelfState>({ phase: "none" });
+	/** Browser access as the window's Settings shows it; null until Settings asks, then kept by browser events. */
+	browserAccess = $state<BrowserAccessView | null>(null);
 	/** What happens when this run ends, as the main process holds it: Nothing, and no power action, until it answers. */
 	whenDone = $state<WhenDoneState>({
 		choice: "nothing",
@@ -305,9 +308,13 @@ export class Model {
 	#bridge: Bridge | null;
 	#off: (() => void) | null = null;
 
+	/** True when the view runs in a browser served by Upkeep rather than in the window: window-only parts hide. */
+	readonly inBrowser: boolean;
+
 	/** With no bridge the model stays empty and every request resolves to nothing, which the unit tests and the empty window rely on. */
 	constructor(bridge: Bridge | null = null) {
 		this.#bridge = bridge;
+		this.inBrowser = bridge?.browser === true;
 	}
 
 	/** Subscribes to events before asking for the snapshot so none are missed. A chrome or extras request that fails leaves them null; the snapshot request itself is allowed to reject. */
@@ -404,6 +411,7 @@ export class Model {
 				this.whenDone = e.whenDone;
 				return;
 			case "browser":
+				this.browserAccess = e.browser;
 				return;
 			case "extras": {
 				const was = this.extras?.system.phase;

@@ -3507,3 +3507,39 @@ msgstr "Upkeep était en train de quitter, donc ceci n'a pas été installé."
 #: src/mainview/lib/engine-text.ts
 msgid "Uninstall Upkeep from its window on the PC."
 msgstr "Désinstallez Upkeep depuis sa fenêtre sur le PC."
+
+#: src/mainview/lib/copy.ts
+msgid "Sign in to Upkeep"
+msgstr "Se connecter à Upkeep"
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep is not answering"
+msgstr "Upkeep ne répond pas"
+
+#: src/mainview/lib/copy.ts
+msgid "Open the sign-in link from Upkeep's Settings, under Browser access, on the PC where Upkeep runs. The link signs this browser in."
+msgstr "Ouvrez le lien de connexion depuis les Paramètres d'Upkeep, sous Accès par navigateur, sur le PC où Upkeep tourne. Le lien connecte ce navigateur."
+
+#: src/mainview/lib/copy.ts
+msgid "This link is not the current one. Someone pressed New link, or browser access was turned off and on again. Copy the link Settings shows now."
+msgstr "Ce lien n'est pas le lien actuel. Quelqu'un a appuyé sur Nouveau lien, ou l'accès par navigateur a été désactivé puis réactivé. Copiez le lien que les Paramètres affichent maintenant."
+
+#: src/mainview/lib/copy.ts
+msgid "Too many wrong links in a row. Upkeep takes no sign-ins for 10 minutes. Browsers already signed in keep working."
+msgstr "Trop de liens erronés à la suite. Upkeep n'accepte aucune connexion pendant 10 minutes. Les navigateurs déjà connectés continuent de fonctionner."
+
+#: src/mainview/lib/copy.ts
+msgid "This browser was signed out: a new sign-in link was made, or browser access was turned off. Open the current link from Upkeep's Settings."
+msgstr "Ce navigateur a été déconnecté : un nouveau lien de connexion a été créé, ou l'accès par navigateur a été désactivé. Ouvrez le lien actuel depuis les Paramètres d'Upkeep."
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep does not accept sign-ins at this address. Use the link from Settings, or add this address in Settings, Browser access, Address through a proxy."
+msgstr "Upkeep n'accepte pas de connexion à cette adresse. Utilisez le lien des Paramètres, ou ajoutez cette adresse dans Paramètres, Accès par navigateur, Adresse via un proxy."
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep may have quit or restarted, or the PC may be asleep. This page tries again every few seconds and opens Upkeep when it answers."
+msgstr "Upkeep s'est peut-être fermé ou redémarré, ou le PC est en veille. Cette page réessaie toutes les quelques secondes et ouvre Upkeep dès qu'il répond."
+
+#: src/mainview/lib/copy.ts
+msgid "Update Upkeep from its window on the PC."
+msgstr "Mettez Upkeep à jour depuis sa fenêtre sur le PC."

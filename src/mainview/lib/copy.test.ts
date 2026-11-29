@@ -1,6 +1,8 @@
 import { expect, test } from "bun:test";
 import type { AppState, RunResult, RunState } from "../../shared/types";
 import {
+	SIGNIN,
+	SELF,
 	WATCH,
 	goBackLabel,
 	watchLine,
@@ -474,4 +476,16 @@ test("the when-done words: the choices, the countdown and why nothing happened",
 	expect(suspendIn(42)).toBe("Suspending in 42 s");
 	expect(shutDownIn(1)).toBe("Shutting down in 1 s");
 	expect(refusedText("Access denied")).toBe("The system refused: Access denied");
+});
+
+test("the sign-in page's words, and where a browser updates Upkeep", () => {
+	expect(SIGNIN.title).toBe("Sign in to Upkeep");
+	expect(SIGNIN.lostTitle).toBe("Upkeep is not answering");
+	expect(SIGNIN.noLink).toContain("Open the sign-in link");
+	expect(SIGNIN.wrongLink).toContain("not the current one");
+	expect(SIGNIN.wait).toContain("10 minutes");
+	expect(SIGNIN.signedOut).toContain("signed out");
+	expect(SIGNIN.unknownAddress).toContain("Address through a proxy");
+	expect(SIGNIN.lost).toContain("tries again");
+	expect(SELF.elsewhere).toBe("Update Upkeep from its window on the PC.");
 });

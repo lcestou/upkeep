@@ -10,6 +10,8 @@
 	import RowDetail from "./components/RowDetail.svelte";
 	import SettingsView from "./components/SettingsView.svelte";
 	import CleanupView from "./components/CleanupView.svelte";
+	import SignIn from "./components/SignIn.svelte";
+	import { isSigninReason, type SigninReason } from "./lib/signin";
 	import { getBridge } from "./lib/bridge";
 	import { Model } from "./lib/model.svelte";
 	import { ADD } from "./lib/copy";
@@ -19,6 +21,8 @@
 	import { fly } from "svelte/transition";
 
 	let model = $state<Model | null>(null);
+	// In a browser served by Upkeep: why it shows the sign-in page instead of the window, or null.
+	let signin = $state<SigninReason | null>(null);
 	// The pane is a sheet over the list below 900 px.
 	const narrow = globalThis.matchMedia?.("(max-width: 899px)") ?? null;
 	let sheet = $state(narrow?.matches ?? false);
@@ -53,6 +57,11 @@
 	});
 
 	void getBridge().then((bridge) => {
+		if (isSigninReason(bridge)) {
+			signin = bridge;
+			return;
+		}
+		bridge.onClosed?.((why) => (signin = why));
 		const live = new Model(bridge);
 		model = live;
 		return live.start();
@@ -198,7 +207,9 @@
 
 <svelte:window {onkeydown} {ondragenter} {ondragover} {ondragleave} {ondrop} />
 
-{#if model?.loaded}
+{#if signin}
+	<SignIn reason={signin} />
+{:else if model?.loaded}
 	{@const m = model}
 	<div
 		class="shell"

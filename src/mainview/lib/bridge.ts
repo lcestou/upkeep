@@ -1,6 +1,8 @@
 import type { Bridge, EngineEvent, Requests } from "../../shared/types";
 import type { FixtureVariant } from "./fixture";
 import type { SystemVariant } from "./fixture-system";
+import { SIGNIN_REASONS, type SigninReason } from "./signin";
+import type { WebPage } from "./web-bridge";
 
 // The main process binds this schema in src/bun/rpc.ts; its answers live in src/bun/requests.ts.
 export type UpkeepRPC = {
@@ -33,9 +35,64 @@ const LONG: ReadonlySet<string> = new Set(["restore", "restartApp", "install", "
 const SHORT_MS = 15_000;
 const LONG_MS = 300_000;
 
-/** Picks the fixture bridge when the URL asks for one (a plain browser, the specs), else the real Electrobun channel. Unknown fixture names fall back to the default variant. */
-export async function getBridge(): Promise<Bridge> {
+/** Copies text in a page that may be plain http, where the clipboard API is missing; iOS copies only a selected range. */
+async function copyText(text: string): Promise<boolean> {
+	if (globalThis.isSecureContext && navigator.clipboard) {
+		try {
+			await navigator.clipboard.writeText(text);
+			return true;
+		} catch {
+			// Refused: fall back to the selection.
+		}
+	}
+	const ta = document.createElement("textarea");
+	ta.value = text;
+	ta.readOnly = true;
+	ta.style.position = "fixed";
+	ta.style.opacity = "0";
+	document.body.append(ta);
+	ta.select();
+	ta.setSelectionRange(0, ta.value.length);
+	const ok = document.execCommand("copy");
+	ta.remove();
+	return ok;
+}
+
+/** The real page, for the browser adapter. */
+function realPage(): WebPage {
+	return {
+		fetch: (url, init) => fetch(url, init),
+		socket: (url, protocols) => new WebSocket(url, protocols),
+		storage: () => {
+			try {
+				return localStorage.getItem("upkeep-signin");
+			} catch {
+				return null;
+			}
+		},
+		open: () => window.open("", "_blank"),
+		copy: copyText,
+		languages: () => navigator.languages,
+		location,
+		clearHash: () => history.replaceState(null, "", location.pathname + location.search),
+	};
+}
+
+/**
+ * Picks the fixture bridge when the URL asks for one (a plain browser, the specs), else the real Electrobun channel.
+ * Unknown fixture names fall back to the default variant. A browser served by Upkeep gets the web adapter, or the
+ * sign-in reason when it is not signed in; `?signin=<reason>` shows that page directly, for the specs and the dev server.
+ */
+export async function getBridge(): Promise<Bridge | SigninReason> {
+	// Served by Upkeep's own server to a browser: the server adds this marker; the real window's page never has it.
+	// First, so the served page never runs the fixture or a ?signin page.
+	if (document.querySelector('meta[name="upkeep-place"][content="browser"]')) {
+		const { openWeb } = await import("./web-bridge");
+		return openWeb(realPage(), (name) => (LONG.has(name) ? LONG_MS : SHORT_MS));
+	}
 	const query = new URLSearchParams(location.search);
+	const signin = SIGNIN_REASONS.find((r) => r === query.get("signin"));
+	if (signin) return signin;
 	if (query.has("fixture")) {
 		const { createFixture } = await import("./fixture");
 		const asked = query.get("fixture") ?? "";

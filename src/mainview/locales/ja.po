@@ -3457,3 +3457,39 @@ msgstr "Upkeep が終了中だったため、これはインストールされ�
 #: src/mainview/lib/engine-text.ts
 msgid "Uninstall Upkeep from its window on the PC."
 msgstr "Upkeep のアンインストールは PC 上の Upkeep のウィンドウから行ってください。"
+
+#: src/mainview/lib/copy.ts
+msgid "Sign in to Upkeep"
+msgstr "Upkeep にサインイン"
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep is not answering"
+msgstr "Upkeep が応答しません"
+
+#: src/mainview/lib/copy.ts
+msgid "Open the sign-in link from Upkeep's Settings, under Browser access, on the PC where Upkeep runs. The link signs this browser in."
+msgstr "Upkeep が動いている PC で、Upkeep の設定の「ブラウザーからのアクセス」にあるサインインリンクを開いてください。このリンクでこのブラウザーがサインインします。"
+
+#: src/mainview/lib/copy.ts
+msgid "This link is not the current one. Someone pressed New link, or browser access was turned off and on again. Copy the link Settings shows now."
+msgstr "このリンクは現在のものではありません。誰かが「新しいリンク」を押したか、ブラウザーからのアクセスがいったんオフにされてから再びオンにされました。設定にいま表示されているリンクをコピーしてください。"
+
+#: src/mainview/lib/copy.ts
+msgid "Too many wrong links in a row. Upkeep takes no sign-ins for 10 minutes. Browsers already signed in keep working."
+msgstr "間違ったリンクが続けて多すぎました。Upkeep は 10 分間サインインを受け付けません。すでにサインインしているブラウザーはそのまま使えます。"
+
+#: src/mainview/lib/copy.ts
+msgid "This browser was signed out: a new sign-in link was made, or browser access was turned off. Open the current link from Upkeep's Settings."
+msgstr "このブラウザーはサインアウトされました。新しいサインインリンクが作られたか、ブラウザーからのアクセスがオフにされました。Upkeep の設定から現在のリンクを開いてください。"
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep does not accept sign-ins at this address. Use the link from Settings, or add this address in Settings, Browser access, Address through a proxy."
+msgstr "Upkeep はこのアドレスでのサインインを受け付けません。設定のリンクを使うか、このアドレスを設定の「ブラウザーからのアクセス」の「プロキシ経由のアドレス」に追加してください。"
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep may have quit or restarted, or the PC may be asleep. This page tries again every few seconds and opens Upkeep when it answers."
+msgstr "Upkeep が終了したか再起動したか、PC がスリープしている可能性があります。このページは数秒ごとに再試行し、応答があれば Upkeep を開きます。"
+
+#: src/mainview/lib/copy.ts
+msgid "Update Upkeep from its window on the PC."
+msgstr "Upkeep の更新は PC 上の Upkeep のウィンドウから行ってください。"

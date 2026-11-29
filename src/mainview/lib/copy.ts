@@ -1087,8 +1087,39 @@ export const UNINSTALL = {
 	},
 };
 
+/** The page a browser shows when it is not signed in to Upkeep, one paragraph per reason. */
+export const SIGNIN = {
+	get title() {
+		return "Sign in to Upkeep";
+	},
+	get lostTitle() {
+		return "Upkeep is not answering";
+	},
+	get noLink() {
+		return "Open the sign-in link from Upkeep's Settings, under Browser access, on the PC where Upkeep runs. The link signs this browser in.";
+	},
+	get wrongLink() {
+		return "This link is not the current one. Someone pressed New link, or browser access was turned off and on again. Copy the link Settings shows now.";
+	},
+	get wait() {
+		return "Too many wrong links in a row. Upkeep takes no sign-ins for 10 minutes. Browsers already signed in keep working.";
+	},
+	get signedOut() {
+		return "This browser was signed out: a new sign-in link was made, or browser access was turned off. Open the current link from Upkeep's Settings.";
+	},
+	get unknownAddress() {
+		return "Upkeep does not accept sign-ins at this address. Use the link from Settings, or add this address in Settings, Browser access, Address through a proxy.";
+	},
+	get lost() {
+		return "Upkeep may have quit or restarted, or the PC may be asleep. This page tries again every few seconds and opens Upkeep when it answers.";
+	},
+};
+
 /** Upkeep's own update: the row above the list, and its switch in Settings. */
 export const SELF = {
+	get elsewhere() {
+		return "Update Upkeep from its window on the PC.";
+	},
 	get available() {
 		return "A new version of Upkeep is ready.";
 	},

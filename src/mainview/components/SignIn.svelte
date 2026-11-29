@@ -1,0 +1,74 @@
+<script lang="ts">
+	import { LOCKUP_SVG } from "../lib/brand";
+	import { SIGNIN, WIN } from "../lib/copy";
+	import type { SigninReason } from "../lib/signin";
+
+	let { reason }: { reason: SigninReason } = $props();
+
+	const lockup = LOCKUP_SVG.replace("<svg ", '<svg aria-hidden="true" focusable="false" ');
+	const text = $derived(
+		{
+			"no-link": SIGNIN.noLink,
+			"wrong-link": SIGNIN.wrongLink,
+			wait: SIGNIN.wait,
+			"signed-out": SIGNIN.signedOut,
+			"unknown-address": SIGNIN.unknownAddress,
+			lost: SIGNIN.lost,
+		}[reason],
+	);
+
+	// Not answering: ask again every 3 s, and open Upkeep once it answers with this browser signed in.
+	$effect(() => {
+		if (reason !== "lost") return;
+		const timer = setInterval(() => {
+			let value: string | null = null;
+			try {
+				value = localStorage.getItem("upkeep-signin");
+			} catch {
+				value = null;
+			}
+			void fetch("/hello", { cache: "no-store", headers: value ? { "X-Upkeep-Signin": value } : {} })
+				.then((r) => r.json())
+				.then((h: { signedIn?: boolean }) => {
+					if (h.signedIn === true) location.reload();
+				})
+				.catch(() => {});
+		}, 3000);
+		return () => clearInterval(timer);
+	});
+</script>
+
+<main class="signin" data-testid="signin" data-reason={reason}>
+	<!-- The horizontal lockup for the dark ground carries the mark and the word. Trusted constant markup. -->
+	<span class="lockup" role="img" aria-label={WIN.word}>{@html lockup}</span>
+	<h1 data-testid="signin-title">{reason === "lost" ? SIGNIN.lostTitle : SIGNIN.title}</h1>
+	<p data-testid="signin-{reason}">{text}</p>
+</main>
+
+<style>
+	.signin {
+		max-width: 34rem;
+		margin: 12vh auto 0;
+		padding: 0 var(--s6);
+		display: grid;
+		gap: var(--s4);
+		color: var(--text);
+		font-family: var(--sans);
+	}
+	.lockup :global(svg) {
+		display: block;
+		height: 40px;
+		width: auto;
+		margin: -6px 0 -6px -7px;
+	}
+	h1 {
+		font-size: var(--fs-19);
+		margin: 0;
+	}
+	p {
+		margin: 0;
+		font-size: var(--fs-14);
+		color: var(--text-2);
+		line-height: 1.5;
+	}
+</style>

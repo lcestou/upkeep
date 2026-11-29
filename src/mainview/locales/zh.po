@@ -3457,3 +3457,39 @@ msgstr "Upkeep 正在退出，因此未安装此项。"
 #: src/mainview/lib/engine-text.ts
 msgid "Uninstall Upkeep from its window on the PC."
 msgstr "请在电脑上的 Upkeep 窗口中卸载 Upkeep。"
+
+#: src/mainview/lib/copy.ts
+msgid "Sign in to Upkeep"
+msgstr "登录 Upkeep"
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep is not answering"
+msgstr "Upkeep 没有响应"
+
+#: src/mainview/lib/copy.ts
+msgid "Open the sign-in link from Upkeep's Settings, under Browser access, on the PC where Upkeep runs. The link signs this browser in."
+msgstr "在运行 Upkeep 的电脑上，打开 Upkeep 设置中“浏览器访问”下的登录链接。该链接会让此浏览器登录。"
+
+#: src/mainview/lib/copy.ts
+msgid "This link is not the current one. Someone pressed New link, or browser access was turned off and on again. Copy the link Settings shows now."
+msgstr "这个链接不是当前的链接。有人点了“新链接”，或者浏览器访问被关闭后又重新打开。请复制设置中现在显示的链接。"
+
+#: src/mainview/lib/copy.ts
+msgid "Too many wrong links in a row. Upkeep takes no sign-ins for 10 minutes. Browsers already signed in keep working."
+msgstr "连续错误的链接太多。Upkeep 在 10 分钟内不接受登录。已经登录的浏览器可以继续使用。"
+
+#: src/mainview/lib/copy.ts
+msgid "This browser was signed out: a new sign-in link was made, or browser access was turned off. Open the current link from Upkeep's Settings."
+msgstr "此浏览器已退出登录：生成了新的登录链接，或者浏览器访问已关闭。请从 Upkeep 的设置中打开当前链接。"
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep does not accept sign-ins at this address. Use the link from Settings, or add this address in Settings, Browser access, Address through a proxy."
+msgstr "Upkeep 不接受通过此地址登录。请使用设置中的链接，或在“设置 > 浏览器访问 > 通过代理的地址”中添加此地址。"
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep may have quit or restarted, or the PC may be asleep. This page tries again every few seconds and opens Upkeep when it answers."
+msgstr "Upkeep 可能已退出或重启，或者电脑处于睡眠状态。此页面每隔几秒重试一次，Upkeep 响应后就会打开它。"
+
+#: src/mainview/lib/copy.ts
+msgid "Update Upkeep from its window on the PC."
+msgstr "请在电脑上的 Upkeep 窗口中更新 Upkeep。"

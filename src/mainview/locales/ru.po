@@ -3532,3 +3532,39 @@ msgstr "Upkeep завершал работу, поэтому это не уст�
 #: src/mainview/lib/engine-text.ts
 msgid "Uninstall Upkeep from its window on the PC."
 msgstr "Удалите Upkeep из его окна на компьютере."
+
+#: src/mainview/lib/copy.ts
+msgid "Sign in to Upkeep"
+msgstr "Вход в Upkeep"
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep is not answering"
+msgstr "Upkeep не отвечает"
+
+#: src/mainview/lib/copy.ts
+msgid "Open the sign-in link from Upkeep's Settings, under Browser access, on the PC where Upkeep runs. The link signs this browser in."
+msgstr "Откройте ссылку для входа из настроек Upkeep, раздел «Доступ из браузера», на компьютере, где работает Upkeep. Эта ссылка выполняет вход в этом браузере."
+
+#: src/mainview/lib/copy.ts
+msgid "This link is not the current one. Someone pressed New link, or browser access was turned off and on again. Copy the link Settings shows now."
+msgstr "Это не текущая ссылка. Кто-то нажал «Новая ссылка», или доступ из браузера выключили и снова включили. Скопируйте ссылку, которую сейчас показывают настройки."
+
+#: src/mainview/lib/copy.ts
+msgid "Too many wrong links in a row. Upkeep takes no sign-ins for 10 minutes. Browsers already signed in keep working."
+msgstr "Слишком много неверных ссылок подряд. Upkeep не принимает входы 10 минут. Браузеры, которые уже вошли, продолжают работать."
+
+#: src/mainview/lib/copy.ts
+msgid "This browser was signed out: a new sign-in link was made, or browser access was turned off. Open the current link from Upkeep's Settings."
+msgstr "В этом браузере выполнен выход: создана новая ссылка для входа или доступ из браузера выключен. Откройте текущую ссылку из настроек Upkeep."
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep does not accept sign-ins at this address. Use the link from Settings, or add this address in Settings, Browser access, Address through a proxy."
+msgstr "Upkeep не принимает входы по этому адресу. Используйте ссылку из настроек или добавьте этот адрес в «Настройки», «Доступ из браузера», «Адрес через прокси»."
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep may have quit or restarted, or the PC may be asleep. This page tries again every few seconds and opens Upkeep when it answers."
+msgstr "Возможно, Upkeep закрылся или перезапустился, или компьютер в спящем режиме. Эта страница повторяет попытку каждые несколько секунд и откроет Upkeep, когда он ответит."
+
+#: src/mainview/lib/copy.ts
+msgid "Update Upkeep from its window on the PC."
+msgstr "Обновите Upkeep из его окна на компьютере."
