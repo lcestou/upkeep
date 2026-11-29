@@ -11,6 +11,8 @@
 		"svelte.config.js",
 		"src/cli.ts",
 		"scripts/**/*.{ts,mjs}",
+		// The browser-access server the real-server spec starts with bun.
+		"e2e/web-serve.ts",
 		"tools/oxlint/anti-slop/index.ts",
 		// wuchale loads its config by name and its loader through the code it writes into the view.
 		"wuchale.config.js",
