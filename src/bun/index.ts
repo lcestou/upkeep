@@ -28,8 +28,11 @@ import { desktopShortcuts, uninstallUpkeep } from "./uninstall";
 import { CATALOGUE_URL } from "./about";
 import { MESSAGES } from "../shared/messages";
 import { createSelf, type Self, startTestAnswer } from "./self-update";
-import type { WindowHooks } from "./requests";
-import { defineUpkeepRpc } from "./rpc";
+import { upkeepRequests, type WindowHooks } from "./requests";
+import { defineUpkeepRpc, osRelease } from "./rpc";
+import { DEFAULT_BROWSER_ACCESS, networkFacts } from "./web-access";
+import { browserRequests } from "./web-handlers";
+import { type BrowserAccess, createBrowserAccess } from "./web-server";
 import { createWhenDone, WHEN_DONE } from "./when-done";
 import { loadWindowSize, saveWindowSize } from "./window-size";
 import {
@@ -333,16 +336,10 @@ const selfApi: Pick<Self, "snapshot" | "prepare" | "restart" | "dismiss"> = self
 };
 
 // One channel per window: a channel stays tied to the webview it was first given to, so a rebuilt window with the old one never hears from this process and stays blank.
+/** Browser access once its server exists (set after the tray); null before, and always in a start test. */
+let browserAccess: BrowserAccess | null = null;
 /** Browser access before the server exists, and in a start test: off, with nothing to change. */
-const BROWSER_OFF: BrowserAccessView = {
-	on: false,
-	port: 8753,
-	listen: "local",
-	address: null,
-	status: "off",
-	link: null,
-	browsers: 0,
-};
+const BROWSER_OFF: BrowserAccessView = { ...DEFAULT_BROWSER_ACCESS, status: "off", link: null, browsers: 0 };
 
 /**
  * What the requests ask of the main process, for the window's channel and, with onSnapshot left out, for each browser.
@@ -389,11 +386,11 @@ function windowHooks(onSnapshot?: () => void): WindowHooks {
 		extras,
 		whenDone,
 		env: process.env,
-		// Browser access answers off until its server exists.
+		// Read at each call, so a window built before the server sees it once it exists.
 		browser: {
-			view: () => BROWSER_OFF,
-			set: () => BROWSER_OFF,
-			newLink: () => BROWSER_OFF,
+			view: () => browserAccess?.view() ?? BROWSER_OFF,
+			set: (patch) => browserAccess?.set(patch) ?? BROWSER_OFF,
+			newLink: () => browserAccess?.newLink() ?? BROWSER_OFF,
 		},
 	};
 }
@@ -562,6 +559,7 @@ function announceRun(): void {
 // Before the window exists there is nobody to tell; the view asks for a snapshot when it mounts.
 const toView = createCoalescer((event: EngineEvent) => {
 	if (win) rpc.send.event(event);
+	browserAccess?.broadcast(event);
 });
 let phase: RunPhase = "idle";
 // Checks on the owner's schedule for as long as Upkeep runs; any check, pressed or scheduled, restarts the wait.
@@ -583,6 +581,25 @@ self?.subscribe((state) => {
 	toView.push({ type: "self", self: state });
 	refreshTray();
 });
+
+// Browser access: never in a start test (the code above never reaches here then), off until the person turns it on.
+// After the tray, so nothing here can keep the tray from appearing.
+try {
+	browserAccess = createBrowserAccess({
+		paths: deps.paths,
+		viewDir: join(import.meta.dir, "../views/mainview"),
+		handlersFor: () => browserRequests((d) => upkeepRequests(engine, deps, windowHooks(), d), osRelease),
+		network: networkFacts,
+		now: Date.now,
+		log: (line) => console.log(line),
+		retry: { tries: 10, ms: 1000 },
+	});
+	browserAccess.subscribe((browser) => {
+		if (win) rpc.send.event({ type: "browser", browser });
+	});
+} catch (err) {
+	console.error("browser access:", err);
+}
 
 /** After a check of the apps: looks for a new Upkeep too, says so once, and installs it when that is switched on. */
 async function selfLook(): Promise<void> {

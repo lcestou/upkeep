@@ -4,6 +4,15 @@ import type { Engine, EngineDeps } from "../engine/engine";
 import type { UpkeepRPC } from "../mainview/lib/bridge";
 import { type Desktop, upkeepRequests, type WindowHooks } from "./requests";
 
+/** The text of /etc/os-release for a bug report; a system with none still gets a report, it just names less. */
+export function osRelease(): string {
+	try {
+		return readFileSync("/etc/os-release", "utf8");
+	} catch {
+		return "";
+	}
+}
+
 /** The framework's desktop calls, for the requests in requests.ts. */
 const desktop: Desktop = {
 	openPath: (path) => Utils.openPath(path),
@@ -26,14 +35,7 @@ const desktop: Desktop = {
 	spawnDetached: (argv) => {
 		Bun.spawn(argv, { stdin: "ignore", stdout: "ignore", stderr: "ignore" }).unref();
 	},
-	// A system with no os-release file still gets a bug report; it just names less.
-	osRelease: () => {
-		try {
-			return readFileSync("/etc/os-release", "utf8");
-		} catch {
-			return "";
-		}
-	},
+	osRelease,
 };
 
 /** Builds the main-process end of the view channel. Its answers live in requests.ts, which is unit-tested; this file only binds them to the framework. */
