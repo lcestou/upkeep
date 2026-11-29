@@ -22,6 +22,7 @@ Exemptions, all in `.oxlintrc.json` under `overrides`:
   - `src/bun/window-size.ts` (the saved window size)
   - `src/bun/dev-script.ts` (a development build's scripted steps)
   - `src/bun/web-access.ts` (the browser access settings file, /proc/net/route and the PC's network addresses)
+  - `src/bun/web-server.ts` (the frames a browser sends over the WebSocket)
 
   Code anywhere else gets typed values from these files. Add a new one to the override when it is written.
 
