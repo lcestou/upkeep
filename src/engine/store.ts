@@ -446,6 +446,19 @@ export function writeWebhook(paths: Paths, address: string | null): void {
 	writeSecret(paths, webhookFile(paths), address);
 }
 
+/** Browser access's token, kept apart from state.json like the GitHub token: an export, a log or an event never carries it. */
+const browserTokenFile = (paths: Paths) => join(paths.state, "browser-token");
+
+/** The browser-access token, or null when none is kept or the file holds something else. A file others can read is made 0600 first. Never throws. */
+export function readBrowserToken(paths: Paths): string | null {
+	return readSecret(browserTokenFile(paths), (t) => /^[A-Za-z0-9_-]{43}$/.test(t));
+}
+
+/** Keeps the browser-access token in a 0600 file, or deletes it for null. The caller made it with newToken. */
+export function writeBrowserToken(paths: Paths, token: string | null): void {
+	writeSecret(paths, browserTokenFile(paths), token);
+}
+
 /** Records that file holds version, as Upkeep just wrote it. A file that is not there drops the record instead. */
 export function stampInstalled(paths: Paths, key: string, file: string, version: string): void {
 	let st: { size: number; mtimeMs: number; ino: number } | null = null;

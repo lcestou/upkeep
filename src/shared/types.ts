@@ -677,6 +677,18 @@ export type WhenDoneState = {
 	} | null;
 };
 
+/** Browser access as kept in browser-access.json. Apart from Settings so an export never carries it and an import never turns it on. */
+export type BrowserAccessSettings = {
+	/** Off until the person turns it on. Turning it off forgets the token, so the next on makes a new link. */
+	on: boolean;
+	/** 1024 to 65535; any other value reads as 8753. */
+	port: number;
+	/** "local": 127.0.0.1 only. "network": 0.0.0.0, every IPv4 address this PC has. */
+	listen: "local" | "network";
+	/** An origin a proxy or a network name serves Upkeep at, like https://upkeep.example.com, or null. Never a path. */
+	address: string | null;
+};
+
 export type ExtrasSnapshot = { settings: ExtrasSettings; system: SystemState; cleanup: CleanupState };
 
 export type EngineEvent =

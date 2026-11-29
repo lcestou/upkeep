@@ -15,6 +15,7 @@ import {
 	readHistory,
 	readInflight,
 	readRunLog,
+	readBrowserToken,
 	readToken,
 	releaseLock,
 	saveRows,
@@ -22,6 +23,7 @@ import {
 	startTime,
 	updateState,
 	writeInflight,
+	writeBrowserToken,
 	writeToken,
 } from "./store";
 import { tempHome } from "./testkit";
@@ -123,6 +125,22 @@ test("a pasted token is kept 0600, read back trimmed, refused when it is not a t
 	expect(writeToken(t.paths, null)).toBe(true);
 	expect(readToken(t.paths)).toBeNull();
 	expect(writeToken(t.paths, null)).toBe(true);
+});
+
+test("the browser-access token is kept 0600, closed again when opened up, refused when it is not a token, and deleted with null", () => {
+	expect(readBrowserToken(t.paths)).toBeNull();
+	const token = "A".repeat(43);
+	writeBrowserToken(t.paths, token);
+	expect(readBrowserToken(t.paths)).toBe(token);
+	const file = join(t.paths.state, "browser-token");
+	expect(statSync(file).mode & 0o777).toBe(0o600);
+	chmodSync(file, 0o644);
+	expect(readBrowserToken(t.paths)).toBe(token);
+	expect(statSync(file).mode & 0o777).toBe(0o600);
+	writeFileSync(file, "short");
+	expect(readBrowserToken(t.paths)).toBeNull();
+	writeBrowserToken(t.paths, null);
+	expect(readdirSync(t.paths.state).includes("browser-token")).toBe(false);
 });
 
 test("the self-update switch and the skipped build survive a write that changes something else", () => {
