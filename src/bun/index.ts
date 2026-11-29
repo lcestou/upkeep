@@ -9,7 +9,7 @@ import { ensureManifest, loadManifest } from "../engine/manifest";
 import { realDeps } from "../engine/real";
 import { createNoticeSender } from "../engine/webhook";
 import { loadState, updateState } from "../engine/store";
-import type { EngineEvent, RunPhase, WindowButton, WindowChrome } from "../shared/types";
+import type { BrowserAccessView, EngineEvent, RunPhase, WindowButton, WindowChrome } from "../shared/types";
 import { syncAutostart, syncMenuExec } from "./autostart";
 import { syncCommand } from "./command";
 import { kdeButtonLayout, parseButtonLayout, type SystemLayout, windowChrome } from "./chrome";
@@ -28,6 +28,7 @@ import { desktopShortcuts, uninstallUpkeep } from "./uninstall";
 import { CATALOGUE_URL } from "./about";
 import { MESSAGES } from "../shared/messages";
 import { createSelf, type Self, startTestAnswer } from "./self-update";
+import type { WindowHooks } from "./requests";
 import { defineUpkeepRpc } from "./rpc";
 import { createWhenDone, WHEN_DONE } from "./when-done";
 import { loadWindowSize, saveWindowSize } from "./window-size";
@@ -332,9 +333,23 @@ const selfApi: Pick<Self, "snapshot" | "prepare" | "restart" | "dismiss"> = self
 };
 
 // One channel per window: a channel stays tied to the webview it was first given to, so a rebuilt window with the old one never hears from this process and stays blank.
-/** A fresh channel for a new window; see the note above on why one is never reused. `onSnapshot` hears each time the view asks for its snapshot. */
-function makeRpc(onSnapshot?: () => void) {
-	return defineUpkeepRpc(engine, deps, {
+/** Browser access before the server exists, and in a start test: off, with nothing to change. */
+const BROWSER_OFF: BrowserAccessView = {
+	on: false,
+	port: 8753,
+	listen: "local",
+	address: null,
+	status: "off",
+	link: null,
+	browsers: 0,
+};
+
+/**
+ * What the requests ask of the main process, for the window's channel and, with onSnapshot left out, for each browser.
+ * Built fresh per call, so the browser key reads the server as it is now.
+ */
+function windowHooks(onSnapshot?: () => void): WindowHooks {
+	return {
 		self: selfApi,
 		onSnapshot,
 		// The frame first: a login entry or menu entry that cannot be written throws, and must not keep the frame back.
@@ -374,7 +389,18 @@ function makeRpc(onSnapshot?: () => void) {
 		extras,
 		whenDone,
 		env: process.env,
-	});
+		// Browser access answers off until its server exists.
+		browser: {
+			view: () => BROWSER_OFF,
+			set: () => BROWSER_OFF,
+			newLink: () => BROWSER_OFF,
+		},
+	};
+}
+
+/** A fresh channel for a new window; see the note above on why one is never reused. `onSnapshot` hears each time the view asks for its snapshot. */
+function makeRpc(onSnapshot?: () => void) {
+	return defineUpkeepRpc(engine, deps, windowHooks(onSnapshot));
 }
 let rpc = makeRpc();
 

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { createEngine, type EngineDeps } from "../engine/engine";
 import { createExtras } from "../engine/extras/extras";
 import { MESSAGES } from "../shared/messages";
-import type { SelfState } from "../shared/types";
+import type { BrowserAccessSettings, BrowserAccessView, SelfState } from "../shared/types";
 import { claimLock, loadState, readWebhook, releaseLock, saveRows, updateState } from "../engine/store";
 import { recordingRun, tempHome } from "../engine/testkit";
 import { HOME } from "./about";
@@ -23,6 +23,17 @@ check = ["tool", "--version"]
 latest = "npm:tool"
 update = ["tool", "up"]
 `;
+
+/** Browser access as the hooks fake answers it. */
+const BROWSER_VIEW: BrowserAccessView = {
+	on: true,
+	port: 8753,
+	listen: "local",
+	address: null,
+	status: "listening",
+	link: "http://127.0.0.1:8753/?token=x",
+	browsers: 0,
+};
 
 /** A real engine on an empty temp home, a recording desktop, and hooks that note what they were asked. */
 let selfState: SelfState = { phase: "none" };
@@ -91,6 +102,11 @@ function setup(over: Partial<Desktop> = {}) {
 		uninstall: (purge: boolean) => {
 			did.push(`uninstall ${purge}`);
 			return { ok: true };
+		},
+		browser: {
+			view: () => (did.push("browser view"), BROWSER_VIEW),
+			set: (patch: Partial<BrowserAccessSettings>) => (did.push(`browser set ${JSON.stringify(patch)}`), BROWSER_VIEW),
+			newLink: () => (did.push("browser new link"), BROWSER_VIEW),
 		},
 	};
 	return { r: upkeepRequests(engine, deps, hooks, desktop), did, engine };
@@ -186,6 +202,14 @@ test("open goes only to apps.toml, a run log, or a release page the engine fetch
 		`open ${join(t.paths.config, "apps.toml")}`,
 		`open ${join(t.paths.state, "logs", "20261112-090000-b.log")}`,
 	]);
+});
+
+test("the browser access requests go to the main process's browser access", async () => {
+	const { r, did } = setup();
+	expect(await r.browserAccess({})).toEqual(BROWSER_VIEW);
+	expect(await r.setBrowserAccess({ port: 9000 })).toEqual(BROWSER_VIEW);
+	expect(await r.newBrowserLink({})).toEqual(BROWSER_VIEW);
+	expect(did).toEqual(["browser view", 'browser set {"port":9000}', "browser new link"]);
 });
 
 test("the when-done requests answer from the main process, and a choice outside a run is refused", async () => {

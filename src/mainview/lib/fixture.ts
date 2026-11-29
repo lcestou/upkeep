@@ -18,6 +18,7 @@ import type {
 	LogLine,
 	Requests,
 	RequestHandlers,
+	BrowserAccessView,
 	RestorePoint,
 	RunResult,
 	RunState,
@@ -1400,6 +1401,16 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 		}
 	}
 
+	let browser: BrowserAccessView = {
+		on: false,
+		port: 8753,
+		listen: "local",
+		address: null,
+		status: "off",
+		link: null,
+		browsers: 0,
+	};
+
 	const handlers: RequestHandlers = {
 		snapshot: () =>
 			({
@@ -1782,6 +1793,12 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 			return { ok: true };
 		},
 		chrome: () => clone(chrome),
+		browserAccess: () => clone(browser),
+		setBrowserAccess: (patch) => {
+			browser = { ...browser, ...patch };
+			return clone(browser);
+		},
+		newBrowserLink: () => clone(browser),
 		// The browser's languages stand in for the desktop's, so a spec can set them with its locale.
 		languages: () => [...(globalThis.navigator?.languages ?? [])],
 		window: ({ op }) => {

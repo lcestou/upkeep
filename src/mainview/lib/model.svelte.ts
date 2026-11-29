@@ -403,6 +403,8 @@ export class Model {
 			case "whenDone":
 				this.whenDone = e.whenDone;
 				return;
+			case "browser":
+				return;
 			case "extras": {
 				const was = this.extras?.system.phase;
 				this.extras = e.extras;

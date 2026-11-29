@@ -9,7 +9,13 @@ import { MESSAGES } from "../shared/messages";
 import { aboutUrl, releasePage } from "./about";
 import type { Self } from "./self-update";
 import type { WhenDoneControl } from "./when-done";
-import type { RequestHandlers, WindowButton, WindowChrome } from "../shared/types";
+import type {
+	BrowserAccessSettings,
+	BrowserAccessView,
+	RequestHandlers,
+	WindowButton,
+	WindowChrome,
+} from "../shared/types";
 
 /** The newest run log, for "Open log file" when no run is in progress. */
 function newestLog(logDir: string): string | null {
@@ -48,6 +54,12 @@ export type WindowHooks = {
 	onSnapshot?: () => void;
 	/** Uninstalls Upkeep (uninstall.ts) and quits it, or answers why not. */
 	uninstall: (purge: boolean) => { ok: boolean; problem?: string };
+	/** Browser access's settings and link, for the window's Settings. */
+	browser: {
+		view: () => BrowserAccessView;
+		set: (patch: Partial<BrowserAccessSettings>) => BrowserAccessView & { problem?: "port" | "address" };
+		newLink: () => BrowserAccessView;
+	};
 };
 
 /** What the requests ask of the desktop: the framework's Utils in the app, a recorder in tests. */
@@ -283,6 +295,9 @@ export function upkeepRequests(
 		cleanupReview: ({ picks }) => hooks.extras.reviewCleanup(picks),
 		cleanupRun: ({ picks, commands, typed }) => hooks.extras.runCleanup(picks, commands, typed),
 		uninstall: ({ purge }) => hooks.uninstall(purge === true),
+		browserAccess: () => hooks.browser.view(),
+		setBrowserAccess: (patch) => hooks.browser.set(patch),
+		newBrowserLink: () => hooks.browser.newLink(),
 		openTool: ({ what }) => {
 			if (what !== "update-manager") return { ok: false };
 			try {
