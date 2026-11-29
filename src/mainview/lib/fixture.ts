@@ -630,6 +630,7 @@ declare global {
 	var upkeepOps: string[] | undefined;
 	var upkeepSysOps: string[] | undefined;
 	var upkeepFlood: ((lines: number) => Promise<void>) | undefined;
+	var upkeepCopied: string | undefined;
 }
 
 /** How each built row's scripted run ends in the built variant: the starred sentences of plan 5 E. */
@@ -787,6 +788,10 @@ export type FixtureOptions = {
 	notes?: "long";
 	/** "no": logind allows neither suspend nor power-off, so the when-done choice offers Nothing and Quit only. */
 	power?: "no";
+	/** On: the bridge says it is a browser's, so window-only parts hide. */
+	browser?: true;
+	/** taken, failed (detail EACCES) or starting: browser access reports that status once on. */
+	browserPort?: "taken" | "failed" | "starting";
 };
 
 // Cinnamon can put the window buttons on the left: close, maximize, minimize.
@@ -841,11 +846,11 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 		watchUpdates: true,
 	};
 	let chrome: WindowChrome = {
-		own: settings.frame === "own",
+		own: settings.frame === "own" && !opts.browser,
 		side: opts.buttons ?? "left",
 		order: orderFor(opts.buttons ?? "left"),
 		maximized: false,
-		rounded: settings.frame === "own" && settings.corners === "rounded",
+		rounded: settings.frame === "own" && settings.corners === "rounded" && !opts.browser,
 	};
 	let run: RunState = {
 		id: null,
@@ -1401,6 +1406,16 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 		}
 	}
 
+	let browserToken = "FIXTURE0TOKEN0FOR0SPECS0ONLY0000000000000";
+	/** Browser access on: the status the spec asked for, and the link through the address, the network or loopback. */
+	const withLink = (b: BrowserAccessView, token: string): BrowserAccessView => {
+		const status = opts.browserPort ?? "listening";
+		const host = b.address ?? `http://${b.listen === "network" ? "192.168.1.20" : "127.0.0.1"}:${b.port}`;
+		const next: BrowserAccessView = { ...b, status, link: `${host}/?token=${token}` };
+		if (status === "failed") next.detail = "EACCES";
+		else delete next.detail;
+		return next;
+	};
 	let browser: BrowserAccessView = {
 		on: false,
 		port: 8753,
@@ -1743,7 +1758,10 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 			globalThis.upkeepOps?.push(`uninstall ${purge}`);
 			return { ok: true };
 		},
-		copy: () => ({ ok: true }),
+		copy: ({ text }) => {
+			globalThis.upkeepCopied = text;
+			return { ok: true };
+		},
 		suggest: async ({ input, asset }) => {
 			// An archive is opened to find its programs, so it answers slower than an AppImage.
 			await sleep((/ripgrep/i.test(input) ? 1500 : 600) / speed);
@@ -1795,10 +1813,27 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 		chrome: () => clone(chrome),
 		browserAccess: () => clone(browser),
 		setBrowserAccess: (patch) => {
-			browser = { ...browser, ...patch };
+			const port = patch.port;
+			if (port !== undefined && !(Number.isInteger(port) && port >= 1024 && port <= 65535))
+				return { ...clone(browser), problem: "port" as const };
+			const address = patch.address?.trim();
+			let origin: string | null = null;
+			if (address) {
+				// The fixture's twin of the main process's addressOrigin: a whole http(s) origin, no path.
+				const m = /^(https?:\/\/[^/?#@\s]+)\/?$/.exec(address);
+				if (!m?.[1]) return { ...clone(browser), problem: "address" as const };
+				origin = m[1];
+			}
+			const next = { ...browser, ...patch, address: "address" in patch ? origin : browser.address };
+			browser = next.on ? withLink(next, browserToken) : { ...next, status: "off", link: null };
 			return clone(browser);
 		},
-		newBrowserLink: () => clone(browser),
+		newBrowserLink: () => {
+			if (!browser.on) return clone(browser);
+			browserToken = "FIXTURE1TOKEN1FOR1SPECS1ONLY1111111111111";
+			browser = withLink(browser, browserToken);
+			return clone(browser);
+		},
 		// The browser's languages stand in for the desktop's, so a spec can set them with its locale.
 		languages: () => [...(globalThis.navigator?.languages ?? [])],
 		window: ({ op }) => {
@@ -1957,6 +1992,7 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 	};
 
 	return {
+		browser: opts.browser === true ? true : undefined,
 		async request(name, params) {
 			await sleep(0);
 			if (opts.fail === name) {

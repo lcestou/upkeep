@@ -71,9 +71,11 @@
 				data-testid="log-follow"
 				onclick={toggleFollow}>{following ? TEXT.logPause : TEXT.logFollow}</button
 			>
-			<button type="button" class="btn small" data-testid="open-log" onclick={() => model.send("open", { what: "log" })}
-				>{TEXT.openLog}</button
-			>
+			{#if !model.inBrowser}
+				<button type="button" class="btn small" data-testid="open-log" onclick={() => model.send("open", { what: "log" })}
+					>{TEXT.openLog}</button
+				>
+			{/if}
 		</div>
 	</header>
 	<div class="scroll" bind:this={scroller} onscroll={scrolled}>

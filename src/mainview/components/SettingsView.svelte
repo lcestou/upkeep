@@ -1,7 +1,11 @@
 <script lang="ts">
 	import { say } from "../lib/engine-say";
-	import type { ImportAsk, ImportSwitch, Settings } from "../../shared/types";
+	import type { BrowserAccessSettings, ImportAsk, ImportSwitch, Settings } from "../../shared/types";
 	import {
+		BROWSER,
+		browserFailed,
+		browserPortTaken,
+		browsersNow,
 		CHECK_EVERY,
 		CLEAN,
 		IMPORT,
@@ -192,6 +196,50 @@
 		return names[k];
 	}
 
+	// Browser access: the window asks for it once, then browser events keep model.browserAccess current.
+	$effect(() => {
+		if (model.inBrowser) return;
+		void model.send("browserAccess", {}).then((r) => {
+			if (r) model.browserAccess = r;
+		});
+	});
+	const access = $derived(model.browserAccess);
+	/** Why the last port or address was not kept. */
+	let accessProblem = $state<"port" | "address" | null>(null);
+	let linkCopied = $state(false);
+	let addressDraft = $state<string | null>(null);
+
+	/** Changes browser access; a port or address that does not read as one shows its line and changes nothing. */
+	async function setAccess(patch: Partial<BrowserAccessSettings>) {
+		const r = await model.send("setBrowserAccess", patch);
+		if (!r) return;
+		accessProblem = r.problem ?? null;
+		model.browserAccess = r;
+		if (!r.problem && "address" in patch) addressDraft = null;
+	}
+
+	/** Copies the whole link, token included; the page shows it masked. */
+	async function copyLink() {
+		const link = model.browserAccess?.link;
+		if (!link) return;
+		const r = await model.send("copy", { text: link });
+		linkCopied = r?.ok === true;
+	}
+
+	/** A new link: every browser signed in with the old one is signed out. */
+	async function newLink() {
+		const r = await model.send("newBrowserLink", {});
+		if (r) model.browserAccess = r;
+		linkCopied = false;
+	}
+
+	// An address, not words: the same in every language.
+	// @wc-ignore
+	const ADDRESS_EXAMPLE = "https://upkeep.example.com";
+
+	/** The link as Settings shows it: everything after the token's start hidden. */
+	const masked = (link: string) => link.replace(/token=.*$/, "token=\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022");
+
 	/** A release wait in Settings' own words: "Off", "3 days". */
 	const waitLabel = (d: number) => WAIT_DAYS.find((o) => o.v === d)?.label ?? String(d);
 
@@ -212,6 +260,9 @@
 <div class="settings" data-testid="settings">
 	<h2 class="group" data-testid="settings-group-general">{TEXT.groupGeneral}</h2>
 	<div class="sheet">
+		{#if model.inBrowser}
+			<p class="row help" data-testid="general-elsewhere">{BROWSER.generalElsewhere}</p>
+		{:else}
 		<label class="row">
 			<span class="text">
 				<span data-testid="setting-login-label">{TEXT.startAtLogin}</span>
@@ -236,6 +287,7 @@
 				onchange={(e) => set({ upkeepCommand: e.currentTarget.checked })}
 			/>
 		</label>
+		{/if}
 		<div class="row">
 			<span class="text" id="language-label" data-testid="setting-language-label">{TEXT.language}</span>
 			<LanguagePicker
@@ -347,6 +399,7 @@
 					{tokenFallback === "gh" ? TEXT.tokenFallbackGh : TEXT.tokenFallbackNone}
 				</p>{/if}
 		</div>
+		{#if !model.inBrowser}
 		<label class="row">
 			<span class="text">
 				<span data-testid="setting-self-auto-label">{SELF.auto}</span>
@@ -359,6 +412,7 @@
 				onchange={(e) => set({ selfAuto: e.currentTarget.checked })}
 			/>
 		</label>
+		{/if}
 	</div>
 	<h2 class="group" data-testid="settings-group-notices">{TEXT.groupNotices}</h2>
 	<div class="sheet">
@@ -457,6 +511,9 @@
 		</label>
 		<div class="row stack">
 			<span class="text">{TEXT.appList}</span>
+			{#if model.inBrowser}
+				<p class="help" data-testid="setup-note-browser">{BROWSER.setupElsewhere}</p>
+			{:else}
 			<span class="buttons">
 				<button type="button" class="btn small" data-testid="open-manifest" onclick={() => model.send("open", { what: "manifest" })}
 					>{TEXT.openManifest}</button
@@ -467,6 +524,7 @@
 				>
 			</span>
 			<p class="help" data-testid="setup-note" aria-live="polite">{note ?? TEXT.setupHelp}</p>
+			{/if}
 			{#if importAsk}
 				<div class="confirm import-ask" role="group" aria-labelledby="import-ask">
 					{#if importAsk.apps.length > 0}
@@ -560,6 +618,9 @@
 			<span class="help" data-testid="setting-system-help">{SYS.settingHelp}</span>
 		</label>
 		{#if model.extras?.settings.system === "show"}
+			{#if model.inBrowser}
+				<p class="row help" data-testid="system-install-elsewhere">{BROWSER.systemInstallElsewhere}</p>
+			{:else}
 			<label class="row stack">
 				<span class="text">{SYS.installSetting}</span>
 				<input
@@ -588,6 +649,7 @@
 					>
 				</label>
 			{/if}
+			{/if}
 		{/if}
 		<label class="row stack">
 			<span class="text">{CLEAN.setting}</span>
@@ -613,6 +675,111 @@
 			</label>
 		{/if}
 	</div>
+	<h2 class="group" data-testid="settings-group-browser">{BROWSER.group}</h2>
+	<div class="sheet">
+		{#if model.inBrowser}
+			<p class="row help" data-testid="browser-elsewhere">{BROWSER.elsewhere}</p>
+		{:else}
+			<label class="row">
+				<span class="text">
+					<span data-testid="setting-browser-label">{BROWSER.setting}</span>
+					<span class="hint" data-testid="setting-browser-hint">{BROWSER.hint}</span>
+				</span>
+				<input
+					type="checkbox"
+					checked={access?.on === true}
+					data-testid="setting-browser"
+					onchange={(e) => setAccess({ on: e.currentTarget.checked })}
+				/>
+			</label>
+			{#if access?.on}
+				<div class="row stack">
+					<span class="text" id="browser-listen-label" data-testid="browser-listen-label">{BROWSER.listen}</span>
+					<div class="seg" role="radiogroup" aria-labelledby="browser-listen-label" data-testid="setting-browser-listen">
+						{#each [{ v: "local", t: BROWSER.local }, { v: "network", t: BROWSER.network }] as const as l (l.v)}
+							<button
+								type="button"
+								role="radio"
+								onkeydown={onseg}
+								aria-checked={access.listen === l.v}
+								tabindex={access.listen === l.v ? 0 : -1}
+								data-testid="setting-browser-listen-{l.v}"
+								onclick={() => setAccess({ listen: l.v })}>{l.t}</button
+							>
+						{/each}
+					</div>
+					{#if access.listen === "network"}
+						<p class="help" role="status" data-testid="browser-network-warn">{BROWSER.networkWarn}</p>
+					{/if}
+				</div>
+				<label class="row">
+					<span class="text" data-testid="setting-browser-port-label">{BROWSER.port}</span>
+					<input
+						class="token port"
+						type="number"
+						inputmode="numeric"
+						min="1024"
+						max="65535"
+						value={access.port}
+						data-testid="setting-browser-port"
+						onchange={(e) => setAccess({ port: Number(e.currentTarget.value) })}
+					/>
+				</label>
+				{#if accessProblem === "port"}<p class="help" role="status" data-testid="browser-port-problem">
+						{BROWSER.portProblem}
+					</p>{/if}
+				{#if access.status === "starting"}<p class="help" role="status" data-testid="browser-status-starting">
+						{BROWSER.starting}
+					</p>{/if}
+				{#if access.status === "taken"}<p class="problem" role="status" data-testid="browser-status-taken">
+						{browserPortTaken(access.port)}
+					</p>{/if}
+				{#if access.status === "failed"}<p class="problem" role="status" data-testid="browser-status-failed">
+						{browserFailed(access.detail ?? "")}
+					</p>{/if}
+				<div class="row stack">
+					<span class="text" id="browser-address-label" data-testid="setting-browser-address-label"
+						>{BROWSER.address}</span
+					>
+					<input
+						class="token"
+						type="text"
+						inputmode="url"
+						autocomplete="off"
+						spellcheck="false"
+						placeholder={ADDRESS_EXAMPLE}
+						aria-labelledby="browser-address-label"
+						value={addressDraft ?? access.address ?? ""}
+						data-testid="setting-browser-address"
+						oninput={(e) => (addressDraft = e.currentTarget.value)}
+						onchange={(e) => setAccess({ address: e.currentTarget.value.trim() })}
+					/>
+					<p class="help" data-testid="browser-address-help">{BROWSER.addressHelp}</p>
+					{#if accessProblem === "address"}<p class="help" role="status" data-testid="browser-address-problem">
+							{BROWSER.addressProblem}
+						</p>{/if}
+				</div>
+				{#if access.link}
+					<div class="row stack">
+						<span class="text" data-testid="browser-link-label">{BROWSER.link}</span>
+						<span class="mono link" data-testid="browser-link">{masked(access.link)}</span>
+						<span class="buttons">
+							<button type="button" class="btn small" data-testid="browser-link-copy" onclick={copyLink}
+								>{BROWSER.copyLink}</button
+							>
+							{#if linkCopied}<span class="kept" role="status" data-testid="browser-link-copied">{TEXT.copied}</span>{/if}
+							<button type="button" class="btn small" data-testid="browser-link-new" onclick={newLink}
+								>{BROWSER.newLink}</button
+							>
+						</span>
+						<p class="help" data-testid="browser-link-new-help">{BROWSER.newLinkHelp}</p>
+						<p class="help" data-testid="browser-browsers">{browsersNow(access.browsers)}</p>
+					</div>
+				{/if}
+			{/if}
+		{/if}
+	</div>
+	{#if !model.inBrowser}
 	<h2 class="group" data-testid="settings-group-window">{WIN.group}</h2>
 	<div class="sheet">
 		<div class="row stack">
@@ -668,6 +835,7 @@
 			</div>
 		{/if}
 	</div>
+	{/if}
 	<h2 class="group" data-testid="settings-group-about">{WIN.about}</h2>
 	<div class="sheet about" data-testid="about">
 		<!-- The horizontal lockup for the dark ground carries the mark and the word. Trusted constant markup. -->
@@ -690,7 +858,9 @@
 			{/each}
 		</div>
 		<div class="uninstall">
-			{#if closing}
+			{#if model.inBrowser}
+				<p class="help" data-testid="uninstall-elsewhere">{BROWSER.uninstallElsewhere}</p>
+			{:else if closing}
 				<p role="status" data-testid="uninstall-closing">{UNINSTALL.closing}</p>
 			{:else if askingUninstall}
 				<div class="confirm" role="group" aria-labelledby="uninstall-ask">
@@ -813,6 +983,14 @@
 		font-size: var(--fs-12);
 	}
 	/* A choice under a stacked row, each on its own line below the field. */
+	.port {
+		width: 8em;
+	}
+	.link {
+		font-size: var(--fs-12);
+		overflow-wrap: anywhere;
+		color: var(--text-2);
+	}
 	.sub {
 		flex-basis: 100%;
 		display: flex;

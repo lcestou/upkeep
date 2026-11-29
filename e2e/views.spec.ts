@@ -37,8 +37,17 @@ test("Settings groups its rows under headings, in order", async ({ page }) => {
 	await load(page);
 	await page.getByTestId("tab-settings").click();
 	const headings = page.locator('[data-testid^="settings-group-"]');
-	await expect(headings).toHaveText(["General", "Updates", "Notices", "Safety", "System", "Window", "About"]);
-	await expect(page.getByTestId("settings").getByRole("heading", { level: 2 })).toHaveCount(7);
+	await expect(headings).toHaveText([
+		"General",
+		"Updates",
+		"Notices",
+		"Safety",
+		"System",
+		"Browser access",
+		"Window",
+		"About",
+	]);
+	await expect(page.getByTestId("settings").getByRole("heading", { level: 2 })).toHaveCount(8);
 	// Each heading's sheet is the element right after it, and holds that group's rows.
 	const groups = {
 		general: ["setting-login", "setting-command", "setting-language"],
@@ -46,6 +55,7 @@ test("Settings groups its rows under headings, in order", async ({ page }) => {
 		notices: ["setting-notify", "setting-webhook-label"],
 		safety: ["setting-keep", "export-setup", "import-setup"],
 		system: ["setting-system", "setting-cleanup"],
+		browser: ["setting-browser"],
 		window: ["setting-frame"],
 		about: ["version", "uninstall"],
 	};

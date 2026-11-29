@@ -3479,6 +3479,7 @@ msgstr "Timeshift's list of snapshots could not be read"
 msgid "Upkeep was quitting, so this was not installed."
 msgstr "Upkeep was quitting, so this was not installed."
 
+#: src/mainview/lib/copy.ts
 #: src/mainview/lib/engine-text.ts
 msgid "Uninstall Upkeep from its window on the PC."
 msgstr "Uninstall Upkeep from its window on the PC."
@@ -3518,3 +3519,102 @@ msgstr "Upkeep may have quit or restarted, or the PC may be asleep. This page tr
 #: src/mainview/lib/copy.ts
 msgid "Update Upkeep from its window on the PC."
 msgstr "Update Upkeep from its window on the PC."
+
+#: src/mainview/lib/copy.ts
+msgid "Browser access"
+msgstr "Browser access"
+
+#: src/mainview/lib/copy.ts
+msgid "Open Upkeep in a browser"
+msgstr "Open Upkeep in a browser"
+
+#: src/mainview/lib/copy.ts
+msgid "Lets a web browser on this PC or on another device show this window and do its update work, installs, restarts and administrator steps included. A browser needs the sign-in link below."
+msgstr "Lets a web browser on this PC or on another device show this window and do its update work, installs, restarts and administrator steps included. A browser needs the sign-in link below."
+
+#: src/mainview/lib/copy.ts
+msgid "Reachable from"
+msgstr "Reachable from"
+
+#: src/mainview/lib/copy.ts
+msgid "This PC only"
+msgstr "This PC only"
+
+#: src/mainview/lib/copy.ts
+msgid "Devices on my network"
+msgstr "Devices on my network"
+
+#: src/mainview/lib/copy.ts
+msgid "Devices on your network connect over plain http, so anyone else on that network can read what passes, the sign-in link included. Use it on a network you trust, or reach Upkeep through a proxy with https."
+msgstr "Devices on your network connect over plain http, so anyone else on that network can read what passes, the sign-in link included. Use it on a network you trust, or reach Upkeep through a proxy with https."
+
+#: src/mainview/lib/copy.ts
+msgid "Port"
+msgstr "Port"
+
+#: src/mainview/lib/copy.ts
+msgid "Pick a port from 1024 to 65535."
+msgstr "Pick a port from 1024 to 65535."
+
+#: src/mainview/lib/copy.ts
+msgid "Starting…"
+msgstr "Starting…"
+
+#: src/mainview/lib/copy.ts
+msgid "Address through a proxy (optional)"
+msgstr "Address through a proxy (optional)"
+
+#: src/mainview/lib/copy.ts
+msgid "The address a reverse proxy, or a name on your network, serves Upkeep at. Upkeep then accepts sign-ins from it. The proxy has to pass WebSockets through, and a proxy on another machine needs Devices on my network."
+msgstr "The address a reverse proxy, or a name on your network, serves Upkeep at. Upkeep then accepts sign-ins from it. The proxy has to pass WebSockets through, and a proxy on another machine needs Devices on my network."
+
+#: src/mainview/lib/copy.ts
+msgid "Give a whole address with no path, like https://upkeep.example.com."
+msgstr "Give a whole address with no path, like https://upkeep.example.com."
+
+#: src/mainview/lib/copy.ts
+msgid "Sign-in link"
+msgstr "Sign-in link"
+
+#: src/mainview/lib/copy.ts
+msgid "Copy link"
+msgstr "Copy link"
+
+#: src/mainview/lib/copy.ts
+msgid "New link"
+msgstr "New link"
+
+#: src/mainview/lib/copy.ts
+msgid "Makes a new sign-in link and signs out every browser that used the old one. Press it once your devices are signed in."
+msgstr "Makes a new sign-in link and signs out every browser that used the old one. Press it once your devices are signed in."
+
+#: src/mainview/lib/copy.ts
+msgid "Change browser access in Upkeep's window on the PC."
+msgstr "Change browser access in Upkeep's window on the PC."
+
+#: src/mainview/lib/copy.ts
+msgid "Start at login and the upkeep command are set in Upkeep's window on the PC."
+msgstr "Start at login and the upkeep command are set in Upkeep's window on the PC."
+
+#: src/mainview/lib/copy.ts
+msgid "Installing system updates from Upkeep is turned on or off in its window on the PC."
+msgstr "Installing system updates from Upkeep is turned on or off in its window on the PC."
+
+#: src/mainview/lib/copy.ts
+msgid "Opening the app list, Export and Import work only in Upkeep's window on the PC."
+msgstr "Opening the app list, Export and Import work only in Upkeep's window on the PC."
+
+#. 0: port
+#: src/mainview/lib/copy.ts
+msgid "Port {0} is in use by another program. Pick another port."
+msgstr "Port {0} is in use by another program. Pick another port."
+
+#. 0: detail
+#: src/mainview/lib/copy.ts
+msgid "Browser access could not start: {0}"
+msgstr "Browser access could not start: {0}"
+
+#. 0: n
+#: src/mainview/lib/copy.ts
+msgid "Browsers connected now: {0}"
+msgstr "Browsers connected now: {0}"

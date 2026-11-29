@@ -3454,6 +3454,7 @@ msgstr "Timeshift のスナップショット一覧を読み取れませんで�
 msgid "Upkeep was quitting, so this was not installed."
 msgstr "Upkeep が終了中だったため、これはインストールされませんでした。"
 
+#: src/mainview/lib/copy.ts
 #: src/mainview/lib/engine-text.ts
 msgid "Uninstall Upkeep from its window on the PC."
 msgstr "Upkeep のアンインストールは PC 上の Upkeep のウィンドウから行ってください。"
@@ -3493,3 +3494,102 @@ msgstr "Upkeep が終了したか再起動したか、PC がスリープして�
 #: src/mainview/lib/copy.ts
 msgid "Update Upkeep from its window on the PC."
 msgstr "Upkeep の更新は PC 上の Upkeep のウィンドウから行ってください。"
+
+#: src/mainview/lib/copy.ts
+msgid "Browser access"
+msgstr "ブラウザーからのアクセス"
+
+#: src/mainview/lib/copy.ts
+msgid "Open Upkeep in a browser"
+msgstr "ブラウザーで Upkeep を開く"
+
+#: src/mainview/lib/copy.ts
+msgid "Lets a web browser on this PC or on another device show this window and do its update work, installs, restarts and administrator steps included. A browser needs the sign-in link below."
+msgstr "この PC や別の機器の Web ブラウザーでこのウィンドウを表示し、インストール、再起動、管理者の手順を含む更新作業を行えるようにします。ブラウザーには下のサインインリンクが必要です。"
+
+#: src/mainview/lib/copy.ts
+msgid "Reachable from"
+msgstr "アクセスできる範囲"
+
+#: src/mainview/lib/copy.ts
+msgid "This PC only"
+msgstr "この PC のみ"
+
+#: src/mainview/lib/copy.ts
+msgid "Devices on my network"
+msgstr "自分のネットワーク上の機器"
+
+#: src/mainview/lib/copy.ts
+msgid "Devices on your network connect over plain http, so anyone else on that network can read what passes, the sign-in link included. Use it on a network you trust, or reach Upkeep through a proxy with https."
+msgstr "ネットワーク上の機器は暗号化されていない http で接続するため、同じネットワーク上の誰でもやり取りの内容をサインインリンクも含めて読めます。信頼できるネットワークで使うか、https のプロキシ経由で Upkeep にアクセスしてください。"
+
+#: src/mainview/lib/copy.ts
+msgid "Port"
+msgstr "ポート"
+
+#: src/mainview/lib/copy.ts
+msgid "Pick a port from 1024 to 65535."
+msgstr "1024 から 65535 までのポートを選んでください。"
+
+#: src/mainview/lib/copy.ts
+msgid "Starting…"
+msgstr "起動中…"
+
+#: src/mainview/lib/copy.ts
+msgid "Address through a proxy (optional)"
+msgstr "プロキシ経由のアドレス（任意）"
+
+#: src/mainview/lib/copy.ts
+msgid "The address a reverse proxy, or a name on your network, serves Upkeep at. Upkeep then accepts sign-ins from it. The proxy has to pass WebSockets through, and a proxy on another machine needs Devices on my network."
+msgstr "リバースプロキシ、またはネットワーク上の名前で Upkeep を提供するアドレスです。Upkeep はそこからのサインインを受け付けます。プロキシは WebSocket を通す必要があり、別のマシン上のプロキシには「自分のネットワーク上の機器」が必要です。"
+
+#: src/mainview/lib/copy.ts
+msgid "Give a whole address with no path, like https://upkeep.example.com."
+msgstr "https://upkeep.example.com のように、パスを含まない完全なアドレスを入力してください。"
+
+#: src/mainview/lib/copy.ts
+msgid "Sign-in link"
+msgstr "サインインリンク"
+
+#: src/mainview/lib/copy.ts
+msgid "Copy link"
+msgstr "リンクをコピー"
+
+#: src/mainview/lib/copy.ts
+msgid "New link"
+msgstr "新しいリンク"
+
+#: src/mainview/lib/copy.ts
+msgid "Makes a new sign-in link and signs out every browser that used the old one. Press it once your devices are signed in."
+msgstr "新しいサインインリンクを作り、古いリンクを使ったすべてのブラウザーをサインアウトします。機器のサインインが済んだら押してください。"
+
+#: src/mainview/lib/copy.ts
+msgid "Change browser access in Upkeep's window on the PC."
+msgstr "ブラウザーからのアクセスは PC 上の Upkeep のウィンドウで変更してください。"
+
+#: src/mainview/lib/copy.ts
+msgid "Start at login and the upkeep command are set in Upkeep's window on the PC."
+msgstr "ログイン時に起動と upkeep コマンドは PC 上の Upkeep のウィンドウで設定します。"
+
+#: src/mainview/lib/copy.ts
+msgid "Installing system updates from Upkeep is turned on or off in its window on the PC."
+msgstr "Upkeep からのシステム更新のインストールは、PC 上の Upkeep のウィンドウでオン・オフします。"
+
+#: src/mainview/lib/copy.ts
+msgid "Opening the app list, Export and Import work only in Upkeep's window on the PC."
+msgstr "アプリ一覧を開く、書き出し、読み込みは PC 上の Upkeep のウィンドウでのみ使えます。"
+
+#. 0: port
+#: src/mainview/lib/copy.ts
+msgid "Port {0} is in use by another program. Pick another port."
+msgstr "ポート {0} は別のプログラムが使っています。別のポートを選んでください。"
+
+#. 0: detail
+#: src/mainview/lib/copy.ts
+msgid "Browser access could not start: {0}"
+msgstr "ブラウザーからのアクセスを開始できませんでした: {0}"
+
+#. 0: n
+#: src/mainview/lib/copy.ts
+msgid "Browsers connected now: {0}"
+msgstr "現在接続中のブラウザー: {0}"

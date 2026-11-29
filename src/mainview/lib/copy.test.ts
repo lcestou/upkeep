@@ -1,6 +1,10 @@
 import { expect, test } from "bun:test";
 import type { AppState, RunResult, RunState } from "../../shared/types";
 import {
+	BROWSER,
+	browserFailed,
+	browserPortTaken,
+	browsersNow,
 	SIGNIN,
 	SELF,
 	WATCH,
@@ -488,4 +492,15 @@ test("the sign-in page's words, and where a browser updates Upkeep", () => {
 	expect(SIGNIN.unknownAddress).toContain("Address through a proxy");
 	expect(SIGNIN.lost).toContain("tries again");
 	expect(SELF.elsewhere).toBe("Update Upkeep from its window on the PC.");
+});
+
+test("browser access's words, every one a sentence or a label, and its three lines with a value", () => {
+	for (const [key, text] of Object.entries(Object.getOwnPropertyDescriptors(BROWSER))) {
+		const value = text.get?.();
+		expect(typeof value === "string" && value.length > 0, key).toBe(true);
+	}
+	expect(BROWSER.group).toBe("Browser access");
+	expect(browserPortTaken(8753)).toBe("Port 8753 is in use by another program. Pick another port.");
+	expect(browserFailed("EACCES")).toBe("Browser access could not start: EACCES");
+	expect(browsersNow(2)).toBe("Browsers connected now: 2");
 });

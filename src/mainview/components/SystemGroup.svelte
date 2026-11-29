@@ -122,7 +122,7 @@
 			</h2>
 			<span class="sub" data-testid="system-checked">{sub}</span>
 			<span class="tools">
-				{#if mint}<button
+				{#if mint && !model.inBrowser}<button
 						type="button"
 						class="btn small quiet tool"
 						data-testid="open-update-manager"

@@ -233,9 +233,11 @@
 		<p class="hint" id="add-hint">{ADD.hint}</p>
 		{#if pendingPath}<p class="hint mono" data-testid="pending-path">{pendingPath}</p>{/if}
 		<div class="more">
-			<button type="button" class="btn small" data-testid="add-pick" aria-disabled={working} onclick={() => !working && pick()}
-				>{ADD.pick}</button
-			>
+			{#if !model.inBrowser}
+				<button type="button" class="btn small" data-testid="add-pick" aria-disabled={working} onclick={() => !working && pick()}
+					>{ADD.pick}</button
+				>
+			{/if}
 			<button type="button" class="btn small" data-testid="add-scan" aria-disabled={working} onclick={() => !working && scan()}>
 				{#if busy === "scan"}<span class="spin" aria-hidden="true"></span>{ADD.scanning}{:else}{ADD.scan}{/if}
 			</button>
@@ -255,7 +257,7 @@
 			failure={failures[s.spec.key] ?? null}
 			onadd={addOne}
 			onasset={(asset) => find(asset)}
-			onmanifest={() => model.send("open", { what: "manifest" })}
+			onmanifest={model.inBrowser ? undefined : () => model.send("open", { what: "manifest" })}
 		/>
 	{/each}
 
@@ -286,7 +288,7 @@
 								</span>
 								{#if failures[s.spec.key]}
 									<span class="fail" data-testid="scan-fail-{s.spec.key}">{say(failures[s.spec.key])}</span>
-									{#if aboutManifest(failures[s.spec.key])}<button
+									{#if aboutManifest(failures[s.spec.key]) && !model.inBrowser}<button
 											type="button"
 											class="btn small toml"
 											data-testid="scan-open-manifest-{s.spec.key}"

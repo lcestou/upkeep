@@ -13,6 +13,7 @@ export type UpkeepRPC = {
 const VARIANTS: FixtureVariant[] = ["default", "empty", "checking", "problems", "many", "built", "none"];
 const SELF_PHASES = ["available", "preparing", "ready", "restarting", "failed", "rolled-back", "updated"] as const;
 const RATES = ["out", "signed", "soon"] as const;
+const BROWSER_PORTS = ["taken", "failed", "starting"] as const;
 const SYSTEM_VARIANTS: SystemVariant[] = [
 	"off",
 	"show",
@@ -118,6 +119,8 @@ export async function getBridge(): Promise<Bridge | SigninReason> {
 			quiet: query.get("quiet") === "cut" ? "cut" : query.get("quiet") === "root" ? "root" : undefined,
 			notes: query.get("notes") === "long" ? "long" : undefined,
 			power: query.get("power") === "no" ? "no" : undefined,
+			browser: query.get("browser") === "on" ? true : undefined,
+			browserPort: BROWSER_PORTS.find((v) => v === query.get("browserport")),
 		});
 	}
 
