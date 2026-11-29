@@ -3503,3 +3503,7 @@ msgstr "No se pudo leer la lista de instantáneas de Timeshift"
 #: src/mainview/lib/engine-text.ts
 msgid "Upkeep was quitting, so this was not installed."
 msgstr "Upkeep se estaba cerrando, así que esto no se instaló."
+
+#: src/mainview/lib/engine-text.ts
+msgid "Uninstall Upkeep from its window on the PC."
+msgstr "Desinstala Upkeep desde su ventana en el PC."

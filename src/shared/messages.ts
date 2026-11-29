@@ -83,6 +83,8 @@ export const MESSAGES = {
 	notInstalledYet: (v0: Value) => `It is not installed here yet: Upkeep keeps ${v0} up to date once it is.`,
 	/** bun/index.ts */
 	uninstallInstalledOnly: () => `Only an installed Upkeep can uninstall itself.`,
+	/** bun/web-handlers.ts */
+	uninstallFromWindow: () => `Uninstall Upkeep from its window on the PC.`,
 	/** bun/index.ts */
 	uninstallWaitRun: () => `Upkeep is installing something. Uninstall once it is done.`,
 	/** bun/index.ts. {0} the install folder */

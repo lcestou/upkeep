@@ -3453,3 +3453,7 @@ msgstr "无法读取 Timeshift 的快照列表"
 #: src/mainview/lib/engine-text.ts
 msgid "Upkeep was quitting, so this was not installed."
 msgstr "Upkeep 正在退出，因此未安装此项。"
+
+#: src/mainview/lib/engine-text.ts
+msgid "Uninstall Upkeep from its window on the PC."
+msgstr "请在电脑上的 Upkeep 窗口中卸载 Upkeep。"

@@ -1,0 +1,161 @@
+import { MESSAGES } from "../shared/messages";
+import type { ExtrasSettings, RequestHandlers, Requests, Settings } from "../shared/types";
+import type { Desktop } from "./requests";
+
+/**
+ * Where each request may come from. "browser": a browser gets the window's answer. "changed": a browser gets a
+ * different one (no link, no window frame, only some settings). "pc": refused from a browser, because it changes how
+ * Upkeep itself runs on the PC or acts on the PC's desktop. A new request does not type-check until it is placed here.
+ */
+export const REQUEST_PLACE = {
+	snapshot: "browser",
+	check: "browser",
+	install: "browser",
+	stopAfterCurrent: "browser",
+	stopNow: "browser",
+	dismissSummary: "browser",
+	restore: "browser",
+	setSkip: "browser",
+	setHold: "browser",
+	setPause: "browser",
+	setAuto: "browser",
+	endWatch: "browser",
+	setPrerelease: "browser",
+	versions: "browser",
+	releaseNotes: "browser",
+	installVersion: "browser",
+	setMenu: "browser",
+	token: "browser",
+	webhook: "browser",
+	setWebhook: "browser",
+	setToken: "browser",
+	history: "browser",
+	runLog: "browser",
+	languages: "browser",
+	suggest: "browser",
+	scan: "browser",
+	addApps: "browser",
+	removeApp: "browser",
+	restartApp: "browser",
+	extras: "browser",
+	self: "browser",
+	selfDismiss: "browser",
+	whenDone: "browser",
+	setWhenDone: "browser",
+	cancelWhenDone: "browser",
+	systemCheck: "browser",
+	systemPlan: "browser",
+	systemInstall: "browser",
+	systemSnapshotAnswer: "browser",
+	cleanupMeasure: "browser",
+	cleanupReview: "browser",
+	cleanupRun: "browser",
+	open: "changed",
+	chrome: "changed",
+	setSettings: "changed",
+	setExtras: "changed",
+	browserAccess: "changed",
+	window: "pc",
+	pickFile: "pc",
+	exportSetup: "pc",
+	importSetup: "pc",
+	uninstall: "pc",
+	openTool: "pc",
+	selfUpdate: "pc",
+	selfRestart: "pc",
+	setBrowserAccess: "pc",
+	newBrowserLink: "pc",
+	copy: "pc",
+} as const satisfies Record<keyof Requests, "browser" | "changed" | "pc">;
+
+/**
+ * The settings a browser may change. "pc" ones (start at login, the upkeep command, the frame, self-update) change how
+ * Upkeep runs on the PC, so a browser's setSettings drops them. A new setting does not type-check until it is placed.
+ */
+export const SETTING_PLACE = {
+	keepBackups: "browser",
+	notify: "browser",
+	checkEvery: "browser",
+	language: "browser",
+	waitDays: "browser",
+	waitExceptSecurity: "browser",
+	waitUnmetered: "browser",
+	webhookReady: "browser",
+	webhookRun: "browser",
+	watchUpdates: "browser",
+	checkAtLogin: "pc",
+	frame: "pc",
+	buttons: "pc",
+	corners: "pc",
+	selfAuto: "pc",
+	upkeepCommand: "pc",
+} as const satisfies Record<keyof Settings, "browser" | "pc">;
+
+/** The extras a browser may change: never the switches that let Upkeep run root steps, which only the window turns on. */
+export const EXTRAS_PLACE = {
+	system: "browser",
+	cleanup: "browser",
+	devCaches: "browser",
+	systemInstall: "pc",
+	snapshotBeforeSystem: "pc",
+} as const satisfies Record<keyof ExtrasSettings, "browser" | "pc">;
+
+/** The keys of patch that place calls "browser"; a key place does not know (a hand-made request) is dropped too. */
+function browserPart<T extends object>(
+	patch: Partial<T>,
+	place: { readonly [K in keyof T]: "browser" | "pc" },
+): Partial<T> {
+	const out: Partial<T> = {};
+	// SAFETY: Object.keys of a Partial<T> lists keys of T or strays; a stray reads place as undefined and is dropped.
+	for (const key of Object.keys(patch) as (keyof T)[]) if (place[key] === "browser") out[key] = patch[key];
+	return out;
+}
+
+/**
+ * The requests a browser may make: the window's answers, minus what changes how Upkeep runs on the PC, with nothing
+ * shown or started on the PC's desktop. Web links come back to the browser as `url` to open itself. Call once per
+ * connection: each set keeps its own import ask and its own last opened link.
+ */
+export function browserRequests(make: (desktop: Desktop) => RequestHandlers, osRelease: () => string): RequestHandlers {
+	let opened: string | null = null;
+	const desktop: Desktop = {
+		openPath: () => false,
+		openExternal: (url) => {
+			opened = url;
+			return true;
+		},
+		clipboardWriteText: () => {},
+		pickFile: async () => [],
+		pickFolder: async () => [],
+		spawnDetached: () => {
+			throw new Error("not from a browser");
+		},
+		osRelease,
+	};
+	const base = make(desktop);
+	/** Browser access as the browser may see it: never the link. */
+	const withoutLink = async () => ({ ...(await base.browserAccess({})), link: null });
+	return {
+		...base,
+		open: async (p) => {
+			opened = null;
+			const r = await base.open(p);
+			return opened ? { ok: r.ok, url: opened } : { ok: false };
+		},
+		chrome: async () => ({ ...(await base.chrome({})), own: false, rounded: false, order: [] }),
+		setSettings: (patch) => base.setSettings(browserPart(patch, SETTING_PLACE)),
+		setExtras: (patch) => base.setExtras(browserPart(patch, EXTRAS_PLACE)),
+		browserAccess: withoutLink,
+		window: () => ({ ok: false }),
+		pickFile: () => ({ path: null }),
+		exportSetup: () => ({ ok: false }),
+		importSetup: () => ({ ok: false }),
+		openTool: () => ({ ok: false }),
+		copy: () => ({ ok: false }),
+		selfUpdate: () => ({ ok: false }),
+		selfRestart: () => ({ ok: false }),
+		uninstall: () => ({ ok: false, problem: MESSAGES.uninstallFromWindow() }),
+		setBrowserAccess: withoutLink,
+		newBrowserLink: withoutLink,
+	};
+}
