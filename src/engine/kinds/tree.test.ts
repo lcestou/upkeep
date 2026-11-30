@@ -416,11 +416,13 @@ test("a source point carries keep_with_restore: revertFiles leaves settings alon
 	expect(readdirSync(aside)).toEqual(first);
 	expect(read(join(aside, first[0] ?? "", "0/app.toml"))).toBe("port = 2");
 	// A record may not take the folder the settings live in.
-	await failure(
-		takeTree(spec({ record: [{ file: "upkeep-config", run: ["v"] }] }), ctx(run), {
-			version: "2.0",
-			at: "x",
-			vars: {},
-		}),
-	);
+	expect(
+		await failure(
+			takeTree(spec({ record: [{ file: "upkeep-config", run: ["v"] }] }), ctx(run), {
+				version: "2.0",
+				at: "x",
+				vars: {},
+			}),
+		),
+	).toContain("record upkeep-config: not a plain file name");
 });

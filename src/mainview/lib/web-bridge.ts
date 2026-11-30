@@ -64,6 +64,8 @@ function isCall<K extends keyof Requests>(
 	name: keyof Requests,
 	_params: AnyParams,
 ): _params is Requests[K]["params"] {
+	// SAFETY: params reach answer() only through request(), whose signature pairs each name with its own params, and
+	// every call comes from the view's own code, never from the network; so a matching name means matching params.
 	return name === want;
 }
 

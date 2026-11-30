@@ -1817,9 +1817,25 @@ test("a package app apt also knows from a repository says the system's updates i
 		"rustdesk:\n  Installed: 1.5.3\n  Version table:\n *** 1.5.3 500\n        500 https://repo.test/apt stable/main amd64 Packages\n        100 /var/lib/dpkg/status\n";
 	const run = ctx().c.run;
 	expect(await aptRepoHas({ run }, "rustdesk")).toBe(true);
+	releases["rustdesk/rustdesk"] = {
+		tag_name: "1.5.3",
+		assets: [{ name: "rustdesk-1.5.3-x86_64.deb", size: 30_000_000 }],
+	};
+
+	const deb: AppSpec = {
+		key: "rustdesk",
+		name: "RustDesk",
+		kind: "deb",
+		repo: "rustdesk/rustdesk",
+		asset: String.raw`^rustdesk-[0-9.]+-x86_64\.deb$`,
+	};
+
+	const said = async () => (await suggest("rustdesk", { ...ctx().c, catalogue: [deb] })).suggestions[0]?.also ?? [];
+	expect(await said()).toContain(MESSAGES.alsoAptRepo("rustdesk"));
 	systemLists["apt-cache"] =
 		"rustdesk:\n  Installed: 1.5.3\n  Version table:\n *** 1.5.3 100\n        100 /var/lib/dpkg/status\n";
 	expect(await aptRepoHas({ run }, "rustdesk")).toBe(false);
+	expect(await said()).not.toContain(MESSAGES.alsoAptRepo("rustdesk"));
 });
 
 test("scan finds a catalogue package app installed outside home, at its table's dest", async () => {

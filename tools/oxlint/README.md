@@ -37,7 +37,7 @@ All exemptions are in `oxlint.config.ts` under `overrides`, each with its reason
 
   Code anywhere else gets typed values from these files. Add a new one to the override when it is written.
 
-- **Tests and browser specs** (`**/*.test.ts`, `e2e/**`) build partial fakes, so they skip the assertion, unknown, dictionary, mocking, shadowing and function-scoping rules. The preset relaxes some of its own `no-unsafe-*` rules for test files too. The specs also await in loops on purpose, one step of a person's input after another.
+- **Tests and browser specs** (`**/*.test.ts`, `e2e/**`) build partial fakes, so they skip the assertion, unknown, dictionary, shadowing and function-scoping rules. `no-module-mocking` stays on there: no test mocks a module. The preset relaxes some of its own `no-unsafe-*` rules for test files too. The specs also await in loops on purpose, one step of a person's input after another.
 - **Command-line scripts.** Everything under `scripts/` and `tools/` reports to the terminal, so `no-console` is off there.
 - **The log module.** `src/bun/log.ts` is the one place the main process and the command line write to the console, so `no-console` is off there and nowhere else in `src/`.
 - **Svelte runes** (`$state`, `$derived`, `$effect`, `$props`, `$bindable`, `$inspect`, `$host`) are declared as globals in components and `.svelte.ts` modules.
@@ -57,7 +57,7 @@ The type-aware rules see a file's types only when `tsconfig.json` includes that 
 
 `bun run test:rules` runs under real Node, and `bun run validate` runs it too. It covers two things:
 
-- The upstream `RuleTester` suites in `anti-slop/rules/*.test.ts`. The repo's own two rules have no suite yet.
+- The `RuleTester` suites in `anti-slop/rules/*.test.ts`: upstream's for its six rules, and this repo's own for `require-doc-comment` and `require-field-label`.
 - `layers.test.ts`. It lints `probe/slop.ts`, a file of deliberate slop, and expects a finding from each layer. A clean lint run looks the same whether a plugin loaded or not, so this is the check that all three are on. The probe folder is skipped by lint unless `LINT_PROBE` is set, and fallow skips it too.
 
 `anti-slop/LICENSE` is upstream's MIT notice, which every copy of the rules has to keep.

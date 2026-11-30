@@ -62,6 +62,7 @@ export type BrowserAccess = {
  * A handler as the socket calls it, with the params as the browser sent them; the handler reads them as it reads the
  * window's. Method syntax compares params both ways, so every request's handler fits.
  */
+// SAFETY: method syntax, not a function property, on purpose: it is what lets every request's handler fit (see its use).
 type FrameHandler = { answer(params: Record<string, unknown>): unknown };
 
 /** What each connection keeps: its own handlers, so one browser's import ask is never another's. */
@@ -390,6 +391,9 @@ export function createBrowserAccess(deps: BrowserAccessDeps): BrowserAccess {
 
 		try {
 			// A wrong shape fails inside the handler and is answered as an error.
+			// SAFETY: FrameHandler's method syntax lets a handler typed for its own params stand where any record is
+			// passed (bivariance), so the compiler does not check the frame's params; each handler reads them as it
+			// reads the window's, and a wrong shape throws into the catch below.
 			const handler: FrameHandler = { answer: handlers[frame.name] };
 			const value = await handler.answer(frame.params);
 			ws.send(JSON.stringify({ id: frame.id, ok: true, value }));

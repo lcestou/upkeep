@@ -1,24 +1,28 @@
 import { expect, test } from "bun:test";
 import { refuse, trayAction } from "./framework-event";
 
+/** Shaped like the framework's event: `response` is an accessor on the prototype, and setting it marks it as set. */
+class FakeEvent {
+	set = false;
+	stored: { allow: boolean } | undefined = undefined;
+	get response(): { allow: boolean } | undefined {
+		return this.stored;
+	}
+	set response(value: { allow: boolean } | undefined) {
+		this.stored = value;
+		this.set = true;
+	}
+}
+
 test("refusing goes through the event's response setter", () => {
-	// Shaped like the framework's event: the setter also marks the response as set.
-	const event = {
-		set: false,
-		stored: undefined as unknown,
-		get response() {
-			return this.stored;
-		},
-		set response(value: unknown) {
-			this.stored = value;
-			this.set = true;
-		},
-	};
+	const event = new FakeEvent();
 
 	refuse(event);
 
 	expect(event.response).toEqual({ allow: false });
 	expect(event.set).toBe(true);
+	// The write went through the inherited setter, not onto the event as a field of its own that would hide it.
+	expect(Object.hasOwn(event, "response")).toBe(false);
 	expect(() => refuse(undefined)).not.toThrow();
 });
 

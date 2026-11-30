@@ -239,7 +239,9 @@ test("an AppImage from a zsync: source: the header's file is checked, installed 
 	// A download that is not the size the header gives is refused.
 	files[zsync] = header(body.length + 1);
 	script(dest, 'echo "tool 1.0.0"');
-	await failure(installRelease(spec, await target(spec, c), c));
+	expect(await failure(installRelease(spec, await target(spec, c), c))).toContain(
+		`is ${body.length} bytes, expected ${body.length + 1}`,
+	);
 });
 
 test("on aarch64 a table's aarch64 pattern picks the file, and a table with none is refused before any lookup", async () => {
