@@ -12,8 +12,9 @@ slit. Drawn with fill-opacity, not CSS opacity, so the software renderer paints 
 
 	type Plant = { width: number; right: number; strength: number; mirrored: boolean; sink: number; small: boolean };
 
-	// Right to left, big to small. Width in cqmin of the garden, right edge and sink in percent; sink buries the
-	// stem's round end below the edge. The order is fixed so the bed looks the same every time it appears.
+	// Right to left, the big four first and the small four after, which drop out on a narrow list. Width in cqmin of
+	// the garden, right edge and sink in percent; sink buries the stem's round end below the edge. The order is fixed
+	// so the bed looks the same every time it appears.
 	const PLANTS: Array<Plant> = [
 		{ width: 50, right: -3, strength: 0.032, mirrored: false, sink: 4, small: false },
 		{ width: 30, right: 16, strength: 0.026, mirrored: true, sink: 3, small: false },
