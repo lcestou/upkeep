@@ -1,6 +1,7 @@
+import type { Page } from "playwright/test";
 import { expect, expectFocusKept, load, sentence, test } from "./helpers";
 
-const focused = (page: import("playwright/test").Page) =>
+const focused = (page: Page) =>
 	page.evaluate(() => document.activeElement?.getAttribute("data-testid") ?? document.activeElement?.tagName ?? "");
 
 test("first focus is the list, and Install is at most six Tab presses away", async ({ page }) => {

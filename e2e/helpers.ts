@@ -32,9 +32,8 @@ export const sentence = (page: Page) => page.getByTestId("state-sentence");
 
 /** Records every status and stem caption text the rows show, so a spec can assert the states a run walked. */
 export async function recordStatuses(page: Page) {
-	await page.evaluate(() => {
+	const seen = await page.evaluateHandle(() => {
 		const seen = new Set<string>();
-		(window as unknown as { __seen: Set<string> }).__seen = seen;
 
 		const grab = () => {
 			for (const el of document.querySelectorAll('[data-testid^="status-"], [data-testid^="stem-"] .caption')) {
@@ -43,9 +42,11 @@ export async function recordStatuses(page: Page) {
 		};
 
 		new MutationObserver(grab).observe(document.body, { subtree: true, childList: true, characterData: true });
+
+		return seen;
 	});
 
-	return () => page.evaluate(() => [...(window as unknown as { __seen: Set<string> }).__seen]);
+	return () => seen.evaluate((s) => [...s]);
 }
 
 /** The element that has focus is never the page itself after an action. */

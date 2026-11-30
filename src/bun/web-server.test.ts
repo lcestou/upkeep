@@ -36,7 +36,7 @@ afterEach(() => {
 function freePort(): number {
 	const probe = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => new Response("") });
 	const port = probe.port ?? 0;
-	probe.stop(true);
+	void probe.stop(true);
 
 	return port;
 }
@@ -158,7 +158,7 @@ test("a taken port retries, then says taken; off during the retries leaves nothi
 	const b = make({ tries: 5 }).a;
 	b.set({ on: true, port });
 	b.set({ on: false });
-	holder.stop(true);
+	void holder.stop(true);
 	await wait(150);
 	await failure(fetch(`http://127.0.0.1:${port}/hello`));
 });
@@ -335,7 +335,7 @@ test("a port another Bun server holds is taken, never shared; Try again binds on
 	a.set({ on: true, port });
 	await wait(80);
 	expect(a.view().status).toBe("taken");
-	hog.stop(true);
+	void hog.stop(true);
 	expect(a.set({}).status).toBe("listening");
 	expect((await fetch(`http://127.0.0.1:${port}/hello`)).status).toBe(200);
 });

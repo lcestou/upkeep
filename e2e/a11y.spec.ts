@@ -22,7 +22,7 @@ async function audit(page: Page) {
 					.trim();
 			}
 
-			if (el instanceof HTMLInputElement || el instanceof HTMLSelectElement) {
+			if (el.matches("input, select")) {
 				const l = el.closest("label") ?? (el.id ? document.querySelector(`label[for="${el.id}"]`) : null);
 
 				if (l) {

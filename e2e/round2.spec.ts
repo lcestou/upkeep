@@ -178,8 +178,10 @@ test("the checking dot pulses no lower than 0.85", async ({ page }) => {
 	const low = await page.evaluate(() => {
 		for (const sheet of document.styleSheets) {
 			for (const rule of sheet.cssRules) {
+				// oxlint-disable-next-line @nkzw/no-instanceof -- a CSSOM rule's kind shows only in its class; nothing else narrows it
 				if (rule instanceof CSSKeyframesRule && rule.name.includes("pulse")) {
 					for (const k of rule.cssRules) {
+						// oxlint-disable-next-line @nkzw/no-instanceof -- a CSSOM rule's kind shows only in its class; nothing else narrows it
 						if (k instanceof CSSKeyframeRule && k.style.opacity) {
 							return Number(k.style.opacity);
 						}

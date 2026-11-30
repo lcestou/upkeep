@@ -56,10 +56,10 @@ test("a second browser sees the run the first one started", async ({ browser }) 
 	const two = await context.newPage();
 	await two.goto(`http://127.0.0.1:${served.port}/`);
 	await two.getByTestId("install").waitFor();
+
 	// Every sentence page two shows from now on, from the run page one starts.
-	await two.evaluate(() => {
+	const said = await two.evaluateHandle(() => {
 		const said: Array<string> = [];
-		Object.assign(globalThis, { said });
 		const h1 = document.querySelector('[data-testid="state-sentence"]');
 
 		if (h1) {
@@ -69,11 +69,12 @@ test("a second browser sees the run the first one started", async ({ browser }) 
 				characterData: true,
 			});
 		}
+
+		return said;
 	});
+
 	await one.getByTestId("check").click();
-	await expect
-		.poll(() => two.evaluate(() => (globalThis as { said?: Array<string> }).said ?? []))
-		.toContainEqual(expect.stringMatching(/^Checking/));
+	await expect.poll(() => said.jsonValue()).toContainEqual(expect.stringMatching(/^Checking/));
 	await context.close();
 });
 

@@ -190,7 +190,7 @@ test("after Add focus is on the new row; after Remove on the next row, or the on
 	await page.getByTestId("suggestion-ripgrep").getByTestId("sug-add").click();
 	await expect(page.getByTestId("open-ripgrep")).toBeFocused();
 
-	const order = () => page.locator("[data-row]").evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.row));
+	const order = () => page.locator("[data-row]").evaluateAll((els) => els.map((e) => e.getAttribute("data-row")));
 	const before = await order();
 	const victim = before[1] ?? "";
 	await page.getByTestId(`open-${victim}`).click();
@@ -214,7 +214,7 @@ test("PageDown and PageUp move row focus by the rows that fit in the list", asyn
 	await page.setViewportSize({ width: 980, height: 720 });
 	await load(page, "fixture=many", { wait: "sentence" });
 	await page.getByTestId("group-fresh-toggle").click();
-	const rows = await page.locator("[data-row]").evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.row));
+	const rows = await page.locator("[data-row]").evaluateAll((els) => els.map((e) => e.getAttribute("data-row")));
 	const fit = await page.getByTestId("app-list").evaluate((el) => Math.max(1, Math.floor((el.clientHeight - 34) / 44)));
 	await page.getByTestId(`open-${rows[0]}`).focus();
 	await page.keyboard.press("PageDown");
@@ -501,6 +501,7 @@ test("the checking dot's pulse low point measures 3:1 on its row", async ({ page
 		const low = Math.min(
 			...el
 				.getAnimations()
+				// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a CSS animation's effect is a KeyframeEffect, typed as its base class
 				.flatMap((a) => (a.effect as KeyframeEffect).getKeyframes().map((k) => Number(k.opacity ?? 1))),
 		);
 
