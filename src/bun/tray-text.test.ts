@@ -7,11 +7,19 @@ import { count, TRAY_TEXT } from "./tray-text";
 test("every language has every tray word, a name slot in the failure line and a # in each count", () => {
 	for (const { code } of LANGUAGES) {
 		const t = TRAY_TEXT[code];
+
 		for (const [key, v] of Object.entries(t)) {
 			if (typeof v === "string") {
-				if (key !== "ready") expect(`${code}.${key}: ${v}`).not.toBe(`${code}.${key}: `);
-			} else for (const form of Object.values(v)) expect(`${code}.${key}: ${form}`).toContain("#");
+				if (key !== "ready") {
+					expect(`${code}.${key}: ${v}`).not.toBe(`${code}.${key}: `);
+				}
+			} else {
+				for (const form of Object.values(v)) {
+					expect(`${code}.${key}: ${form}`).toContain("#");
+				}
+			}
 		}
+
 		expect(t.failed).toContain("{name}");
 	}
 });

@@ -1,9 +1,10 @@
-import { canPower, COUNTDOWN_MS, type PowerAction, powerBlocker, powerNow } from "../engine/power";
+import { canPower, COUNTDOWN_MS, powerBlocker, powerNow } from "../engine/power";
+import type { PowerAction } from "../engine/power";
 import type { Run } from "../engine/run";
 import type { RunState, SystemState, WhenDone, WhenDoneState } from "../shared/types";
 
 /** Every when-done choice, in the order the window and the tray list them. */
-export const WHEN_DONE: readonly WhenDone[] = ["nothing", "quit", "suspend", "poweroff"];
+export const WHEN_DONE: ReadonlyArray<WhenDone> = ["nothing", "quit", "suspend", "poweroff"];
 
 /** What the when-done choice needs from the main process; tests pass fakes, so nothing real ever powers off. */
 export type WhenDonePorts = {
@@ -37,6 +38,7 @@ export function createWhenDone(ports: WhenDonePorts) {
 		countdown: null,
 		cancelled: null,
 	};
+
 	let stopTimer: (() => void) | null = null;
 	// A System install that failed since the last run ended: its apps run right after it, as one press.
 	let systemFailed = false;
@@ -58,18 +60,26 @@ export function createWhenDone(ports: WhenDonePorts) {
 	const act = async (action: PowerAction) => {
 		stopTimer = null;
 		set({ countdown: null });
+
 		// shortcut: a System install started while logind's own password ask is open still goes ahead; logind's call cannot be taken back.
 		if (systemWas === "installing") {
 			ports.log(`When done: ${action} cancelled, a System install is running`);
 			set({ choice: "nothing" });
+
 			return;
 		}
+
 		ports.log(`When done: asking logind to ${action}`);
 		const refused = await powerNow(ports.run, action);
+
 		if (refused === null) {
-			if (action === "poweroff") ports.quit();
+			if (action === "poweroff") {
+				ports.quit();
+			}
+
 			return;
 		}
+
 		ports.log(`When done: logind refused to ${action}: ${refused}`);
 		set({ cancelled: { action, why: "refused", detail: refused } });
 		ports.raise();
@@ -80,8 +90,12 @@ export function createWhenDone(ports: WhenDonePorts) {
 		const [suspend, poweroff] = await Promise.all([canPower(ports.run, "suspend"), canPower(ports.run, "poweroff")]);
 		// A choice logind stopped allowing goes back to Nothing rather than fail at the end.
 		const lost = (state.choice === "suspend" && !suspend) || (state.choice === "poweroff" && !poweroff);
-		if (lost) set({ can: { suspend, poweroff }, choice: "nothing" });
-		else set({ can: { suspend, poweroff } });
+
+		if (lost) {
+			set({ can: { suspend, poweroff }, choice: "nothing" });
+		} else {
+			set({ can: { suspend, poweroff } });
+		}
 	};
 
 	return {
@@ -92,9 +106,18 @@ export function createWhenDone(ports: WhenDonePorts) {
 		/** Picks the choice for this run. False for an unknown word, or a power action logind does not allow here. */
 		choose(choice: WhenDone): boolean {
 			// The view's word is checked here: only a known choice is kept.
-			if (!WHEN_DONE.includes(choice)) return false;
-			if ((choice === "suspend" || choice === "poweroff") && !state.can[choice]) return false;
-			if (choice !== state.choice) set({ choice });
+			if (!WHEN_DONE.includes(choice)) {
+				return false;
+			}
+
+			if ((choice === "suspend" || choice === "poweroff") && !state.can[choice]) {
+				return false;
+			}
+
+			if (choice !== state.choice) {
+				set({ choice });
+			}
+
 			return true;
 		},
 
@@ -107,10 +130,16 @@ export function createWhenDone(ports: WhenDonePorts) {
 				stopClock();
 				ports.log(`When done: ${state.countdown.action} cancelled`);
 				set({ countdown: null, choice: "nothing", cancelled: null });
+
 				return true;
 			}
-			if (!state.cancelled) return false;
+
+			if (!state.cancelled) {
+				return false;
+			}
+
 			set({ cancelled: null });
+
 			return true;
 		},
 
@@ -128,6 +157,7 @@ export function createWhenDone(ports: WhenDonePorts) {
 		system(sys: SystemState): void {
 			if (sys.phase === "installing" && systemWas !== "installing") {
 				systemFailed = false;
+
 				// Never power off under a System install started during the countdown: someone is at the PC.
 				if (state.countdown) {
 					stopClock();
@@ -135,8 +165,11 @@ export function createWhenDone(ports: WhenDonePorts) {
 					set({ countdown: null, choice: "nothing", cancelled: null });
 				}
 			}
-			if (systemWas === "installing" && sys.phase !== "installing")
+
+			if (systemWas === "installing" && sys.phase !== "installing") {
 				systemFailed = sys.install?.outcomes.some((o) => o.status === "failed") === true;
+			}
+
 			systemWas = sys.phase;
 		},
 
@@ -149,20 +182,32 @@ export function createWhenDone(ports: WhenDonePorts) {
 			const choice = state.choice;
 			const failedSystem = systemFailed;
 			systemFailed = false;
-			if (choice === "nothing") return null;
+
+			if (choice === "nothing") {
+				return null;
+			}
+
 			set({ choice: "nothing" });
-			if (choice === "quit") return "quit";
+
+			if (choice === "quit") {
+				return "quit";
+			}
+
 			const why = powerBlocker(run, failedSystem);
+
 			if (why) {
 				ports.log(`When done: ${choice} cancelled, the run did not finish cleanly (${why})`);
 				set({ cancelled: { action: choice, why } });
 				ports.raise();
+
 				return null;
 			}
+
 			ports.log(`When done: ${choice} in ${COUNTDOWN_MS / 1000} s unless cancelled`);
 			set({ countdown: { action: choice, at: ports.now() + COUNTDOWN_MS } });
 			stopTimer = ports.later(COUNTDOWN_MS, () => void act(choice));
 			ports.raise();
+
 			return null;
 		},
 	};

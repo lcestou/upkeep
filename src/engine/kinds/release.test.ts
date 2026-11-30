@@ -26,8 +26,8 @@ let t: ReturnType<typeof tempHome>;
 let proc = "";
 let assets: Record<string, Uint8Array<ArrayBuffer>> = {};
 let release: Record<string, unknown> = {};
-let lines: string[] = [];
-let stages: [Stage, number | null][] = [];
+let lines: Array<string> = [];
+let stages: Array<[Stage, number | null]> = [];
 
 beforeEach(() => {
 	t = tempHome("release");
@@ -37,6 +37,7 @@ beforeEach(() => {
 	lines = [];
 	stages = [];
 });
+
 afterEach(() => t.cleanup());
 
 const sha = (b: Uint8Array) => `sha256:${new Bun.CryptoHasher("sha256").update(b).digest("hex")}`;
@@ -71,9 +72,12 @@ let oldRelease: {
 
 const fakeFetch: FetchLike = async (url) => {
 	const byTag = /\/releases\/tags\/([^/]+)$/.exec(url);
+
 	if (byTag) {
-		if (!oldRelease || decodeURIComponent(byTag[1] ?? "") !== oldRelease.tag)
+		if (!oldRelease || decodeURIComponent(byTag[1] ?? "") !== oldRelease.tag) {
 			return new Response('{"message":"Not Found"}', { status: 404 });
+		}
+
 		return Response.json({
 			tag_name: oldRelease.tag,
 			html_url: "",
@@ -86,14 +90,22 @@ const fakeFetch: FetchLike = async (url) => {
 			})),
 		});
 	}
+
 	const old = url.startsWith("https://dl.test/old/")
 		? oldRelease?.files[url.replace("https://dl.test/old/", "")]
 		: undefined;
-	if (old) return new Response(old);
-	if (url.startsWith("https://api.github.com/"))
+
+	if (old) {
+		return new Response(old);
+	}
+
+	if (url.startsWith("https://api.github.com/")) {
 		return Response.json(release, { headers: { "x-ratelimit-limit": "5000", "x-ratelimit-remaining": "4999" } });
+	}
+
 	const name = url.replace("https://dl.test/", "");
 	const body = assets[name];
+
 	return body ? new Response(body) : new Response("missing", { status: 404 });
 };
 
@@ -133,7 +145,7 @@ const zen = (): AppSpec => ({
 	name: "Zen Browser",
 	kind: "appimage",
 	repo: "zen-browser/desktop",
-	asset: "x86_64\\.AppImage$",
+	asset: String.raw`x86_64\.AppImage$`,
 	dest: "~/.local/bin/zen-browser.AppImage",
 	process: "zen",
 });
@@ -141,12 +153,17 @@ const zen = (): AppSpec => ({
 function installZen(version: string): string {
 	const dest = script(join(t.paths.home, ".local/bin/zen-browser.AppImage"), `echo "zen ${version}"`);
 	chmodSync(dest, 0o775);
+
 	return dest;
 }
 
 async function checkAndTarget(spec: AppSpec, c: KindCtx): Promise<Target> {
 	const checked = await checkRelease(spec, c);
-	if (!checked?.target) throw new Error(`no target: ${JSON.stringify(checked)}`);
+
+	if (!checked?.target) {
+		throw new Error(`no target: ${JSON.stringify(checked)}`);
+	}
+
 	return checked.target;
 }
 
@@ -176,13 +193,12 @@ test("check: a missing asset, a rate limit, and several matching assets", async 
 	publish("1.1.0", { "zen.aarch64.tar.gz": bash("") });
 	expect(await checkRelease(zen(), ctx())).toMatchObject({
 		status: "problem",
-		detail: "No release asset matches x86_64\\.AppImage$.",
+		detail: String.raw`No release asset matches x86_64\.AppImage$.`,
 	});
 	publish("1.1.0", { "a-x86_64.AppImage": bash(""), "b-x86_64.AppImage": bash("") });
 	expect(await checkRelease(zen(), ctx())).toMatchObject({
 		status: "problem",
-		detail:
-			"More than one release asset matches x86_64\\.AppImage$: a-x86_64.AppImage, b-x86_64.AppImage. Narrow the pattern in apps.toml.",
+		detail: String.raw`More than one release asset matches x86_64\.AppImage$: a-x86_64.AppImage, b-x86_64.AppImage. Narrow the pattern in apps.toml.`,
 	});
 	const c = { ...ctx(), fetch: limited };
 	expect(await checkRelease(zen(), c)).toMatchObject({ status: "problem", installed: "1.0.0", latest: null });
@@ -219,16 +235,24 @@ test("install: a private repo's file comes through GitHub's API with the person'
 			digest: sha(body),
 		},
 	];
-	const asked: string[] = [];
+	const asked: Array<string> = [];
+
 	const privateFetch: FetchLike = async (url, init) => {
 		const auth = new Headers(init?.headers).get("authorization");
 		asked.push(`${url} ${auth ?? "-"}`);
-		if (url.endsWith("/releases/assets/9"))
+
+		if (url.endsWith("/releases/assets/9")) {
 			return auth === "Bearer tok" ? new Response(body) : new Response("Not Found", { status: 404 });
+		}
+
 		// The public link is GitHub's 404 for a private repo, as it is to anyone not signed in in a browser.
-		if (url.startsWith("https://dl.test/")) return new Response("Not Found", { status: 404 });
+		if (url.startsWith("https://dl.test/")) {
+			return new Response("Not Found", { status: 404 });
+		}
+
 		return fakeFetch(url, init);
 	};
+
 	const c = { ...ctx(), fetch: privateFetch, token: "tok" };
 	const outcome = await installRelease(zen(), await checkAndTarget(zen(), c), c);
 	expect(outcome).toMatchObject({ result: "done", installed: "1.18.0b" });
@@ -329,7 +353,11 @@ test("install: a checksum that does not match changes nothing", async () => {
 	publish("1.18.0b", { "zen.linux-x86_64.AppImage": bash('echo "zen 1.18.0b"') });
 	const c = ctx();
 	const target = await checkAndTarget(zen(), c);
-	if (target.asset) target.asset.digest = "sha256:00";
+
+	if (target.asset) {
+		target.asset.digest = "sha256:00";
+	}
+
 	await expect(installRelease(zen(), target, c)).rejects.toThrow("Checksum does not match the release.");
 	expect(readFileSync(dest, "utf8")).toContain("zen 1.17.9b");
 	expect(readInflight(t.paths)).toBeNull();
@@ -385,19 +413,27 @@ test("install: an archive's program whose loader is missing is refused before an
 
 async function tarball(files: Record<string, string>): Promise<Uint8Array<ArrayBuffer>> {
 	const src = join(t.dir, "tarsrc");
-	for (const [name, body] of Object.entries(files)) script(join(src, name), body);
+
+	for (const [name, body] of Object.entries(files)) {
+		script(join(src, name), body);
+	}
+
 	const out = join(t.dir, "out.tar.gz");
 	const r = await realRun(t.paths)(["tar", "czf", out, "-C", src, "."]);
-	if (r.code !== 0) throw new Error(r.stderr);
+
+	if (r.code !== 0) {
+		throw new Error(r.stderr);
+	}
+
 	return new Uint8Array(readFileSync(out));
 }
 
-const uv = (bins: string[]): AppSpec => ({
+const uv = (bins: Array<string>): AppSpec => ({
 	key: "uv",
 	name: "uv",
 	kind: "archive",
 	repo: "astral-sh/uv",
-	asset: "x86_64-unknown-linux-gnu\\.tar\\.gz$",
+	asset: String.raw`x86_64-unknown-linux-gnu\.tar\.gz$`,
 	dest: "~/.local/bin/uv",
 	bins,
 });
@@ -457,7 +493,7 @@ const rustdesk = (dest: string): AppSpec => ({
 	name: "RustDesk",
 	kind: "deb",
 	repo: "rustdesk/rustdesk",
-	asset: "x86_64\\.deb$",
+	asset: String.raw`x86_64\.deb$`,
 	dest,
 	sudo: true,
 });
@@ -466,11 +502,17 @@ test("install: a deb goes through sudo -n dpkg -i; with no release of the instal
 	oldRelease = null;
 	const dest = script(join(t.dir, "usr/bin/rustdesk"), 'echo "1.4.2"');
 	publish("1.4.3", { "rustdesk-1.4.3-x86_64.deb": new Uint8Array([1, 2, 3]) });
+
 	const { run, calls } = recordingRun(t.paths, (argv) => {
-		if (argv[2] !== "dpkg") return undefined;
+		if (argv[2] !== "dpkg") {
+			return undefined;
+		}
+
 		script(dest, 'echo "1.4.3"');
+
 		return ok("Setting up rustdesk (1.4.3) ...\n");
 	});
+
 	const c = ctx(run);
 	const outcome = await installRelease(rustdesk(dest), await checkAndTarget(rustdesk(dest), c), c);
 	expect(outcome).toMatchObject({ result: "done", installed: "1.4.3" });
@@ -491,15 +533,21 @@ test("install: a deb keeps the installed version's package as its point, and a n
 	const oldDebBytes = new Uint8Array([9, 9, 9]);
 	oldRelease = { tag: "1.4.2", files: { "rustdesk-1.4.2-x86_64.deb": oldDebBytes } };
 	publish("1.4.3", { "rustdesk-1.4.3-x86_64.deb": new Uint8Array([1, 2, 3]) });
-	const installed: string[] = [];
+	const installed: Array<string> = [];
+
 	const { run } = recordingRun(t.paths, (argv) => {
-		if (argv[2] !== "dpkg") return undefined;
+		if (argv[2] !== "dpkg") {
+			return undefined;
+		}
+
 		const file = argv[4] ?? "";
 		installed.push(file.split("/").at(-1) ?? "");
 		// The new package breaks the program; the old one puts it back.
 		script(dest, file.includes("1.4.2") ? 'echo "1.4.2"' : "exit 1");
+
 		return ok();
 	});
+
 	const c = ctx(run);
 	const outcome = await installRelease(rustdesk(dest), await checkAndTarget(rustdesk(dest), c), c);
 	expect(outcome).toMatchObject({ result: "rolled_back", installed: "1.4.2" });
@@ -508,16 +556,21 @@ test("install: a deb keeps the installed version's package as its point, and a n
 	oldRelease = null;
 });
 
-const rustdeskRpm = (dest: string): AppSpec => ({ ...rustdesk(dest), kind: "rpm", asset: "x86_64\\.rpm$" });
+const rustdeskRpm = (dest: string): AppSpec => ({ ...rustdesk(dest), kind: "rpm", asset: String.raw`x86_64\.rpm$` });
 
 test("install: an rpm goes through sudo -n rpm -U --oldpackage, keeps a point marked rpm, and a refusal restores it", async () => {
 	const dest = script(join(t.dir, "usr/bin/rustdesk"), 'echo "1.4.2"');
 	oldRelease = { tag: "1.4.2", files: { "rustdesk-1.4.2-x86_64.rpm": new Uint8Array([9, 9, 9]) } };
 	publish("1.4.3", { "rustdesk-1.4.3-x86_64.rpm": new Uint8Array([1, 2, 3]) });
+
 	const { run, calls } = recordingRun(t.paths, (argv) => {
-		if (argv[2] !== "rpm") return undefined;
+		if (argv[2] !== "rpm") {
+			return undefined;
+		}
+
 		return (argv[5] ?? "").includes("1.4.2") ? ok() : { code: 1, stdout: "", stderr: "rpm: error", timedOut: false };
 	});
+
 	const c = ctx(run);
 	const outcome = await installRelease(rustdeskRpm(dest), await checkAndTarget(rustdeskRpm(dest), c), c);
 	expect(outcome).toMatchObject({
@@ -544,9 +597,11 @@ test("install: an rpm goes through sudo -n rpm -U --oldpackage, keeps a point ma
 test("install: sudo that wants a password fails plainly", async () => {
 	const dest = script(join(t.dir, "usr/bin/rustdesk"), 'echo "1.4.2"');
 	publish("1.4.3", { "rustdesk-1.4.3-x86_64.deb": new Uint8Array([1, 2, 3]) });
+
 	const { run } = recordingRun(t.paths, (argv) =>
 		argv[0] === "sudo" ? { code: 1, stdout: "", stderr: "sudo: a password is required", timedOut: false } : undefined,
 	);
+
 	const c = ctx(run);
 	const outcome = await installRelease(rustdesk(dest), await checkAndTarget(rustdesk(dest), c), c);
 	expect(outcome).toMatchObject({
@@ -560,10 +615,15 @@ test("install: a deb that dpkg refuses gets the installed version's package back
 	const dest = script(join(t.dir, "usr/bin/rustdesk"), 'echo "1.4.2"');
 	oldRelease = { tag: "1.4.2", files: { "rustdesk-1.4.2-x86_64.deb": new Uint8Array([9, 9, 9]) } };
 	publish("1.4.3", { "rustdesk-1.4.3-x86_64.deb": new Uint8Array([1, 2, 3]) });
+
 	const { run } = recordingRun(t.paths, (argv) => {
-		if (argv[2] !== "dpkg") return undefined;
+		if (argv[2] !== "dpkg") {
+			return undefined;
+		}
+
 		return (argv[4] ?? "").includes("1.4.2") ? ok() : { code: 1, stdout: "", stderr: "dpkg: error", timedOut: false };
 	});
+
 	const c = ctx(run);
 	const outcome = await installRelease(rustdesk(dest), await checkAndTarget(rustdesk(dest), c), c);
 	expect(outcome).toMatchObject({
@@ -578,11 +638,17 @@ test("install: a deb whose point cannot go back says so, and an ambiguous old re
 	const dest = script(join(t.dir, "usr/bin/rustdesk"), 'echo "1.4.2"');
 	oldRelease = { tag: "1.4.2", files: { "rustdesk-1.4.2-x86_64.deb": new Uint8Array([9]) } };
 	publish("1.4.3", { "rustdesk-1.4.3-x86_64.deb": new Uint8Array([1, 2, 3]) });
+
 	const { run } = recordingRun(t.paths, (argv) => {
-		if (argv[2] !== "dpkg") return undefined;
+		if (argv[2] !== "dpkg") {
+			return undefined;
+		}
+
 		script(dest, "exit 1");
+
 		return (argv[4] ?? "").includes("1.4.2") ? { code: 1, stdout: "", stderr: "", timedOut: false } : ok();
 	});
+
 	const c = ctx(run);
 	expect(await installRelease(rustdesk(dest), await checkAndTarget(rustdesk(dest), c), c)).toMatchObject({
 		result: "failed",
@@ -637,11 +703,13 @@ test("install: an unwritable bin directory throws, keeps the old copy and its re
 	const c = ctx();
 	const target = await checkAndTarget(zen(), c);
 	chmodSync(join(t.paths.home, ".local/bin"), 0o555);
+
 	try {
 		await expect(installRelease(zen(), target, c)).rejects.toThrow("EACCES");
 	} finally {
 		chmodSync(join(t.paths.home, ".local/bin"), 0o755);
 	}
+
 	expect(readFileSync(dest, "utf8")).toContain("zen 1.17.9b");
 	expect(listBackups(t.paths, "zen").map((p) => p.version)).toEqual(["1.17.9b"]);
 	expect(readInflight(t.paths)).toBeNull();
@@ -651,11 +719,13 @@ test("install: a bin failure whose restore also fails says the restore failed", 
 	script(join(BIN_UV(), "uv"), 'echo "uv 0.9.1"');
 	script(join(BIN_UV(), "uvx"), 'echo "uvx 0.9.1"');
 	publish("0.9.2", { "uv-x86_64-unknown-linux-gnu.tar.gz": await tarball({ "d/uv": 'echo "uv 0.9.2"' }) });
+
 	const { run } = recordingRun(t.paths, (argv) =>
 		argv[0] === "install" && argv[3]?.includes("/backups/")
 			? { code: 1, stdout: "", stderr: "install: No space left on device", timedOut: false }
 			: undefined,
 	);
+
 	const spec = uv(["d/uv", "d/uvx"]);
 	const c = ctx(run);
 	expect(await installRelease(spec, await checkAndTarget(spec, c), c)).toMatchObject({
@@ -667,11 +737,17 @@ test("install: a bin failure whose restore also fails says the restore failed", 
 test("install: a copy that comes out short is never moved over the old bin", async () => {
 	script(join(BIN_UV(), "uv"), 'echo "uv 0.9.1"');
 	publish("0.9.2", { "uv-x86_64-unknown-linux-gnu.tar.gz": await tarball({ "d/uv": 'echo "uv 0.9.2"' }) });
+
 	const { run, calls } = recordingRun(t.paths, (argv) => {
-		if (argv[0] !== "install" || argv[3]?.includes("/backups/")) return undefined;
+		if (argv[0] !== "install" || argv[3]?.includes("/backups/")) {
+			return undefined;
+		}
+
 		writeFileSync(argv[4] ?? "", "short");
+
 		return ok();
 	});
+
 	const spec = uv(["d/uv"]);
 	const c = ctx(run);
 	expect(await installRelease(spec, await checkAndTarget(spec, c), c)).toMatchObject({ result: "failed" });
@@ -760,7 +836,11 @@ test("an absent app the owner added is listed ready and installs with no restore
 	const c = ctx();
 	const checked = await checkRelease(spec, c);
 	expect(checked).toMatchObject({ installed: null, latest: "1.18.0b", status: "ready" });
-	if (!checked?.target) throw new Error("no target");
+
+	if (!checked?.target) {
+		throw new Error("no target");
+	}
+
 	expect(checked.target.from).toBeNull();
 	expect(await installRelease(spec, checked.target, c)).toMatchObject({ result: "done", installed: "1.18.0b" });
 	expect(readFileSync(join(t.paths.home, ".local/bin/zen-browser.AppImage"), "utf8")).toContain("zen 1.18.0b");
@@ -776,35 +856,54 @@ test("an AppImage whose latest is a json: source checks and installs with no rep
 	const body = new Uint8Array(1024 * 1024 + 10);
 	body.set(bash('echo "cursor 3.29.15"'));
 	let heads = 0;
+
 	const c = {
 		...ctx(),
 		fetch: (async (url: string, init?: RequestInit) => {
-			if (url === api) return Response.json({ version: "3.29.15", downloadUrl: dlUrl });
-			if (url !== dlUrl) return new Response("", { status: 404 });
-			if (init?.method !== "HEAD") return new Response(body);
+			if (url === api) {
+				return Response.json({ version: "3.29.15", downloadUrl: dlUrl });
+			}
+
+			if (url !== dlUrl) {
+				return new Response("", { status: 404 });
+			}
+
+			if (init?.method !== "HEAD") {
+				return new Response(body);
+			}
+
 			heads++;
+
 			return new Response(null, { headers: { "content-length": String(body.length) } });
 		}) as FetchLike,
 	};
+
 	const dest = script(join(t.paths.home, ".local/bin/cursor.appimage"), 'echo "cursor 3.29.9"');
+
 	const spec: AppSpec = {
 		key: "cursor",
 		name: "Cursor",
 		kind: "appimage",
 		latest: `json:${api}`,
-		asset: "\\.AppImage$",
+		asset: String.raw`\.AppImage$`,
 		dest,
 	};
+
 	const checked = await checkRelease(spec, c);
 	expect(checked).toMatchObject({ installed: "3.29.9", latest: "3.29.15", status: "ready" });
 	expect(checked?.target?.asset?.name).toBe("Cursor-3.29.15-x86_64.AppImage");
 	// The API lists no size, so the row shows the length the download server states.
 	expect(checked?.size).toBe(body.length);
-	if (!checked?.target) throw new Error("no target");
+
+	if (!checked?.target) {
+		throw new Error("no target");
+	}
+
 	expect(await installRelease(spec, checked.target, c)).toMatchObject({ result: "done", installed: "3.29.15" });
 	// A fresh row shows no size, so the server is not asked.
 	expect(await checkRelease(spec, c)).toMatchObject({ status: "fresh", size: undefined });
 	expect(heads).toBe(1);
+
 	// A cut answer below the floor is refused before anything is replaced.
 	const small = {
 		...c,
@@ -813,8 +912,13 @@ test("an AppImage whose latest is a json: source checks and installs with no rep
 				? Response.json({ version: "3.29.16", downloadUrl: dlUrl })
 				: new Response(new Uint8Array(500_000))) as FetchLike,
 	};
+
 	const next = await checkRelease(spec, small);
-	if (!next?.target) throw new Error("no target");
+
+	if (!next?.target) {
+		throw new Error("no target");
+	}
+
 	// As a size mismatch does, it throws; the engine turns that into a failed row.
 	await expect(installRelease(spec, next.target, small)).rejects.toThrow("too small to be a release");
 	expect(await Bun.file(dest).text()).toContain("cursor 3.29.15");
@@ -831,9 +935,11 @@ test("install: a deb dpkg refuses whose point cannot go back either says so, wit
 	const dest = script(join(t.dir, "usr/bin/rustdesk"), 'echo "1.4.2"');
 	oldRelease = { tag: "1.4.2", files: { "rustdesk-1.4.2-x86_64.deb": new Uint8Array([9]) } };
 	publish("1.4.3", { "rustdesk-1.4.3-x86_64.deb": new Uint8Array([1, 2, 3]) });
+
 	const { run } = recordingRun(t.paths, (argv) =>
 		argv[2] === "dpkg" ? { code: 1, stdout: "", stderr: "dpkg: error", timedOut: false } : undefined,
 	);
+
 	const c = ctx(run);
 	expect(await installRelease(rustdesk(dest), await checkAndTarget(rustdesk(dest), c), c)).toMatchObject({
 		result: "failed",
@@ -863,7 +969,11 @@ test("probe false: a copy Upkeep did not install is offered the latest, never ru
 		detail:
 			"Zen Browser does not report its version, and this copy was not installed by Upkeep. Installing the latest lets Upkeep keep track of it.",
 	});
-	if (!checked?.target) throw new Error("no target");
+
+	if (!checked?.target) {
+		throw new Error("no target");
+	}
+
 	expect(checked.target.from).toBeNull();
 	expect(await installRelease(quiet(), checked.target, c)).toMatchObject({ result: "done", installed: "1.1.0" });
 	expect(await checkRelease(quiet(), c)).toMatchObject({ installed: "1.1.0", status: "fresh" });
@@ -906,10 +1016,14 @@ test("install: a .tar.xz archive opens like a .tar.gz, and a * in a bin stands f
 	script(join(src, "bin/uv-0.9.2-linux-amd64"), 'echo "uv 0.9.2"');
 	const out = join(t.dir, "out.tar.xz");
 	const r = await realRun(t.paths)(["tar", "cJf", out, "-C", src, "."]);
-	if (r.code !== 0) throw new Error(r.stderr);
+
+	if (r.code !== 0) {
+		throw new Error(r.stderr);
+	}
+
 	script(join(t.paths.home, ".local/bin/uv"), 'echo "uv 0.9.1"');
 	publish("0.9.2", { "uv-0.9.2-linux-amd64.tar.xz": new Uint8Array(readFileSync(out)) });
-	const spec = { ...uv(["uv-*-linux-amd64"]), asset: "linux-amd64\\.tar\\.xz$" };
+	const spec = { ...uv(["uv-*-linux-amd64"]), asset: String.raw`linux-amd64\.tar\.xz$` };
 	const c = ctx();
 	expect(await installRelease(spec, await checkAndTarget(spec, c), c)).toMatchObject({
 		result: "done",
@@ -923,12 +1037,14 @@ test("install: a .tar.xz archive opens like a .tar.gz, and a * in a bin stands f
 test("install: a tarball whose decompressor is missing says which program to install, and keeps the old copy", async () => {
 	script(join(t.paths.home, ".local/bin/uv"), 'echo "uv 0.9.1"');
 	publish("0.9.2", { "uv-x86_64-unknown-linux-gnu.tar.xz": new Uint8Array([1, 2, 3]) });
+
 	const { run } = recordingRun(t.paths, (argv) =>
 		argv[0] === "tar"
 			? { code: 2, stdout: "", stderr: "tar (child): xz: Cannot exec: No such file or directory", timedOut: false }
 			: undefined,
 	);
-	const spec = { ...uv(["uv"]), asset: "linux-gnu\\.tar\\.xz$" };
+
+	const spec = { ...uv(["uv"]), asset: String.raw`linux-gnu\.tar\.xz$` };
 	const c = ctx(run);
 	expect(await installRelease(spec, await checkAndTarget(spec, c), c)).toMatchObject({
 		result: "failed",
@@ -951,7 +1067,11 @@ async function kittyTarball(version: string, top = "kitty-x"): Promise<Uint8Arra
 	writeFileSync(join(src, top, "lib/version"), `kitty ${version}\n`);
 	const out = join(t.dir, `kitty-${version}.tar.gz`);
 	const r = await realRun(t.paths)(["tar", "czf", out, "-C", src, "."]);
-	if (r.code !== 0) throw new Error(r.stderr);
+
+	if (r.code !== 0) {
+		throw new Error(r.stderr);
+	}
+
 	return new Uint8Array(readFileSync(out));
 }
 
@@ -960,7 +1080,7 @@ const kitty = (): AppSpec => ({
 	name: "kitty",
 	kind: "archive",
 	repo: "kovidgoyal/kitty",
-	asset: "x86_64\\.tar\\.gz$",
+	asset: String.raw`x86_64\.tar\.gz$`,
 	dest: "~/.local/bin/kitty",
 	folder: "~/.local/share/kitty",
 	bins: ["bin/kitty", "bin/kitten"],
@@ -1078,6 +1198,7 @@ test("a folder app whose link cannot be made after the swap is put back", async 
 	// The kitten link is gone and the bin directory cannot be written: kitty's link is already right, kitten's fails.
 	rmSync(join(bin, "kitten"));
 	chmodSync(bin, 0o555);
+
 	try {
 		expect(await installRelease(kitty(), target, c)).toMatchObject({
 			result: "failed",
@@ -1086,18 +1207,21 @@ test("a folder app whose link cannot be made after the swap is put back", async 
 	} finally {
 		chmodSync(bin, 0o755);
 	}
+
 	expect(readFileSync(join(t.paths.home, ".local/share/kitty/lib/version"), "utf8")).toBe("kitty 0.44.0\n");
 });
 
 test("install: a zip on a system without unzip says to install unzip, and keeps the old copy", async () => {
 	script(join(t.paths.home, ".local/bin/uv"), 'echo "uv 0.9.1"');
 	publish("0.9.2", { "uv-x86_64-unknown-linux-gnu.zip": new Uint8Array([1, 2, 3]) });
+
 	const { run } = recordingRun(t.paths, (argv) =>
 		argv[0] === "unzip"
 			? { code: 127, stdout: "", stderr: "Executable not found in $PATH: unzip", timedOut: false }
 			: undefined,
 	);
-	const spec = { ...uv(["uv"]), asset: "linux-gnu\\.zip$" };
+
+	const spec = { ...uv(["uv"]), asset: String.raw`linux-gnu\.zip$` };
 	const c = ctx(run);
 	expect(await installRelease(spec, await checkAndTarget(spec, c), c)).toMatchObject({
 		result: "failed",
@@ -1116,16 +1240,23 @@ test("install: a file fetched ahead of its turn installs without a download, and
 	mkdirSync(join(t.paths.cache, "dl"), { recursive: true });
 	writeFileSync(dlPath(t.paths, "zen", "zen.linux-x86_64.AppImage"), body);
 	let asked = 0;
+
 	const counted: FetchLike = async (url, init) => {
-		if (url.endsWith(".AppImage")) asked += 1;
+		if (url.endsWith(".AppImage")) {
+			asked += 1;
+		}
+
 		return fakeFetch(url, init);
 	};
+
 	const sha256 = new Bun.CryptoHasher("sha256").update(body).digest("hex");
+
 	const outcome = await installRelease(zen(), target, {
 		...c,
 		fetch: counted,
 		early: async () => ({ bytes: body.length, sha256, ms: 1234 }),
 	});
+
 	expect(outcome).toMatchObject({ result: "done", installed: "1.18.0b" });
 	expect(outcome.stages.download).toBe(1234);
 	expect(asked).toBe(0);
@@ -1141,6 +1272,7 @@ test("newestOf picks by version, not by the forge's date order, and passes over 
 		notes: "",
 		assets: [],
 	});
+
 	// A backport published after the newer line comes first in the forge's list.
 	const list = [rel("v1.9.5", "1.9.5"), rel("nightly", null), rel("v2.0.0-rc.2", "2.0.0-rc.2"), rel("v1.9.4", "1.9.4")];
 	expect(newestOf(list)?.tag).toBe("v2.0.0-rc.2");
@@ -1160,17 +1292,21 @@ test("install: a file fetched ahead before a sha512 sum appeared is hashed again
 	const sha512 = new Bun.CryptoHasher("sha512").update(body).digest("hex");
 	// A later check read latest-linux.yml: the target now carries a sha512 the early file was not hashed with.
 	const asset = { ...target.asset, name: "zen.linux-x86_64.AppImage", url: "", size: body.length, digest: null };
+
 	const withSum = {
 		...target,
 		asset: { ...asset, sum: { algo: "sha512" as const, hex: sha512, file: "latest-linux.yml" } },
 	};
+
 	mkdirSync(join(t.paths.cache, "dl"), { recursive: true });
 	writeFileSync(dlPath(t.paths, "zen", "zen.linux-x86_64.AppImage"), body);
 	const sha256 = new Bun.CryptoHasher("sha256").update(body).digest("hex");
+
 	const outcome = await installRelease(zen(), withSum, {
 		...c,
 		early: async () => ({ bytes: body.length, sha256, ms: 5 }),
 	});
+
 	expect(outcome).toMatchObject({ result: "done", installed: "1.18.0b", checked: "sums" });
 });
 
@@ -1179,17 +1315,27 @@ test("Stop now during sudo -n dpkg waits it out, then puts the installed version
 	oldRelease = { tag: "1.4.2", files: { "rustdesk-1.4.2-x86_64.deb": new Uint8Array([9, 9, 9]) } };
 	publish("1.4.3", { "rustdesk-1.4.3-x86_64.deb": new Uint8Array([1, 2, 3]) });
 	const stop = new AbortController();
-	const installed: string[] = [];
+	const installed: Array<string> = [];
+
 	const { run, calls } = recordingRun(t.paths, async (argv) => {
-		if (argv[2] !== "dpkg") return undefined;
+		if (argv[2] !== "dpkg") {
+			return undefined;
+		}
+
 		const file = argv[4] ?? "";
+
 		// The press lands while the new package unpacks: dpkg is never cut, so it runs to its end.
-		if (!file.includes("1.4.2")) stop.abort();
+		if (!file.includes("1.4.2")) {
+			stop.abort();
+		}
+
 		await Bun.sleep(50);
 		installed.push(file.split("/").at(-1) ?? "");
 		script(dest, file.includes("1.4.2") ? 'echo "1.4.2"' : 'echo "1.4.3"');
+
 		return ok();
 	});
+
 	const c = { ...ctx(withCancel(run, stop.signal)), cancel: stop.signal };
 	const outcome = await installRelease(rustdesk(dest), await checkAndTarget(rustdesk(dest), ctx(run)), c);
 	expect(outcome).toMatchObject({ result: "stopped", installed: "1.4.2", detail: "Stopped. 1.4.2 is back in place." });
@@ -1203,9 +1349,13 @@ test("Stop now during the download ends it and leaves the installed copy alone",
 	installZen("1.0.0");
 	publish("1.1.0", { "zen-x86_64.AppImage": bash('echo "zen 1.1.0"') });
 	const stop = new AbortController();
+
 	// A download that sends a little and then stalls until it is aborted.
 	const slow: FetchLike = async (url, init) => {
-		if (!url.startsWith("https://dl.test/")) return fakeFetch(url, init);
+		if (!url.startsWith("https://dl.test/")) {
+			return fakeFetch(url, init);
+		}
+
 		return new Response(
 			new ReadableStream<Uint8Array>({
 				start(c) {
@@ -1216,16 +1366,19 @@ test("Stop now during the download ends it and leaves the installed copy alone",
 			{ headers: { "content-length": "100" } },
 		);
 	};
+
 	const base = ctx();
 	const target = await checkAndTarget(zen(), base);
 	setTimeout(() => stop.abort(), 200);
 	const started = Date.now();
+
 	const outcome = await installRelease(zen(), target, {
 		...base,
 		fetch: slow,
 		run: withCancel(base.run, stop.signal),
 		cancel: stop.signal,
 	});
+
 	expect(Date.now() - started).toBeLessThan(3000);
 	expect(outcome).toMatchObject({ result: "stopped", installed: "1.0.0", detail: "Stopped. 1.0.0 is back in place." });
 	expect(readFileSync(join(t.paths.home, ".local/bin/zen-browser.AppImage"), "utf8")).toContain("zen 1.0.0");
@@ -1251,11 +1404,16 @@ test("Stop now pressed as an archive unpacks ends the install there, with the in
 	publish("0.9.2", { "uv-x86_64-unknown-linux-gnu.tar.gz": await tarball({ "uv/uv": 'echo "uv 0.9.2"' }) });
 	const spec = uv(["uv/uv"]);
 	const stop = new AbortController();
+
 	// The press lands as tar is about to run; the real runner then cuts it before it starts.
 	const { run, calls } = recordingRun(t.paths, (argv) => {
-		if (argv[0] === "tar") stop.abort();
+		if (argv[0] === "tar") {
+			stop.abort();
+		}
+
 		return undefined;
 	});
+
 	const target = await checkAndTarget(spec, ctx());
 	const outcome = await installRelease(spec, target, { ...ctx(withCancel(run, stop.signal)), cancel: stop.signal });
 	expect(outcome).toMatchObject({ result: "stopped", installed: "0.9.1", detail: "Stopped. 0.9.1 is back in place." });
@@ -1272,16 +1430,22 @@ test("Stop now during the version probe puts the point back; a put-back that fai
 	const dest = installZen("1.0.0");
 	publish("1.1.0", { "zen-x86_64.AppImage": bash('echo "zen 1.1.0"') });
 	const stop = new AbortController();
+
 	const { run } = recordingRun(t.paths, (argv) => {
 		if (argv[0] === dest && !stop.signal.aborted) {
 			stop.abort();
+
 			return ok("zen 1.1.0\n");
 		}
+
 		// The restore copies the point back through install; here the disk refuses it.
-		if (argv[0] === "install" && stop.signal.aborted)
+		if (argv[0] === "install" && stop.signal.aborted) {
 			return { code: 1, stdout: "", stderr: "No space left on device", timedOut: false };
+		}
+
 		return undefined;
 	});
+
 	const target = await checkAndTarget(zen(), ctx());
 	const outcome = await installRelease(zen(), target, { ...ctx(withCancel(run, stop.signal)), cancel: stop.signal });
 	expect(outcome.result).toBe("failed");
@@ -1296,10 +1460,15 @@ test("Stop now after a first install has no point to put back: the new copy stay
 	const dest = join(t.paths.home, ".local/bin/zen-browser.AppImage");
 	rmSync(dest);
 	const stop = new AbortController();
+
 	const { run } = recordingRun(t.paths, (argv) => {
-		if (argv[0] === dest && !stop.signal.aborted) stop.abort();
+		if (argv[0] === dest && !stop.signal.aborted) {
+			stop.abort();
+		}
+
 		return undefined;
 	});
+
 	const outcome = await installRelease(zen(), target, { ...ctx(withCancel(run, stop.signal)), cancel: stop.signal });
 	expect(outcome).toMatchObject({
 		result: "stopped",
@@ -1317,11 +1486,16 @@ test("Stop now pressed before the installed version's package is fetched says so
 	const { run, calls } = recordingRun(t.paths, () => undefined);
 	const target = await checkAndTarget(rustdesk(dest), ctx());
 	const c = { ...ctx(withCancel(run, stop.signal)), cancel: stop.signal };
+
 	// The press lands as the old package's release is looked up.
 	const fetch: FetchLike = async (url, init) => {
-		if (url.includes("/releases/tags/")) stop.abort();
+		if (url.includes("/releases/tags/")) {
+			stop.abort();
+		}
+
 		return fakeFetch(url, init);
 	};
+
 	const outcome = await installRelease(rustdesk(dest), target, { ...c, fetch });
 	expect(outcome).toMatchObject({ result: "stopped", installed: "1.4.2" });
 	expect(lines).toContain("Stopped before the restore point was taken.");
@@ -1334,17 +1508,28 @@ test("a dpkg that fails while Stop now waits on it puts the old package back, an
 	oldRelease = { tag: "1.4.2", files: { "rustdesk-1.4.2-x86_64.deb": new Uint8Array([9, 9, 9]) } };
 	publish("1.4.3", { "rustdesk-1.4.3-x86_64.deb": new Uint8Array([1, 2, 3]) });
 	const stop = new AbortController();
+
 	const { run } = recordingRun(t.paths, (argv) => {
-		if (argv[2] !== "dpkg") return undefined;
-		if ((argv[4] ?? "").includes("1.4.2")) return ok();
+		if (argv[2] !== "dpkg") {
+			return undefined;
+		}
+
+		if ((argv[4] ?? "").includes("1.4.2")) {
+			return ok();
+		}
+
 		stop.abort();
+
 		return { code: 1, stdout: "", stderr: "dpkg: error processing", timedOut: false };
 	});
+
 	const target = await checkAndTarget(rustdesk(dest), ctx());
+
 	const outcome = await installRelease(rustdesk(dest), target, {
 		...ctx(withCancel(run, stop.signal)),
 		cancel: stop.signal,
 	});
+
 	expect(outcome).toMatchObject({ result: "stopped", installed: "1.4.2", detail: "Stopped. 1.4.2 is back in place." });
 	oldRelease = null;
 });
@@ -1356,15 +1541,19 @@ test("Stop now after the version probe ran the new copy puts its settings back w
 	writeFileSync(cfg, "old");
 	publish("1.1.0", { "zen-x86_64.AppImage": bash('echo "zen 1.1.0"') });
 	const stop = new AbortController();
+
 	const { run } = recordingRun(t.paths, (argv) => {
 		if (argv[0] === dest && !stop.signal.aborted) {
 			// The new copy ran and migrated its settings; then Stop now is pressed.
 			writeFileSync(cfg, "migrated");
 			stop.abort();
+
 			return ok("zen 1.1.0\n");
 		}
+
 		return undefined;
 	});
+
 	const spec = { ...zen(), keep_with_restore: ["~/.zen/"] };
 	const target = await checkAndTarget(spec, ctx());
 	const outcome = await installRelease(spec, target, { ...ctx(withCancel(run, stop.signal)), cancel: stop.signal });

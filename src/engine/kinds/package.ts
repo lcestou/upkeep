@@ -14,7 +14,7 @@ export const PACKAGE_TOOL = { deb: "dpkg", rpm: "rpm" } as const satisfies Recor
  * The argv that installs file as a package of this kind. One argv serves an install, an upgrade and a restore: dpkg -i
  * replaces any version, and rpm needs --oldpackage so a restore may go to an older one. It is not wrapped in sudo here.
  */
-export function packageInstall(kind: PackageKind, file: string): string[] {
+export function packageInstall(kind: PackageKind, file: string): Array<string> {
 	return kind === "deb" ? [PACKAGE_TOOL.deb, "-i", file] : [PACKAGE_TOOL.rpm, "-U", "--oldpackage", file];
 }
 
@@ -29,5 +29,6 @@ export const USR_MOUNT = ["findmnt", "-n", "-o", "OPTIONS", "--target", "/usr"];
  */
 export async function readOnlyUsr(run: Run): Promise<boolean> {
 	const r = await run(USR_MOUNT, { timeoutMs: 5000 });
+
 	return r.code === 0 && r.stdout.trim().split(",").includes("ro");
 }

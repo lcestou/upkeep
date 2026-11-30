@@ -5,15 +5,18 @@ import type { AppSpec } from "../../shared/types";
 import type { FetchLike } from "../github";
 import type { Run } from "../run";
 import { ok, recordingRun, script, tempHome, withCancel } from "../testkit";
-import { type KindCtx, nonInteractive } from "./context";
+import { nonInteractive } from "./context";
+import type { KindCtx } from "./context";
 import { checkSource, installSource } from "./source";
 
 let t: ReturnType<typeof tempHome>;
-let lines: string[] = [];
+let lines: Array<string> = [];
+
 beforeEach(() => {
 	t = tempHome("source");
 	lines = [];
 });
+
 afterEach(() => t.cleanup());
 
 const fakeFetch: FetchLike = async () =>
@@ -50,7 +53,7 @@ function ctx(run: Run): KindCtx {
 	};
 }
 
-const tmux = (dest: string, build: string[]): AppSpec => ({
+const tmux = (dest: string, build: Array<string>): AppSpec => ({
 	key: "tmux",
 	name: "tmux",
 	kind: "source",
@@ -64,10 +67,20 @@ const tmux = (dest: string, build: string[]): AppSpec => ({
 /** git answered as a remote with tag 3.6a at commit, and a clone that checks out head (commit unless told). */
 function cloneFake(t2: typeof t, commit = "", head = commit) {
 	return recordingRun(t2.paths, (argv) => {
-		if (argv[0] !== "git") return undefined;
-		if (argv[1] === "ls-remote") return ok(commit ? `${commit}\trefs/tags/3.6a\n` : "");
-		if (argv.includes("rev-parse")) return ok(`${head}\n`);
+		if (argv[0] !== "git") {
+			return undefined;
+		}
+
+		if (argv[1] === "ls-remote") {
+			return ok(commit ? `${commit}\trefs/tags/3.6a\n` : "");
+		}
+
+		if (argv.includes("rev-parse")) {
+			return ok(`${head}\n`);
+		}
+
 		mkdirSync(argv.at(-1) ?? "", { recursive: true });
+
 		return ok();
 	});
 }
@@ -77,6 +90,7 @@ test("a broken build is offered as a rebuild at the current tag", async () => {
 		join(t.dir, "tmux"),
 		'echo "tmux: error while loading shared libraries: libtinfow.so.6" >&2; exit 127',
 	);
+
 	const { run } = cloneFake(t);
 	expect(await checkSource(tmux(dest, []), ctx(run))).toMatchObject({
 		status: "ready",
@@ -91,17 +105,24 @@ test("install clones the tag, runs each step in the clone, and verifies", async 
 	const dest = script(join(t.dir, "tmux"), 'echo "tmux 3.6"');
 	const { run, calls } = cloneFake(t);
 	const c = ctx(run);
+
 	const checked = await checkSource(
 		tmux(dest, [`printf '#!/bin/bash\\necho tmux 3.6a\\n' > ${dest}`, "pwd > built-here"]),
 		c,
 	);
+
 	expect(checked?.status).toBe("ready");
-	if (!checked?.target) throw new Error("no target");
+
+	if (!checked?.target) {
+		throw new Error("no target");
+	}
+
 	const outcome = await installSource(
 		tmux(dest, [`printf '#!/bin/bash\\necho tmux 3.6a\\n' > ${dest}`]),
 		checked.target,
 		c,
 	);
+
 	expect(outcome).toMatchObject({ result: "done", installed: "3.6a" });
 	const dir = join(t.paths.cache, "build/tmux");
 	expect(calls[1]?.argv).toEqual([
@@ -135,7 +156,11 @@ test("a clone whose tag still points at the commit the check saw builds; one tha
 	const c = ctx(same.run);
 	const checked = await checkSource(tmux(dest, steps), c);
 	expect(checked?.target?.commit).toBe(A);
-	if (!checked?.target) throw new Error("no target");
+
+	if (!checked?.target) {
+		throw new Error("no target");
+	}
+
 	expect(await installSource(tmux(dest, steps), checked.target, c)).toMatchObject({ result: "done" });
 	expect(same.calls.some((x) => x.argv.join(" ").endsWith("rev-parse --verify HEAD"))).toBe(true);
 
@@ -153,15 +178,21 @@ test("a clone whose tag still points at the commit the check saw builds; one tha
 
 test("a failing step stops the build, and sudo in a step never prompts", async () => {
 	const dest = script(join(t.dir, "tmux"), 'echo "tmux 3.6"');
+
 	const { run, calls } = recordingRun(t.paths, (argv) => {
 		if (argv[0] === "git") {
 			mkdirSync(argv.at(-1) ?? "", { recursive: true });
+
 			return ok();
 		}
-		if (argv[2] === "sudo -n make install")
+
+		if (argv[2] === "sudo -n make install") {
 			return { code: 1, stdout: "", stderr: "sudo: a password is required", timedOut: false };
+		}
+
 		return undefined;
 	});
+
 	const target = { from: "3.6", version: "3.6a", tag: "3.6a" };
 	expect(await installSource(tmux(dest, ["exit 3", "true"]), target, ctx(run))).toMatchObject({
 		result: "failed",
@@ -191,7 +222,8 @@ test("nonInteractive adds -n to every sudo", () => {
 test("a tag with shell syntax or a leading dash is refused before any command, for a clone and for a checkout", async () => {
 	const { run, calls } = recordingRun(t.paths, () => ok());
 	const spec = tmux(join(t.dir, "tmux"), ["make"]);
-	for (const tag of ["v1$(touch x)", "v1`id`", "1;rm -rf x", "-oops", "v1 2", "v'1"])
+
+	for (const tag of ["v1$(touch x)", "v1`id`", "1;rm -rf x", "-oops", "v1 2", "v'1"]) {
 		for (const s of [spec, { ...spec, dir: "~/tmux" }]) {
 			// oxlint-disable-next-line no-await-in-loop -- one tag at a time
 			const o = await installSource(s, { from: "3.6", version: "3.7", tag }, ctx(run));
@@ -200,6 +232,8 @@ test("a tag with shell syntax or a leading dash is refused before any command, f
 				detail: `Refused ${tag}: not a plain version name. Nothing was changed.`,
 			});
 		}
+	}
+
 	expect(calls).toEqual([]);
 	expect(
 		await installSource(spec, { from: "3.6", version: "3.7", tag: "v3.7-rc.1+build_2" }, ctx(run)),
@@ -210,14 +244,21 @@ test("a tag with shell syntax or a leading dash is refused before any command, f
 
 test("a build step that runs past its limit is reported as timed out", async () => {
 	const dest = script(join(t.dir, "tmux"), 'echo "tmux 3.6"');
+
 	const { run, calls } = recordingRun(t.paths, (argv) => {
 		if (argv[0] === "git") {
 			mkdirSync(argv.at(-1) ?? "", { recursive: true });
+
 			return ok();
 		}
-		if (argv[0] === "bash") return { code: 137, stdout: "", stderr: "", timedOut: true };
+
+		if (argv[0] === "bash") {
+			return { code: 137, stdout: "", stderr: "", timedOut: true };
+		}
+
 		return undefined;
 	});
+
 	const target = { from: "3.6", version: "3.6a", tag: "3.6a" };
 	expect(await installSource(tmux(dest, ["make -j"]), target, ctx(run))).toMatchObject({
 		result: "failed",
@@ -229,10 +270,13 @@ test("a build step that runs past its limit is reported as timed out", async () 
 test("a build that leaves the app unable to start is a failure that keeps the old version", async () => {
 	const dest = script(join(t.dir, "tmux"), 'echo "tmux 3.6"');
 	const fake = cloneFake(t);
+
 	const run: Run = async (argv, opts) => {
 		opts?.onLine?.(`ran ${argv[0]}`);
+
 		return fake.run(argv, opts);
 	};
+
 	const target = { from: "3.6", version: "3.6a", tag: "3.6a" };
 	expect(await installSource(tmux(dest, [`printf 'exit 3' > ${dest}`]), target, ctx(run))).toMatchObject({
 		result: "failed",
@@ -244,9 +288,11 @@ test("a build that leaves the app unable to start is a failure that keeps the ol
 
 test("a clone that fails stops before any build step runs", async () => {
 	const dest = script(join(t.dir, "tmux"), 'echo "tmux 3.6"');
+
 	const { run, calls } = recordingRun(t.paths, (argv) =>
 		argv[0] === "git" ? { code: 128, stdout: "", stderr: "fatal", timedOut: false } : undefined,
 	);
+
 	const target = { from: "3.6", version: "3.6a", tag: "3.6a" };
 	expect(await installSource(tmux(dest, ["true"]), target, ctx(run))).toMatchObject({
 		result: "failed",
@@ -267,12 +313,19 @@ test("Stop now may cut a fresh clone, never its build steps: there is no restore
 test("Stop now pressed during the clone ends the install before any build step", async () => {
 	const dest = script(join(t.dir, "tmux"), 'echo "tmux 3.6"');
 	const stop = new AbortController();
+
 	const { run, calls } = recordingRun(t.paths, (argv) => {
-		if (argv[0] !== "git") return undefined;
+		if (argv[0] !== "git") {
+			return undefined;
+		}
+
 		stop.abort();
+
 		return { code: 143, stdout: "", stderr: "", timedOut: false, stopped: true };
 	});
+
 	const spec = tmux(dest, ["touch never"]);
+
 	const outcome = await installSource(
 		spec,
 		{ from: "3.6", version: "3.6a", tag: "3.6a" },
@@ -281,6 +334,7 @@ test("Stop now pressed during the clone ends the install before any build step",
 			cancel: stop.signal,
 		},
 	);
+
 	expect(outcome).toMatchObject({ result: "stopped", installed: "3.6", detail: "Stopped. 3.6 is back in place." });
 	expect(calls.map((c) => c.argv[0])).toEqual(["git"]);
 });

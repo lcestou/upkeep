@@ -1,7 +1,7 @@
 import { expect, load, test } from "./helpers";
 
 const ops = (page: import("playwright/test").Page) =>
-	page.evaluate(() => (globalThis as { upkeepOps?: string[] }).upkeepOps ?? []);
+	page.evaluate(() => (globalThis as { upkeepOps?: Array<string> }).upkeepOps ?? []);
 
 test("with nothing to say about Upkeep's own update there is no row", async ({ page }) => {
 	await load(page);

@@ -315,5 +315,6 @@ export const TRAY_TEXT = {
 /** The wording a count takes in a language: the form for its plural category, else `other`, with `#` as the number. */
 export function count(n: number, forms: Forms, code: LanguageCode): string {
 	const category = new Intl.PluralRules(code).select(n);
+
 	return (forms[category] ?? forms.other).replace("#", String(n));
 }

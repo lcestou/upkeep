@@ -2,7 +2,8 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { paths, type Paths } from "../engine/paths";
+import { paths } from "../engine/paths";
+import type { Paths } from "../engine/paths";
 import { updateState } from "../engine/store";
 import { script } from "../engine/testkit";
 import { autostartFile, syncAutostart } from "./autostart";
@@ -15,6 +16,7 @@ let p: Paths;
 let root = "";
 let launcher = "";
 let menu = "";
+
 beforeEach(() => {
 	dir = mkdtempSync(join(tmpdir(), "upkeep-uninstall-"));
 	// Every XDG folder under home, as on a real desktop.
@@ -24,8 +26,12 @@ beforeEach(() => {
 	script(launcher, "exit 0");
 	// The framework's uninstaller, faked: it removes the app folder and itself, as the real one does.
 	script(join(root, "uninstall"), `rm -rf "$(dirname "$0")/app" "$0"; echo ran > "${join(dir, "uninstalled")}"`);
+
 	// Whatever else lives beside the app: the start script, a self-update's files, a start test's marker.
-	for (const f of [SELF_FILES.shim, SELF_FILES.attempt, ".upkeep-ok-abc123"]) writeFileSync(join(root, f), "x");
+	for (const f of [SELF_FILES.shim, SELF_FILES.attempt, ".upkeep-ok-abc123"]) {
+		writeFileSync(join(root, f), "x");
+	}
+
 	mkdirSync(join(root, "WebKit/cache"), { recursive: true });
 	mkdirSync(join(root, SELF_FILES.keep), { recursive: true });
 	syncAutostart(p.config, true, entryArgv(root), "/i");
@@ -33,15 +39,21 @@ beforeEach(() => {
 	mkdirSync(dirname(menu), { recursive: true });
 	writeFileSync(menu, `[Desktop Entry]\nName=Upkeep\nExec=${launcher}\n`);
 	syncCommand(p.home, true, root);
-	for (const d of [p.config, p.state, p.cache, p.data]) mkdirSync(d, { recursive: true });
+
+	for (const d of [p.config, p.state, p.cache, p.data]) {
+		mkdirSync(d, { recursive: true });
+	}
+
 	writeFileSync(join(p.config, "apps.toml"), "");
 });
+
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 /** A pid no process has: the finish has nothing to wait out. */
 const GONE = Bun.spawnSync(["sh", "-c", "echo $$"]).stdout.toString().trim();
+
 /** The context a real uninstall gets, around this test's install. */
-const ctx = (purge: boolean, spawnDetached: (argv: string[]) => void) => ({
+const ctx = (purge: boolean, spawnDetached: (argv: Array<string>) => void) => ({
 	root,
 	launcher,
 	menu,
@@ -53,7 +65,7 @@ const ctx = (purge: boolean, spawnDetached: (argv: string[]) => void) => ({
 });
 
 /** Runs the detached finish at once, in the foreground. */
-const now = (argv: string[]) => {
+const now = (argv: Array<string>) => {
 	expect(argv.slice(0, 5)).toEqual(["sh", "-c", LAUNCH, "upkeep-uninstall", FINISH]);
 	expect(Bun.spawnSync(["sh", "-c", FINISH, ...argv.slice(5)]).exitCode).toBe(0);
 };
@@ -75,10 +87,12 @@ test("uninstall deletes the menu entries and icons Upkeep wrote for AppImages, a
 	const entry = join(apps, "upkeep-zen.desktop");
 	const icon = join(dirname(p.data), "icons/upkeep-zen.png");
 	const theirs = join(apps, "appimagekit_zen.desktop");
+
 	for (const f of [entry, icon, theirs]) {
 		mkdirSync(dirname(f), { recursive: true });
 		writeFileSync(f, "x");
 	}
+
 	updateState(p, (s) => {
 		s.menu.zen = [icon, entry, theirs];
 	});
@@ -89,7 +103,11 @@ test("uninstall deletes the menu entries and icons Upkeep wrote for AppImages, a
 test("uninstall with purge also deletes Upkeep's own data folders, and nothing else in home", () => {
 	writeFileSync(join(p.home, "keep.txt"), "mine");
 	expect(uninstallUpkeep(ctx(true, now))).toBe(true);
-	for (const d of [p.config, p.state, p.cache, p.data]) expect(existsSync(d)).toBe(false);
+
+	for (const d of [p.config, p.state, p.cache, p.data]) {
+		expect(existsSync(d)).toBe(false);
+	}
+
 	expect(readFileSync(join(p.home, "keep.txt"), "utf8")).toBe("mine");
 });
 
@@ -97,10 +115,12 @@ test("a menu entry the person changed stays; a root outside home or not a plain 
 	writeFileSync(menu, "[Desktop Entry]\nName=Upkeep\nExec=my-wrapper --upkeep\n");
 	expect(uninstallUpkeep(ctx(false, now))).toBe(true);
 	expect(existsSync(menu)).toBe(true);
-	const ran: string[][] = [];
+	const ran: Array<Array<string>> = [];
+
 	for (const bad of ["/opt/upkeep/stable", join(p.home, "a b/c/d"), join(p.home, "x")]) {
 		expect(uninstallUpkeep({ ...ctx(true, (a) => ran.push(a)), root: bad })).toBe(false);
 	}
+
 	// A launcher that is not the root's own is not an install this may remove.
 	expect(uninstallUpkeep({ ...ctx(true, (a) => ran.push(a)), launcher: "/usr/bin/true" })).toBe(false);
 	expect(ran).toEqual([]);
@@ -112,9 +132,11 @@ test("the launch passes the finish and its arguments on whole, through whichever
 	const bin = join(dir, "bin");
 	script(join(bin, "systemd-run"), "exit 1");
 	script(join(bin, "setsid"), 'shift; printf "%s|" "$@"');
+
 	const r = Bun.spawnSync(["sh", "-c", LAUNCH, "upkeep-uninstall", "the finish", "/r o/ot", "/d"], {
 		env: { PATH: `${bin}:/usr/bin:/bin` },
 	});
+
 	expect(r.stdout.toString()).toBe("sh|-c|the finish|/r o/ot|/d|");
 });
 
@@ -131,10 +153,12 @@ test("the installer's desktop shortcut goes with the install, in a translated de
 	// The installer's own shortcut in ~/Desktop, and one in the desktop folder user-dirs.dirs names.
 	const plain = join(p.home, "Desktop/Upkeep.desktop");
 	const named = join(p.home, "Escritorio/Upkeep.desktop");
+
 	for (const f of [plain, named]) {
 		mkdirSync(dirname(f), { recursive: true });
 		writeFileSync(f, `[Desktop Entry]\nName=Upkeep\nExec=${launcher}\n`);
 	}
+
 	writeFileSync(join(dirname(p.config), "user-dirs.dirs"), 'XDG_DESKTOP_DIR="$HOME/Escritorio"\n');
 	expect(desktopShortcuts(p.home, dirname(p.config))).toEqual([named, plain]);
 	expect(uninstallUpkeep(ctx(false, now))).toBe(true);

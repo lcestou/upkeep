@@ -7,12 +7,14 @@
 
 	const wd = $derived(model.whenDone);
 	const installing = $derived(model.run.phase === "installing");
+
 	// Suspend and Shut down only where logind allows them; the current choice stays listed so the box never lies.
 	const choices = $derived(
 		(["nothing", "quit", "suspend", "poweroff"] as const).filter(
 			(c) => c === wd.choice || (c !== "suspend" && c !== "poweroff") || wd.can[c],
 		),
 	);
+
 	const label = $derived<Record<WhenDone, string>>({
 		nothing: WHEN.nothing,
 		quit: WHEN.quit,
@@ -22,19 +24,26 @@
 
 	// The countdown is told once, as the moment it acts; the seconds are counted here.
 	let now = $state(Date.now());
+
 	$effect(() => {
-		if (!wd.countdown) return;
+		if (!wd.countdown) {return;}
+
 		now = Date.now();
 		const timer = setInterval(() => (now = Date.now()), 250);
+
 		return () => clearInterval(timer);
 	});
+
 	const left = $derived(wd.countdown ? Math.max(0, Math.ceil((wd.countdown.at - now) / 1000)) : 0);
 
 	const note = $derived.by(() => {
 		const c = wd.cancelled;
-		if (!c || installing) return null;
+
+		if (!c || installing) {return null;}
+
 		const lead = c.action === "suspend" ? WHEN.notSuspended : WHEN.notShutDown;
 		const why = c.why === "refused" ? refusedText(c.detail ?? "") : WHEN[c.why];
+
 		return `${lead} ${why}`;
 	});
 </script>

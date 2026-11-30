@@ -1,7 +1,7 @@
 import type { Page } from "playwright/test";
 import { expect, load, test } from "./helpers";
 
-const ops = (page: Page) => page.evaluate(() => (globalThis as { upkeepSysOps?: string[] }).upkeepSysOps ?? []);
+const ops = (page: Page) => page.evaluate(() => (globalThis as { upkeepSysOps?: Array<string> }).upkeepSysOps ?? []);
 
 /** Opens the Cleanup tab and waits for the fake measure to land. */
 async function openCleanup(page: Page) {
@@ -46,12 +46,20 @@ test("a Shift-click ticks or unticks every item, or every part of one item, sinc
 	// Safe to clear lists thumbnails, leftovers, apt-cache, flatpak-gl; Your call lists restore-points, autoremove.
 	await tick("thumbnails").click();
 	await tick("flatpak-gl").click({ modifiers: ["Shift"] });
-	for (const id of ["thumbnails", "leftovers", "apt-cache", "flatpak-gl"]) await expect(tick(id)).not.toBeChecked();
+
+	for (const id of ["thumbnails", "leftovers", "apt-cache", "flatpak-gl"]) {
+		await expect(tick(id)).not.toBeChecked();
+	}
+
 	await expect(page.getByTestId("cleanup-part-leftovers-0").getByRole("checkbox")).not.toBeChecked();
 	// Across the two groups, upward.
 	await tick("restore-points").click();
 	await tick("leftovers").click({ modifiers: ["Shift"] });
-	for (const id of ["leftovers", "apt-cache", "flatpak-gl", "restore-points"]) await expect(tick(id)).toBeChecked();
+
+	for (const id of ["leftovers", "apt-cache", "flatpak-gl", "restore-points"]) {
+		await expect(tick(id)).toBeChecked();
+	}
+
 	await expect(tick("thumbnails")).not.toBeChecked();
 	await expect(tick("autoremove")).not.toBeChecked();
 	// Parts range within their own item.
@@ -115,8 +123,12 @@ test("the review sheet names the total before anything runs", async ({ page }) =
 	await page.getByTestId("cleanup-back").click();
 	await expect(page.getByTestId("cleanup-sheet")).toHaveCount(0);
 	expect((await ops(page)).filter((op) => op.startsWith("cleanupRun"))).toEqual([]);
+
 	// Unticking everything leaves nothing to review.
-	for (const id of ["thumbnails", "apt-cache", "flatpak-gl"]) await page.getByTestId(`cleanup-tick-${id}`).uncheck();
+	for (const id of ["thumbnails", "apt-cache", "flatpak-gl"]) {
+		await page.getByTestId(`cleanup-tick-${id}`).uncheck();
+	}
+
 	// Leftovers is half ticked: one copy is newer than its live file. Its other part is unticked on its own.
 	await page.getByTestId("cleanup-part-leftovers-0").getByRole("checkbox").uncheck();
 	await expect(page.getByTestId("cleanup-review")).toBeDisabled();

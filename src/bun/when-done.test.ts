@@ -8,21 +8,29 @@ const ok = (stdout = ""): ProcessResult => ({ code: 0, stdout, stderr: "", timed
 
 /** A when-done control over a fake logind and a hand-driven clock; nothing real is ever called. */
 function harness(opts: { can?: string; refuse?: string } = {}) {
-	const calls: string[][] = [];
+	const calls: Array<Array<string>> = [];
+
 	const run: Run = async (argv) => {
 		calls.push(argv);
-		if (argv.at(-1)?.startsWith("Can")) return ok(`s "${opts.can ?? "yes"}"`);
+
+		if (argv.at(-1)?.startsWith("Can")) {
+			return ok(`s "${opts.can ?? "yes"}"`);
+		}
+
 		return opts.refuse ? { code: 1, stdout: opts.refuse, stderr: "", timedOut: false } : ok();
 	};
-	const timers: { ms: number; fn: () => void; stopped: boolean }[] = [];
-	const seen: WhenDoneState[] = [];
+
+	const timers: Array<{ ms: number; fn: () => void; stopped: boolean }> = [];
+	const seen: Array<WhenDoneState> = [];
 	const counts = { raised: 0, quit: 0 };
+
 	const control = createWhenDone({
 		run,
 		now: () => 1000,
 		later: (ms, fn) => {
 			const t = { ms, fn, stopped: false };
 			timers.push(t);
+
 			return () => {
 				t.stopped = true;
 			};
@@ -32,11 +40,12 @@ function harness(opts: { can?: string; refuse?: string } = {}) {
 		tell: (s) => seen.push(s),
 		log: () => {},
 	});
+
 	return { control, calls, timers, seen, counts };
 }
 
 /** A finished run whose apps each ended as given. */
-function ended(...results: [string, "updated" | "failed" | "stopped"][]): RunState {
+function ended(...results: Array<[string, "updated" | "failed" | "stopped"]>): RunState {
 	return {
 		id: "r",
 		phase: "summary",
@@ -220,14 +229,19 @@ test("logind refusing the call shows what it said, raises the window and stays u
 test("a choice logind stops allowing goes back to Nothing, and a new run stops an old countdown", async () => {
 	let can = "yes";
 	const h = harness();
+
 	const control = createWhenDone({
 		run: async (argv) => (argv.at(-1)?.startsWith("Can") ? ok(`s "${can}"`) : ok()),
 		now: () => 0,
 		later: (ms, fn) => {
 			h.timers.push({ ms, fn, stopped: false });
+
 			return () => {
 				const t = h.timers.at(-1);
-				if (t) t.stopped = true;
+
+				if (t) {
+					t.stopped = true;
+				}
 			};
 		},
 		raise: () => {},
@@ -235,6 +249,7 @@ test("a choice logind stops allowing goes back to Nothing, and a new run stops a
 		tell: () => {},
 		log: () => {},
 	});
+
 	await control.probe();
 	control.choose("suspend");
 	can = "na";

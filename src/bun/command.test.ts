@@ -14,14 +14,19 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { commandFile, commandScript, syncCommand } from "./command";
 
-const dirs: string[] = [];
+const dirs: Array<string> = [];
+
 function home(): string {
 	const dir = mkdtempSync(join(tmpdir(), "upkeep-command-"));
 	dirs.push(dir);
+
 	return dir;
 }
+
 afterEach(() => {
-	for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+	for (const dir of dirs.splice(0)) {
+		rmSync(dir, { recursive: true, force: true });
+	}
 });
 
 /** A fake install at `root`: its "bun" prints each argument on its own line, so a test reads what the script ran. */

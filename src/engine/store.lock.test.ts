@@ -5,9 +5,11 @@ import { loadState, updateState } from "./store";
 import { tempHome } from "./testkit";
 
 let t: ReturnType<typeof tempHome>;
+
 beforeEach(() => {
 	t = tempHome("state-lock");
 });
+
 afterEach(() => t.cleanup());
 
 test("two processes changing state.json at once both keep every change", async () => {
@@ -23,6 +25,7 @@ for (let i = 0; i < 40; i++) updateState(paths, (s) => { s.hold["${name}-" + i] 
 			],
 			{ env: { ...process.env, UPKEEP_PATHS: JSON.stringify(t.paths) }, stdout: "ignore", stderr: "inherit" },
 		);
+
 	const a = writer("a");
 	const b = writer("b");
 	expect([await a.exited, await b.exited]).toEqual([0, 0]);

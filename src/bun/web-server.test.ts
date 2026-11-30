@@ -7,19 +7,28 @@ import { tempHome } from "../engine/testkit";
 import type { BrowserAccessView, RequestHandlers } from "../shared/types";
 import type { NetworkFacts } from "./web-access";
 import { signinValue } from "./web-auth";
-import { type BrowserAccess, createBrowserAccess } from "./web-server";
+import { createBrowserAccess } from "./web-server";
+import type { BrowserAccess } from "./web-server";
 
 let t: ReturnType<typeof tempHome>;
-let made: BrowserAccess[] = [];
-let held: { stop: (closeActive?: boolean) => void }[] = [];
+let made: Array<BrowserAccess> = [];
+let held: Array<{ stop: (closeActive?: boolean) => void }> = [];
+
 beforeEach(() => {
 	t = tempHome("web-server");
 	made = [];
 	held = [];
 });
+
 afterEach(() => {
-	for (const a of made) a.set({ on: false });
-	for (const h of held) h.stop(true);
+	for (const a of made) {
+		a.set({ on: false });
+	}
+
+	for (const h of held) {
+		h.stop(true);
+	}
+
 	t.cleanup();
 });
 
@@ -28,6 +37,7 @@ function freePort(): number {
 	const probe = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => new Response("") });
 	const port = probe.port ?? 0;
 	probe.stop(true);
+
 	return port;
 }
 
@@ -61,8 +71,9 @@ function make(over: { tries?: number } = {}) {
 	);
 	writeFileSync(join(viewDir, "assets", "a.js"), "export {};");
 	const net: NetworkFacts = { interfaces: {}, routeText: "", hostname: "desk" };
-	const log: string[] = [];
-	const seen: BrowserAccessView[] = [];
+	const log: Array<string> = [];
+	const seen: Array<BrowserAccessView> = [];
+
 	const a = createBrowserAccess({
 		paths: t.paths,
 		viewDir,
@@ -72,8 +83,10 @@ function make(over: { tries?: number } = {}) {
 		log: (l) => void log.push(l),
 		retry: { tries: over.tries ?? 3, ms: 20 },
 	});
+
 	a.subscribe((v) => void seen.push(v));
 	made.push(a);
+
 	return { a, net, log, seen };
 }
 
@@ -82,22 +95,31 @@ function on(a: BrowserAccess) {
 	const port = freePort();
 	const v = a.set({ on: true, port });
 	const token = new URL(v.link ?? "http://x/").searchParams.get("token") ?? "";
+
 	return { port, base: `http://127.0.0.1:${port}`, token, signin: signinValue(token) };
 }
 
 /** A WebSocket to /rpc with the given Origin and subprotocols, with its messages and how it closed. */
-function socket(port: number, origin: string, protocols: string[]) {
-	const messages: string[] = [];
+function socket(port: number, origin: string, protocols: Array<string>) {
+	const messages: Array<string> = [];
+
 	// SAFETY: Bun's WebSocket takes headers and protocols in its options object; the DOM type knows only the protocol list.
-	const ws = new WebSocket(`ws://127.0.0.1:${port}/rpc`, { headers: { origin }, protocols } as unknown as string[]);
+	const ws = new WebSocket(`ws://127.0.0.1:${port}/rpc`, {
+		headers: { origin },
+		protocols,
+	} as unknown as Array<string>);
+
 	ws.addEventListener("message", (e) => void messages.push(String(e.data)));
+
 	const opened = new Promise<boolean>((resolve) => {
 		ws.addEventListener("open", () => resolve(true));
 		ws.addEventListener("error", () => resolve(false));
 	});
+
 	const closed = new Promise<number>((resolve) => {
 		ws.addEventListener("close", (e) => resolve(e.code));
 	});
+
 	return { ws, messages, opened, closed };
 }
 
@@ -142,6 +164,7 @@ test("a state folder that cannot be written is failed, never a throw", () => {
 	const { a } = make();
 	mkdirSync(t.paths.state, { recursive: true });
 	chmodSync(t.paths.state, 0o500);
+
 	try {
 		const v = a.set({ on: true, port: freePort() });
 		expect(v.status).toBe("failed");
@@ -203,9 +226,11 @@ test("a sign-in link writes the sign-in only for the current token, counts only 
 	// A token of the right shape that is not the current one: only the comparison refuses it.
 	expect(await (await fetch(`${base}/?token=${"A".repeat(43)}`)).text()).toContain('location.replace("/#wrong-link")');
 	const image = { "sec-fetch-dest": "image" };
+
 	const images = await Promise.all(
 		Array.from({ length: 10 }, (_, i) => fetch(`${base}/?token=bad${i}`, { headers: image })),
 	);
+
 	expect(images.map((r) => r.status)).toEqual(Array.from({ length: 10 }, () => 400));
 	const good = await (await fetch(`${base}/?token=${token}`)).text();
 	expect(good).toContain(`localStorage.setItem("upkeep-signin",${JSON.stringify(signin)})`);
@@ -237,8 +262,10 @@ test("/hello refuses a page whose own origin the socket would refuse, so it show
 	const { a } = make();
 	const { base, port, signin } = on(a);
 	a.set({ address: "https://x.example.com" });
+
 	const ask = (origin: string, host = `127.0.0.1:${port}`) =>
 		fetch(`${base}/hello`, { headers: { "x-upkeep-signin": signin, "x-upkeep-origin": origin, host } });
+
 	expect((await ask(base)).status).toBe(200);
 	expect((await ask("https://x.example.com", "x.example.com")).status).toBe(200);
 	const plain = await ask("http://x.example.com", "x.example.com");
@@ -250,6 +277,7 @@ test("a new link that cannot be saved says so and leaves the old link working", 
 	const { a } = make();
 	const { base, token } = on(a);
 	chmodSync(t.paths.state, 0o500);
+
 	try {
 		const v = a.newLink();
 		expect(v.problem).toBe("write");
@@ -257,6 +285,7 @@ test("a new link that cannot be saved says so and leaves the old link working", 
 	} finally {
 		chmodSync(t.paths.state, 0o700);
 	}
+
 	expect(await (await fetch(`${base}/?token=${token}`)).text()).toContain("localStorage.setItem");
 });
 
@@ -264,11 +293,13 @@ test("a token whose delete failed at Off never comes back as a live link", async
 	const first = make();
 	const { token } = on(first.a);
 	chmodSync(t.paths.state, 0o500);
+
 	try {
 		first.a.set({ on: false });
 	} finally {
 		chmodSync(t.paths.state, 0o700);
 	}
+
 	// The file is still there, and the settings say off (the write before the delete also failed, so force it).
 	writeFileSync(join(t.paths.state, "browser-access.json"), JSON.stringify({ on: false }));
 	writeFileSync(join(t.paths.state, "browser-token"), token, { mode: 0o600 });
@@ -286,6 +317,7 @@ test("a token whose delete failed at Off never comes back as a live link", async
 
 test("a port another Bun server holds is taken, never shared; Try again binds once it is free", async () => {
 	const port = freePort();
+
 	// Another program's Bun server; development false is what makes Bun share a port unless told not to.
 	const hog = Bun.serve({
 		hostname: "127.0.0.1",
@@ -294,6 +326,7 @@ test("a port another Bun server holds is taken, never shared; Try again binds on
 		fetch: (req, srv) => (srv.upgrade(req) ? undefined : new Response("other")),
 		websocket: { message() {} },
 	});
+
 	held.push(hog);
 	const { a } = make({ tries: 2 });
 	a.set({ on: true, port });
@@ -321,12 +354,14 @@ test("a hidden asset, a request named like an object's own method and an oversiz
 test("the socket needs a known host, its own origin and the current sign-in", async () => {
 	const { a } = make();
 	const { base, port, signin } = on(a);
+
 	const upgrade = {
 		upgrade: "websocket",
 		connection: "Upgrade",
 		"sec-websocket-key": "dGhlIHNhbXBsZSBub25jZQ==",
 		"sec-websocket-version": "13",
 	};
+
 	const ask = (headers: Record<string, string>) => fetch(`${base}/rpc`, { headers: { ...upgrade, ...headers } });
 	const good = { origin: base, "sec-websocket-protocol": `upkeep, s.${signin}` };
 	expect((await ask({ ...good, host: "evil.test" })).status).toBe(421);
@@ -397,8 +432,12 @@ test("a port change moves the server; a browser that stops reading is closed onc
 	raw.pause();
 	await wait(30);
 	expect(a.view().browsers).toBe(1);
-	const chunk = "x".repeat(65536);
-	for (let i = 0; i < 400; i++) a.broadcast({ type: "removed", key: chunk });
+	const chunk = "x".repeat(65_536);
+
+	for (let i = 0; i < 400; i++) {
+		a.broadcast({ type: "removed", key: chunk });
+	}
+
 	await wait(300);
 	expect(a.view().browsers).toBe(0);
 	raw.destroy();

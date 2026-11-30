@@ -27,14 +27,16 @@ import { createRunner } from "./run";
 
 let t: ReturnType<typeof tempHome>;
 let images: Map<string, string>;
+
 beforeEach(() => {
 	t = tempHome("menu");
 	images = new Map();
 });
+
 afterEach(() => t.cleanup());
 
 /** The first bytes of a type-2 AppImage: the ELF magic, then AI\x02 at byte 8. */
-const MAGIC = "\x7fELF\x02\x01\x01\x00AI\x02\x00\x00\x00\x00\x00";
+const MAGIC = "\u007fELF\u0002\u0001\u0001\u0000AI\u0002\u0000\u0000\u0000\u0000\u0000";
 
 /**
  * A fake AppImage at dest: a file with the type-2 magic, whose --appimage-extract (answered by a script the runner
@@ -43,11 +45,17 @@ const MAGIC = "\x7fELF\x02\x01\x01\x00AI\x02\x00\x00\x00\x00\x00";
  */
 function fakeImage(dest: string, payload: Record<string, string | Buffer | { link: string }>): string {
 	const dir = join(t.dir, `payload-${images.size}`);
+
 	for (const [name, body] of Object.entries(payload)) {
 		mkdirSync(dirname(join(dir, name)), { recursive: true });
-		if (typeof body === "object" && "link" in body) symlinkSync(body.link, join(dir, name));
-		else writeFileSync(join(dir, name), body);
+
+		if (typeof body === "object" && "link" in body) {
+			symlinkSync(body.link, join(dir, name));
+		} else {
+			writeFileSync(join(dir, name), body);
+		}
 	}
+
 	mkdirSync(dirname(dest), { recursive: true });
 	writeFileSync(dest, MAGIC, "latin1");
 	images.set(
@@ -61,6 +69,7 @@ cd "${dir}" && find . -mindepth 1 \\( -type f -o -type l \\) | sed 's|^\\./||' |
 done`,
 		),
 	);
+
 	return dest;
 }
 
@@ -71,11 +80,17 @@ const DESKTOP =
 function ctx() {
 	// Its own capture folder: two runners counting from 0 in one folder would share output files.
 	const real = createRunner(t.paths.home, join(t.dir, "fake-tmp"), "/usr/bin:/bin");
+
 	const r = recordingRun(t.paths, (argv, opts) => {
-		if (argv[0] === "update-desktop-database") return { code: 127, stdout: "", stderr: "", timedOut: false };
+		if (argv[0] === "update-desktop-database") {
+			return { code: 127, stdout: "", stderr: "", timedOut: false };
+		}
+
 		const fake = images.get(argv[0] ?? "");
+
 		return fake ? real(["bash", fake, ...argv.slice(1)], opts) : undefined;
 	});
+
 	return { calls: r.calls, ctx: { paths: t.paths, run: r.run } };
 }
 
@@ -113,18 +128,21 @@ test("writeMenu: a linked entry and icon are followed into the image, and a .Dir
 		"CC Switch.desktop": { link: "usr/share/applications/CC Switch.desktop" },
 		"usr/share/applications/CC Switch.desktop": "[Desktop Entry]\r\nExec=env A=1 AppRun %U\r\nIcon=a\r\n",
 		"a.png": { link: "usr/share/icons/a.png" },
-		"usr/share/icons/a.png": Buffer.from("\x89PNG\r\n\x1a\n", "latin1"),
+		"usr/share/icons/a.png": Buffer.from("\u0089PNG\r\n\u001a\n", "latin1"),
 	});
+
 	const r = await writeMenu("a", dest, ctx().ctx);
 	const entry = join(share(), "applications/upkeep-a.desktop");
 	expect(r).toEqual({ files: [join(share(), "icons/upkeep-a.png"), entry] });
 	expect(readFileSync(entry, "utf8")).toBe(
 		`[Desktop Entry]\nExec=env A=1 "${dest}" %U\nIcon=${join(share(), "icons/upkeep-a.png")}\n`,
 	);
+
 	const svg = fakeImage(join(t.paths.home, "b.AppImage"), {
 		"b.desktop": "[Desktop Entry]\nExec=b\n",
 		".DirIcon": '<?xml version="1.0"?><svg/>',
 	});
+
 	expect(await writeMenu("b", svg, ctx().ctx)).toEqual({
 		files: [join(share(), "icons/upkeep-b.svg"), join(share(), "applications/upkeep-b.desktop")],
 	});
@@ -135,6 +153,7 @@ test("writeMenu: an icon link that leaves the image is not followed, and the ent
 		"c.desktop": "[Desktop Entry]\nExec=c\n",
 		".DirIcon": { link: "/etc/hostname" },
 	});
+
 	const r = await writeMenu("c", dest, ctx().ctx);
 	expect(r).toEqual({ files: [join(share(), "applications/upkeep-c.desktop")] });
 	expect(readFileSync(join(share(), "applications/upkeep-c.desktop"), "utf8")).toBe(
@@ -152,15 +171,18 @@ test("writeMenu: nothing installed, not a type-2 AppImage, no entry inside, or a
 	expect(calls).toEqual([]);
 	const dest = fakeImage(join(t.paths.home, "d.AppImage"), { "d.svg": "<svg/>" });
 	expect(await writeMenu("d", dest, ctx().ctx)).toEqual({ problem: MESSAGES.menuNoEntry(dest) });
+
 	for (const [i, line] of ["NoDisplay=true", "Hidden=true", "X-AppImage-Integrate=false"].entries()) {
 		const img = fakeImage(join(t.paths.home, `h${i}.AppImage`), { "h.desktop": `[Desktop Entry]\nExec=h\n${line}\n` });
 		// oxlint-disable-next-line no-await-in-loop -- each image is its own case
 		expect(await writeMenu(`h${i}`, img, ctx().ctx)).toEqual({ problem: MESSAGES.menuStaysOut(img) });
 	}
+
 	// An action's NoDisplay is not the entry's.
 	const shown = fakeImage(join(t.paths.home, "s.AppImage"), {
 		"s.desktop": "[Desktop Entry]\nExec=s\n[Desktop Action x]\nNoDisplay=true\n",
 	});
+
 	expect(await writeMenu("s", shown, ctx().ctx)).toHaveProperty("files");
 	expect(existsSync(join(t.dir, "ran"))).toBe(false);
 });
@@ -201,10 +223,12 @@ test("removeMenu: deletes only Upkeep's files under the data folder", async () =
 	const mine = join(share(), "applications/upkeep-x.desktop");
 	const notMine = join(share(), "applications/x.desktop");
 	const outside = join(t.dir, "upkeep-elsewhere.desktop");
+
 	for (const f of [mine, notMine, outside]) {
 		mkdirSync(dirname(f), { recursive: true });
 		writeFileSync(f, "x");
 	}
+
 	const { calls, ctx: c } = ctx();
 	await removeMenu([mine, notMine, outside, join(share(), "applications/upkeep-gone.desktop")], c);
 	expect([existsSync(mine), existsSync(notMine), existsSync(outside)]).toEqual([false, true, true]);
@@ -215,14 +239,14 @@ test("removeMenu: deletes only Upkeep's files under the data folder", async () =
 
 test("execProgram and quoteExec read and write both escape layers of the spec", () => {
 	expect(execProgram("AppRun %U")).toBe("AppRun");
-	expect(execProgram('"/a b/c \\\\"d\\\\".AppImage" --x')).toBe('/a b/c "d".AppImage');
+	expect(execProgram(String.raw`"/a b/c \\"d\\".AppImage" --x`)).toBe('/a b/c "d".AppImage');
 	expect(execProgram('"/unclosed')).toBe("/unclosed");
 	expect(execProgram("env -i A=1 B=2 /x/y %U")).toBe("/x/y");
 	expect(execProgram("env")).toBe("");
 	// The spec's own example: a $ inside quotes is \\$ in the file.
 	expect(quoteExec('/a b/$x`y"z\\.AppImage')).toBe('"/a b/\\\\$x\\\\`y\\\\"z\\\\\\\\.AppImage"');
 	expect(execProgram(quoteExec('/a b/$x`y"z\\.AppImage'))).toBe('/a b/$x`y"z\\.AppImage');
-	expect(execProgram("/a\\sb")).toBe("/a");
+	expect(execProgram(String.raw`/a\sb`)).toBe("/a");
 	expect(rewriteEntry('[Desktop Entry]\nExec="/old path" %F\nIcon=old', "/new", null)).toBe(
 		'[Desktop Entry]\nExec="/new" %F\nIcon=old\n',
 	);
@@ -248,16 +272,20 @@ test("removeMenuFiles goes on past a file it may not delete", () => {
 	const locked = join(share(), "applications");
 	const stuck = join(locked, "upkeep-a.desktop");
 	const icon = join(share(), "icons/upkeep-a.svg");
+
 	for (const f of [stuck, icon]) {
 		mkdirSync(dirname(f), { recursive: true });
 		writeFileSync(f, "x");
 	}
+
 	chmodSync(locked, 0o500);
+
 	try {
 		removeMenuFiles([stuck, icon], t.paths);
 	} finally {
 		chmodSync(locked, 0o700);
 	}
+
 	expect([existsSync(stuck), existsSync(icon)]).toEqual([true, false]);
 });
 
@@ -268,11 +296,13 @@ test("round 2: escapes stay escapes, env's value flags are skipped, a failed wri
 	expect(out.split("\n")).toHaveLength(3);
 	expect(execProgram("env -u FOO --chdir /tmp A=1 /x/y %U")).toBe("/x/y");
 	expect(rewriteEntry("Exec=env -C /tmp AppRun %U", "/n", null)).toBe('Exec=env -C /tmp "/n" %U\n');
+
 	// The entry cannot be written: the icon this write made goes too, and one that was there before stays.
 	const dest = fakeImage(join(t.paths.home, "w.AppImage"), {
 		"w.desktop": "[Desktop Entry]\nExec=w\nIcon=w\n",
 		"w.svg": "<svg/>",
 	});
+
 	mkdirSync(dirname(appsDir(t.paths)), { recursive: true });
 	writeFileSync(appsDir(t.paths), "");
 	const icon = join(share(), "icons/upkeep-w.svg");
@@ -284,10 +314,12 @@ test("round 2: escapes stay escapes, env's value flags are skipped, a failed wri
 	// Only directly in applications or icons.
 	const shallow = join(share(), "upkeep-x.desktop");
 	const deep = join(share(), "icons/hicolor/upkeep-x.png");
+
 	for (const f of [shallow, deep]) {
 		mkdirSync(dirname(f), { recursive: true });
 		writeFileSync(f, "x");
 	}
+
 	removeMenuFiles([shallow, deep, icon], t.paths);
 	expect([existsSync(shallow), existsSync(deep), existsSync(icon)]).toEqual([true, true, false]);
 });

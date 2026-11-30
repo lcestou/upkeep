@@ -12,7 +12,7 @@ import { isNewer } from "./version";
  * "deprecated" alone is not enough (it warns of a later removal); it counts only with "removed" on the same line.
  * Keep the list in docs/window.md in step with this one.
  */
-export const BREAKING_MARKERS: readonly RegExp[] = [
+export const BREAKING_MARKERS: ReadonlyArray<RegExp> = [
 	// "Non-breaking" says the opposite.
 	/(?<!non-)\bbreaking\b/i,
 	/\bmigrat(e|es|ed|ing|ion|ions)\b/i,
@@ -37,19 +37,27 @@ export const NOTES_BUDGET = 40_000;
  * says the list (the forge's newest few) ran out before reaching installed, so how many older ones exist is unknown;
  * it is never set when no release is in the span.
  */
-export function notesSpan(list: Release[], installed: string, latest: string, withPre: boolean): NotesSpan {
+export function notesSpan(list: Array<Release>, installed: string, latest: string, withPre: boolean): NotesSpan {
 	const inRange = list
 		.filter((r) => r.version !== null && isNewer(installed, r.version) && !isNewer(latest, r.version))
 		.filter((r) => withPre || !r.prerelease || r.version === latest)
 		.toSorted((a, b) => (isNewer(a.version, b.version) ? 1 : isNewer(b.version, a.version) ? -1 : 0));
-	const releases: ReleaseNotes[] = [];
+
+	const releases: Array<ReleaseNotes> = [];
 	let size = 0;
+
 	for (const r of inRange) {
 		size += r.notes.length;
-		if (releases.length > 0 && size > NOTES_BUDGET) break;
+
+		if (releases.length > 0 && size > NOTES_BUDGET) {
+			break;
+		}
+
 		releases.push({ version: r.version ?? r.tag, tag: r.tag, publishedAt: r.publishedAt, notes: r.notes.trim() });
 	}
+
 	const reached = list.some((r) => r.version !== null && !isNewer(installed, r.version));
+
 	return {
 		releases,
 		breaking: breakingLines(releases),
@@ -77,32 +85,50 @@ function plain(raw: string): string {
  * is, whatever it says, and the heading only when nothing follows it. The same line in two releases is quoted once,
  * with the newer version.
  */
-export function breakingLines(releases: ReleaseNotes[]): BreakingLine[] {
-	const found: BreakingLine[] = [];
+export function breakingLines(releases: Array<ReleaseNotes>): Array<BreakingLine> {
+	const found: Array<BreakingLine> = [];
 	const seen = new Set<string>();
+
 	/** Quotes line with its version unless it is already quoted or the quota is full; a long line is cut at LINE_MAX. */
 	const take = (version: string, line: string) => {
-		if (seen.has(line) || found.length === BREAKING_MAX) return;
+		if (seen.has(line) || found.length === BREAKING_MAX) {
+			return;
+		}
+
 		seen.add(line);
 		found.push({ version, line: line.length > LINE_MAX ? `${line.slice(0, LINE_MAX - 1)}…` : line });
 	};
+
 	for (const r of releases) {
 		// A matching heading waiting for the first line under it.
 		let heading: string | null = null;
+
 		for (const raw of r.notes.split("\n")) {
 			const line = plain(raw);
-			if (!line) continue;
+
+			if (!line) {
+				continue;
+			}
+
 			const marked = BREAKING_MARKERS.some((m) => m.test(line));
+
 			// A heading is "#" marks then a space: "#42 breaking: …" is an issue number, not a heading.
 			if (/^\s*#+\s/.test(raw)) {
-				if (heading !== null) take(r.version, heading);
+				if (heading !== null) {
+					take(r.version, heading);
+				}
+
 				heading = marked ? line : null;
 			} else if (heading !== null || marked) {
 				heading = null;
 				take(r.version, line);
 			}
 		}
-		if (heading !== null) take(r.version, heading);
+
+		if (heading !== null) {
+			take(r.version, heading);
+		}
 	}
+
 	return found;
 }

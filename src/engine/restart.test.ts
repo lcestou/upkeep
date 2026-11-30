@@ -7,13 +7,18 @@ import { recordingRun, script, tempHome } from "./testkit";
 
 let t: ReturnType<typeof tempHome>;
 let name = "";
+
 beforeEach(() => {
 	t = tempHome("restart");
 	// A name of its own, under the 15 characters a process name keeps, so only this test's process matches.
 	name = `upkf${Math.random().toString(36).slice(2, 8)}`;
 });
+
 afterEach(() => {
-	for (const pid of runningPids({ kind: "file", process: name })) terminate(pid);
+	for (const pid of runningPids({ kind: "file", process: name })) {
+		terminate(pid);
+	}
+
 	t.cleanup();
 });
 
@@ -24,8 +29,11 @@ async function startApp(): Promise<string> {
 	// Short sleeps, so nothing outlives the test by more than a tenth of a second.
 	const dest = script(join(t.dir, name), "while :; do sleep 0.1; done");
 	await Bun.spawn(["bash", "-c", `"${dest}" >/dev/null 2>&1 &`]).exited;
-	// oxlint-disable-next-line no-await-in-loop -- polling until the process shows up is the point
-	for (let i = 0; i < 50 && runningPids({ kind: "file", process: name }).length === 0; i++) await Bun.sleep(20);
+
+	for (let i = 0; i < 50 && runningPids({ kind: "file", process: name }).length === 0; i++) {
+		await Bun.sleep(20);
+	}
+
 	return dest;
 }
 
@@ -53,15 +61,17 @@ test("a restart argv is run, and its failure or a sudo password prompt is said p
 
 test("relaunch asks the app to quit, waits until it has, then starts dest again", async () => {
 	const dest = await startApp();
-	const launched: string[][] = [];
+	const launched: Array<Array<string>> = [];
 	const { run } = recordingRun(t.paths, () => OK);
 	const spec = app({ relaunch: true, dest, process: name });
+
 	const r = await restartApp(spec, dest, {
 		run,
 		signal: terminate,
 		launch: async (a) => (launched.push(a), null),
 		pollMs: 10,
 	});
+
 	expect(r).toEqual({ ok: true });
 	expect(launched).toEqual([[dest]]);
 	expect(runningPids({ kind: "file", process: name })).toEqual([]);
@@ -69,16 +79,18 @@ test("relaunch asks the app to quit, waits until it has, then starts dest again"
 
 test("an app that will not quit is left running and never started twice", async () => {
 	const dest = await startApp();
-	const launched: string[][] = [];
+	const launched: Array<Array<string>> = [];
 	const { run } = recordingRun(t.paths, () => OK);
 	const spec = app({ relaunch: true, dest, process: name });
+
 	const ctx = {
 		run,
 		signal: () => {},
-		launch: async (a: string[]) => (launched.push(a), null),
+		launch: async (a: Array<string>) => (launched.push(a), null),
 		pollMs: 10,
 		closeMs: 50,
 	};
+
 	expect(await restartApp(spec, dest, ctx)).toEqual({
 		ok: false,
 		detail: "App did not close. Close it, then open it again.",
@@ -93,8 +105,12 @@ test("terminate ignores a pid that has gone, and launch starts argv on its own",
 	expect(await launchDetached([join(t.dir, "missing")])).toContain("ENOENT");
 	const mark = join(t.dir, "launched");
 	expect(await launchDetached(["bash", "-c", `echo yes > "${mark}"`])).toBeNull();
+
 	// oxlint-disable-next-line no-await-in-loop -- polling until the file shows up is the point
-	for (let i = 0; i < 50 && !(await Bun.file(mark).exists()); i++) await Bun.sleep(20);
+	for (let i = 0; i < 50 && !(await Bun.file(mark).exists()); i++) {
+		await Bun.sleep(20);
+	}
+
 	expect(await Bun.file(mark).text()).toBe("yes\n");
 });
 

@@ -5,24 +5,25 @@ import { expect, load, test } from "./helpers";
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 /** Runs axe over the page as it is now; each violation comes back as "screen | rule | target". */
-async function scan(page: Page, screen: string): Promise<string[]> {
+async function scan(page: Page, screen: string): Promise<Array<string>> {
 	// Past any fade still running, so colour contrast reads the settled colours.
 	await page.waitForTimeout(400);
 	const r = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+
 	return r.violations.flatMap((v) => v.nodes.map((n) => `${screen} | ${v.id} | ${n.target.join(" ")}`));
 }
 
-for (const locale of ["en-US", "de-DE"])
-	for (const colorScheme of ["dark", "light"] as const)
+for (const locale of ["en-US", "de-DE"]) {
+	for (const colorScheme of ["dark", "light"] as const) {
 		for (const size of [
 			{ width: 980, height: 720 },
 			{ width: 760, height: 520 },
-		])
+		]) {
 			test.describe(`${locale}, ${colorScheme}, ${size.width}x${size.height}`, () => {
 				test.use({ locale, colorScheme, viewport: size, contextOptions: { reducedMotion: "reduce" } });
 
 				test("Stop now's screens: quiet row, pane, footer, summary, History", async ({ page }) => {
-					const found: string[] = [];
+					const found: Array<string> = [];
 					await load(page, "fixture&speed=2&quiet=cut");
 					await page.getByTestId("install").click();
 					await page.getByTestId("stop-now-zen").waitFor();
@@ -51,10 +52,13 @@ for (const locale of ["en-US", "de-DE"])
 					expect(found).toEqual([]);
 				});
 			});
+		}
+	}
+}
 
 // A phone through browser access: the narrow layout, in each language and theme, with every view and open state.
-for (const locale of ["en-US", "de-DE"])
-	for (const colorScheme of ["dark", "light"] as const)
+for (const locale of ["en-US", "de-DE"]) {
+	for (const colorScheme of ["dark", "light"] as const) {
 		test.describe(`${locale}, ${colorScheme}, phone 390x844`, () => {
 			test.use({
 				locale,
@@ -66,7 +70,7 @@ for (const locale of ["en-US", "de-DE"])
 			});
 
 			test("the phone layout: list, detail sheet, log, each tab, a run and a sign-in page", async ({ page }) => {
-				const found: string[] = [];
+				const found: Array<string> = [];
 				await load(page, "fixture&browser=on&cleanup=on&system=show");
 				found.push(...(await scan(page, "list")));
 				await page.getByTestId("open-fd").tap();
@@ -76,11 +80,13 @@ for (const locale of ["en-US", "de-DE"])
 				await page.getByTestId("log-toggle").tap();
 				found.push(...(await scan(page, "log open")));
 				await page.getByTestId("log-toggle").tap();
+
 				for (const tab of ["history", "settings", "cleanup"]) {
 					await page.getByTestId(`tab-${tab}`).tap();
 					await expect(page.getByTestId(`tab-${tab}`)).toHaveAttribute("aria-selected", "true");
 					found.push(...(await scan(page, tab)));
 				}
+
 				await page.getByTestId("tab-updates").tap();
 				await page.getByTestId("install").tap();
 				await page.getByTestId("stop").waitFor();
@@ -91,3 +97,5 @@ for (const locale of ["en-US", "de-DE"])
 				expect(found).toEqual([]);
 			});
 		});
+	}
+}

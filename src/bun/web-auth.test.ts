@@ -12,7 +12,11 @@ import {
 
 test("a new token has the token's shape and never repeats", () => {
 	const tokens = Array.from({ length: 100 }, () => newToken());
-	for (const t of tokens) expect(BROWSER_TOKEN.test(t)).toBe(true);
+
+	for (const t of tokens) {
+		expect(BROWSER_TOKEN.test(t)).toBe(true);
+	}
+
 	expect(new Set(tokens).size).toBe(100);
 });
 
@@ -61,7 +65,11 @@ test("an Origin is allowed only when it is exactly an allowed origin", () => {
 test("the throttle pauses at the tenth wrong token for exactly the pause, and reset ends it", () => {
 	let now = 1000;
 	const th = createThrottle(10, 600_000, 600_000, () => now);
-	for (let i = 0; i < 9; i++) th.fail();
+
+	for (let i = 0; i < 9; i++) {
+		th.fail();
+	}
+
 	expect(th.paused()).toBe(false);
 	th.fail();
 	expect(th.paused()).toBe(true);
@@ -69,7 +77,11 @@ test("the throttle pauses at the tenth wrong token for exactly the pause, and re
 	expect(th.paused()).toBe(true);
 	now = 1000 + 600_000;
 	expect(th.paused()).toBe(false);
-	for (let i = 0; i < 10; i++) th.fail();
+
+	for (let i = 0; i < 10; i++) {
+		th.fail();
+	}
+
 	expect(th.paused()).toBe(true);
 	th.reset();
 	expect(th.paused()).toBe(false);

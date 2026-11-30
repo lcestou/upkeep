@@ -11,7 +11,8 @@
 	import SettingsView from "./components/SettingsView.svelte";
 	import CleanupView from "./components/CleanupView.svelte";
 	import SignIn from "./components/SignIn.svelte";
-	import { isSigninReason, type SigninReason } from "./lib/signin";
+	import { isSigninReason } from './lib/signin';
+import type { SigninReason } from './lib/signin';
 	import { getBridge } from "./lib/bridge";
 	import { Model } from "./lib/model.svelte";
 	import { ADD } from "./lib/copy";
@@ -21,57 +22,78 @@
 	import { fly } from "svelte/transition";
 
 	let model = $state<Model | null>(null);
+
 	// In a browser served by Upkeep: why it shows the sign-in page instead of the window, or null.
 	let signin = $state<SigninReason | null>(null);
+
 	// The pane is a sheet over the list below 900 px.
 	const narrow = globalThis.matchMedia?.("(max-width: 899px)") ?? null;
 	let sheet = $state(narrow?.matches ?? false);
+
 	narrow?.addEventListener("change", (e) => (sheet = e.matches));
+
 	// Opening the sheet moves focus to Back to list.
 	let lastKey: string | null = null;
+
 	$effect(() => {
 		const key = model?.openKey ?? (model?.adding ? "+add" : null);
-		if (key === lastKey) return;
+
+		if (key === lastKey) {return;}
+
 		const opened = lastKey === null && key !== null;
 		lastKey = key;
+
 		if (sheet && opened && key !== "+add")
 			// preventScroll: focusing inside the overflow-hidden bench would otherwise scroll it sideways.
-			void tick().then(() =>
+			{void tick().then(() =>
 				document.querySelector<HTMLElement>('[data-testid="inspector-close"]')?.focus({ preventScroll: true }),
-			);
+			);}
 	});
+
 	let logOpen = $state(false);
+
 	// The footer's height: 64 in the window, taller on a phone, where it wraps. The log sheet and the refusal sit on it.
 	let footH = $state(64);
+
 	// The reset the rate bar was dismissed for: it stays hidden until GitHub's hour starts over.
 	let rateDismissed = $state<string | null>(null);
+
 	// Hides the bar when GitHub's hour starts over, even if no check has answered since.
 	$effect(() => {
 		const at = rateOut?.resetAt;
-		if (!at) return;
+
+		if (!at) {return;}
+
 		const t = setTimeout(() => (rateDismissed = at), Math.max(0, Date.parse(at) - Date.now()));
+
 		return () => clearTimeout(t);
 	});
+
 	const rateOut = $derived.by(() => {
 		const r = model?.rate;
-		if (!r || r.remaining > 0 || !r.resetAt || r.resetAt === rateDismissed) return null;
+
+		if (!r || r.remaining > 0 || !r.resetAt || r.resetAt === rateDismissed) {return null;}
+
 		return Date.parse(r.resetAt) > Date.now() ? r : null;
 	});
 
 	void getBridge().then((bridge) => {
 		if (isSigninReason(bridge)) {
 			signin = bridge;
+
 			return;
 		}
+
 		bridge.onClosed?.((why) => (signin = why));
 		const live = new Model(bridge);
 		model = live;
+
 		return live.start();
 	});
 
 	/** Focuses a list row by its app key; does nothing when the key is null or the row is not drawn. */
 	function focusRow(key: string | null) {
-		if (key) document.querySelector<HTMLElement>(`[data-row="${CSS.escape(key)}"]`)?.focus();
+		if (key) {document.querySelector<HTMLElement>(`[data-row="${CSS.escape(key)}"]`)?.focus();}
 	}
 
 	/** Closes the pane or sheet and returns focus to where it came from: the row that was open, or the add button. */
@@ -81,19 +103,21 @@
 		model?.close();
 		// After the list wakes from inert, or focus has nowhere to land.
 		void tick().then(() => {
-			if (wasAdding) document.querySelector<HTMLElement>('[data-testid="add-app"]')?.focus();
-			else focusRow(key);
+			if (wasAdding) {document.querySelector<HTMLElement>('[data-testid="add-app"]')?.focus();}
+			else {focusRow(key);}
 		});
 	}
 
 	// Drop a file (or a repo link) anywhere on the window to add it.
 	let veil = $state(false);
 	let depth = 0;
+
 	/** True for a drag that holds a file, a link or text, the three things the add pane accepts. */
 	const carries = (e: DragEvent) =>
 		[...(e.dataTransfer?.types ?? [])].some(
 			(t) => t === "Files" || t === "text/uri-list" || t === "text/plain" || t === "text/html",
 		);
+
 	/**
 	 * The address in dropped HTML. WebKitGTK, the real window's webview, keeps a dropped file's file:// address out of
 	 * text/uri-list and files; it hands it over only in text/html, as the text of an <a> with no href (seen in the real
@@ -101,30 +125,38 @@
 	 */
 	function linkIn(html: string | undefined): string | undefined {
 		// shortcut: a large HTML drop (a long selection) is not parsed; WebKitGTK's file drop is one short <a>.
-		if (!html || html.length > 65_536) return undefined;
+		if (!html || html.length > 65_536) {return undefined;}
+
 		const a = new DOMParser().parseFromString(html, "text/html").querySelector("a");
+
 		return a?.getAttribute("href") || a?.textContent?.trim() || undefined;
 	}
 
 	/** Shows the drop veil on the first enter; `depth` counts nested enters so child elements do not flicker it off. */
 	function ondragenter(e: DragEvent) {
-		if (!carries(e)) return;
+		if (!carries(e)) {return;}
+
 		e.preventDefault();
 		depth++;
 		veil = true;
 	}
+
 	/** Cancels the browser default for a drag that carries something, which is what makes the window a drop target. */
 	function ondragover(e: DragEvent) {
-		if (carries(e)) e.preventDefault();
+		if (carries(e)) {e.preventDefault();}
 	}
+
 	/** Hides the veil only once every nested enter has been matched by a leave. */
 	function ondragleave() {
 		depth = Math.max(0, depth - 1);
-		if (depth === 0) veil = false;
+
+		if (depth === 0) {veil = false;}
 	}
+
 	/** Opens the add pane with the dropped path or link. A dropped file the webview cannot read a path for opens the pane with an "unreadable" problem instead. */
 	function ondrop(e: DragEvent) {
-		if (!carries(e)) return;
+		if (!carries(e)) {return;}
+
 		e.preventDefault();
 		depth = 0;
 		veil = false;
@@ -132,31 +164,39 @@
 		const uri = data?.getData("text/uri-list").split(/\r?\n/).find((l) => l && !l.startsWith("#"));
 		// Plain text before HTML: a dragged selection keeps its own words; WebKitGTK's file drop has neither uri nor text.
 		const text = uri || data?.getData("text/plain").trim() || linkIn(data?.getData("text/html"));
+
 		if (text) {
 			const path = text.startsWith("file://") ? decodeURIComponent(text.replace(/^file:\/\//, "")) : text;
 			model?.openAdd(path);
 		} else if (data?.files[0]?.name) {
 			model?.openAdd();
-			if (model) model.dropProblem = ADD.unreadable;
+
+			if (model) {model.dropProblem = ADD.unreadable;}
 		}
 	}
 
 	/** Window shortcuts: Ctrl+W closes a self-drawn window, `/` or Ctrl+F focuses the filter, Tab wraps at the ends, Escape closes the log, then the pane. */
 	function onkeydown(e: KeyboardEvent) {
 		const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement;
+
 		if (e.key === "w" && e.ctrlKey && model?.chrome?.own) {
 			e.preventDefault();
 			model.windowOp("close");
+
 			return;
 		}
+
 		if ((e.key === "/" && !typing) || (e.key === "f" && (e.ctrlKey || e.metaKey))) {
 			const field = document.querySelector<HTMLElement>('[data-testid="filter"]');
+
 			if (field) {
 				e.preventDefault();
 				field.focus();
 			}
+
 			return;
 		}
+
 		// The tab loop never rests on the page: past the last control, Tab goes to the first.
 		if (e.key === "Tab") {
 			const stops = [
@@ -164,8 +204,10 @@
 					'button:not([disabled]):not([tabindex="-1"]), input:not([disabled]):not([tabindex="-1"]), select:not([disabled]), [tabindex="0"]',
 				),
 			].filter((el) => el.offsetParent !== null && !el.closest("[inert]"));
+
 			const first = stops[0];
 			const last = stops.at(-1);
+
 			if (!e.shiftKey && document.activeElement === last && first) {
 				e.preventDefault();
 				first.focus();
@@ -173,9 +215,12 @@
 				e.preventDefault();
 				last.focus();
 			}
+
 			return;
 		}
-		if (e.key !== "Escape") return;
+
+		if (e.key !== "Escape") {return;}
+
 		if (logOpen) {
 			logOpen = false;
 			document.querySelector<HTMLElement>('[data-testid="log-toggle"]')?.focus();
@@ -192,8 +237,10 @@
 
 	// First focus lands in the list, on its first row, so the keyboard starts where the work is.
 	let focused = false;
+
 	$effect(() => {
-		if (focused || !model?.loaded) return;
+		if (focused || !model?.loaded) {return;}
+
 		focused = true;
 		// SAFETY: `focusVisible` is a real option in current WebKit and Chromium, but the DOM typings do not list it yet.
 		const quiet = { preventScroll: true, focusVisible: false } as FocusOptions;
@@ -203,7 +250,8 @@
 	$effect(() => {
 		// Past runs load during a run too, and again whenever the run's phase changes, so a finished run appears.
 		const phase = model?.run.phase;
-		if (model?.view === "history" && phase) void model.loadHistory();
+
+		if (model?.view === "history" && phase) {void model.loadHistory();}
 	});
 </script>
 

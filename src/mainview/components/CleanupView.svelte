@@ -33,47 +33,56 @@
 
 	// The first look at the tab measures; after that only Measure again does.
 	$effect(() => {
-		if (cl?.phase === "idle" && cl.measuredAt === null) void model.send("cleanupMeasure", {});
+		if (cl?.phase === "idle" && cl.measuredAt === null) {void model.send("cleanupMeasure", {});}
 	});
 
 	// The person's own ticks over each part's default, for the measure they were made on: a new measure starts fresh.
 	let ticks = $state.raw<{ at: string | null; on: ReadonlyMap<string, boolean> }>({ at: null, on: new Map() });
 	const own = $derived(ticks.at === (cl?.measuredAt ?? null) ? ticks.on : new Map<string, boolean>());
+
 	/** A part's key in the tick map; a newline cannot occur in an item id. */
 	const keyOf = (id: string, part: string) => `${id}\n${part}`;
+
 	/** A part's tick: the person's, else the engine's default for it. */
 	const isTicked = (it: CleanupItem, p: CleanupItem["parts"][number]) => own.get(keyOf(it.id, p.id)) ?? p.ticked;
+
 	/** Sets these tick-map keys in one new map, since a mutation of plain state would not notify. */
-	function setKeys(keys: string[], on: boolean) {
+	function setKeys(keys: Array<string>, on: boolean) {
 		const next = new Map(own);
-		for (const k of keys) next.set(k, on);
+
+		for (const k of keys) {next.set(k, on);}
+
 		ticks = { at: cl?.measuredAt ?? null, on: next };
 	}
+
 	const itemSpan = rangeClicks();
 	const partSpan = rangeClicks();
+
 	/** Ticks or unticks every part of an item, or with `range` (a Shift-click) of every item listed since the last one clicked. */
 	function tickItems(it: CleanupItem, on: boolean, range: boolean) {
 		const listed = GROUPS.flatMap((g) => (g === "shown" ? [] : items.filter((x) => x.group === g)));
 		const span = new Set(itemSpan(listed.map((x) => x.id), it.id, range));
 		setKeys(listed.filter((x) => span.has(x.id)).flatMap((x) => x.parts.map((p) => keyOf(x.id, p.id))), on);
 	}
+
 	/** Ticks or unticks one part, or with `range` every part of the same item since the last one clicked. */
 	function tickParts(it: CleanupItem, partId: string, on: boolean, range: boolean) {
 		setKeys(partSpan(it.parts.map((p) => keyOf(it.id, p.id)), keyOf(it.id, partId), range), on);
 	}
 
-	const picks: CleanupPick[] = $derived(
+	const picks: Array<CleanupPick> = $derived(
 		items
 			.filter((it) => it.group !== "shown")
 			.map((it) => ({ id: it.id, partIds: it.parts.filter((p) => isTicked(it, p)).map((p) => p.id) }))
 			.filter((p) => p.partIds.length > 0),
 	);
+
 	const total = $derived(
 		items.reduce((a, it) => a + it.parts.reduce((b, p) => b + (isTicked(it, p) ? p.bytes : 0), 0), 0),
 	);
 
 	// The review sheet: what the engine says the picks free and run. Nothing runs until Delete.
-	let sheet = $state.raw<{ picks: CleanupPick[]; bytes: number; commands: string[][] } | null>(null);
+	let sheet = $state.raw<{ picks: Array<CleanupPick>; bytes: number; commands: Array<Array<string>> } | null>(null);
 	let typed = $state("");
 	let reason = $state<string | null>(null);
 	let backBtn = $state<HTMLButtonElement | null>(null);
@@ -87,22 +96,29 @@
 		seen = cl?.last?.at ?? null;
 		const p = picks;
 		const answer = await model.send("cleanupReview", { picks: p });
+
 		if (!answer || answer.reason) {
 			reason = answer?.reason ?? null;
+
 			return;
 		}
+
 		typed = "";
 		sheet = { picks: p, bytes: answer.bytes, commands: answer.commands };
 		await tick();
 		backBtn?.focus();
 	}
+
 	/** Deletes exactly what the sheet showed; the main process refuses it if anything moved meanwhile. */
 	async function confirm() {
 		const s = sheet;
 		sheet = null;
-		if (!s) return;
+
+		if (!s) {return;}
+
 		const answer = await model.send("cleanupRun", { picks: s.picks, commands: s.commands, typed });
-		if (!answer?.started) reason = answer?.reason ?? null;
+
+		if (!answer?.started) {reason = answer?.reason ?? null;}
 	}
 
 	// A result shows until Done, by the time it started; a new run shows its own.
@@ -110,6 +126,7 @@
 	const last = $derived(cl?.last ?? null);
 	const fresh = $derived(last !== null && last.at !== seen);
 	const refused = $derived(fresh && last?.refused ? last.refused : reason);
+
 	// While cleaning each item says where it is; once done, the summary lists them, since cleaned items leave the list.
 	const outcomes = $derived(new Map((cleaning && last ? last.outcomes : []).map((o) => [o.id, o])));
 	const finished = $derived(fresh && !cleaning && last !== null && !last.refused && last.outcomes.length > 0);
@@ -117,12 +134,18 @@
 	/** A shown item's facts, as a sentence; null when it has none. */
 	function infoLine(it: CleanupItem): string | null {
 		const i = it.info;
-		if (!i) return null;
-		if (it.id === "kernels" && i.running && i.newest) return kernelsLine(i.running, i.newest);
-		if (it.id === "timeshift" && i.count !== undefined && i.newest) return snapshotsLine(i.count, i.newest);
-		if (i.count !== undefined) return copiesLine(i.count);
+
+		if (!i) {return null;}
+
+		if (it.id === "kernels" && i.running && i.newest) {return kernelsLine(i.running, i.newest);}
+
+		if (it.id === "timeshift" && i.count !== undefined && i.newest) {return snapshotsLine(i.count, i.newest);}
+
+		if (i.count !== undefined) {return copiesLine(i.count);}
+
 		return null;
 	}
+
 	/** Whether an item lists its parts: more than one, or one that is not the whole item. */
 	const listsParts = (it: CleanupItem) => it.parts.length > 1 || (it.parts[0] !== undefined && it.parts[0].id !== "all");
 </script>

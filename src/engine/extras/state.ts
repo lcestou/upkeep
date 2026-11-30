@@ -24,12 +24,23 @@ export function clampExtras(raw: unknown): ExtrasSettings {
 	// SAFETY: raw is a non-null object, so any key reads as a value or undefined; every key read is compared, not trusted.
 	const r = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : {};
 	const out: ExtrasSettings = r.system === "show" ? { system: "show" } : { system: DEFAULT_EXTRAS.system };
-	if (out.system === "show" && r.systemInstall === true) out.systemInstall = true;
-	if (out.systemInstall && r.snapshotBeforeSystem === true) out.snapshotBeforeSystem = true;
+
+	if (out.system === "show" && r.systemInstall === true) {
+		out.systemInstall = true;
+	}
+
+	if (out.systemInstall && r.snapshotBeforeSystem === true) {
+		out.snapshotBeforeSystem = true;
+	}
+
 	if (r.cleanup === true) {
 		out.cleanup = true;
-		if (r.devCaches === true) out.devCaches = true;
+
+		if (r.devCaches === true) {
+			out.devCaches = true;
+		}
 	}
+
 	return out;
 }
 
@@ -47,5 +58,6 @@ export function updateExtras(paths: Paths, patch: Partial<ExtrasSettings>): Extr
 	const next = clampExtras({ ...loadExtras(paths), ...patch });
 	mkdirSync(paths.state, { recursive: true });
 	writeAtomic(file(paths), JSON.stringify(next, null, "\t"));
+
 	return next;
 }

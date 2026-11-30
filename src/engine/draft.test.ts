@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { cargoBin, draftFor, goBin } from "./draft";
 
 /** The build file a draft reads from these root names, or null. */
-const buildFile = (names: string[]) => draftFor(names, null, "x")?.file ?? null;
+const buildFile = (names: Array<string>) => draftFor(names, null, "x")?.file ?? null;
 
 test("the most specific build file wins: a Rust project's Makefile is a convenience", () => {
 	expect(buildFile(["Makefile", "Cargo.toml", "README.md"])).toBe("Cargo.toml");

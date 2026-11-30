@@ -51,28 +51,33 @@
 	async function uninstall() {
 		uninstallSaid = null;
 		const res = await model.send("uninstall", { purge });
-		if (res?.ok) closing = true;
-		else uninstallSaid = res?.problem ?? null;
+
+		if (res?.ok) {closing = true;}
+		else {uninstallSaid = res?.problem ?? null;}
 	}
 
 	// The span carries the name; the drawing inside is hidden from assistive tech.
 	const lockup = LOCKUP_SVG.replace("<svg ", '<svg aria-hidden="true" focusable="false" ');
+
 	// $derived: the labels follow a language switch.
 	const frames = $derived([
 		{ v: "own", t: WIN.frameOwn },
 		{ v: "system", t: WIN.frameSystem },
 	] as const);
+
 	// $derived: the labels follow a language switch.
 	const cornerChoices = $derived([
 		{ v: "rounded", t: WIN.cornersRounded },
 		{ v: "square", t: WIN.cornersSquare },
 	] as const);
+
 	// $derived: the labels follow a language switch. The main process builds each address; the view only names it.
 	const ABOUT_LINKS = $derived([
 		{ what: "changelog", label: WIN.whatsNew },
 		{ what: "bug", label: WIN.reportBug },
 		{ what: "repo", label: WIN.onGitHub },
 	] as const);
+
 	// $derived: the labels follow a language switch.
 	const sides = $derived([
 		{ v: "auto", t: WIN.buttonsAuto },
@@ -83,10 +88,13 @@
 	/** One tab stop per group, on the checked option; the arrows move and select, Home and End go to the ends. */
 	function onseg(e: KeyboardEvent) {
 		const group = e.currentTarget instanceof HTMLElement ? e.currentTarget.closest('[role="radiogroup"]') : null;
-		if (!group) return;
+
+		if (!group) {return;}
+
 		const radios = [...group.querySelectorAll<HTMLButtonElement>('[role="radio"]')];
 		const i = radios.findIndex((r) => r === e.currentTarget);
 		const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+
 		const to =
 			e.key === "Home"
 				? 0
@@ -95,8 +103,11 @@
 					: step === undefined
 						? -1
 						: (i + step + radios.length) % radios.length;
+
 		const next = radios[to];
-		if (!next) return;
+
+		if (!next) {return;}
+
 		e.preventDefault();
 		next.focus();
 		next.click();
@@ -108,8 +119,9 @@
 	/** Asks for a folder and saves the export there; a cancelled dialog says nothing. */
 	async function exportSetup() {
 		const r = await model.send("exportSetup", {});
-		if (r?.file) note = exportedNote(r.file);
-		else if (r?.problem) note = setupFailed(say(r.problem));
+
+		if (r?.file) {note = exportedNote(r.file);}
+		else if (r?.problem) {note = setupFailed(say(r.problem));}
 	}
 
 	/** What the picked file's apps would run, while Import waits on the person; null when nothing is asked. */
@@ -123,28 +135,34 @@
 		const shown = importAsk;
 		importAsk = null;
 		const r = await model.send("importSetup", sure ? { sure } : {});
-		if (r?.ask) importAsk = r.ask;
+
+		if (r?.ask) {importAsk = r.ask;}
 		else if (r?.ok) {
 			const off = r.autoOff ?? 0;
 			note = off > 0 ? `${importedNote(r.apps ?? 0)} ${importAutoOffNote(off)}` : importedNote(r.apps ?? 0);
 		}
 		else if (r?.problems?.length) {
 			note = setupFailed(r.problems.map((p) => say(p)).join(" "));
+
 			// A refused Import (a run started) keeps the ask open, so the press can be made again once the run ends.
-			if (sure) importAsk = shown;
+			if (sure) {importAsk = shown;}
 		}
 	}
 
 	/** The last four characters of the kept GitHub token, or null; the token itself never reaches the window. */
 	let tokenHint = $state<string | null>(null);
 	let tokenDraft = $state("");
+
 	/** Why the last paste was not kept: not a token's characters, or GitHub answered it 401. */
 	let tokenProblem = $state<"shape" | "refused" | null>(null);
+
 	/** The last check found GitHub refusing the kept token: "gh" when gh's sign-in stood in. */
 	let tokenFallback = $state<"gh" | "none" | null>(null);
+
 	$effect(() => {
 		void model.send("token", {}).then((r) => {
-			if (!r) return;
+			if (!r) {return;}
+
 			tokenHint = r.hint;
 			tokenFallback = r.refused;
 		});
@@ -153,31 +171,39 @@
 	/** Saves the pasted token, or forgets the kept one with null. A refused paste stays in the field with the reason under it. */
 	async function setToken(token: string | null) {
 		const r = await model.send("setToken", { token });
-		if (!r) return;
+
+		if (!r) {return;}
+
 		tokenProblem = r.ok ? null : (r.problem ?? "shape");
 		tokenHint = r.hint;
 		tokenFallback = r.refused;
-		if (r.ok) tokenDraft = "";
+
+		if (r.ok) {tokenDraft = "";}
 	}
 
 	/** The kept notice address, masked past its host, or null; the address itself never reaches the window. */
 	let webhookMasked = $state<string | null>(null);
 	let webhookDraft = $state("");
+
 	/** Why the last address was not kept: not a web address, or plain http off the home network. */
 	let webhookProblem = $state<"address" | "plain" | null>(null);
+
 	$effect(() => {
 		void model.send("webhook", {}).then((r) => {
-			if (r) webhookMasked = r.masked;
+			if (r) {webhookMasked = r.masked;}
 		});
 	});
 
 	/** Keeps the typed address, or forgets the kept one with null. A refused address stays in the field with the reason under it. */
 	async function setWebhook(address: string | null) {
 		const r = await model.send("setWebhook", { address });
-		if (!r) return;
+
+		if (!r) {return;}
+
 		webhookProblem = r.ok ? null : (r.problem ?? "address");
 		webhookMasked = r.masked;
-		if (r.ok) webhookDraft = "";
+
+		if (r.ok) {webhookDraft = "";}
 	}
 
 	/** The Settings label of what an import would turn on, the same words the person finds the switch under. */
@@ -194,64 +220,83 @@
 			cleanup: CLEAN.setting,
 			devCaches: CLEAN.devSetting,
 		} satisfies Record<ImportSwitch, string>;
+
 		return names[k];
 	}
 
 	// Browser access: the window asks for it once, then browser events keep model.browserAccess current.
 	$effect(() => {
-		if (model.inBrowser) return;
+		if (model.inBrowser) {return;}
+
 		void model.send("browserAccess", {}).then((r) => {
-			if (r) model.browserAccess = r;
+			if (r) {model.browserAccess = r;}
 		});
 	});
+
 	const access = $derived(model.browserAccess);
+
 	/** Why the last port or address was not kept. */
 	let accessProblem = $state<"port" | "address" | null>(null);
 	let linkCopied = $state(false);
 	let newLinkFailed = $state(false);
+
 	// The QR code shows the whole token, so it appears only when asked for, and hides with a new link and with Off.
 	let showQr = $state(false);
 	let qr = $state<QrDrawing | null>(null);
+
 	// The encoder loads only when a QR code is drawn, so the window does not carry it otherwise.
 	$effect(() => {
 		const link = showQr ? access?.link : null;
+
 		if (!link) {
 			qr = null;
+
 			return;
 		}
+
 		void import("../lib/qr").then(({ qrPath }) => {
-			if (showQr && access?.link === link) qr = qrPath(link);
+			if (showQr && access?.link === link) {qr = qrPath(link);}
 		});
 	});
+
 	let addressDraft = $state<string | null>(null);
 
 	/** Changes browser access; a port or address that does not read as one shows its line and changes nothing. */
 	async function setAccess(patch: Partial<BrowserAccessSettings>) {
 		const r = await model.send("setBrowserAccess", patch);
-		if (!r) return;
+
+		if (!r) {return;}
+
 		accessProblem = r.problem ?? null;
 		model.browserAccess = r;
-		if (!r.problem && "address" in patch) addressDraft = null;
-		if ("on" in patch) showQr = false;
+
+		if (!r.problem && "address" in patch) {addressDraft = null;}
+
+		if ("on" in patch) {showQr = false;}
 	}
 
 	/** The link as the main process has it now: an address that came after Settings opened is in it. */
 	async function freshLink(): Promise<string | null> {
 		const r = await model.send("browserAccess", {});
-		if (r) model.browserAccess = r;
+
+		if (r) {model.browserAccess = r;}
+
 		return model.browserAccess?.link ?? null;
 	}
 
 	/** Shows or hides the QR code, drawing the current link. */
 	async function toggleQr() {
-		if (!showQr) await freshLink();
+		if (!showQr) {await freshLink();}
+
 		showQr = !showQr;
 	}
 
 	/** Copies the whole link, token included; the page shows it masked. */
 	async function copyLink() {
 		const link = await freshLink();
-		if (!link) return;
+
+		if (!link) {return;}
+
 		const r = await model.send("copy", { text: link });
 		linkCopied = r?.ok === true;
 	}
@@ -259,7 +304,9 @@
 	/** A new link: every browser signed in with the old one is signed out. */
 	async function newLink() {
 		const r = await model.send("newBrowserLink", {});
-		if (r) model.browserAccess = r;
+
+		if (r) {model.browserAccess = r;}
+
 		newLinkFailed = r?.problem === "write";
 		linkCopied = false;
 		showQr = false;
@@ -283,7 +330,9 @@
 	/** Sends a settings change and shows what the main process saved; a request that fails leaves the old values on screen. */
 	async function set(patch: Partial<Settings>) {
 		const next = await model.send("setSettings", patch);
-		if (!next) return;
+
+		if (!next) {return;}
+
 		model.settings = next;
 		followSetting(next.language, model.desktopLanguages);
 	}

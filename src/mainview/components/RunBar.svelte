@@ -7,6 +7,7 @@
 	let { model }: { model: Model } = $props();
 
 	const stops = $derived(model.queue);
+
 	// Announced once per stage, not per percent: the stage word without its number.
 	const stage = $derived(model.current ? `${model.current.name}: ${workingText(model.current.stage, null)}` : "");
 </script>

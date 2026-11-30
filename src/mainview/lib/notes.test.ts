@@ -20,7 +20,11 @@ test("a real release body", () => {
 	expect(blocks.map((b) => b.t)).toEqual(["heading", "heading", "list", "heading", "list", "para"]);
 	expect(blocks[0]).toEqual({ t: "heading", inline: [{ t: "text", s: "Zen Stable Release" }] });
 	const security = blocks[2];
-	if (security?.t !== "list") throw new Error("list expected");
+
+	if (security?.t !== "list") {
+		throw new Error("list expected");
+	}
+
 	expect(security.items[0]).toEqual([{ t: "text", s: "Fixes from Firefox 146.0.1" }]);
 	expect(security.items[1]).toEqual([
 		{ t: "text", s: "See " },
@@ -28,7 +32,11 @@ test("a real release body", () => {
 		{ t: "text", s: " for details." },
 	]);
 	const fixes = blocks[4];
-	if (fixes?.t !== "list") throw new Error("list expected");
+
+	if (fixes?.t !== "list") {
+		throw new Error("list expected");
+	}
+
 	expect(fixes.items[0]).toEqual([
 		{ t: "text", s: "Fix " },
 		{ t: "code", s: "--exec-batch" },
@@ -62,7 +70,11 @@ test("Zen's real body keeps its sections apart", () => {
 		"list",
 	]);
 	const fixes = blocks[6];
-	if (fixes?.t !== "list") throw new Error("list expected");
+
+	if (fixes?.t !== "list") {
+		throw new Error("list expected");
+	}
+
 	expect(fixes.items.length).toBe(5);
 });
 

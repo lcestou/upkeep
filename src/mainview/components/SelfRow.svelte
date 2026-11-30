@@ -13,6 +13,7 @@ once as a test beside this one; only then does Restart now appear, and only the 
 	let { model }: { model: Model } = $props();
 
 	const self = $derived(model.self);
+
 	// $derived: each sentence follows a language switch.
 	const sentence = $derived.by(() => {
 		switch (self.phase) {
@@ -34,20 +35,27 @@ once as a test beside this one; only then does Restart now appear, and only the 
 				return "";
 		}
 	});
+
 	// What the main button does in this phase, or nothing while Upkeep is at work on it.
 	const action = $derived.by(() => {
 		// A browser cannot update Upkeep itself; the window does.
-		if (model.inBrowser) return null;
-		if (self.phase === "available") return { id: "self-update", label: SELF.update, request: "selfUpdate" } as const;
+		if (model.inBrowser) {return null;}
+
+		if (self.phase === "available") {return { id: "self-update", label: SELF.update, request: "selfUpdate" } as const;}
+
 		if (self.phase === "failed" || self.phase === "rolled-back")
-			return { id: "self-update", label: SELF.again, request: "selfUpdate" } as const;
-		if (self.phase === "ready") return { id: "self-restart", label: SELF.restart, request: "selfRestart" } as const;
+			{return { id: "self-update", label: SELF.again, request: "selfUpdate" } as const;}
+
+		if (self.phase === "ready") {return { id: "self-restart", label: SELF.restart, request: "selfRestart" } as const;}
+
 		return null;
 	});
+
 	const bad = $derived(self.phase === "failed" || self.phase === "rolled-back");
 	const working = $derived(self.phase === "preparing" || self.phase === "restarting");
 	const notes = $derived(self.phase === "available" || self.phase === "ready" || self.phase === "updated");
 	const dismissable = $derived(self.phase === "updated" || self.phase === "rolled-back");
+
 	// The care band and glyph the app rows use for the same meanings.
 	const care = $derived(
 		bad

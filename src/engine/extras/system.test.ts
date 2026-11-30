@@ -2,7 +2,8 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { USR_MOUNT } from "../kinds/package";
-import { type Call, ok, strictRun, tempHome } from "../testkit";
+import { ok, strictRun, tempHome } from "../testkit";
+import type { Call } from "../testkit";
 import type { ProcessResult } from "../run";
 import { createExtras } from "./extras";
 import { DEFAULT_EXTRAS, loadExtras, updateExtras } from "./state";
@@ -38,7 +39,8 @@ import {
 } from "./system";
 
 const fx = (name: string) => readFileSync(join(import.meta.dir, "fixtures", name), "utf8");
-const FIXTURES: [string[], string][] = [
+
+const FIXTURES: Array<[Array<string>, string]> = [
 	[MINT_LIST, "mint-list.txt"],
 	[SOURCE_VERSIONS, "dpkg-sources.txt"],
 	[FLATPAK_UPDATES, "flatpak-updates.txt"],
@@ -49,9 +51,11 @@ const FIXTURES: [string[], string][] = [
 ];
 
 let t: ReturnType<typeof tempHome>;
+
 beforeEach(() => {
 	t = tempHome("extras");
 });
+
 afterEach(() => t.cleanup());
 
 const missing: ProcessResult = { code: 127, stdout: "", stderr: "Executable not found in $PATH", timedOut: false };
@@ -64,9 +68,17 @@ function box(over: Map<string, ProcessResult | Promise<ProcessResult>> = new Map
 	return strictRun((argv) => {
 		const key = argv.join(" ");
 		const o = over.get(key);
-		if (o) return o;
-		if (argv[0] === "cinnamon-spice-updater" || argv[0] === "snap") return missing;
+
+		if (o) {
+			return o;
+		}
+
+		if (argv[0] === "cinnamon-spice-updater" || argv[0] === "snap") {
+			return missing;
+		}
+
 		const hit = FIXTURES.find(([a]) => a.join(" ") === key);
+
 		return hit ? ok(fx(hit[1])) : undefined;
 	});
 }
@@ -118,22 +130,26 @@ test("parsers read real output saved from a Linux Mint machine", () => {
 	expect(parseFlatpakUpdates("app/us.zoom.Zoom/x86_64/stable\tZoom\t7.0\n", "", "us.zoom.Zoom\n")[0]?.running).toBe(
 		true,
 	);
+
 	// No name from Flatpak: the last segment of the id, never the whole id. A runtime not installed stays null.
 	const bare = parseFlatpakUpdates(
 		"app/org.gimp.GIMP/x86_64/stable\t\t3.2.9\nruntime/org.kde.Platform/x86_64/6.9\tKDE Application Platform 6.9\n",
 		"",
 		"",
 	);
+
 	expect(bare.map((r) => [r.name, r.installed, r.latest])).toEqual([
 		["GIMP", null, "3.2.9"],
 		["KDE Application Platform", null, "6.9"],
 	]);
+
 	// An app update with no version column (Flathub's Flatseal) is a new build of the installed version, not "stable".
 	const rebuild = parseFlatpakUpdates(
 		"app/com.github.tchx84.Flatseal/x86_64/stable\tFlatseal\t\n",
 		"com.github.tchx84.Flatseal/x86_64/stable\tFlatseal\t2.4.0\n",
 		"",
 	);
+
 	expect(rebuild.map((r) => [r.installed, r.latest])).toEqual([["2.4.0", "2.4.0"]]);
 });
 
@@ -170,6 +186,7 @@ test("kernel and driver rows carry the Update Manager note; rows come only from 
 		"kernel          linux-6.8.0-90                                6.8.0-90.91\n" +
 		"package         nvidia-graphics-drivers-580                   580.200.01-0ubuntu1\n" +
 		"security        perl                                          5.38.2-3.2ubuntu0.7\n";
+
 	// A phased or held package is not in mintupdate-cli's output, so it is simply absent: nothing else is read for apt.
 	const { run, calls } = box(new Map([[MINT_LIST.join(" "), ok(list)]]));
 	const r = await checkSystem({ run });
@@ -189,10 +206,12 @@ test("one source missing names the command; the other still lists", async () => 
 	expect(r.problem).toEqual({ code: "missing", command: FLATPAK_UPDATES.join(" ") });
 	expect(r.rows.every((x) => x.source === "apt")).toBe(true);
 	expect(r.rows).toHaveLength(7);
+
 	// No package list at all: Update Manager's missing command stands for them, said quietly by the view.
 	const none = new Map(
 		[MINT_LIST, APT_LIST, DNF_LIST, PACMAN_CHECK, PACMAN_LIST, ZYPPER_LIST].map((c) => [c.join(" "), missing]),
 	);
+
 	const noMint = await checkSystem(box(none));
 	expect(noMint.problem).toEqual({ code: "missing", command: "mintupdate-cli list" });
 	expect(noMint.packages).toBeNull();
@@ -200,7 +219,7 @@ test("one source missing names the command; the other still lists", async () => 
 });
 
 test("without Update Manager the first package list installed answers: apt, then dnf, then pacman, then zypper", async () => {
-	const without = (...gone: string[][]) => new Map(gone.map((c) => [c.join(" "), missing]));
+	const without = (...gone: Array<Array<string>>) => new Map(gone.map((c) => [c.join(" "), missing]));
 	const apt = await checkSystem(box(new Map([...without(MINT_LIST), [APT_LIST.join(" "), ok(fx("apt-list.txt"))]])));
 	expect(apt.packages).toBe("apt");
 	expect(apt.problem).toBeNull();
@@ -212,6 +231,7 @@ test("without Update Manager the first package list installed answers: apt, then
 		["linux-image-generic", "kernel", "6.8.0-147.147", "6.8.0-149.149", "update-manager-only"],
 		["nvidia-driver-580", "driver", "580.178.04-0ubuntu1", "580.182.02-0ubuntu1", "update-manager-only"],
 	]);
+
 	// dnf check-update exits 100 when it lists updates; rpm gives the installed versions.
 	const dnf = await checkSystem(
 		box(
@@ -225,6 +245,7 @@ test("without Update Manager the first package list installed answers: apt, then
 			]),
 		),
 	);
+
 	expect(dnf.packages).toBe("dnf");
 	expect(dnf.rows.filter((r) => r.source === "dnf").map((r) => [r.id, r.type, r.installed, r.latest])).toEqual([
 		["dnf:firefox.x86_64", "package", "145.0-2.fc43", "146.0-1.fc43"],
@@ -235,6 +256,7 @@ test("without Update Manager the first package list installed answers: apt, then
 		["dnf:akmod-nvidia.x86_64", "driver", null, "3:580.105.08-1.fc43"],
 		["dnf:nvidia-settings.x86_64", "package", null, "3:580.105.08-1.fc43"],
 	]);
+
 	// No checkupdates: pacman -Qu, which exits 1 when there is nothing.
 	const pac = await checkSystem(
 		box(
@@ -244,6 +266,7 @@ test("without Update Manager the first package list installed answers: apt, then
 			]),
 		),
 	);
+
 	expect(pac.packages).toBe("pacman");
 	// The ignored package is left out; linux-firmware and nvidia-settings are plain packages.
 	expect(pac.rows.filter((r) => r.source === "pacman").map((r) => [r.name, r.type, r.installed, r.latest])).toEqual([
@@ -253,6 +276,7 @@ test("without Update Manager the first package list installed answers: apt, then
 		["nvidia-utils", "driver", "580.95.05-1", "580.105.08-1"],
 		["nvidia-settings", "package", "580.95.05-1", "580.105.08-1"],
 	]);
+
 	// checkupdates installed without fakeroot fails; pacman -Qu still lists.
 	const noFakeroot = await checkSystem(
 		box(
@@ -266,8 +290,10 @@ test("without Update Manager the first package list installed answers: apt, then
 			]),
 		),
 	);
+
 	expect([noFakeroot.packages, noFakeroot.rows.filter((r) => r.source === "pacman").length]).toEqual(["pacman", 5]);
 	expect(noFakeroot.problem).toBeNull();
+
 	// openSUSE: zypper's table, read from Leap 16.0; kernel-default and the G06 GL driver need a restart.
 	const zypper = await checkSystem(
 		box(
@@ -277,6 +303,7 @@ test("without Update Manager the first package list installed answers: apt, then
 			]),
 		),
 	);
+
 	expect(zypper.packages).toBe("zypper");
 	expect(zypper.problem).toBeNull();
 	expect(zypper.rows.filter((r) => r.source === "zypper").map((r) => [r.id, r.type, r.installed, r.latest])).toEqual([
@@ -286,11 +313,13 @@ test("without Update Manager the first package list installed answers: apt, then
 		["zypper:nvidia-gl-G06.x86_64", "driver", "580.95.05-1.1", "580.105.08-1.1"],
 		["zypper:libcurl4.x86_64", "package", "8.14.1-160000.2.2", "8.14.1-160000.9.1"],
 	]);
+
 	// 106: a repository could not be read, and the rest still listed. Any other failure names zypper.
 	const zyp = (r: ProcessResult) =>
 		checkSystem(
 			box(new Map([...without(MINT_LIST, APT_LIST, DNF_LIST, PACMAN_CHECK, PACMAN_LIST), [ZYPPER_LIST.join(" "), r]])),
 		);
+
 	const skipped = await zyp({ code: 106, stdout: fx("zypper-list.txt"), stderr: "", timedOut: false });
 	expect([skipped.problem, skipped.rows.filter((r) => r.source === "zypper").length]).toEqual([null, 5]);
 	const locked = await zyp({ code: 7, stdout: "", stderr: "System management is locked", timedOut: false });
@@ -309,6 +338,7 @@ test("without Update Manager the first package list installed answers: apt, then
 		["kernel-default-devel", "kernel"],
 		["nvidia-G06", "driver"],
 	]);
+
 	const quiet = await checkSystem(
 		box(
 			new Map([
@@ -317,11 +347,13 @@ test("without Update Manager the first package list installed answers: apt, then
 			]),
 		),
 	);
+
 	expect([quiet.packages, quiet.problem, quiet.rows.filter((r) => r.source === "pacman")]).toEqual([
 		"pacman",
 		null,
 		[],
 	]);
+
 	// A list that is there but fails is a failed problem named by its own command, and lists nothing.
 	const broken = await checkSystem(
 		box(
@@ -331,6 +363,7 @@ test("without Update Manager the first package list installed answers: apt, then
 			]),
 		),
 	);
+
 	expect(broken.problem).toEqual({ code: "failed", command: "apt list --upgradable", detail: "E: lock" });
 	expect(broken.rows.filter((r) => r.source === "apt")).toEqual([]);
 	expect(parseAptList("Listing...\n")).toEqual([]);
@@ -340,12 +373,14 @@ test("without Update Manager the first package list installed answers: apt, then
 
 test("a timeout or a failing command is a failed problem with the first line of stderr", async () => {
 	const timedOut: ProcessResult = { code: 137, stdout: "", stderr: "", timedOut: true };
+
 	const offline: ProcessResult = {
 		code: 1,
 		stdout: "",
 		stderr: "error: Couldn't resolve host name\nmore\n",
 		timedOut: false,
 	};
+
 	const r = await checkSystem(
 		box(
 			new Map([
@@ -354,6 +389,7 @@ test("a timeout or a failing command is a failed problem with the first line of 
 			]),
 		),
 	);
+
 	expect(r.problem).toEqual({ code: "failed", command: "mintupdate-cli list", detail: "" });
 	expect(r.rows).toEqual([]);
 	const f = await checkSystem(box(new Map([[FLATPAK_UPDATES.join(" "), offline]])));
@@ -402,20 +438,24 @@ test("mode off runs nothing at all", async () => {
 	});
 	expect(x.checkSystem()).toEqual({ started: false });
 	await x.idle();
-	expect(calls).toEqual([] as Call[]);
+	expect(calls).toEqual([] as Array<Call>);
 });
 
 test("shown: it checks at start, again when asked, never twice at once, and turning off clears the rows", async () => {
 	updateExtras(t.paths, { system: "show" });
 	let release: (() => void) | undefined;
+
 	const gate = new Promise<ProcessResult>((r) => {
 		release = () => r(ok(fx("mint-list.txt")));
 	});
+
 	const { run, calls } = box(new Map([[MINT_LIST.join(" "), gate]]));
-	const events: string[] = [];
+	const events: Array<string> = [];
 	const x = createExtras(deps(run));
 	x.subscribe((e) => {
-		if (e.type === "extras") events.push(e.extras.system.phase);
+		if (e.type === "extras") {
+			events.push(e.extras.system.phase);
+		}
 	});
 	expect(x.snapshot().system.phase).toBe("checking");
 	expect(x.checkSystem()).toEqual({ started: false });
@@ -449,13 +489,17 @@ test("a strict runner refuses any argv it was not told about", async () => {
 test("turning the area on checks at once, and a listener that throws does not stop the others", async () => {
 	const { run, calls } = box();
 	const x = createExtras(deps(run));
-	const seen: string[] = [];
+	const seen: Array<string> = [];
 	x.subscribe(() => {
 		throw new Error("listener broke");
 	});
+
 	const unsubscribe = x.subscribe((e) => {
-		if (e.type === "extras") seen.push(e.extras.system.phase);
+		if (e.type === "extras") {
+			seen.push(e.extras.system.phase);
+		}
 	});
+
 	expect(x.setSettings({ system: "show" })).toEqual({ system: "show" });
 	expect(x.snapshot().system.phase).toBe("checking");
 	await x.idle();
@@ -469,11 +513,17 @@ test("turning the area on checks at once, and a listener that throws does not st
 
 test("a check that throws is a failed problem with its message, and the area goes back to idle", async () => {
 	updateExtras(t.paths, { system: "show" });
+
 	const { run } = strictRun((argv) => {
-		if (argv[0] === "mintupdate-cli") throw new Error("runner died");
+		if (argv[0] === "mintupdate-cli") {
+			throw new Error("runner died");
+		}
+
 		const hit = FIXTURES.find(([a]) => a.join(" ") === argv.join(" "));
+
 		return hit ? ok(fx(hit[1])) : undefined;
 	});
+
 	const x = createExtras(deps(run));
 	await x.idle();
 	expect(x.snapshot().system).toMatchObject({
@@ -488,9 +538,12 @@ test("apt rows carry the arch in their id, and only kernels and the driver itsel
 	const multi = parseAptList(
 		"libc6/noble-updates 2.39-1 amd64 [upgradable from: 2.38]\nlibc6/noble-updates 2.39-1 i386 [upgradable from: 2.38]\n",
 	);
+
 	expect(multi.map((r) => r.id)).toEqual(["apt:libc6.amd64", "apt:libc6.i386"]);
-	const typed = (names: string[]) =>
+
+	const typed = (names: Array<string>) =>
 		Object.fromEntries(parsePacmanList(names.map((n) => `${n} 1 -> 2`).join("\n")).map((r) => [r.name, r.type]));
+
 	expect(
 		typed([
 			"linux-cachyos",
@@ -530,18 +583,27 @@ test("turned off and on during a check, only the newer check's answer lands", as
 	// The first check's Mint list waits on a gate and comes back empty; the second answers at once from the fixture.
 	let releaseFirst: (() => void) | undefined;
 	let first = true;
+
 	const { run } = strictRun((argv) => {
 		const key = argv.join(" ");
+
 		if (key === MINT_LIST.join(" ") && first) {
 			first = false;
+
 			return new Promise<ProcessResult>((r) => {
 				releaseFirst = () => r(ok(""));
 			});
 		}
-		if (argv[0] === "cinnamon-spice-updater" || argv[0] === "snap") return missing;
+
+		if (argv[0] === "cinnamon-spice-updater" || argv[0] === "snap") {
+			return missing;
+		}
+
 		const hit = FIXTURES.find(([a]) => a.join(" ") === key);
+
 		return hit ? ok(fx(hit[1])) : undefined;
 	});
+
 	const x = createExtras(deps(run));
 	expect(x.snapshot().system.phase).toBe("checking");
 	x.setSettings({ system: "off" });
@@ -573,6 +635,7 @@ test("Cinnamon's spices and Snap's refreshes are listed when their tools answer,
 			),
 		],
 	]);
+
 	const { rows } = await checkSystem({ run: box(answers).run });
 	expect(rows.filter((r) => r.source === "cinnamon" || r.source === "snap")).toEqual([
 		{
@@ -610,6 +673,7 @@ test("the spice updater's own failure, printed with exit 0, is a failed read, no
 		// Without Flatpak, its quiet "not installed" must not hide the spice failure.
 		[FLATPAK_UPDATES.join(" "), missing],
 	]);
+
 	const r = await checkSystem({ run: box(answers).run });
 	expect(r.problem).toEqual({
 		code: "failed",

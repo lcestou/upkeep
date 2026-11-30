@@ -6,9 +6,11 @@ import { appendHistory, loadState, readHistory, updateState } from "./store";
 import { tempHome } from "./testkit";
 
 let t: ReturnType<typeof tempHome>;
+
 beforeEach(() => {
 	t = tempHome("store-recover");
 });
+
 afterEach(() => t.cleanup());
 
 const row = (key: string): HistoryRow => ({

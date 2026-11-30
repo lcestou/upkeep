@@ -24,31 +24,36 @@ import { FLATPAK_UPDATES } from "./system";
 const fx = (name: string) => readFileSync(join(import.meta.dir, "fixtures", name), "utf8");
 const DISCORD = "flatpak:app/com.discordapp.Discord/x86_64/stable";
 const NOW = new Date(2026, 10, 26, 10, 0);
-const key = (argv: string[]) => argv.join(" ");
+const key = (argv: Array<string>) => argv.join(" ");
+
 // Above any kernel's pid_max (2^22), so a quit that ended this "process" would signal nobody.
 const NO_PID = 2_147_483_647;
 const exit = (code: number, stdout = "", stderr = ""): ProcessResult => ({ code, stdout, stderr, timedOut: false });
 
 /** Waits until check holds, up to two seconds, then fails. */
 async function until(check: () => boolean): Promise<void> {
-	for (let i = 0; i < 400 && !check(); i++)
-		// oxlint-disable-next-line no-await-in-loop -- polling waits one turn at a time
+	for (let i = 0; i < 400 && !check(); i++) {
 		await Bun.sleep(5);
+	}
+
 	expect(check()).toBe(true);
 }
 
 let t: ReturnType<typeof tempHome>;
+
 beforeEach(() => {
 	t = tempHome("snapshot");
 });
+
 afterEach(() => t.cleanup());
 
 /** timeshift --list --scripted's grid, as print_grid pads it: every column to its widest cell plus two spaces. */
-function listing(rows: [string, string, string][]): string {
+function listing(rows: Array<[string, string, string]>): string {
 	const grid = [["Num", "", "Name", "Tags", "Description"], ...rows.map(([n, tg, c], i) => [String(i), ">", n, tg, c])];
 	const widths = [0, 1, 2, 3, 4].map((c) => Math.max(...grid.map((r) => (r[c] ?? "").length)));
-	const line = (r: string[]) => r.map((cell, c) => `${cell.padEnd(widths[c] ?? 0)}  `).join("");
+	const line = (r: Array<string>) => r.map((cell, c) => `${cell.padEnd(widths[c] ?? 0)}  `).join("");
 	const [head = [], ...body] = grid;
+
 	return ["Status : OK", "", line(head), "-".repeat(78), ...body.map(line), "", ""].join("\n");
 }
 
@@ -60,36 +65,62 @@ function listing(rows: [string, string, string][]): string {
 function machine(create: ProcessResult | Promise<ProcessResult> = ok(), updateThrows = false) {
 	let installed = false;
 	let made = false;
+
 	return strictRun((argv, opts) => {
 		const k = key(argv);
-		if (k === key(TIMESHIFT_VERSION)) return ok("Timeshift 25.12.4\n");
-		if (k === key(TIMESHIFT_READ_CONFIG)) return ok('{"backup_device_uuid": "u", "btrfs_mode": "false"}');
-		if (k === key(TIMESHIFT_LIST))
+
+		if (k === key(TIMESHIFT_VERSION)) {
+			return ok("Timeshift 25.12.4\n");
+		}
+
+		if (k === key(TIMESHIFT_READ_CONFIG)) {
+			return ok('{"backup_device_uuid": "u", "btrfs_mode": "false"}');
+		}
+
+		if (k === key(TIMESHIFT_LIST)) {
 			return ok(
 				listing([
 					["2026-11-25_06-00-01", "D", ""],
 					...(made ? [["2026-11-26_10-00-00", "O", SNAPSHOT_COMMENT] as [string, string, string]] : []),
 				]),
 			);
+		}
+
 		if (k === key(TIMESHIFT_CREATE)) {
 			opts.onStart?.(NO_PID);
+
 			return Promise.resolve(create).then((r) => {
 				made = r.code === 0;
+
 				return r;
 			});
 		}
-		if (k === key(FLATPAK_UPDATES))
+
+		if (k === key(FLATPAK_UPDATES)) {
 			return ok(
 				installed ? fx("flatpak-updates.txt").replace(/^app\/com\.discordapp.*\n/m, "") : fx("flatpak-updates.txt"),
 			);
+		}
+
 		if (argv[0] === "flatpak" && argv[1] === "update") {
-			if (updateThrows) throw new Error("the runner broke");
+			if (updateThrows) {
+				throw new Error("the runner broke");
+			}
+
 			opts.onStart?.(NO_PID);
 			installed = true;
+
 			return ok();
 		}
-		if (argv[0] === "flatpak" || argv[0] === "pkcheck" || argv[0] === "dpkg-query") return ok();
-		if (argv[0] === "sudo" && argv[2] === "timeshift" && argv[3] === "--delete") return ok();
+
+		if (argv[0] === "flatpak" || argv[0] === "pkcheck" || argv[0] === "dpkg-query") {
+			return ok();
+		}
+
+		if (argv[0] === "sudo" && argv[2] === "timeshift" && argv[3] === "--delete") {
+			return ok();
+		}
+
 		return exit(127);
 	});
 }
@@ -99,20 +130,31 @@ async function ready(box: ReturnType<typeof machine>) {
 	updateExtras(t.paths, { system: "show", systemInstall: true, snapshotBeforeSystem: true });
 	const x = createExtras({ paths: t.paths, run: box.run, now: () => NOW });
 	await x.idle();
+
 	return x;
 }
 
 /** Resolves once the extras say the snapshot asks, and records every snapshot phase it passed through. */
 function watch(x: Awaited<ReturnType<typeof ready>>) {
-	const phases: string[] = [];
+	const phases: Array<string> = [];
 	let asked: () => void = () => undefined;
 	const asking = new Promise<void>((r) => (asked = r));
 	x.subscribe((e: EngineEvent) => {
-		if (e.type !== "extras") return;
+		if (e.type !== "extras") {
+			return;
+		}
+
 		const phase = e.extras.system.install?.snapshot?.phase;
-		if (phase && phases.at(-1) !== phase) phases.push(phase);
-		if (phase === "asking") asked();
+
+		if (phase && phases.at(-1) !== phase) {
+			phases.push(phase);
+		}
+
+		if (phase === "asking") {
+			asked();
+		}
 	});
+
 	return { phases, asking };
 }
 
@@ -131,9 +173,11 @@ test("a snapshot is taken before the first System step, and History names it", a
 	const commands = x.planSystem([DISCORD]).commands;
 	expect(x.installSystem([DISCORD], commands)).toEqual({ started: true });
 	await x.idle();
+
 	const order = box.calls
 		.map((c) => key(c.argv))
 		.filter((k) => (k.startsWith("sudo -n ") && k.includes(" timeshift --")) || k.startsWith("flatpak update"));
+
 	expect(order).toEqual([key(TIMESHIFT_LIST), key(TIMESHIFT_CREATE), key(TIMESHIFT_LIST), key(commands[0] ?? [])]);
 	expect(seen.phases).toEqual(["taking"]);
 	expect(x.snapshot().system.install?.snapshot).toBeUndefined();
@@ -193,8 +237,13 @@ test("Stop after a failed snapshot installs nothing; a quit answers Stop too", a
 		x.installSystem([DISCORD], x.planSystem([DISCORD]).commands);
 		// oxlint-disable-next-line no-await-in-loop -- the ask comes before the answer
 		await seen.asking;
-		if (how === "stop") x.answerSnapshot(false);
-		else x.stopSystem();
+
+		if (how === "stop") {
+			x.answerSnapshot(false);
+		} else {
+			x.stopSystem();
+		}
+
 		// oxlint-disable-next-line no-await-in-loop -- the run ends after the answer
 		await x.idle();
 		expect(box.calls.some((c) => c.argv[0] === "flatpak" && c.argv[1] === "update")).toBe(false);
@@ -236,20 +285,43 @@ test("a System run that throws after the snapshot still writes the snapshot's Hi
 
 test("a quit while a snapshot that then succeeds is taken runs no step, still pairs Snapper's post, writes History", async () => {
 	let finish: (r: ProcessResult) => void = () => undefined;
+
 	const box = strictRun((argv, opts) => {
 		const k = key(argv);
-		if (k === key(SNAPPER_VERSION)) return ok("snapper 0.11.0\n");
-		if (k === key(SNAPPER_HAS_ROOT)) return ok();
+
+		if (k === key(SNAPPER_VERSION)) {
+			return ok("snapper 0.11.0\n");
+		}
+
+		if (k === key(SNAPPER_HAS_ROOT)) {
+			return ok();
+		}
+
 		if (k === key(SNAPPER_PRE)) {
 			opts.onStart?.(NO_PID);
+
 			return new Promise<ProcessResult>((r) => (finish = r));
 		}
-		if (k === key(snapperPost(41))) return ok("42\n");
-		if (k === key(FLATPAK_UPDATES)) return ok(fx("flatpak-updates.txt"));
-		if (argv[0] === "flatpak" && argv[1] === "update") throw new Error("no step may run");
-		if (argv[0] === "flatpak" || argv[0] === "pkcheck" || argv[0] === "dpkg-query") return ok();
+
+		if (k === key(snapperPost(41))) {
+			return ok("42\n");
+		}
+
+		if (k === key(FLATPAK_UPDATES)) {
+			return ok(fx("flatpak-updates.txt"));
+		}
+
+		if (argv[0] === "flatpak" && argv[1] === "update") {
+			throw new Error("no step may run");
+		}
+
+		if (argv[0] === "flatpak" || argv[0] === "pkcheck" || argv[0] === "dpkg-query") {
+			return ok();
+		}
+
 		return exit(127);
 	});
+
 	updateExtras(t.paths, { system: "show", systemInstall: true, snapshotBeforeSystem: true });
 	const x = createExtras({ paths: t.paths, run: box.run, now: () => NOW });
 	await x.idle();

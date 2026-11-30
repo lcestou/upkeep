@@ -21,6 +21,7 @@ test("XDG variables win over the defaults", () => {
 		XDG_CACHE_HOME: "/k",
 		XDG_RUNTIME_DIR: "/r",
 	});
+
 	expect(p).toEqual({
 		config: "/c/upkeep",
 		state: "/s/upkeep",

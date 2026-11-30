@@ -6,20 +6,25 @@ import { tempHome } from "./testkit";
 
 let t: ReturnType<typeof tempHome>;
 let proc = "";
+
 beforeEach(() => {
 	t = tempHome("running");
 	proc = join(t.dir, "proc");
 	mkdirSync(proc);
 });
+
 afterEach(() => t.cleanup());
 
-function fakeProc(pid: number, ppid: number, comm: string, cmdline: string[], exe?: string): void {
+function fakeProc(pid: number, ppid: number, comm: string, cmdline: Array<string>, exe?: string): void {
 	const dir = join(proc, String(pid));
 	mkdirSync(dir);
 	writeFileSync(join(dir, "stat"), `${pid} (${comm}) S ${ppid} 1 1 0 -1 0 0 0 0 0 0 0 0 0 20 0 1 0 5555 0 0`);
 	writeFileSync(join(dir, "comm"), `${comm}\n`);
 	writeFileSync(join(dir, "cmdline"), `${cmdline.join("\0")}\0`);
-	if (exe) symlinkSync(exe, join(dir, "exe"));
+
+	if (exe) {
+		symlinkSync(exe, join(dir, "exe"));
+	}
 }
 
 test("a process whose comm is the spec's process name is running", () => {
@@ -78,7 +83,7 @@ test("the earliest start of the app's processes comes from boot time plus clock 
 	fakeProc(601, 1, "zen", ["/h/zen"]);
 	writeFileSync(join(proc, "601/stat"), "601 (zen) S 1 1 1 0 -1 0 0 0 0 0 0 0 0 0 20 0 1 0 99900 0 0");
 	// 25050 ticks at 100 per second is 250.5 s after boot.
-	expect(earliestStart({ kind: "file", process: "zen" }, proc, 9)).toBe((1800000000 + 250.5) * 1000);
+	expect(earliestStart({ kind: "file", process: "zen" }, proc, 9)).toBe((1_800_000_000 + 250.5) * 1000);
 	expect(earliestStart({ kind: "file", process: "nope" }, proc, 9)).toBeNull();
 });
 

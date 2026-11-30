@@ -13,7 +13,7 @@ const marks = (s: string) => [...s.matchAll(/\{\d+\}/g)].map((m) => m[0]).toSort
  * English words a language writes the same, so a translation equal to the English is right there: names, codes and
  * words the language borrows. Anything else equal to its English was left untranslated (pewtron's test).
  */
-const SAME_IN: Record<string, readonly string[]> = {
+const SAME_IN: Record<string, ReadonlyArray<string>> = {
 	zh: ["Snap", "Cinnamon", "Timeshift", "Snapper", "Root"],
 	es: [
 		"Snap",
@@ -91,25 +91,38 @@ const english = await catalog("en");
 for (const { code } of LANGUAGES.filter((l) => l.code !== "en")) {
 	test(`${code}: every string is translated, keeps its placeholders and its count`, async () => {
 		const entries = new Map((await catalog(code)).map((e) => [e.english, e]));
-		const problems: string[] = [];
+		const problems: Array<string> = [];
+
 		for (const source of english) {
 			const entry = entries.get(source.english);
+
 			if (!entry) {
 				problems.push(`missing: ${source.english}`);
 				continue;
 			}
+
 			if (!entry.translation.trim()) {
 				problems.push(`empty: ${source.english}`);
 				continue;
 			}
+
 			for (const form of entry.forms ?? [entry.translation]) {
-				if (marks(form).join() !== marks(source.english).join()) problems.push(`marks: ${source.english} -> ${form}`);
-				if (source.plural && source.english.includes("#") && !form.includes("#"))
+				if (marks(form).join() !== marks(source.english).join()) {
+					problems.push(`marks: ${source.english} -> ${form}`);
+				}
+
+				if (source.plural && source.english.includes("#") && !form.includes("#")) {
 					problems.push(`count: ${source.english} -> ${form}`);
+				}
 			}
+
 			const same = entry.translation === source.english && !NO_WORDS.test(source.english);
-			if (same && !(SAME_IN[code] ?? []).includes(source.english)) problems.push(`left in English: ${source.english}`);
+
+			if (same && !(SAME_IN[code] ?? []).includes(source.english)) {
+				problems.push(`left in English: ${source.english}`);
+			}
 		}
+
 		expect(problems).toEqual([]);
 	});
 }

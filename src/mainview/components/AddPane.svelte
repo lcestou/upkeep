@@ -14,12 +14,13 @@
 	let busy = $state<"find" | "scan" | "pick" | "add" | null>(null);
 	let error = $state<string | null>(null);
 	let problem = $state<string | null>(null);
-	let found = $state<Suggestion[]>([]);
-	let scanned = $state<Suggestion[] | null>(null);
+	let found = $state<Array<Suggestion>>([]);
+	let scanned = $state<Array<Suggestion> | null>(null);
 	let scanTicks = $state.raw<ReadonlySet<string>>(new Set());
 	let openCard = $state<string | null>(null);
 	let failures = $state<Record<string, string>>({});
 	let scanNote = $state<string | null>(null);
+
 	/** A file whose repo the owner is about to paste: a Find on that repo uses this file as dest. */
 	let pendingPath = $state<string | null>(null);
 	let field = $state<HTMLInputElement | null>(null);
@@ -30,9 +31,12 @@
 	// A drop hands text over and asks for a Find: once on opening with it, and again for each later drop.
 	// svelte-ignore state_referenced_locally
 	let seen = model.addInput ? model.findSeq - 1 : model.findSeq;
+
 	$effect(() => {
 		const seq = model.findSeq;
-		if (seq === seen) return;
+
+		if (seq === seen) {return;}
+
 		seen = seq;
 		input = model.addInput;
 		model.addInput = "";
@@ -44,10 +48,12 @@
 	async function guard<T>(kind: "find" | "scan" | "pick" | "add", run: () => Promise<T>): Promise<T | null> {
 		busy = kind;
 		error = null;
+
 		try {
 			return await run();
 		} catch {
 			error = ADD.slow;
+
 			return null;
 		} finally {
 			busy = null;
@@ -55,6 +61,7 @@
 	}
 
 	const picks = new Map<string, number>();
+
 	/**
 	 * Another asset for a scanned program: ask again for that file with the asset named, and swap its row.
 	 * Only the latest pick for a row lands, and only in the list it was made in: an older answer that arrives late,
@@ -62,35 +69,45 @@
 	 */
 	async function pickScanAsset(s: Suggestion, asset: string) {
 		const from = s.path ?? s.spec.repo;
-		if (!from) return;
+
+		if (!from) {return;}
+
 		const key = s.spec.key;
 		const list = scanned;
 		const seq = (picks.get(key) ?? 0) + 1;
 		picks.set(key, seq);
 		error = null;
 		const res = await model.send("suggest", { input: from, asset });
-		if (picks.get(key) !== seq || scanned !== list || !list) return;
+
+		if (picks.get(key) !== seq || scanned !== list || !list) {return;}
+
 		const next = res?.suggestions[0];
+
 		// The card would otherwise show the picked asset over a row that still holds the old one.
-		if (!next) error = res?.problem ?? ADD.slow;
-		else scanned = list.map((x) => (x.spec.key === key ? next : x));
+		if (!next) {error = res?.problem ?? ADD.slow;}
+		else {scanned = list.map((x) => (x.spec.key === key ? next : x));}
 	}
 
 	/** Asks the engine what the field holds, naming `asset` when the owner picked another download. Empty text clears the last answer and asks nothing; a repo pasted for a scanned file keeps that file as dest. */
 	async function find(asset?: string) {
 		const text = input.trim();
+
 		// An empty Find clears what the last one said, so the hint reads alone again.
 		if (!text) {
 			error = null;
 			problem = null;
 			model.dropProblem = null;
 			found = [];
+
 			return;
 		}
+
 		problem = null;
 		model.dropProblem = null;
 		const res = await guard("find", () => model.request("suggest", { input: text, asset }));
-		if (!res) return;
+
+		if (!res) {return;}
+
 		problem = res.problem ?? null;
 		const path = pendingPath;
 		// shortcut: a pasted repo for a scanned file keeps that file as dest; the engine does not see the path.
@@ -103,7 +120,9 @@
 	/** Opens the system file chooser and runs a Find on the chosen path; a cancelled chooser leaves the field alone. */
 	async function pick() {
 		const res = await guard("pick", () => model.request("pickFile", {}));
-		if (!res?.path) return;
+
+		if (!res?.path) {return;}
+
 		input = res.path;
 		pendingPath = null;
 		await find();
@@ -115,7 +134,9 @@
 		problem = null;
 		scanNote = null;
 		const res = await guard("scan", () => model.request("scan", {}));
-		if (!res) return;
+
+		if (!res) {return;}
+
 		scanned = res.suggestions;
 		// Something else already keeping an app up to date is a reason to look first: such a row starts unticked.
 		scanTicks = new Set(
@@ -126,12 +147,17 @@
 	/** Adds one found app. On failure the reason shows on its card and nothing else changes; on success the new row takes focus. */
 	async function addOne(spec: AppSpec) {
 		const res = await guard("add", () => model.request("addApps", { specs: [spec] }));
-		if (!res) return;
+
+		if (!res) {return;}
+
 		const fail = res.problems.find((p) => p.key === spec.key);
+
 		if (fail) {
 			failures = { ...failures, [spec.key]: fail.detail };
+
 			return;
 		}
+
 		model.select(spec.key);
 		model.reveal++;
 		model.flash("added", addedOne(spec.name), spec.key);
@@ -142,7 +168,9 @@
 	async function addScanned() {
 		const specs = tickedSpecs.map((s) => s.spec);
 		const res = await guard("add", () => model.request("addApps", { specs }));
-		if (!res || !scanned) return;
+
+		if (!res || !scanned) {return;}
+
 		const added = new Set(res.added);
 		const fails = Object.fromEntries(res.problems.map((p) => [p.key, p.detail]));
 		scanned = scanned.filter((s) => !added.has(s.spec.key));
@@ -150,7 +178,8 @@
 		scanTicks = new Set([...scanTicks].filter((k) => !added.has(k)));
 		scanNote = res.added.length > 0 ? addedMany(res.added.length) : null;
 		model.reveal++;
-		if (res.added[0]) await focusRow(res.added[0]);
+
+		if (res.added[0]) {await focusRow(res.added[0]);}
 	}
 
 	/** Focus goes to the new app's row once it is drawn; under 900 px the sheet keeps it instead, and the list is inert. */
@@ -159,13 +188,15 @@
 		await tick();
 		const row = document.querySelector<HTMLElement>(`[data-row="${CSS.escape(key)}"]`);
 		row?.scrollIntoView({ block: "nearest" });
-		if (row && !row.closest("[inert]")) row.focus({ preventScroll: true });
+
+		if (row && !row.closest("[inert]")) {row.focus({ preventScroll: true });}
 	}
 
 	/** Shortens a home-folder path to `~` for display only. shortcut: assumes the Linux /home/<user> layout; upgrade when the bridge reports the home dir. */
 	const tilde = (path: string) => path.replace(/^\/home\/[^/]+(?=\/)/, "~");
 
 	const span = rangeClicks();
+
 	/**
 	 * Flips one scan row's tick, or with `range` (a Shift-click) gives every tickable row since the last one clicked
 	 * that row's new tick. Builds a new set, since `scanTicks` is raw state that only reacts to reassignment.
@@ -174,10 +205,12 @@
 		const on = !scanTicks.has(key);
 		const ids = (scanned ?? []).filter((x) => !x.problem).map((x) => x.spec.key);
 		const next = new Set(scanTicks);
+
 		for (const one of span(ids, key, range)) {
-			if (on) next.add(one);
-			else next.delete(one);
+			if (on) {next.add(one);}
+			else {next.delete(one);}
 		}
+
 		scanTicks = next;
 	}
 

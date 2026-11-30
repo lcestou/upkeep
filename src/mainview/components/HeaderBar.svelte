@@ -10,29 +10,35 @@
 	let { model }: { model: Model } = $props();
 
 	// $derived: the labels follow a language switch, and Cleanup shows only while its switch in Settings is on.
-	const tabs: { id: View; text: string }[] = $derived([
+	const tabs: Array<{ id: View; text: string }> = $derived([
 		{ id: "updates", text: TEXT.updates },
 		{ id: "history", text: TEXT.history },
 		...(model.extras?.settings.cleanup ? [{ id: "cleanup" as const, text: CLEAN.tab }] : []),
 		{ id: "settings", text: TEXT.settings },
 	]);
+
 	const checking = $derived(model.run.phase === "checking");
 	const chrome = $derived(model.chrome);
 	const own = $derived(chrome?.own === true);
 
 	/** Double-click on the strip's empty area maximizes, as a desktop title bar does; never on a control, and only with the self-drawn frame. */
 	function ondblclick(e: MouseEvent) {
-		if (!own || (e.target instanceof Element && e.target.closest("button, input, select, a, [role=tab]"))) return;
+		if (!own || (e.target instanceof Element && e.target.closest("button, input, select, a, [role=tab]"))) {return;}
+
 		void model.send("window", { op: "maximize" });
 	}
 
 	/** Arrow keys, Home and End move between tabs and wrap at the ends; the tab is selected as well as focused. */
 	function onTabKey(e: KeyboardEvent, i: number) {
 		const target = new Map([["ArrowRight", i + 1], ["ArrowLeft", i - 1], ["Home", 0], ["End", tabs.length - 1]]).get(e.key);
-		if (target === undefined) return;
+
+		if (target === undefined) {return;}
+
 		e.preventDefault();
 		const next = tabs[(target + tabs.length) % tabs.length];
-		if (!next) return;
+
+		if (!next) {return;}
+
 		model.view = next.id;
 		document.querySelector<HTMLElement>(`[data-testid="tab-${next.id}"]`)?.focus();
 	}

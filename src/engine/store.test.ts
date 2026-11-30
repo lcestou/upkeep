@@ -30,15 +30,18 @@ import { tempHome } from "./testkit";
 
 let t: ReturnType<typeof tempHome>;
 let proc = "";
+
 beforeEach(() => {
 	t = tempHome("store");
 	proc = join(t.dir, "proc");
 	mkdirSync(proc);
 });
+
 afterEach(() => t.cleanup());
 
 function fakeProc(pid: number, start: string): void {
 	mkdirSync(join(proc, String(pid)), { recursive: true });
+
 	const after = [
 		"S",
 		"1",
@@ -62,6 +65,7 @@ function fakeProc(pid: number, start: string): void {
 		start,
 		"0",
 	];
+
 	writeFileSync(join(proc, String(pid), "stat"), `${pid} (we (ird) ${after.join(" ")}`);
 }
 
@@ -96,6 +100,7 @@ test("the wait before a release is offered is off by default and takes only the 
 		s.settings.waitDays = 3;
 	});
 	expect(loadState(t.paths).settings.waitDays).toBe(3);
+
 	for (const bad of [2, "3", -1, null]) {
 		writeFileSync(join(t.paths.state, "state.json"), JSON.stringify({ settings: { waitDays: bad } }));
 		expect(loadState(t.paths).settings.waitDays).toBe(0);
@@ -233,9 +238,11 @@ test("state defaults, and updateState merges one change into what is on disk", (
 	const other = JSON.parse(readFileSync(file, "utf8"));
 	other.hold.zen = true;
 	writeFileSync(file, JSON.stringify(other));
+
 	const s = updateState(t.paths, (st) => {
 		st.settings.keepBackups = 9;
 	});
+
 	expect(s.skip).toEqual({ fd: "10.5.2" });
 	expect(s.hold).toEqual({ zen: true });
 	expect(s.settings.keepBackups).toBe(5);
@@ -332,11 +339,13 @@ test("the run log writes one line per event and reads back", () => {
 test("pruneLogs keeps the newest", () => {
 	const dir = join(t.paths.state, "logs");
 	mkdirSync(dir, { recursive: true });
+
 	for (let i = 0; i < 5; i++) {
 		const f = join(dir, `r${i}.log`);
 		writeFileSync(f, "");
 		utimesSync(f, 1000 + i, 1000 + i);
 	}
+
 	pruneLogs(t.paths, 2);
 	expect(readdirSync(dir).toSorted()).toEqual(["r3.log", "r4.log"]);
 });
@@ -353,11 +362,13 @@ test("stage weights come from the last update with an 8 point floor, or the kind
 	expect(stageWeights([], "x", "command").map((s) => s.weight)).toEqual([85, 15]);
 	expect(stageWeights([], "x", "claude-plugins")).toEqual([{ id: "install", weight: 100 }]);
 	expect(stageWeights([], "x", "manual")).toEqual([]);
+
 	const history = [
 		row("fd", "3", "failed", { download: 1, backup: 1, install: 1, verify: 1 }),
 		row("fd", "2", "updated", { download: 9000, backup: 10, install: 900, verify: 90 }),
 		row("fd", "1", "updated", { download: 1, backup: 1, install: 1, verify: 1 }),
 	];
+
 	const w = stageWeights(history, "fd", "archive");
 	expect(w.map((s) => s.id)).toEqual(["download", "backup", "install", "verify"]);
 	expect(w.reduce((a, s) => a + s.weight, 0)).toBe(100);

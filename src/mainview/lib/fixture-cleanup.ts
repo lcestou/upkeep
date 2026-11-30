@@ -30,7 +30,7 @@ const shown = (id: CleanupId, bytes: number | null, info?: CleanupItem["info"]):
 	info ? { ...item(id, "shown", []), bytes, info } : { ...item(id, "shown", []), bytes };
 
 /** What the fake measure finds, sized from a real machine. devCaches adds the uv cache. */
-export function fixtureCleanupItems(devCaches: boolean): CleanupItem[] {
+export function fixtureCleanupItems(devCaches: boolean): Array<CleanupItem> {
 	const dev = devCaches
 		? [
 				item("uv", "choice", [{ id: "all", label: "/home/you/.cache/uv", bytes: 3958 * MB, ticked: false }], {
@@ -38,6 +38,7 @@ export function fixtureCleanupItems(devCaches: boolean): CleanupItem[] {
 				}),
 			]
 		: [];
+
 	return [
 		item("thumbnails", "safe", [{ id: "all", label: "/home/you/.cache/thumbnails", bytes: 39 * MB, ticked: true }], {
 			undo: "regrows",
@@ -92,17 +93,28 @@ export function fixtureCleanupItems(devCaches: boolean): CleanupItem[] {
 }
 
 /** The commands a part's delete runs, as the engine's literal argv; none for a delete in-process. */
-function commandOf(id: CleanupId, partId: string): string[] | null {
-	if (id === "apt-cache") return ["sudo", "-n", "apt-get", "clean"];
-	if (id === "autoremove")
+function commandOf(id: CleanupId, partId: string): Array<string> | null {
+	if (id === "apt-cache") {
+		return ["sudo", "-n", "apt-get", "clean"];
+	}
+
+	if (id === "autoremove") {
 		return ["sudo", "-n", "env", "DEBIAN_FRONTEND=noninteractive", "apt-get", "autoremove", "-y"];
-	if (id === "flatpak-gl") return ["flatpak", "uninstall", "--system", "-y", "--noninteractive", partId];
-	if (id === "uv") return ["uv", "cache", "clean"];
+	}
+
+	if (id === "flatpak-gl") {
+		return ["flatpak", "uninstall", "--system", "-y", "--noninteractive", partId];
+	}
+
+	if (id === "uv") {
+		return ["uv", "cache", "clean"];
+	}
+
 	return null;
 }
 
 /** The picked parts the items know, in the items' order. */
-function pickedParts(items: CleanupItem[], picks: CleanupPick[]) {
+function pickedParts(items: Array<CleanupItem>, picks: Array<CleanupPick>) {
 	return items.flatMap((it) =>
 		it.group === "shown"
 			? []
@@ -111,12 +123,14 @@ function pickedParts(items: CleanupItem[], picks: CleanupPick[]) {
 }
 
 /** As the engine's review: the bytes the picks free, the commands they run, and how many parts and which items. */
-export function fixtureReview(items: CleanupItem[], picks: CleanupPick[]) {
+export function fixtureReview(items: Array<CleanupItem>, picks: Array<CleanupPick>) {
 	const parts = pickedParts(items, picks);
+
 	return {
 		bytes: parts.reduce((a, x) => a + x.p.bytes, 0),
 		commands: parts.flatMap((x) => {
 			const c = commandOf(x.it.id, x.p.id);
+
 			return c ? [c] : [];
 		}),
 		parts: parts.length,
@@ -125,12 +139,19 @@ export function fixtureReview(items: CleanupItem[], picks: CleanupPick[]) {
 }
 
 /** The items after a fake delete: every picked part is gone, and an item left with no parts leaves the list. */
-export function afterClean(items: CleanupItem[], picks: CleanupPick[]): CleanupItem[] {
+export function afterClean(items: Array<CleanupItem>, picks: Array<CleanupPick>): Array<CleanupItem> {
 	return items.flatMap((it) => {
-		if (it.group === "shown") return [it];
+		if (it.group === "shown") {
+			return [it];
+		}
+
 		const gone = new Set(picks.find((k) => k.id === it.id)?.partIds ?? []);
 		const parts = it.parts.filter((p) => !gone.has(p.id));
-		if (parts.length === 0) return [];
+
+		if (parts.length === 0) {
+			return [];
+		}
+
 		return [{ ...it, parts, bytes: it.bytes === null ? null : parts.reduce((a, p) => a + p.bytes, 0) }];
 	});
 }

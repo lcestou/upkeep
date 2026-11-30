@@ -33,14 +33,14 @@ export type AppSpec = {
 	 * archive: paths inside the archive; each installs into dest's directory under its base name. A * in the base name
 	 * stands for a version (ipatool-*-linux-amd64), and that bin installs under dest's name; one such bin per table.
 	 */
-	bins?: string[];
+	bins?: Array<string>;
 	/**
 	 * archive: a folder under home the whole archive unpacks into (inside its one top folder, when it has one), for a
 	 * program that needs the files around it. bins are then paths inside it, each linked from dest's directory.
 	 */
 	folder?: string;
 	/** Arguments after dest for the version probe. Default ["--version"]. */
-	version_args?: string[];
+	version_args?: Array<string>;
 	/** appimage: a metainfo or .desktop path inside the image, read instead of running a probe. */
 	meta_path?: string;
 	/**
@@ -52,9 +52,9 @@ export type AppSpec = {
 	/** Install with sudo. */
 	sudo?: boolean;
 	/** source: shell steps run in dir (or the clone, or stage), in order. {dir}, {stage}, {tag}, {version} and {needs} are filled in. */
-	build?: string[];
+	build?: Array<string>;
 	/** command: argv that prints the installed version. */
-	check?: string[];
+	check?: Array<string>;
 	/**
 	 * command: where the latest version comes from: "npm:<pkg>", "npm-tags:<pkg>", "pypi:<pkg>", "crates:<crate>",
 	 * "github:<owner>/<repo>", "json:<url>" or "text:<url>" (the answer's first line). A release kind may take
@@ -63,9 +63,9 @@ export type AppSpec = {
 	 */
 	latest?: string;
 	/** command: argv that performs the update. */
-	update?: string[];
+	update?: Array<string>;
 	/** A command app: puts {version} (and {tag}) back, e.g. ["npm", "i", "-g", "pkg@{version}"]; it makes a restore point possible. */
-	restore?: string[];
+	restore?: Array<string>;
 	/** claude-plugins: no version to show. Ready when a marketplace holds a newer version of a plugin, runs in every background run when auto is set, and has "Run now" on its row. */
 	versionless?: boolean;
 	/** manual: the command the owner runs. */
@@ -73,7 +73,7 @@ export type AppSpec = {
 	/** Exact process name for the running check when the path match cannot see it. */
 	process?: string;
 	/** argv that restarts the app, offered as Restart now once an update waits on a restart, e.g. ["systemctl", "restart", "rustdesk"] for a service. */
-	restart?: string[];
+	restart?: Array<string>;
 	/** A desktop app Upkeep may close and open again from dest to finish an update. Needs process, which names what to close. */
 	relaunch?: boolean;
 	/** The background run installs this app without asking. */
@@ -88,7 +88,7 @@ export type AppSpec = {
 	 */
 	health?: string;
 	/** Versions never offered: a check passes over them to the newest release that is not listed. Needs bad_reason. */
-	bad_versions?: string[];
+	bad_versions?: Array<string>;
 	/** Why bad_versions are listed, shown in the row's details whenever one is passed over. */
 	bad_reason?: string;
 	/** List the app as ready to install when nothing is at dest yet. Set when the owner adds an app that is not installed. */
@@ -97,59 +97,67 @@ export type AppSpec = {
 	 * Settings and data under home (~/.config/<app>, ~/.<app>) copied into each restore point before an update and put
 	 * back with it, so an old version never meets a config the new one migrated. Over 200 MB a path is left out.
 	 */
-	keep_with_restore?: string[];
+	keep_with_restore?: Array<string>;
 	// The source fields below are all optional and read only when kind is "source".
 	/** An existing git checkout, updated in place to the release tag. Without it the tag is cloned into the cache, as today. */
 	dir?: string;
 	/** How dir moves to the release tag. "ff": fast-forward its branch. "reset": hard reset, refused when HEAD is neither inside the release tag nor on a remote branch. "detach": check the tag out detached. Default "ff". */
 	move?: "ff" | "reset" | "detach";
 	/** argv printing the commit the installed copy was built from. When set, the row is ready when the release tag is ahead of it on GitHub, and the pane lists the newest commits. Needs repo. */
-	commit?: string[];
+	commit?: Array<string>;
 	/** A directory the build writes into beside the live copy. {tag} and {version} are filled in. Steps see it as {stage}. */
 	stage?: string;
 	/** argv printing, one per line, the directories the installed copy needs at run time. Run before the build (its first line is {needs} in steps) and again after verify (what is live). Kept while a restore point names them. */
-	needs?: string[];
+	needs?: Array<string>;
 	/** Globs of build directories that may be deleted after a verified update: never what needs prints after verify, never what a kept point names. Directories only. */
-	prune?: string[];
+	prune?: Array<string>;
 	/** Paths in dir (globs allowed) saved in the restore point before the build and put back on a rollback, by rename, never by copying over a live path. A symlink is kept as a link. */
-	keep?: string[];
+	keep?: Array<string>;
 	/** Directories a running process executes from that the build rewrites. Before the build each is renamed to <path>.upkeep-live and copied back, so the running process keeps its open files. Anything it starts or imports later reads the new tree. */
-	hold?: string[];
+	hold?: Array<string>;
 	/** Command output saved in the restore point as {point}/<file>. Runs after the fetch and before the build, so {tag} is fetched. */
-	record?: { file: string; run: string[] }[];
+	record?: Array<{ file: string; run: Array<string> }>;
 	/** Shell steps run in dir on a rollback, after the files are back. {point} is the restore point's directory. */
-	undo?: string[];
+	undo?: Array<string>;
 	/** Shell steps that must exit 0 after the build, before anything in serve is stopped. */
-	check_built?: string[];
+	check_built?: Array<string>;
 	/** Values written into JSON config files after the build: key (top level), or array plus flag (the value after flag in that array). Symlinks are skipped. */
-	config?: { file: string; key?: string; array?: string; flag?: string; value: string | number | boolean }[];
+	config?: Array<{ file: string; key?: string; array?: string; flag?: string; value: string | number | boolean }>;
 	/** Files or directories moved into place while serve is stopped. The replaced one goes into the restore point. */
-	place?: { from: string; to: string }[];
+	place?: Array<{ from: string; to: string }>;
 	/** What must not be happening for the update to go ahead. Checked before and after pause; when "stopped", after serve stops. */
-	busy?: { process?: string; run?: string[]; say: string; when?: "stopped" }[];
+	busy?: Array<{ process?: string; run?: Array<string>; say: string; when?: "stopped" }>;
 	/** Units held off for the whole update, each only when it was running. No start means stop only (a oneshot run in progress). */
-	pause?: Service[];
+	pause?: Array<Service>;
 	/** Services the update stops and starts, each only when it was running. */
-	serve?: Serve[];
+	serve?: Array<Serve>;
 	/** Tests run after serve is back, or after the build when nothing in serve was running (url tests are then skipped). */
-	test?: Test[];
+	test?: Array<Test>;
 };
 
 /** since: argv whose output must differ after the start from before the stop, proving a new process. */
-export type Service = { name: string; active: string[]; stop: string[]; start?: string[]; since?: string[] };
+export type Service = {
+	name: string;
+	active: Array<string>;
+	stop: Array<string>;
+	start?: Array<string>;
+	since?: Array<string>;
+};
+
 /** health: polled every 2 s until it answers status (default 200) with expect in the body, within wait_s (default 120). */
 export type Serve = Service & {
-	start: string[];
+	start: Array<string>;
 	health?: string;
 	status?: number;
 	expect?: string;
 	wait_s?: number;
-	test?: Test[];
+	test?: Array<Test>;
 };
+
 /** A command (run) or an HTTP POST (url plus body). Fails on a non-zero exit or status, a missing expect, or a fail_on match. required false only logs. */
 export type Test = {
 	name?: string;
-	run?: string[];
+	run?: Array<string>;
 	url?: string;
 	body?: string;
 	expect?: string;
@@ -164,11 +172,11 @@ export type Test = {
  * extra the file turns on that is off on this machine.
  */
 export type ImportAsk = {
-	apps: { key: string; name: string; commands: string[] }[];
+	apps: Array<{ key: string; name: string; commands: Array<string> }>;
 	plain: number;
-	turnsOn: ImportSwitch[];
+	turnsOn: Array<ImportSwitch>;
 	/** Each protection the file turns off that is on on this machine: off, it would let automatic updates run. */
-	turnsOff: ImportProtection[];
+	turnsOff: Array<ImportProtection>;
 	/** Set when the file shortens the wait before a new release is offered (a protection); lengthening it is not asked. */
 	waitDays?: { from: Settings["waitDays"]; to: Settings["waitDays"] };
 	/**
@@ -204,7 +212,7 @@ export type Suggestion = {
 	/** The release asset the spec's pattern matches today. */
 	asset: { name: string; size: number } | null;
 	/** Other assets of that release that would also run on this machine, by name, for a picker. */
-	alternatives: string[];
+	alternatives: Array<string>;
 	source: "repo" | "file" | "scan" | "catalogue";
 	/** The file found on disk, for file and scan suggestions. */
 	path?: string;
@@ -215,7 +223,7 @@ export type Suggestion = {
 	/** Set when the suggestion cannot be added as it stands. */
 	problem?: string;
 	/** Other copies or tables that already keep this app up to date: engine sentences. Adding is still allowed. */
-	also?: string[];
+	also?: Array<string>;
 };
 
 export type Stage = "download" | "backup" | "build" | "install" | "verify";
@@ -250,7 +258,7 @@ export type AppState = {
 	/** After an install this session: how its downloaded file was checked. */
 	checked?: DownloadCheck;
 	/** What else keeps this app up to date (a Flatpak, a Snap, another table on its dest or repo), as of the last check: engine sentences. */
-	also?: string[];
+	also?: Array<string>;
 	/** Bytes of the release asset, when known. */
 	size?: number;
 	/** Release notes body, plain text. */
@@ -258,7 +266,7 @@ export type AppState = {
 	releaseUrl?: string;
 	publishedAt?: string;
 	/** The newest commits up to the release tag, newest first, at most 30 and never more than ahead. */
-	commits?: { sha: string; title: string }[];
+	commits?: Array<{ sha: string; title: string }>;
 	/** How many commits the release is ahead of the installed build. */
 	ahead?: number;
 	/** The app has a live process right now. */
@@ -266,7 +274,7 @@ export type AppState = {
 	/** Set after a run replaced a running app. */
 	restartToApply: boolean;
 	/** Newest first. Empty when none. */
-	restorePoints: RestorePoint[];
+	restorePoints: Array<RestorePoint>;
 	/** False for a source build with no dir or stage, a command with no restore argv, Claude Code's plugins and a manual app. */
 	canRestore: boolean;
 	/** The table says how to restart it (restart or relaunch), so a waiting restart offers Restart now. */
@@ -290,7 +298,7 @@ export type AppState = {
 	note?: string;
 	dest?: string;
 	/** The stages this app's install walks, with widths that sum to 100. */
-	stages: { id: Stage; weight: number }[];
+	stages: Array<{ id: Stage; weight: number }>;
 	/** While working: the stage in progress and its percent, 0 to 100, or null when it cannot be measured. */
 	stage?: Stage;
 	stagePct?: number | null;
@@ -353,9 +361,9 @@ export type Advisory = { id: string; url: string };
  * A waiting update that fixes a security problem, as its release notes, its GitHub repo's advisories or OSV.dev say.
  * ids is empty when only the release notes' words said so, with no ID to show.
  */
-export type SecurityFix = { ids: Advisory[] };
+export type SecurityFix = { ids: Array<Advisory> };
 
-export type NotesSpan = { releases: ReleaseNotes[]; breaking: BreakingLine[]; older: number; more: boolean };
+export type NotesSpan = { releases: Array<ReleaseNotes>; breaking: Array<BreakingLine>; older: number; more: boolean };
 
 export type RunPhase = "idle" | "checking" | "installing" | "summary";
 
@@ -391,11 +399,11 @@ export type RunState = {
 	stopping: boolean;
 	/** Stop now was pressed: the current app is being put back, and stopping is set too. */
 	stoppingNow?: boolean;
-	results: RunResult[];
+	results: Array<RunResult>;
 	/** This run was started from a summary to try the failed apps again. */
 	retry: boolean;
 	/** installing and summary: the run's apps in the order they run, apps added during the run included. */
-	queue?: string[];
+	queue?: Array<string>;
 };
 
 /**
@@ -466,7 +474,7 @@ export type WindowChrome = {
 	own: boolean;
 	side: "left" | "right";
 	/** The buttons to draw on that side, left to right. */
-	order: WindowButton[];
+	order: Array<WindowButton>;
 	maximized: boolean;
 	/** True when the window was built see-through so the view can round its own corners. Never true with the desktop's frame. */
 	rounded: boolean;
@@ -475,7 +483,7 @@ export type WindowChrome = {
 };
 
 export type Snapshot = {
-	apps: AppState[];
+	apps: Array<AppState>;
 	run: RunState;
 	settings: Settings;
 	/** GitHub API budget after the last check; resetAt is when GitHub's hour starts over. */
@@ -555,7 +563,7 @@ export type CleanupItem = {
 	group: "safe" | "choice" | "shown";
 	/** Bytes deleting it would free; null when it cannot be measured without root (packages, kernels, snapshots). */
 	bytes: number | null;
-	parts: CleanupPart[];
+	parts: Array<CleanupPart>;
 	/** Runs a command as administrator. */
 	root: boolean;
 	undo: "regrows" | "redownload" | "none";
@@ -566,7 +574,7 @@ export type CleanupItem = {
 };
 
 /** What Cleanup should delete: an item and the parts of it that are ticked. */
-export type CleanupPick = { id: CleanupId; partIds: string[] };
+export type CleanupPick = { id: CleanupId; partIds: Array<string> };
 
 /** One picked item in a cleanup run: waiting, being deleted, or its result. detail is a MESSAGES sentence. */
 export type CleanupOutcome = {
@@ -578,12 +586,12 @@ export type CleanupOutcome = {
 };
 
 /** The last cleanup: refused before anything ran (refused set, outcomes empty), running, or finished. */
-export type CleanupRun = { at: string; outcomes: CleanupOutcome[]; refused: string | null };
+export type CleanupRun = { at: string; outcomes: Array<CleanupOutcome>; refused: string | null };
 
 export type CleanupState = {
 	phase: "off" | "measuring" | "idle" | "cleaning";
 	/** In the order the tab lists them; while measuring, the ones measured so far. */
-	items: CleanupItem[];
+	items: Array<CleanupItem>;
 	measuredAt: string | null;
 	last: CleanupRun | null;
 };
@@ -633,8 +641,8 @@ export type SystemOutcome = {
 export type SystemInstall = {
 	at: string;
 	/** The commands it ran or would have run, each as its literal argv. */
-	commands: string[][];
-	outcomes: SystemOutcome[];
+	commands: Array<Array<string>>;
+	outcomes: Array<SystemOutcome>;
 	/** Why nothing ran, as a MESSAGES sentence; null once it started. */
 	refused: string | null;
 	/**
@@ -647,7 +655,7 @@ export type SystemInstall = {
 export type SystemState = {
 	mode: ExtrasSettings["system"];
 	phase: "off" | "checking" | "idle" | "installing";
-	rows: SystemRow[];
+	rows: Array<SystemRow>;
 	checkedAt: string | null;
 	/** Codes, never sentences: the view words them. */
 	problem: { code: "missing"; command: string } | { code: "failed"; command: string; detail: string } | null;
@@ -656,7 +664,7 @@ export type SystemState = {
 	/** Which package list answered: Linux Mint's Update Manager, apt, dnf, pacman or zypper; null when none is installed, or on an image-based system (read-only /usr), where none is used. */
 	packages: "mint" | "apt" | "dnf" | "pacman" | "zypper" | null;
 	/** Ids of the rows Upkeep can install, present only while installing is switched on. Never a kernel or driver row. */
-	installable?: string[];
+	installable?: Array<string>;
 	/** The last System install since Upkeep started, if any. */
 	install?: SystemInstall;
 	/** The snapshot tool set up here, read at each check; absent or null when there is none. */
@@ -726,9 +734,9 @@ export type EngineEvent =
 /** What the view can ask of the main process. */
 export type Requests = {
 	snapshot: { params: Record<string, never>; response: Snapshot };
-	check: { params: { keys?: string[] }; response: { started: boolean } };
+	check: { params: { keys?: Array<string> }; response: { started: boolean } };
 	/** now: a row held only because its release is still settling is installed too. */
-	install: { params: { keys: string[]; now?: boolean }; response: { started: boolean; reason?: string } };
+	install: { params: { keys: Array<string>; now?: boolean }; response: { started: boolean; reason?: string } };
 	stopAfterCurrent: { params: Record<string, never>; response: { stopping: boolean } };
 	/** Ends the run now: the current app is put back, the rest stay ready. */
 	stopNow: { params: Record<string, never>; response: { stopping: boolean } };
@@ -744,7 +752,7 @@ export type Requests = {
 	/** Follows pre-releases or not, then checks the app again. */
 	setPrerelease: { params: { key: string; prerelease: boolean }; response: { ok: boolean } };
 	/** The newest releases of a listable app, asked only when the person opens the list. */
-	versions: { params: { key: string }; response: { versions: VersionChoice[]; problem?: string } };
+	versions: { params: { key: string }; response: { versions: Array<VersionChoice>; problem?: string } };
 	/** The notes of every release between the installed version and the latest, asked for when the pane opens. */
 	releaseNotes: { params: { key: string }; response: NotesSpan & { problem?: string } };
 	/** Installs the release of tag through the usual run; an older one than the latest skips the latest once it is in. */
@@ -771,8 +779,8 @@ export type Requests = {
 		params: { token: string | null };
 		response: { ok: boolean; problem?: "shape" | "refused" } & TokenState;
 	};
-	history: { params: { limit: number }; response: HistoryRow[] };
-	runLog: { params: { runId: string }; response: LogLine[] };
+	history: { params: { limit: number }; response: Array<HistoryRow> };
+	runLog: { params: { runId: string }; response: Array<LogLine> };
 	open: {
 		params: {
 			what: "manifest" | "log" | "release" | "advisory" | "changelog" | "bug" | "repo" | "self-notes";
@@ -792,14 +800,20 @@ export type Requests = {
 	importSetup: {
 		params: { sure?: boolean };
 		/** autoOff: how many apps the file wanted installed automatically that came in off, being new or changed here. */
-		response: { ok: boolean; apps?: number; autoOff?: number; problems?: string[]; ask?: ImportAsk };
+		response: { ok: boolean; apps?: number; autoOff?: number; problems?: Array<string>; ask?: ImportAsk };
 	};
 	/** The desktop's languages, most preferred first, as the main process reads them from its environment; the tray uses the same list. */
-	languages: { params: Record<string, never>; response: string[] };
+	languages: { params: Record<string, never>; response: Array<string> };
 	window: { params: { op: WindowButton }; response: { ok: boolean } };
-	suggest: { params: { input: string; asset?: string }; response: { suggestions: Suggestion[]; problem?: string } };
-	scan: { params: Record<string, never>; response: { suggestions: Suggestion[] } };
-	addApps: { params: { specs: AppSpec[] }; response: { added: string[]; problems: { key: string; detail: string }[] } };
+	suggest: {
+		params: { input: string; asset?: string };
+		response: { suggestions: Array<Suggestion>; problem?: string };
+	};
+	scan: { params: Record<string, never>; response: { suggestions: Array<Suggestion> } };
+	addApps: {
+		params: { specs: Array<AppSpec> };
+		response: { added: Array<string>; problems: Array<{ key: string; detail: string }> };
+	};
 	removeApp: { params: { key: string }; response: { ok: boolean; detail?: string } };
 	restartApp: { params: { key: string }; response: { ok: boolean; detail?: string } };
 	pickFile: { params: Record<string, never>; response: { path: string | null } };
@@ -824,21 +838,24 @@ export type Requests = {
 	systemCheck: { params: Record<string, never>; response: { started: boolean } };
 	openTool: { params: { what: "update-manager" }; response: { ok: boolean } };
 	/** The commands a System install of these rows would run, each as its literal argv; nothing runs. */
-	systemPlan: { params: { ids: string[] }; response: { commands: string[][]; reason?: string } };
+	systemPlan: { params: { ids: Array<string> }; response: { commands: Array<Array<string>>; reason?: string } };
 	/** Installs the rows, refused unless commands still equals what systemPlan answers now. Progress comes as extras events. */
-	systemInstall: { params: { ids: string[]; commands: string[][] }; response: { started: boolean; reason?: string } };
+	systemInstall: {
+		params: { ids: Array<string>; commands: Array<Array<string>> };
+		response: { started: boolean; reason?: string };
+	};
 	/** The person's answer when the snapshot before a System install failed: go on without it, or stop. */
 	systemSnapshotAnswer: { params: { go: boolean }; response: { ok: boolean } };
 	/** Measures every candidate again; the sizes come as extras events. */
 	cleanupMeasure: { params: Record<string, never>; response: { started: boolean } };
 	/** What deleting these picks would free and the commands it would run, each as its literal argv; nothing runs. */
 	cleanupReview: {
-		params: { picks: CleanupPick[] };
-		response: { bytes: number; commands: string[][]; reason?: string };
+		params: { picks: Array<CleanupPick> };
+		response: { bytes: number; commands: Array<Array<string>>; reason?: string };
 	};
 	/** Deletes the picks, refused unless commands still equals what cleanupReview answers now. Progress comes as extras events. */
 	cleanupRun: {
-		params: { picks: CleanupPick[]; commands: string[][]; typed?: string };
+		params: { picks: Array<CleanupPick>; commands: Array<Array<string>>; typed?: string };
 		response: { started: boolean; reason?: string };
 	};
 	/** Browser access as Settings shows it. A browser gets link null. */

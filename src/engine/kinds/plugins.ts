@@ -3,7 +3,8 @@ import { join } from "node:path";
 import { MESSAGES } from "../../shared/messages";
 import { isRecord } from "../manifest";
 import { isNewer } from "../version";
-import { type Checked, type KindCtx, type Outcome, stageClock, stopPressed } from "./context";
+import { stageClock, stopPressed } from "./context";
+import type { Checked, KindCtx, Outcome } from "./context";
 
 // The one place the code names Claude Code: this kind drives its plugin CLI, as package.ts drives dpkg and rpm.
 const REGISTRY = ".claude/plugins/installed_plugins.json";
@@ -31,9 +32,10 @@ const str = (r: Record<string, unknown>, k: string): string => (typeof r[k] === 
  * Every (plugin, install) pair in the registry, in its order. A missing scope is "user"; a project or local entry
  * runs in its project's folder, as claude plugin update needs, else in home. An unreadable registry gives none.
  */
-function entries(file: string, home: string): Entry[] {
+function entries(file: string, home: string): Array<Entry> {
 	const reg = readJson(file);
 	const plugins = isRecord(reg) && isRecord(reg.plugins) ? reg.plugins : {};
+
 	return Object.entries(plugins).flatMap(([id, list]) =>
 		(Array.isArray(list) ? list : []).filter(isRecord).map((e) => ({
 			id,
@@ -49,6 +51,7 @@ function entries(file: string, home: string): Entry[] {
 function marketDir(home: string, market: string): string {
 	const known = readJson(join(home, MARKETS));
 	const m = isRecord(known) ? known[market] : null;
+
 	return (isRecord(m) && str(m, "installLocation")) || join(home, MARKET_DIR, market);
 }
 
@@ -62,11 +65,19 @@ function offerOf(dir: string, name: string): { version: string } | { folder: str
 	const mk = readJson(join(dir, ".claude-plugin/marketplace.json"));
 	const listed = isRecord(mk) && Array.isArray(mk.plugins) ? mk.plugins.filter(isRecord) : [];
 	const p = listed.find((x) => x.name === name);
-	if (!p) return null;
+
+	if (!p) {
+		return null;
+	}
+
 	const inClone = typeof p.source === "string";
 	const manifest = inClone ? readJson(join(dir, str(p, "source"), ".claude-plugin/plugin.json")) : null;
 	const version = (isRecord(manifest) && str(manifest, "version")) || str(p, "version");
-	if (version) return { version };
+
+	if (version) {
+		return { version };
+	}
+
 	return inClone ? { folder: str(p, "source") } : null;
 }
 
@@ -77,6 +88,7 @@ function offerOf(dir: string, name: string): { version: string } | { folder: str
  */
 async function folderChanged(ctx: KindCtx, dir: string, sha: string, folder: string): Promise<boolean> {
 	const argv = ["git", "-C", dir, "diff", "--quiet", sha, "HEAD", "--", folder];
+
 	return (await ctx.run(argv, { timeoutMs: STEP_MS, cwd: ctx.paths.home })).code === 1;
 }
 
@@ -84,7 +96,10 @@ async function folderChanged(ctx: KindCtx, dir: string, sha: string, folder: str
 async function refreshMarkets(ctx: KindCtx): Promise<void> {
 	ctx.log(`$ ${CLAUDE} plugin marketplace update`);
 	const r = await ctx.run([CLAUDE, "plugin", "marketplace", "update"], { timeoutMs: STEP_MS, cwd: ctx.paths.home });
-	if (r.code !== 0) ctx.log("Marketplace refresh failed.");
+
+	if (r.code !== 0) {
+		ctx.log("Marketplace refresh failed.");
+	}
 }
 
 /**
@@ -95,32 +110,53 @@ async function refreshMarkets(ctx: KindCtx): Promise<void> {
  */
 export async function checkClaudePlugins(ctx: KindCtx): Promise<Checked | null> {
 	const file = join(ctx.paths.home, REGISTRY);
+
 	if (!existsSync(file)) {
 		ctx.log(`Claude Code plugins: no registry at ${file}, skipped.`);
+
 		return null;
 	}
+
 	await refreshMarkets(ctx);
+
 	const rows = entries(file, ctx.paths.home).map((e) => {
 		const at = e.id.lastIndexOf("@");
 		const name = at > 0 ? e.id.slice(0, at) : e.id;
 		const dir = marketDir(ctx.paths.home, e.id.slice(at + 1));
+
 		return { e, name, dir, offer: at > 0 ? offerOf(dir, name) : null };
 	});
+
 	const flags = await Promise.all(
 		rows.map(({ e, dir, offer }) => {
-			if (offer === null) return false;
-			if ("version" in offer) return isNewer(e.version || null, offer.version);
+			if (offer === null) {
+				return false;
+			}
+
+			if ("version" in offer) {
+				return isNewer(e.version || null, offer.version);
+			}
+
 			return e.sha !== "" && folderChanged(ctx, dir, e.sha, offer.folder);
 		}),
 	);
+
 	const behind = rows.filter((_, i) => flags[i]);
-	for (const { e, offer } of behind)
+
+	for (const { e, offer } of behind) {
 		ctx.log(
 			`${e.id}: ${offer && "version" in offer ? `${e.version} to ${offer.version}` : "new commits"} in its marketplace`,
 		);
+	}
+
 	const target = { from: null, version: "", tag: "" };
-	if (behind.length === 0) return { installed: null, latest: null, status: "fresh", target };
+
+	if (behind.length === 0) {
+		return { installed: null, latest: null, status: "fresh", target };
+	}
+
 	const names = [...new Set(behind.map((r) => r.name))].join(", ");
+
 	return { installed: null, latest: null, status: "ready", detail: MESSAGES.pluginsWaiting(names), target };
 }
 
@@ -134,17 +170,27 @@ type PluginOutcome = { kind: "up_to_date" | "updated" | "failed"; message: strin
 function outcomeOf(stdout: string, stderr: string): PluginOutcome {
 	const last = stdout.trim().split("\n").findLast(Boolean) ?? "";
 	let o: unknown = null;
+
 	try {
 		o = JSON.parse(last);
 	} catch {
 		// not JSON: a failure, said with the line itself
 	}
+
 	const r = isRecord(o) ? o : {};
 	const message = typeof r.message === "string" ? r.message : "";
-	if (r.updateOutcome === "up_to_date") return { kind: "up_to_date", message };
-	if (r.updateOutcome === "updated") return { kind: "updated", message };
+
+	if (r.updateOutcome === "up_to_date") {
+		return { kind: "up_to_date", message };
+	}
+
+	if (r.updateOutcome === "updated") {
+		return { kind: "updated", message };
+	}
+
 	// Claude Code, or a run that could not start, may say why on stderr only.
 	const why = stderr.trim().split("\n").findLast(Boolean) ?? "";
+
 	return { kind: "failed", message: message || last || why || "no output" };
 }
 
@@ -158,32 +204,42 @@ export async function installClaudePlugins(ctx: KindCtx): Promise<Outcome> {
 	clock.start("install", 0);
 	await refreshMarkets(ctx);
 	const list = entries(join(ctx.paths.home, REGISTRY), ctx.paths.home);
-	const failed: string[] = [];
+	const failed: Array<string> = [];
 	let updated = 0;
+
 	for (const [i, e] of list.entries()) {
 		// Stop now waits out the plugin in progress (Claude Code's registry write is not known to be atomic) and skips the rest.
-		if (stopPressed(ctx)) break;
+		if (stopPressed(ctx)) {
+			break;
+		}
+
 		// oxlint-disable-next-line no-await-in-loop -- one plugin at a time, as Claude Code writes one registry
 		const r = await ctx.run([CLAUDE, "plugin", "update", e.id, "--scope", e.scope, "--json"], {
 			timeoutMs: STEP_MS,
 			cwd: e.cwd,
 		});
+
 		// A run stopped at its limit is a failure whatever it printed before.
 		const out = r.timedOut
 			? { kind: "failed", message: `ran past ${STEP_MS / 1000} s and was stopped` }
 			: outcomeOf(r.stdout, r.stderr);
-		if (out.kind === "up_to_date") ctx.log(`${e.id} is up to date`);
-		else if (out.kind === "updated") {
+
+		if (out.kind === "up_to_date") {
+			ctx.log(`${e.id} is up to date`);
+		} else if (out.kind === "updated") {
 			updated += 1;
 			ctx.log(out.message || `${e.id} updated`);
 		} else {
 			ctx.log(`${e.id} update failed: ${out.message}`);
 			failed.push(e.id);
 		}
+
 		ctx.stage("install", Math.round(((i + 1) / list.length) * 100));
 	}
+
 	const stages = clock.stop();
-	if (stopPressed(ctx))
+
+	if (stopPressed(ctx)) {
 		return {
 			result: "stopped",
 			installed: null,
@@ -196,7 +252,9 @@ export async function installClaudePlugins(ctx: KindCtx): Promise<Outcome> {
 			restartToApply: false,
 			stages,
 		};
-	if (failed.length > 0)
+	}
+
+	if (failed.length > 0) {
 		return {
 			result: "failed",
 			installed: null,
@@ -204,6 +262,8 @@ export async function installClaudePlugins(ctx: KindCtx): Promise<Outcome> {
 			restartToApply: false,
 			stages,
 		};
+	}
+
 	return {
 		result: "done",
 		installed: null,

@@ -12,9 +12,16 @@ export async function playDevScript(
 	settled: (index: number) => void = () => {},
 ): Promise<void> {
 	const steps: unknown = JSON.parse(readFileSync(file, "utf8"));
-	if (!Array.isArray(steps)) throw new Error("The dev script is not a list of steps.");
+
+	if (!Array.isArray(steps)) {
+		throw new Error("The dev script is not a list of steps.");
+	}
+
 	for (const [index, step] of steps.entries()) {
-		if (typeof step?.js === "string") run(step.js);
+		if (typeof step?.js === "string") {
+			run(step.js);
+		}
+
 		// oxlint-disable-next-line no-await-in-loop -- the steps are a sequence
 		await Bun.sleep(typeof step?.waitMs === "number" ? step.waitMs : 300);
 		// Whoever is capturing the window waits for this before taking its picture.

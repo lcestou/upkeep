@@ -6,21 +6,21 @@ import { listBackups, packOlder, prune, readMeta, unpackPoint } from "../backup"
 import { isRecord } from "../manifest";
 import { dropTree } from "../drop";
 import { stripEscapes } from "../probe";
-import { asRootArgv, installAside, type Run, type RunOpts, runsAsRoot } from "../run";
+import { asRootArgv, installAside, runsAsRoot } from "../run";
+import type { Run, RunOpts } from "../run";
 import { argsRunning } from "../running";
-import { clearInflight, type Inflight, readInflight, startTime, writeInflight } from "../store";
+import { clearInflight, readInflight, startTime, writeInflight } from "../store";
+import type { Inflight } from "../store";
 import {
 	cuttableRun,
-	type KindCtx,
 	nonInteractive,
-	type Outcome,
 	REASON_UNRECOVERED,
 	readInstalled,
 	stageClock,
 	stopPressed,
 	stoppedOutcome,
-	type Target,
 } from "./context";
+import type { KindCtx, Outcome, Target } from "./context";
 import {
 	expandGlob,
 	fill,
@@ -33,15 +33,14 @@ import {
 	safePath,
 	scopeOf,
 	takeTree,
-	type Tree,
-	type TreeCtx,
-	type Vars,
 } from "./tree";
+import type { Tree, TreeCtx, Vars } from "./tree";
 
 export const SUDO_REFUSED = MESSAGES.sudoRefused();
 
 const LONG = 30 * 60_000;
 const SERVICE_MS = 120_000;
+
 /** The first line of s after trimming, or an empty string; the short form of a failed command's output for an error message. */
 const firstLine = (s: string) => s.trim().split("\n")[0] ?? "";
 
@@ -64,15 +63,22 @@ export function markerOf(spec: AppSpec, ctx: KindCtx, dest: string) {
 	const state: NonNullable<Inflight["tree"]> = { step: "pause", build: null, active: [], paused: [] };
 	let backupVersion: string | null = null;
 	let first = true;
+
 	const write = () => {
 		if (first) {
 			// Another app's kept marker is the only record of its half-put-back tree: never write over it.
 			const prior = readInflight(ctx.paths);
-			if (prior?.tree && prior.key !== spec.key) throw new Error(REASON_UNRECOVERED);
+
+			if (prior?.tree && prior.key !== spec.key) {
+				throw new Error(REASON_UNRECOVERED);
+			}
+
 			first = false;
 		}
+
 		writeInflight(ctx.paths, { key: spec.key, dest, backupVersion, tree: { ...state } });
 	};
+
 	return {
 		state,
 		step(step: Step) {
@@ -87,7 +93,7 @@ export function markerOf(spec: AppSpec, ctx: KindCtx, dest: string) {
 			state.paused.push(name);
 			write();
 		},
-		active(names: string[]) {
+		active(names: Array<string>) {
 			state.active = names;
 			write();
 		},
@@ -97,31 +103,39 @@ export function markerOf(spec: AppSpec, ctx: KindCtx, dest: string) {
 		 */
 		onStart: (pid: number) => {
 			const started = Number(startTime(pid, procRoot) ?? Number.NaN);
-			if (!Number.isFinite(started)) return;
+
+			if (!Number.isFinite(started)) {
+				return;
+			}
+
 			state.build = { pid, started };
 			write();
 		},
 		/** The step that reported a pid has ended. */
 		done() {
-			if (state.build === null) return;
+			if (state.build === null) {
+				return;
+			}
+
 			state.build = null;
 			write();
 		},
 		clear: () => clearInflight(ctx.paths),
 	};
 }
+
 export type Marker = ReturnType<typeof markerOf>;
 
 /**
  * Whether Stop now may cut this step of a built app: never when the table says its steps run as root (sudo) or the
  * step itself goes through sudo, since sudo cannot hand the kill on and a cut would only orphan the root command.
  */
-function mayCut(spec: Pick<AppSpec, "sudo">, argv: string[]): boolean {
+function mayCut(spec: Pick<AppSpec, "sudo">, argv: Array<string>): boolean {
 	return spec.sudo !== true && !runsAsRoot(argv);
 }
 
 /** Runs argv with the step's pid going to the marker, and clears it after. */
-async function tracked(run: Run, marker: Marker, argv: string[], opts: RunOpts) {
+async function tracked(run: Run, marker: Marker, argv: Array<string>, opts: RunOpts) {
 	try {
 		return await run(argv, { ...opts, onStart: marker.onStart });
 	} finally {
@@ -141,13 +155,19 @@ export async function isActive(run: Run, svc: Service): Promise<boolean> {
 export async function stopService(run: Run, svc: Service, cuttable = false): Promise<boolean> {
 	const argv = asRootArgv(svc.stop);
 	const r = await run(argv, { timeoutMs: SERVICE_MS, killTree: true, cuttable: cuttable && argv[0] !== "sudo" });
+
 	return r.code === 0 || !(await isActive(run, svc));
 }
 
 /** Starts a unit. A start that fails or runs out counts when the unit is up after it. cuttable as for stopService. */
-export async function startService(run: Run, svc: Service & { start: string[] }, cuttable = false): Promise<boolean> {
+export async function startService(
+	run: Run,
+	svc: Service & { start: Array<string> },
+	cuttable = false,
+): Promise<boolean> {
 	const argv = asRootArgv(svc.start);
 	const r = await run(argv, { timeoutMs: SERVICE_MS, killTree: true, cuttable: cuttable && argv[0] !== "sudo" });
+
 	return r.code === 0 || (await isActive(run, svc));
 }
 
@@ -156,9 +176,10 @@ export async function startService(run: Run, svc: Service & { start: string[] },
  * before anything changes. Placeholders are not filled here, so a sudoers rule that names exact arguments will not
  * match an argv that carries one. sudo inside a step's shell text is not seen; nonInteractive gives it -n instead.
  */
-export function rootArgvs(spec: AppSpec): string[][] {
+export function rootArgvs(spec: AppSpec): Array<Array<string>> {
 	const services = [...(spec.pause ?? []), ...(spec.serve ?? [])];
 	const tests = [...(spec.serve ?? []).flatMap((s) => s.test ?? []), ...(spec.test ?? [])];
+
 	const argvs = [
 		...(spec.busy ?? []).map((b) => b.run),
 		...services.flatMap((s) => [s.active, s.stop, s.start, s.since]),
@@ -168,27 +189,41 @@ export function rootArgvs(spec: AppSpec): string[][] {
 		spec.check,
 		spec.commit,
 	];
-	return argvs.filter((a): a is string[] => a?.[0] === "sudo");
+
+	return argvs.filter((a): a is Array<string> => a?.[0] === "sudo");
 }
 
 /** Whether sudo -n -l allows every root argv of the table, checked in table order before anything changes. */
 async function sudoAllowed(spec: AppSpec, ctx: KindCtx): Promise<boolean> {
 	for (const argv of rootArgvs(spec)) {
 		const rest = argv[1] === "-n" ? argv.slice(2) : argv.slice(1);
+
 		// oxlint-disable-next-line no-await-in-loop -- one check per command
-		if ((await ctx.run(["sudo", "-n", "-l", ...rest], { timeoutMs: 30_000 })).code !== 0) return false;
+		if ((await ctx.run(["sudo", "-n", "-l", ...rest], { timeoutMs: 30_000 })).code !== 0) {
+			return false;
+		}
 	}
+
 	return true;
 }
 
 /** The first busy entry that holds right now, as its say text, or null. */
 async function busyNow(spec: AppSpec, ctx: KindCtx, stopped: boolean): Promise<string | null> {
 	for (const b of spec.busy ?? []) {
-		if ((b.when === "stopped") !== stopped) continue;
-		if (b.process && argsRunning(b.process, ctx.procRoot ?? "/proc")) return b.say;
+		if ((b.when === "stopped") !== stopped) {
+			continue;
+		}
+
+		if (b.process && argsRunning(b.process, ctx.procRoot ?? "/proc")) {
+			return b.say;
+		}
+
 		// oxlint-disable-next-line no-await-in-loop -- busy entries are checked in order
-		if (b.run && (await ctx.run(b.run, { timeoutMs: 30_000 })).code === 0) return b.say;
+		if (b.run && (await ctx.run(b.run, { timeoutMs: 30_000 })).code === 0) {
+			return b.say;
+		}
 	}
+
 	return null;
 }
 
@@ -202,22 +237,38 @@ function applyConfig(spec: AppSpec, ctx: KindCtx, dir: string | null): void {
 		c,
 		files: expandGlob(c.file, ctx.paths, dir).filter((f) => !lstatSync(f).isSymbolicLink()),
 	}));
+
 	// A value written nowhere is a setting lost without a word, as when an upstream moves its config files.
 	const none = each.find((e) => e.files.length === 0);
-	if (none) throw new Error(`${none.c.file} matches no config file.`);
+
+	if (none) {
+		throw new Error(`${none.c.file} matches no config file.`);
+	}
+
 	for (const { c, files } of each) {
 		for (const file of files) {
 			const json: unknown = JSON.parse(readFileSync(file, "utf8"));
-			if (!isRecord(json)) throw new Error(`${file} does not hold a JSON object.`);
-			if (c.key) json[c.key] = c.value;
-			else if (c.array && c.flag) {
+
+			if (!isRecord(json)) {
+				throw new Error(`${file} does not hold a JSON object.`);
+			}
+
+			if (c.key) {
+				json[c.key] = c.value;
+			} else if (c.array && c.flag) {
 				const held = json[c.array];
-				const arr: unknown[] = Array.isArray(held) ? held : [];
+				const arr: Array<unknown> = Array.isArray(held) ? held : [];
 				const at = arr.indexOf(c.flag);
-				if (at >= 0 && at + 1 < arr.length) arr[at + 1] = c.value;
-				else arr.push(c.flag, c.value);
+
+				if (at >= 0 && at + 1 < arr.length) {
+					arr[at + 1] = c.value;
+				} else {
+					arr.push(c.flag, c.value);
+				}
+
 				json[c.array] = arr;
 			}
+
 			const tmp = `${file}.upkeep-tmp`;
 			writeFileSync(tmp, `${JSON.stringify(json, null, 2)}\n`);
 			renameSync(tmp, file);
@@ -234,8 +285,15 @@ function placePaths(spec: AppSpec, ctx: KindCtx, dir: string | null, vars: Vars)
 	const tos = (spec.place ?? []).map((pl) => at(pl.to, vars));
 	const stage = spec.stage ? safePath(at(spec.stage, vars), ctx.paths, { dir, not: tos }) : null;
 	const v = { ...vars };
-	if (stage) v.stage = stage;
-	for (const pl of spec.place ?? []) placeFromTo(pl, ctx, dir, stage, v);
+
+	if (stage) {
+		v.stage = stage;
+	}
+
+	for (const pl of spec.place ?? []) {
+		placeFromTo(pl, ctx, dir, stage, v);
+	}
+
 	return stage;
 }
 
@@ -254,8 +312,12 @@ function placeFromTo(
 	const roots = [stage, dir].filter((r): r is string => r !== null);
 	const { config, data, state, cache, home } = ctx.paths;
 	const to = safePath(at(pl.to), ctx.paths, { dir, not: [config, data, state, cache] });
+
 	// A place target is moved whole into the restore point and pruned with it later: never a folder of home itself.
-	if (dirname(to) === home) throw new Error(MESSAGES.placeTargetInHome(to));
+	if (dirname(to) === home) {
+		throw new Error(MESSAGES.placeTargetInHome(to));
+	}
+
 	return { src: safePath(at(pl.from), ctx.paths, { dir, under: roots }), to };
 }
 
@@ -267,8 +329,8 @@ export type Built = {
 	tree: Tree;
 	vars: Vars;
 	/** serve entries that were running, with what since printed before the stop. */
-	active: { svc: Serve; since: string }[];
-	paused: Service[];
+	active: Array<{ svc: Serve; since: string }>;
+	paused: Array<Service>;
 	marker: Marker;
 	treeCtx: TreeCtx;
 };
@@ -290,15 +352,21 @@ export async function prepareBuilt(
 	const vars: Vars = { tag: target.tag, version: target.version };
 	// Every path the table removes or replaces is checked before the first command runs.
 	let stage: string | null;
+
 	try {
 		stage = placePaths(spec, ctx, dir, vars);
-	} catch (err) {
-		return { failed: MESSAGES.refusedNothingChanged(err instanceof Error ? err.message : String(err)) };
+	} catch (error) {
+		return { failed: MESSAGES.refusedNothingChanged(error instanceof Error ? error.message : String(error)) };
 	}
-	if (stage) vars.stage = stage;
+
+	if (stage) {
+		vars.stage = stage;
+	}
+
 	const scope = scopeOf(dir, stage);
 	const marker = markerOf(spec, ctx, dir ?? stage ?? "");
-	const paused: Service[] = [];
+	const paused: Array<Service> = [];
+
 	const treeCtx: TreeCtx = {
 		paths: ctx.paths,
 		run: ctx.run,
@@ -308,53 +376,93 @@ export async function prepareBuilt(
 		// restoreTree runs only after the stop, once the new version may have run and rewritten its settings.
 		config: spec.keep_with_restore,
 	};
+
 	let point: string | null = null;
 
 	const startPaused = async () => {
 		for (const p of paused.toReversed()) {
-			if (!p.start) continue;
+			if (!p.start) {
+				continue;
+			}
+
 			// oxlint-disable-next-line no-await-in-loop -- in reverse order of the stops
-			if (!(await startService(ctx.run, { ...p, start: p.start }))) ctx.log(`Could not start ${p.name} again.`);
+			if (!(await startService(ctx.run, { ...p, start: p.start }))) {
+				ctx.log(`Could not start ${p.name} again.`);
+			}
 		}
 	};
+
 	const fail = async (f: Failed): Promise<{ failed: string }> => {
 		if (f.cleanup === "revert" && point) {
 			try {
 				await revertFiles(point, treeCtx);
-			} catch (err) {
-				ctx.log(`Putting the files back failed: ${err instanceof Error ? err.message : String(err)}`);
+			} catch (error) {
+				ctx.log(`Putting the files back failed: ${error instanceof Error ? error.message : String(error)}`);
 			}
-			if (stage) dropTree(stage, ctx.paths);
+
+			if (stage) {
+				dropTree(stage, ctx.paths);
+			}
 		}
+
 		await startPaused();
 		marker.clear();
+
 		return { failed: f.failed };
 	};
 
 	clock.start("download");
-	if (!(await sudoAllowed(spec, ctx))) return { failed: SUDO_REFUSED };
+
+	if (!(await sudoAllowed(spec, ctx))) {
+		return { failed: SUDO_REFUSED };
+	}
+
 	const first = await busyNow(spec, ctx, false);
-	if (first) return { failed: MESSAGES.busySayNothingChanged(first) };
+
+	if (first) {
+		return { failed: MESSAGES.busySayNothingChanged(first) };
+	}
+
 	// The marker exists before the first pause stop, so a kill from here on is recovered.
 	marker.step("pause");
+
 	for (const p of spec.pause ?? []) {
 		// oxlint-disable-next-line no-await-in-loop -- units are held off in table order
-		if (!(await isActive(ctx.run, p))) continue;
+		if (!(await isActive(ctx.run, p))) {
+			continue;
+		}
+
 		// Written before the stop: a kill during or right after it must still find the unit to start again.
 		marker.paused(p.name);
+
 		// oxlint-disable-next-line no-await-in-loop -- units are held off in table order
-		if (!(await stopService(ctx.run, p))) return fail({ failed: MESSAGES.couldNotStopUnit(p.name) });
+		if (!(await stopService(ctx.run, p))) {
+			return fail({ failed: MESSAGES.couldNotStopUnit(p.name) });
+		}
+
 		paused.push(p);
 	}
+
 	const second = await busyNow(spec, ctx, false);
-	if (second) return fail({ failed: MESSAGES.busySayNothingChanged(second) });
+
+	if (second) {
+		return fail({ failed: MESSAGES.busySayNothingChanged(second) });
+	}
+
 	// Stop now: installBuilt words the outcome, so the sentence here is never shown.
-	if (stopPressed(ctx)) return fail({ failed: "" });
+	if (stopPressed(ctx)) {
+		return fail({ failed: "" });
+	}
+
 	if (dir) {
 		const status = await ctx.run(["git", "-C", dir, "status", "--porcelain", "--untracked-files=no"], {
 			timeoutMs: 60_000,
 		});
-		if (status.code !== 0 || status.stdout.trim()) return fail({ failed: MESSAGES.localChanges(shown) });
+
+		if (status.code !== 0 || status.stdout.trim()) {
+			return fail({ failed: MESSAGES.localChanges(shown) });
+		}
+
 		const fetched = await tracked(
 			ctx.run,
 			marker,
@@ -365,9 +473,17 @@ export async function prepareBuilt(
 				cuttable: true,
 			},
 		);
-		if (fetched.code !== 0) return fail({ failed: MESSAGES.couldNotFetchTag(target.tag, shown) });
+
+		if (fetched.code !== 0) {
+			return fail({ failed: MESSAGES.couldNotFetchTag(target.tag, shown) });
+		}
+
 		const moved = await tagStillAt(target, dir, `${target.tag}^{commit}`, ctx);
-		if (moved) return fail({ failed: moved });
+
+		if (moved) {
+			return fail({ failed: moved });
+		}
+
 		// A reset drops every commit the tag does not hold. HEAD inside the tag just fetched loses nothing; else it
 		// must be on a remote branch. The branch test alone failed after a reset to a tag newer than the last
 		// branch fetch, since the fetch above brings the tag only and origin/<branch> stays where it was.
@@ -375,84 +491,126 @@ export async function prepareBuilt(
 			const inTag = await ctx.run(["git", "-C", dir, "merge-base", "--is-ancestor", "HEAD", target.tag], {
 				timeoutMs: 60_000,
 			});
+
 			const on =
 				inTag.code === 0
 					? null
 					: await ctx.run(["git", "-C", dir, "branch", "-r", "--contains", "HEAD"], { timeoutMs: 60_000 });
-			if (on && (on.code !== 0 || !on.stdout.trim())) return fail({ failed: MESSAGES.commitsNotOnGithub(shown) });
+
+			if (on && (on.code !== 0 || !on.stdout.trim())) {
+				return fail({ failed: MESSAGES.commitsNotOnGithub(shown) });
+			}
 		}
 	}
 
-	if (stopPressed(ctx)) return fail({ failed: "" });
+	if (stopPressed(ctx)) {
+		return fail({ failed: "" });
+	}
+
 	clock.start("backup");
-	const active: { svc: Serve; since: string }[] = [];
+	const active: Array<{ svc: Serve; since: string }> = [];
+
 	for (const s of spec.serve ?? []) {
 		// oxlint-disable-next-line no-await-in-loop -- one unit at a time, in table order
-		if (!(await isActive(ctx.run, s))) continue;
+		if (!(await isActive(ctx.run, s))) {
+			continue;
+		}
+
 		// oxlint-disable-next-line no-await-in-loop -- one unit at a time, in table order
 		const since = s.since ? (await ctx.run(asRootArgv(s.since), { timeoutMs: 30_000 })).stdout.trim() : "";
 		active.push({ svc: s, since });
 	}
+
 	let tree: Tree;
+
 	try {
 		const at = (ctx.now?.() ?? new Date()).toISOString();
 		const taken = await takeTree(spec, treeCtx, { version: target.from ?? "unknown", at, vars });
 		point = taken.point;
 		tree = taken.tree;
-	} catch (err) {
+	} catch (error) {
 		marker.done();
+
 		return fail({
-			failed: MESSAGES.couldNotTakePoint(err instanceof Error ? err.message : String(err)),
+			failed: MESSAGES.couldNotTakePoint(error instanceof Error ? error.message : String(error)),
 		});
 	}
+
 	vars.needs = tree.needs[0] ?? "";
+
 	// Nothing outside the backups changed yet; the point just taken stays as a point of the version in place.
-	if (stopPressed(ctx)) return fail({ failed: "" });
+	if (stopPressed(ctx)) {
+		return fail({ failed: "" });
+	}
+
 	marker.point(target.from ?? "unknown");
 	marker.active(active.map((a) => a.svc.name));
 	marker.step("build");
 
 	clock.start("build");
+
 	for (const h of spec.hold ?? []) {
 		let p = "";
+
 		// The running process keeps its open files under the .upkeep-live name; the build writes a copy.
 		try {
 			p = inScope(resolvePath(h, ctx.paths, dir), ctx.paths, dir, scope);
+
 			// Nothing runs from a path that is not there: a table may name the old and the new place of a tree.
 			if (!existsSync(p)) {
 				ctx.log(`hold ${h}: not there, so nothing runs from it.`);
 				continue;
 			}
+
 			renameSync(p, `${p}.upkeep-live`);
-		} catch (err) {
-			ctx.log(`hold ${h}: ${err instanceof Error ? err.message : String(err)}`);
+		} catch (error) {
+			ctx.log(`hold ${h}: ${error instanceof Error ? error.message : String(error)}`);
+
 			return fail({ failed: MESSAGES.holdStepFailed(h), cleanup: "revert" });
 		}
+
 		// oxlint-disable-next-line no-await-in-loop -- one tree at a time
 		const r = await tracked(ctx.run, marker, ["cp", "-a", `${p}.upkeep-live`, p], { timeoutMs: LONG, killTree: true });
-		if (r.code !== 0) return fail({ failed: MESSAGES.holdStepFailed(h), cleanup: "revert" });
+
+		if (r.code !== 0) {
+			return fail({ failed: MESSAGES.holdStepFailed(h), cleanup: "revert" });
+		}
 	}
+
 	if (dir) {
 		const move = spec.move ?? "ff";
+
 		const argv =
 			move === "reset"
 				? ["git", "-C", dir, "reset", "-q", "--hard", target.tag]
 				: move === "detach"
 					? ["git", "-C", dir, "checkout", "-q", "--detach", target.tag]
 					: ["git", "-C", dir, "merge", "-q", "--ff-only", target.tag];
+
 		const moved = await tracked(ctx.run, marker, argv, { timeoutMs: 120_000, killTree: true });
-		if (moved.code !== 0)
+
+		if (moved.code !== 0) {
 			return fail({
 				failed: MESSAGES.cannotMoveWithoutMerge(shown, target.tag),
 				cleanup: "revert",
 			});
+		}
 	}
-	if (stopPressed(ctx)) return fail({ failed: "", cleanup: "revert" });
-	if (stage) dropTree(stage, ctx.paths);
+
+	if (stopPressed(ctx)) {
+		return fail({ failed: "", cleanup: "revert" });
+	}
+
+	if (stage) {
+		dropTree(stage, ctx.paths);
+	}
+
 	// Steps run in dir; a stage-only table runs them in the home directory, since the stage is theirs to create.
 	const cwd = dir ?? ctx.paths.home;
+
 	for (const step of spec.build ?? []) {
 		const argv = ["bash", "-c", nonInteractive(fill(step, vars))];
+
 		// oxlint-disable-next-line no-await-in-loop -- build steps run in order
 		const r = await tracked(ctx.run, marker, argv, {
 			cwd,
@@ -461,17 +619,24 @@ export async function prepareBuilt(
 			onLine: (l) => ctx.log(l),
 			cuttable: mayCut(spec, argv),
 		});
-		if (r.code !== 0 || stopPressed(ctx)) return fail({ failed: MESSAGES.buildStepFailed(step), cleanup: "revert" });
+
+		if (r.code !== 0 || stopPressed(ctx)) {
+			return fail({ failed: MESSAGES.buildStepFailed(step), cleanup: "revert" });
+		}
 	}
+
 	try {
 		applyConfig(spec, ctx, dir);
-	} catch (err) {
-		ctx.log(`config: ${err instanceof Error ? err.message : String(err)}`);
+	} catch (error) {
+		ctx.log(`config: ${error instanceof Error ? error.message : String(error)}`);
+
 		return fail({ failed: MESSAGES.checkFailedConfig(), cleanup: "revert" });
 	}
+
 	for (const step of spec.check_built ?? []) {
 		let last = "";
 		const argv = ["bash", "-c", nonInteractive(fill(step, vars))];
+
 		// oxlint-disable-next-line no-await-in-loop -- checks run in order
 		const r = await tracked(ctx.run, marker, argv, {
 			cwd,
@@ -479,13 +644,19 @@ export async function prepareBuilt(
 			killTree: true,
 			onLine: (l) => {
 				ctx.log(l);
-				if (l.trim()) last = l;
+
+				if (l.trim()) {
+					last = l;
+				}
 			},
 			cuttable: mayCut(spec, argv),
 		});
-		if (r.code !== 0 || stopPressed(ctx))
+
+		if (r.code !== 0 || stopPressed(ctx)) {
 			return fail({ failed: MESSAGES.checkFailedStep(checkReason(r.timedOut ? "" : last, step)), cleanup: "revert" });
+		}
 	}
+
 	return { dir, stage, point, tree, vars, active, paused, marker, treeCtx };
 }
 
@@ -508,35 +679,54 @@ const VERSION_CHECK = MESSAGES.versionCheckLabel();
  * Type=notify unit, or an active check that fails while the program loads) would be cut short and rolled back.
  */
 async function healthy(svc: Serve, ctx: KindCtx, stop?: AbortSignal): Promise<boolean> {
-	if (!svc.health) return true;
+	if (!svc.health) {
+		return true;
+	}
+
 	const until = Date.now() + (svc.wait_s ?? 120) * 1000;
 	const want = svc.status ?? 200;
 	const started = await sinceOf(ctx, svc);
 	let down = 0;
+
 	for (;;) {
 		// Stop now ends a forward verify's wait; a rollback's passes no signal and waits it out.
-		if (stop?.aborted) return false;
+		if (stop?.aborted) {
+			return false;
+		}
+
 		try {
 			// oxlint-disable-next-line no-await-in-loop -- polling until it answers or the time is up
 			const res = await ctx.fetch(svc.health, { signal: AbortSignal.timeout(10_000) });
 			// oxlint-disable-next-line no-await-in-loop -- the body of this one answer
 			const body = await res.text();
-			if (res.status === want && (!svc.expect || new RegExp(svc.expect).test(body))) return true;
+
+			if (res.status === want && (!svc.expect || new RegExp(svc.expect).test(body))) {
+				return true;
+			}
 		} catch {
 			// not up yet
 		}
+
 		// oxlint-disable-next-line no-await-in-loop -- read between two polls
 		if (svc.since && (await sinceOf(ctx, svc)) !== started) {
 			ctx.log(`${svc.name} restarted on its own before it answered: it is crashing.`);
+
 			return false;
 		}
+
 		// oxlint-disable-next-line no-await-in-loop -- read between two polls
 		down = (await isActive(ctx.run, svc)) ? 0 : down + 1;
+
 		if (down >= 2) {
 			ctx.log(`${svc.name} is not running, so it will not answer.`);
+
 			return false;
 		}
-		if (Date.now() >= until || stop?.aborted) return false;
+
+		if (Date.now() >= until || stop?.aborted) {
+			return false;
+		}
+
 		// oxlint-disable-next-line no-await-in-loop -- polling every 2 s
 		await Bun.sleep(Math.min(2000, Math.max(0, until - Date.now())));
 	}
@@ -546,8 +736,10 @@ async function healthy(svc: Serve, ctx: KindCtx, stop?: AbortSignal): Promise<bo
 async function passes(test: Test, ctx: KindCtx, built: Built, spec: Pick<AppSpec, "sudo">): Promise<boolean> {
 	const timeoutMs = (test.timeout_s ?? 600) * 1000;
 	let text = "";
+
 	if (test.run) {
 		const argv = test.run.map((a) => fill(a, built.vars));
+
 		const r = await tracked(ctx.run, built.marker, argv, {
 			cwd: built.dir ?? ctx.paths.home,
 			timeoutMs,
@@ -555,7 +747,11 @@ async function passes(test: Test, ctx: KindCtx, built: Built, spec: Pick<AppSpec
 			merge: true,
 			cuttable: mayCut(spec, argv),
 		});
-		if (r.code !== 0) return false;
+
+		if (r.code !== 0) {
+			return false;
+		}
+
 		text = r.stdout;
 	} else if (test.url) {
 		try {
@@ -567,14 +763,25 @@ async function passes(test: Test, ctx: KindCtx, built: Built, spec: Pick<AppSpec
 					? AbortSignal.any([AbortSignal.timeout(timeoutMs), ctx.cancel])
 					: AbortSignal.timeout(timeoutMs),
 			});
+
 			text = await res.text();
-			if (!res.ok) return false;
+
+			if (!res.ok) {
+				return false;
+			}
 		} catch {
 			return false;
 		}
 	}
-	if (test.expect && !new RegExp(test.expect).test(text)) return false;
-	if (test.fail_on && new RegExp(test.fail_on).test(text)) return false;
+
+	if (test.expect && !new RegExp(test.expect).test(text)) {
+		return false;
+	}
+
+	if (test.fail_on && new RegExp(test.fail_on).test(text)) {
+		return false;
+	}
+
 	return true;
 }
 
@@ -585,7 +792,11 @@ async function passes(test: Test, ctx: KindCtx, built: Built, spec: Pick<AppSpec
 function dropHeld(spec: AppSpec, ctx: KindCtx, dir: string | null): void {
 	for (const h of spec.hold ?? []) {
 		const p = resolvePath(h, ctx.paths, dir);
-		if (existsSync(`${p}.upkeep-live`)) renameSync(`${p}.upkeep-live`, `${p}.upkeep-gone`);
+
+		if (existsSync(`${p}.upkeep-live`)) {
+			renameSync(`${p}.upkeep-live`, `${p}.upkeep-gone`);
+		}
+
 		dropTree(`${p}.upkeep-gone`, ctx.paths);
 	}
 }
@@ -599,12 +810,18 @@ const testName = (t: Test) => t.name ?? t.url ?? t.run?.[0] ?? MESSAGES.aTestLab
  * deleting the live build would be far worse than leaving old ones.
  */
 async function pruneBuilds(spec: AppSpec, ctx: KindCtx, built: Built): Promise<void> {
-	if (!spec.prune?.length) return;
-	if (!spec.needs) {
-		ctx.log("Not pruning: the table has no needs to say what is live.");
+	if (!spec.prune?.length) {
 		return;
 	}
+
+	if (!spec.needs) {
+		ctx.log("Not pruning: the table has no needs to say what is live.");
+
+		return;
+	}
+
 	const r = await ctx.run(spec.needs, { timeoutMs: 60_000 });
+
 	const live =
 		r.code === 0
 			? r.stdout
@@ -612,26 +829,40 @@ async function pruneBuilds(spec: AppSpec, ctx: KindCtx, built: Built): Promise<v
 					.map((l) => l.trim())
 					.filter(Boolean)
 			: [];
+
 	if (live.length === 0 || live.some((d) => !existsSync(d))) {
 		ctx.log("Not pruning: needs did not name a live build directory.");
+
 		return;
 	}
+
 	const kept = new Set(live);
-	for (const p of listBackups(ctx.paths, spec.key))
-		for (const d of readMeta(pointOf(ctx.paths, spec.key, p.version))?.tree?.needs ?? []) kept.add(d);
+
+	for (const p of listBackups(ctx.paths, spec.key)) {
+		for (const d of readMeta(pointOf(ctx.paths, spec.key, p.version))?.tree?.needs ?? []) {
+			kept.add(d);
+		}
+	}
+
 	const scope = scopeOf(built.dir, built.stage);
-	for (const pattern of spec.prune)
+
+	for (const pattern of spec.prune) {
 		for (const d of expandGlob(pattern, ctx.paths, built.dir)) {
 			try {
 				inScope(d, ctx.paths, built.dir, scope);
-			} catch (err) {
-				ctx.log(`Not pruning: ${err instanceof Error ? err.message : String(err)}`);
+			} catch (error) {
+				ctx.log(`Not pruning: ${error instanceof Error ? error.message : String(error)}`);
 				continue;
 			}
-			if (kept.has(d) || !lstatSync(d).isDirectory()) continue;
+
+			if (kept.has(d) || !lstatSync(d).isDirectory()) {
+				continue;
+			}
+
 			ctx.log(`Pruned ${d}`);
 			dropTree(d, ctx.paths);
 		}
+	}
 }
 
 /**
@@ -640,11 +871,19 @@ async function pruneBuilds(spec: AppSpec, ctx: KindCtx, built: Built): Promise<v
  * repointed release, and building it would run code nobody was offered.
  */
 export async function tagStillAt(target: Target, dir: string, rev: string, ctx: KindCtx): Promise<string | null> {
-	if (!target.commit) return null;
+	if (!target.commit) {
+		return null;
+	}
+
 	const r = await ctx.run(["git", "-C", dir, "rev-parse", "--verify", rev], { timeoutMs: 60_000 });
 	const now = r.code === 0 ? r.stdout.trim() : "";
-	if (now === target.commit) return null;
+
+	if (now === target.commit) {
+		return null;
+	}
+
 	ctx.log(`${target.tag} pointed at ${target.commit} at check time, and at ${now || "nothing readable"} now.`);
+
 	return MESSAGES.tagMoved(target.tag);
 }
 
@@ -657,38 +896,50 @@ export async function installBuilt(spec: AppSpec, target: Target, ctx: KindCtx):
 	const clock = stageClock(ctx);
 	const finish = (o: Omit<Outcome, "stages">): Outcome => ({ ...o, stages: clock.stop() });
 	const prepared = await prepareBuilt(spec, target, ctx, clock);
+
 	// prepareBuilt's failure path put back what the build changed, so a Stop now there leaves the old version in place.
-	if ("failed" in prepared)
+	if ("failed" in prepared) {
 		return finish(stopPressed(ctx) ? stoppedOutcome(target.from) : failedBefore(target, prepared.failed));
+	}
+
 	const built = prepared;
 	const { marker, point } = built;
 	const from = target.from ?? MESSAGES.oldVersionLabel();
-	const stopped: { svc: Serve; since: string }[] = [];
+	const stopped: Array<{ svc: Serve; since: string }> = [];
 
 	const startPaused = async () => {
-		for (const p of built.paused.toReversed())
-			// oxlint-disable-next-line no-await-in-loop -- in reverse order of the stops
-			if (p.start && !(await startService(ctx.run, { ...p, start: p.start })))
+		for (const p of built.paused.toReversed()) {
+			if (p.start && !(await startService(ctx.run, { ...p, start: p.start }))) {
 				ctx.log(`Could not start ${p.name} again.`);
+			}
+		}
 	};
+
 	/** Before anything was placed: start what was stopped, put the files back, start what was paused. */
 	const undoStop = async (detail: string): Promise<Outcome> => {
-		for (const s of stopped)
-			// oxlint-disable-next-line no-await-in-loop -- in table order
-			if (!(await startService(ctx.run, s.svc))) ctx.log(`Could not start ${s.svc.name} again.`);
+		for (const s of stopped) {
+			if (!(await startService(ctx.run, s.svc))) {
+				ctx.log(`Could not start ${s.svc.name} again.`);
+			}
+		}
+
 		try {
 			await revertFiles(point, built.treeCtx);
-		} catch (err) {
-			ctx.log(`Putting the files back failed: ${err instanceof Error ? err.message : String(err)}`);
+		} catch (error) {
+			ctx.log(`Putting the files back failed: ${error instanceof Error ? error.message : String(error)}`);
 		}
+
 		await startPaused();
 		marker.clear();
+
 		return finish(stopPressed(ctx) ? stoppedOutcome(target.from) : failedBefore(target, detail));
 	};
+
 	/** After the new files were in place: stop what runs, restore the point, start the old version and prove it. */
 	const rollBack = async (detail: string): Promise<Outcome> => {
 		marker.step("stopping");
 		const before = new Map<string, string>();
+
 		for (const s of stopped) {
 			// A unit that will not stop is still serving the new files: putting the old ones under it would leave
 			// neither version, so the marker stays for the next recovery and nothing is put back. The stop is sent
@@ -697,11 +948,16 @@ export async function installBuilt(spec: AppSpec, target: Target, ctx: KindCtx):
 			// oxlint-disable-next-line no-await-in-loop -- in table order
 			if (!(await stopService(ctx.run, s.svc))) {
 				ctx.log(`Could not stop ${s.svc.name} to put ${from} back.`);
-				for (const o of stopped)
-					// oxlint-disable-next-line no-await-in-loop -- in table order
-					if (!(await isActive(ctx.run, o.svc))) await startService(ctx.run, o.svc);
+
+				for (const o of stopped) {
+					if (!(await isActive(ctx.run, o.svc))) {
+						await startService(ctx.run, o.svc);
+					}
+				}
+
 				// oxlint-disable-next-line no-await-in-loop -- the loop ends here
 				await startPaused();
+
 				return finish({
 					result: "failed",
 					installed: target.from,
@@ -709,40 +965,51 @@ export async function installBuilt(spec: AppSpec, target: Target, ctx: KindCtx):
 					restartToApply: false,
 				});
 			}
+
 			const since = s.svc.since
 				? // oxlint-disable-next-line no-await-in-loop -- in table order
 					(await ctx.run(asRootArgv(s.svc.since), { timeoutMs: 30_000 })).stdout.trim()
 				: "";
+
 			before.set(s.svc.name, since);
 		}
+
 		marker.step("placing");
 		let broken: string | null = null;
+
 		try {
 			await restoreTree(point, built.treeCtx);
-		} catch (err) {
-			ctx.log(`Restoring ${from} failed: ${err instanceof Error ? err.message : String(err)}`);
+		} catch (error) {
+			ctx.log(`Restoring ${from} failed: ${error instanceof Error ? error.message : String(error)}`);
 			broken = stopped[0]?.svc.name ?? spec.name;
 		}
+
 		marker.step("starting");
+
 		for (const s of stopped) {
 			// oxlint-disable-next-line no-await-in-loop -- in table order
 			const up = (await startService(ctx.run, s.svc)) && (await healthy(s.svc, ctx));
 			// oxlint-disable-next-line no-await-in-loop -- in table order
 			const since = s.svc.since ? (await ctx.run(asRootArgv(s.svc.since), { timeoutMs: 30_000 })).stdout.trim() : "";
+
 			if (!up || (s.svc.since && since === before.get(s.svc.name))) {
 				ctx.log(`${s.svc.name} did not answer after putting ${from} back.`);
 				broken ??= s.svc.name;
 			}
 		}
+
 		await startPaused();
 		marker.clear();
-		if (broken)
+
+		if (broken) {
 			return finish({
 				result: "failed",
 				installed: target.from,
 				detail: MESSAGES.putBackFailedNoAnswer(from, broken),
 				restartToApply: false,
 			});
+		}
+
 		return finish(
 			stopPressed(ctx)
 				? stoppedOutcome(target.from)
@@ -752,20 +1019,37 @@ export async function installBuilt(spec: AppSpec, target: Target, ctx: KindCtx):
 
 	clock.start("install");
 	marker.step("stopping");
-	if (stopPressed(ctx)) return undoStop("");
+
+	if (stopPressed(ctx)) {
+		return undoStop("");
+	}
+
 	for (const a of built.active) {
 		// oxlint-disable-next-line no-await-in-loop -- services stop in table order
-		if (!(await stopService(ctx.run, a.svc, true))) return undoStop(MESSAGES.couldNotStopUnit(a.svc.name));
+		if (!(await stopService(ctx.run, a.svc, true))) {
+			return undoStop(MESSAGES.couldNotStopUnit(a.svc.name));
+		}
+
 		stopped.push(a);
 	}
+
 	const busyStopped = await busyNow(spec, ctx, true);
-	if (busyStopped) return undoStop(MESSAGES.busySayNothingChanged(busyStopped));
-	if (stopPressed(ctx)) return undoStop("");
+
+	if (busyStopped) {
+		return undoStop(MESSAGES.busySayNothingChanged(busyStopped));
+	}
+
+	if (stopPressed(ctx)) {
+		return undoStop("");
+	}
+
 	marker.step("placing");
 	const rename = ctx.rename ?? renameSync;
+
 	try {
 		for (const [i, pl] of (spec.place ?? []).entries()) {
 			const { src, to } = placeFromTo(pl, ctx, built.dir, built.stage, built.vars);
+
 			if (lstatSync(src).isDirectory()) {
 				// The replaced directory goes into the restore point, so a rollback renames it back.
 				// Noted before the move: a kill between the two renames still leaves the old directory on record.
@@ -773,58 +1057,104 @@ export async function installBuilt(spec: AppSpec, target: Target, ctx: KindCtx):
 					notePlaced(point, { to, name: `placed-${i}` });
 					rename(to, join(point, `placed-${i}`));
 				}
+
 				rename(src, to);
 			} else {
 				const mode = existsSync(to) ? (statSync(to).mode & 0o7777).toString(8) : "755";
 				// oxlint-disable-next-line no-await-in-loop -- one place at a time
 				const r = await installAside(ctx.run, src, to, mode, false);
-				if (r.code !== 0) throw new Error(firstLine(r.stderr || r.stdout));
+
+				if (r.code !== 0) {
+					throw new Error(firstLine(r.stderr || r.stdout));
+				}
 			}
 		}
-	} catch (err) {
-		ctx.log(`place: ${err instanceof Error ? err.message : String(err)}`);
+	} catch (error) {
+		ctx.log(`place: ${error instanceof Error ? error.message : String(error)}`);
+
 		return rollBack(MESSAGES.couldNotPlaceFiles(from));
 	}
+
 	// Every place entry was waited out; from here Stop now puts the restore point back.
-	if (stopPressed(ctx)) return rollBack("");
+	if (stopPressed(ctx)) {
+		return rollBack("");
+	}
+
 	marker.step("starting");
-	for (const s of stopped)
-		// oxlint-disable-next-line no-await-in-loop -- services start in table order
-		if (!(await startService(ctx.run, s.svc, true))) return rollBack(MESSAGES.wouldNotStartRestored(from));
-	if (stopPressed(ctx)) return rollBack("");
+
+	for (const s of stopped) {
+		if (!(await startService(ctx.run, s.svc, true))) {
+			return rollBack(MESSAGES.wouldNotStartRestored(from));
+		}
+	}
+
+	if (stopPressed(ctx)) {
+		return rollBack("");
+	}
 
 	clock.start("verify");
 	marker.step("verify");
+
 	for (const s of stopped) {
 		if (s.svc.since) {
 			// A restart counts only when since moved: the old process still answering health proves nothing.
 			// oxlint-disable-next-line no-await-in-loop -- one unit at a time
 			const now = (await ctx.run(asRootArgv(s.svc.since), { timeoutMs: 30_000 })).stdout.trim();
-			if (now === s.since) return rollBack(MESSAGES.wouldNotStartRestored(from));
+
+			if (now === s.since) {
+				return rollBack(MESSAGES.wouldNotStartRestored(from));
+			}
 		}
+
 		// oxlint-disable-next-line no-await-in-loop -- one unit at a time
-		if (!(await healthy(s.svc, ctx, ctx.cancel))) return rollBack(MESSAGES.wouldNotStartRestored(from));
+		if (!(await healthy(s.svc, ctx, ctx.cancel))) {
+			return rollBack(MESSAGES.wouldNotStartRestored(from));
+		}
+
 		for (const test of s.svc.test ?? []) {
 			// oxlint-disable-next-line no-await-in-loop -- tests run in order
-			if (await passes(test, ctx, built, spec)) continue;
-			if (test.required === false) ctx.log(`Test did not pass (not required): ${testName(test)}`);
-			else return rollBack(MESSAGES.failedTest(testName(test), from));
+			if (await passes(test, ctx, built, spec)) {
+				continue;
+			}
+
+			if (test.required === false) {
+				ctx.log(`Test did not pass (not required): ${testName(test)}`);
+			} else {
+				return rollBack(MESSAGES.failedTest(testName(test), from));
+			}
 		}
 	}
+
 	for (const test of spec.test ?? []) {
 		// URL tests need a running service; with nothing in serve running they are skipped.
-		if (test.url && stopped.length === 0) continue;
+		if (test.url && stopped.length === 0) {
+			continue;
+		}
+
 		// oxlint-disable-next-line no-await-in-loop -- tests run in order
-		if (await passes(test, ctx, built, spec)) continue;
-		if (test.required === false) ctx.log(`Test did not pass (not required): ${testName(test)}`);
-		else return rollBack(MESSAGES.failedTest(testName(test), from));
+		if (await passes(test, ctx, built, spec)) {
+			continue;
+		}
+
+		if (test.required === false) {
+			ctx.log(`Test did not pass (not required): ${testName(test)}`);
+		} else {
+			return rollBack(MESSAGES.failedTest(testName(test), from));
+		}
 	}
-	if (stopPressed(ctx)) return rollBack("");
+
+	if (stopPressed(ctx)) {
+		return rollBack("");
+	}
+
 	// The version is read as checkBuilt reads it and compared as written: a commit hash is not a version to reshape.
 	const after = await readInstalled(spec, { ...ctx, run: cuttableRun(ctx) });
 	const installed = after?.installed ?? null;
-	if (installed === null || (installed === target.from && target.from !== target.version))
+
+	if (installed === null || (installed === target.from && target.from !== target.version)) {
 		return rollBack(MESSAGES.failedTest(VERSION_CHECK, from));
+	}
+
 	// Verify passed: the update stays. A Stop now from here waits out the finish below and only ends the run.
 	prune(ctx.paths, spec.key, ctx.settings.keepBackups);
 	await packOlder(ctx.paths, spec.key, ctx.run, ctx.log);
@@ -833,6 +1163,7 @@ export async function installBuilt(spec: AppSpec, target: Target, ctx: KindCtx):
 	dropHeld(spec, ctx, built.dir);
 	await startPaused();
 	marker.clear();
+
 	return finish({
 		result: "done",
 		installed,
@@ -857,7 +1188,7 @@ export type RecoverCtx = KindCtx & {
 };
 
 /** The units of a spec named in a marker list, in table order. */
-const named = <T extends Service>(list: T[] | undefined, names: string[]) =>
+const named = <T extends Service>(list: Array<T> | undefined, names: Array<string>) =>
 	(list ?? []).filter((s) => names.includes(s.name));
 
 /**
@@ -869,8 +1200,13 @@ const named = <T extends Service>(list: T[] | undefined, names: string[]) =>
  */
 export async function recoverTree(m: Inflight, spec: AppSpec, ctx: RecoverCtx): Promise<boolean> {
 	const tree = m.tree;
-	if (!tree) return true;
+
+	if (!tree) {
+		return true;
+	}
+
 	const procRoot = ctx.procRoot ?? "/proc";
+
 	if (
 		tree.build &&
 		!mine(tree.build.pid) &&
@@ -879,19 +1215,25 @@ export async function recoverTree(m: Inflight, spec: AppSpec, ctx: RecoverCtx): 
 		ctx.kill(tree.build.pid, procRoot);
 		await Bun.sleep(ctx.waitMs ?? 2000);
 	}
+
 	const point = m.backupVersion ? pointOf(ctx.paths, spec.key, m.backupVersion) : null;
 	const treeCtx: TreeCtx = { paths: ctx.paths, run: ctx.run, log: ctx.log, config: spec.keep_with_restore };
 	let ok = true;
 	const active = named(spec.serve, tree.active);
+
 	if (tree.step === "pause") {
 		// Nothing was changed yet; a point being written when it stopped is half a point.
-		if (point) rmSync(`${point}.upkeep-tmp`, { recursive: true, force: true });
+		if (point) {
+			rmSync(`${point}.upkeep-tmp`, { recursive: true, force: true });
+		}
 	} else {
 		const before = new Map<string, string>();
 		let stopFailed = false;
+
 		for (const s of active) {
 			// oxlint-disable-next-line no-await-in-loop -- in table order
 			before.set(s.name, await sinceOf(ctx, s));
+
 			// Stopped even when it reads down: a crashing unit waiting out its restart delay would come back up on a
 			// half put-back tree. It is started again below either way.
 			// oxlint-disable-next-line no-await-in-loop -- in table order
@@ -900,44 +1242,61 @@ export async function recoverTree(m: Inflight, spec: AppSpec, ctx: RecoverCtx): 
 				stopFailed = true;
 			}
 		}
+
 		// Files are never put back under a process still running from them.
-		if (stopFailed) ok = false;
-		else
+		if (stopFailed) {
+			ok = false;
+		} else {
 			try {
-				if (!point) throw new Error("the marker names no restore point");
+				if (!point) {
+					throw new Error("the marker names no restore point");
+				}
+
 				if (tree.step === "build") {
 					await revertFiles(point, treeCtx);
 					// The half-built stage, as the build's own failure path removes it.
 					const stage = readMeta(point)?.tree?.stage;
-					if (stage)
+
+					if (stage) {
 						rmSync(safePath(stage, ctx.paths, { dir: spec.dir ? resolvePath(spec.dir, ctx.paths, null) : null }), {
 							recursive: true,
 							force: true,
 						});
-				} else await restoreTree(point, treeCtx);
-			} catch (err) {
-				ctx.log(`Putting the files back failed: ${err instanceof Error ? err.message : String(err)}`);
+					}
+				} else {
+					await restoreTree(point, treeCtx);
+				}
+			} catch (error) {
+				ctx.log(`Putting the files back failed: ${error instanceof Error ? error.message : String(error)}`);
 				ok = false;
 			}
+		}
+
 		for (const s of active) {
 			// oxlint-disable-next-line no-await-in-loop -- in table order
 			const started = (await startService(ctx.run, s)) && (await healthy(s, ctx));
 			// A start counts only when since moved: the new process still answering proves nothing.
 			// oxlint-disable-next-line no-await-in-loop -- in table order
 			const up = started && (!s.since || (await sinceOf(ctx, s)) !== before.get(s.name));
+
 			if (!up) {
 				ctx.log(`${s.name} did not answer after the recovery.`);
 				ok = false;
 			}
 		}
 	}
-	for (const p of named(spec.pause, tree.paused).toReversed())
-		// oxlint-disable-next-line no-await-in-loop -- in reverse order of the stops
+
+	for (const p of named(spec.pause, tree.paused).toReversed()) {
 		if (p.start && !(await startService(ctx.run, { ...p, start: p.start }))) {
 			ctx.log(`Could not start ${p.name} again.`);
 			ok = false;
 		}
-	if (ok) clearInflight(ctx.paths);
+	}
+
+	if (ok) {
+		clearInflight(ctx.paths);
+	}
+
 	return ok;
 }
 
@@ -955,16 +1314,28 @@ export async function restoreBuilt(
 	ctx: KindCtx,
 ): Promise<{ ok: boolean; detail?: string }> {
 	const point = pointOf(ctx.paths, spec.key, version);
-	if (!readMeta(point)?.tree) return { ok: false, detail: MESSAGES.noRestorePoint(version) };
-	if (!(await sudoAllowed(spec, ctx))) return { ok: false, detail: SUDO_REFUSED };
+
+	if (!readMeta(point)?.tree) {
+		return { ok: false, detail: MESSAGES.noRestorePoint(version) };
+	}
+
+	if (!(await sudoAllowed(spec, ctx))) {
+		return { ok: false, detail: SUDO_REFUSED };
+	}
+
 	// An older point is packed: made plain first, before anything stops, so the restore itself stays renames.
 	try {
 		await unpackPoint(point, ctx.paths, ctx.run);
-	} catch (err) {
-		return { ok: false, detail: err instanceof Error ? err.message : String(err) };
+	} catch (error) {
+		return { ok: false, detail: error instanceof Error ? error.message : String(error) };
 	}
+
 	const busy = await busyNow(spec, ctx, false);
-	if (busy) return { ok: false, detail: MESSAGES.busySayNothingChanged(busy) };
+
+	if (busy) {
+		return { ok: false, detail: MESSAGES.busySayNothingChanged(busy) };
+	}
+
 	const dir = spec.dir ? resolvePath(spec.dir, ctx.paths, null) : null;
 	// A failed recovery's marker for this app: its units are down now, so this restore starts them, and an early exit
 	// writes it back instead of clearing it.
@@ -972,48 +1343,68 @@ export async function restoreBuilt(
 	const prior = kept?.tree && kept.key === spec.key ? kept : null;
 	const giveBack = () => (prior ? writeInflight(ctx.paths, prior) : clearInflight(ctx.paths));
 	const marker = markerOf(spec, ctx, dir ?? "");
-	const paused: Service[] = (spec.pause ?? []).filter((p) => prior?.tree?.paused.includes(p.name));
+	const paused: Array<Service> = (spec.pause ?? []).filter((p) => prior?.tree?.paused.includes(p.name));
 	marker.state.paused.push(...paused.map((p) => p.name));
 	marker.point(version);
 	marker.step("pause");
+
 	const startPaused = async () => {
-		for (const p of paused.toReversed())
-			// oxlint-disable-next-line no-await-in-loop -- in reverse order of the stops
-			if (p.start && !(await startService(ctx.run, { ...p, start: p.start })))
+		for (const p of paused.toReversed()) {
+			if (p.start && !(await startService(ctx.run, { ...p, start: p.start }))) {
 				ctx.log(`Could not start ${p.name} again.`);
+			}
+		}
 	};
+
 	for (const p of spec.pause ?? []) {
 		// oxlint-disable-next-line no-await-in-loop -- in table order
-		if (paused.includes(p) || !(await isActive(ctx.run, p))) continue;
+		if (paused.includes(p) || !(await isActive(ctx.run, p))) {
+			continue;
+		}
+
 		marker.paused(p.name);
+
 		// oxlint-disable-next-line no-await-in-loop -- in table order
 		if (!(await stopService(ctx.run, p))) {
 			// oxlint-disable-next-line no-await-in-loop -- the loop ends here
 			await startPaused();
 			giveBack();
+
 			return { ok: false, detail: MESSAGES.couldNotStopUnit(p.name) };
 		}
+
 		paused.push(p);
 	}
-	const running: Serve[] = [];
-	for (const s of spec.serve ?? [])
-		// oxlint-disable-next-line no-await-in-loop -- in table order
-		if (await isActive(ctx.run, s)) running.push(s);
+
+	const running: Array<Serve> = [];
+
+	for (const s of spec.serve ?? []) {
+		if (await isActive(ctx.run, s)) {
+			running.push(s);
+		}
+	}
+
 	const toStart = (spec.serve ?? []).filter((s) => running.includes(s) || prior?.tree?.active.includes(s.name));
 	marker.active(toStart.map((s) => s.name));
 	marker.step("stopping");
-	for (const s of running)
-		// oxlint-disable-next-line no-await-in-loop -- in table order
+
+	for (const s of running) {
 		if (!(await stopService(ctx.run, s))) {
-			// oxlint-disable-next-line no-await-in-loop -- the loop ends here
-			for (const r of running) await startService(ctx.run, r);
+			for (const r of running) {
+				await startService(ctx.run, r);
+			}
+
 			// oxlint-disable-next-line no-await-in-loop -- the loop ends here
 			await startPaused();
 			giveBack();
+
 			return { ok: false, detail: MESSAGES.couldNotStopUnit(s.name) };
 		}
+	}
+
 	marker.step("placing");
 	let detail: string | undefined;
+
 	try {
 		await restoreTree(point, {
 			paths: ctx.paths,
@@ -1022,16 +1413,25 @@ export async function restoreBuilt(
 			rename: ctx.rename,
 			config: spec.keep_with_restore,
 		});
-	} catch (err) {
-		detail = MESSAGES.couldNotRestoreFile(version, err instanceof Error ? err.message : String(err));
+	} catch (error) {
+		detail = MESSAGES.couldNotRestoreFile(version, error instanceof Error ? error.message : String(error));
 	}
+
 	marker.step("starting");
-	for (const s of toStart)
-		// oxlint-disable-next-line no-await-in-loop -- in table order
-		if (!((await startService(ctx.run, s)) && (await healthy(s, ctx))))
+
+	for (const s of toStart) {
+		if (!((await startService(ctx.run, s)) && (await healthy(s, ctx)))) {
 			detail ??= MESSAGES.noAnswerAfterRestore(s.name);
+		}
+	}
+
 	await startPaused();
-	if (detail) return { ok: false, detail };
+
+	if (detail) {
+		return { ok: false, detail };
+	}
+
 	marker.clear();
+
 	return { ok: true };
 }

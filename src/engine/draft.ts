@@ -7,8 +7,8 @@
 /** A drafted source build: the file it was read from, the tools it needs on PATH, its steps and the program it makes. */
 export type Draft = {
 	file: string;
-	tools: string[];
-	build: string[];
+	tools: Array<string>;
+	build: Array<string>;
 	bin: string;
 	/** The build file named the program; false when it is the repo's name, which the build may not install. */
 	named: boolean;
@@ -22,7 +22,7 @@ const MAKE = ["make -j$(nproc)", "sudo make install"];
  * The steps for each build system, the most specific first: a repo with Cargo.toml and a Makefile is a Rust
  * project whose Makefile is a convenience. Cargo and Go install into ~/.local/bin; the rest install with sudo.
  */
-const SYSTEMS: { file: string; tools: string[]; build: string[]; system: boolean }[] = [
+const SYSTEMS: Array<{ file: string; tools: Array<string>; build: Array<string>; system: boolean }> = [
 	{ file: "Cargo.toml", tools: ["cargo"], build: ["cargo install --locked --path . --root ~/.local"], system: false },
 	{ file: "go.mod", tools: ["go"], build: ["GOBIN=$HOME/.local/bin go install ./..."], system: false },
 	{
@@ -65,25 +65,43 @@ const SYSTEMS: { file: string; tools: string[]; build: string[]; system: boolean
 export function cargoBin(text: string): string | null {
 	let section = "";
 	let pkg: string | null = null;
+
 	for (const line of text.split("\n")) {
 		const head = /^\s*\[\[?([^\]]+)\]\]?\s*(?:#.*)?$/.exec(line);
+
 		if (head) {
 			section = head[1]?.trim() ?? "";
 			continue;
 		}
+
 		const name = /^\s*name\s*=\s*(?:"([^"]+)"|'([^']+)')/.exec(line)?.slice(1).find(Boolean);
-		if (!name) continue;
-		if (section === "bin") return name;
-		if (section === "package") pkg ??= name;
+
+		if (!name) {
+			continue;
+		}
+
+		if (section === "bin") {
+			return name;
+		}
+
+		if (section === "package") {
+			pkg ??= name;
+		}
 	}
+
 	return pkg;
 }
 
 /** The program go install makes from a go.mod: the module path's last part, past a /vN suffix. */
 export function goBin(text: string): string | null {
 	const path = /^\s*module\s+(\S+)/m.exec(text)?.[1];
-	if (!path) return null;
+
+	if (!path) {
+		return null;
+	}
+
 	const parts = path.split("/").filter((p) => !/^v\d+$/.test(p));
+
 	return parts.at(-1) ?? null;
 }
 
@@ -91,13 +109,19 @@ export function goBin(text: string): string | null {
  * The draft for a repo whose root holds names, with the program named from the build file's text when it says
  * (Cargo.toml, go.mod), else fallback. Null when no known build file is there.
  */
-export function draftFor(names: string[], text: string | null, fallback: string): Draft | null {
+export function draftFor(names: Array<string>, text: string | null, fallback: string): Draft | null {
 	const s = SYSTEMS.find((x) => names.includes(x.file));
-	if (!s) return null;
+
+	if (!s) {
+		return null;
+	}
+
 	const named =
 		text === null ? null : s.file === "Cargo.toml" ? cargoBin(text) : s.file === "go.mod" ? goBin(text) : null;
+
 	// The name comes from a stranger's file and becomes a path: a plain file name or nothing.
 	const safe = named && /^[A-Za-z0-9_][A-Za-z0-9._-]*$/.test(named) ? named : null;
+
 	return {
 		file: s.file,
 		tools: s.tools,

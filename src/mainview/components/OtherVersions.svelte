@@ -7,7 +7,7 @@
 
 	let { app, model }: { app: AppState; model: Model } = $props();
 
-	let list = $state<VersionChoice[] | null>(null);
+	let list = $state<Array<VersionChoice> | null>(null);
 	let loading = $state(false);
 	let note = $state<string | null>(null);
 	const busy = $derived(model.run.phase === "installing" || model.run.phase === "checking");
@@ -16,10 +16,13 @@
 	async function show() {
 		loading = true;
 		note = null;
+
 		try {
 			const res = await model.send("versions", { key: app.key });
+
 			// A request that ran out of time leaves the button to press again.
-			if (res === null) return;
+			if (res === null) {return;}
+
 			list = res.versions;
 			note = res.problem ?? null;
 		} finally {
@@ -30,8 +33,11 @@
 	/** Installs one release through a run of its own. Started: the list closes, as the row now shows the run; refused: the reason stays. */
 	async function install(tag: string) {
 		const res = await model.send("installVersion", { key: app.key, tag });
-		if (res === null) return;
-		if (res.started) list = null;
+
+		if (res === null) {return;}
+
+		if (res.started) {list = null;}
+
 		note = res.started ? null : (res.reason ?? null);
 	}
 </script>

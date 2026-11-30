@@ -42,9 +42,11 @@ test("no lock without a way to start one or without systemd-inhibit, and a relea
 	expect(await canHoldSleep(answering({ "--version": ok() }))).toBe(false);
 	expect(await holdSleep(answering({ "--version": ok() }), 1, "x", 0)).toBeNull();
 	let stops = 0;
-	const started: string[][] = [];
-	const start = (argv: string[]) => {
+	const started: Array<Array<string>> = [];
+
+	const start = (argv: Array<string>) => {
 		started.push(argv);
+
 		return {
 			output: () => "",
 			stop: async () => {
@@ -52,6 +54,7 @@ test("no lock without a way to start one or without systemd-inhibit, and a relea
 			},
 		};
 	};
+
 	const missing: Run = Object.assign(answering({ "--version": { ...fail, code: 127 } }), { start });
 	expect(await canHoldSleep(missing)).toBe(false);
 	const there: Run = Object.assign(answering({ "--version": ok("systemd 255") }), { start });
@@ -92,11 +95,13 @@ test("a lock whose process never started throws instead of returning a release",
 	const dead: Run = Object.assign(answering({}), {
 		start: () => ({ failed: true, output: () => "", stop: async () => undefined }),
 	});
+
 	await expect(holdSleep(dead, 1, "x", 0)).rejects.toThrow("its process did not start");
 });
 
 test("a lock that ends at once (logind refused it) throws; one that stays up holds until released", async () => {
 	const t = tempHome("power-lock");
+
 	try {
 		// A stand-in for systemd-inhibit, first on the runner's PATH, so no real lock is ever asked for.
 		const fake = join(t.paths.home, ".local/bin/systemd-inhibit");
@@ -113,12 +118,18 @@ test("a lock that ends at once (logind refused it) throws; one that stays up hol
 });
 
 test("a metered query that throws reads as unmetered, and the battery is still asked", async () => {
-	const asked: string[] = [];
+	const asked: Array<string> = [];
+
 	const run: Run = async (argv) => {
 		asked.push(argv.at(-1) ?? "");
-		if (argv.includes("Metered")) throw new Error("bus gone");
+
+		if (argv.includes("Metered")) {
+			throw new Error("bus gone");
+		}
+
 		return ok("b true");
 	};
+
 	expect(await waitReason(run)).toBe("battery");
 	expect(asked).toEqual(["Metered", "OnBattery"]);
 });
@@ -163,11 +174,14 @@ test("suspend and power-off are offered on yes and challenge only; no logind or 
 });
 
 test("a call logind took is null; a refusal or a throw comes back as what was said", async () => {
-	const calls: string[][] = [];
+	const calls: Array<Array<string>> = [];
+
 	const took: Run = async (argv) => {
 		calls.push(argv);
+
 		return ok();
 	};
+
 	expect(await powerNow(took, "suspend")).toBeNull();
 	expect(calls).toEqual([logindActArgv("suspend")]);
 	expect(await powerNow(answering({ true: { ...fail, stdout: "Access denied" } }), "poweroff")).toBe(

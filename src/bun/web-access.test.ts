@@ -11,17 +11,19 @@ import {
 	DEFAULT_BROWSER_ACCESS,
 	defaultInterface,
 	loadBrowserAccess,
-	type NetworkFacts,
 	networkFacts,
 	readRoute,
 	signinLink,
 	updateBrowserAccess,
 } from "./web-access";
+import type { NetworkFacts } from "./web-access";
 
 let t: ReturnType<typeof tempHome>;
+
 beforeEach(() => {
 	t = tempHome("web-access");
 });
+
 afterEach(() => t.cleanup());
 
 /** One IPv4 entry as networkInterfaces() gives it. */
@@ -96,8 +98,11 @@ test("this PC only allows loopback; the network adds the PC's addresses and name
 	expect([...allowedHosts(local, NET)]).toEqual(["127.0.0.1:8753", "localhost:8753"]);
 	const network = { ...local, listen: "network" as const };
 	const hosts = allowedHosts(network, NET);
-	for (const h of ["192.168.1.194:8753", "172.17.0.1:8753", "desk:8753", "desk.local:8753"])
+
+	for (const h of ["192.168.1.194:8753", "172.17.0.1:8753", "desk:8753", "desk.local:8753"]) {
 		expect(hosts.has(h)).toBe(true);
+	}
+
 	expect(hosts.has("127.0.0.1:8753")).toBe(true);
 	const proxied = allowedHosts({ ...local, address: "https://upkeep.example.com:8443" }, NET);
 	expect(proxied.has("upkeep.example.com:8443")).toBe(true);

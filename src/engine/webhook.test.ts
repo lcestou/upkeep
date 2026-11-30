@@ -4,12 +4,15 @@ import { join } from "node:path";
 import type { FetchLike } from "./github";
 import { readWebhook, writeWebhook } from "./store";
 import { tempHome } from "./testkit";
-import { addressProblem, createNoticeSender, maskAddress, type NoticeBody, onHomeNetwork } from "./webhook";
+import { addressProblem, createNoticeSender, maskAddress, onHomeNetwork } from "./webhook";
+import type { NoticeBody } from "./webhook";
 
 let t: ReturnType<typeof tempHome>;
+
 beforeEach(() => {
 	t = tempHome("webhook");
 });
+
 afterEach(() => t.cleanup());
 
 test("https goes anywhere; plain http only to this computer or a home network", () => {
@@ -18,6 +21,7 @@ test("https goes anywhere; plain http only to this computer or a home network", 
 	// The ntfy template address docs/window.md gives, braces unencoded.
 	expect(addressProblem("https://ntfy.sh/your-topic?tpl=yes&t={{.title}}&m={{.message}}")).toBeNull();
 	expect(maskAddress("https://ntfy.sh/your-topic?tpl=yes&t={{.title}}&m={{.message}}")).toBe("https://ntfy.sh/…");
+
 	for (const a of [
 		"http://localhost:8080/x",
 		"http://127.0.0.1/x",
@@ -33,12 +37,17 @@ test("https goes anywhere; plain http only to this computer or a home network", 
 		"http://nas.lan/x",
 		"http://ntfy.home.arpa/x",
 		"http://box.local/x",
-	])
+	]) {
 		expect(addressProblem(a)).toBeNull();
-	for (const a of ["http://ntfy.sh/x", "http://8.8.8.8/x", "http://172.32.0.1/x", "http://[2001:db8::1]/x"])
+	}
+
+	for (const a of ["http://ntfy.sh/x", "http://8.8.8.8/x", "http://172.32.0.1/x", "http://[2001:db8::1]/x"]) {
 		expect(addressProblem(a)).toBe("plain");
-	for (const a of ["ntfy.sh/x", "ftp://host/x", "file:///etc/passwd", "", "https://a b/x", "javascript:alert(1)"])
+	}
+
+	for (const a of ["ntfy.sh/x", "ftp://host/x", "file:///etc/passwd", "", "https://a b/x", "javascript:alert(1)"]) {
 		expect(addressProblem(a)).toBe("address");
+	}
 });
 
 test("onHomeNetwork judges the address as written, never a public name", () => {
@@ -81,11 +90,14 @@ const BODY: NoticeBody = {
 
 /** A fetch that records each call and answers with status. */
 function recording(status = 200) {
-	const calls: { url: string; init?: RequestInit }[] = [];
+	const calls: Array<{ url: string; init?: RequestInit }> = [];
+
 	const fetch: FetchLike = async (url, init) => {
 		calls.push({ url, init });
+
 		return new Response("", { status });
 	};
+
 	return { calls, fetch };
 }
 
@@ -108,11 +120,13 @@ test("a notice with a security fix asks for high priority by header; any other s
 	const sender = createNoticeSender({ paths: t.paths, fetch, log: () => {} });
 	await sender.send(BODY);
 	const fix = { ids: [{ id: "CVE-2026-0001", url: "https://www.cve.org/CVERecord?id=CVE-2026-0001" }] };
+
 	const urgent: NoticeBody = {
 		...BODY,
 		priority: "high",
 		apps: [{ ...BODY.apps[0], key: "bat", name: "bat", security: fix }],
 	};
+
 	await sender.send(urgent);
 	expect(new Headers(calls[0]?.init?.headers).get("x-priority")).toBeNull();
 	expect(new Headers(calls[1]?.init?.headers).get("x-priority")).toBe("high");
@@ -131,15 +145,20 @@ test("no address, or one a hand edit made unsafe, sends nothing", async () => {
 test("failures are logged once with the address masked, and again only after a notice went through", async () => {
 	writeWebhook(t.paths, "https://ntfy.sh/secret-topic");
 	let status = 500;
-	const lines: string[] = [];
+	const lines: Array<string> = [];
+
 	const sender = createNoticeSender({
 		paths: t.paths,
 		fetch: async (url) => {
-			if (status === 0) throw new Error(`Unable to connect to ${url}`);
+			if (status === 0) {
+				throw new Error(`Unable to connect to ${url}`);
+			}
+
 			return new Response("", { status });
 		},
 		log: (l) => lines.push(l),
 	});
+
 	expect(await sender.send(BODY)).toBe(false);
 	status = 0;
 	expect(await sender.send(BODY)).toBe(false);
@@ -155,17 +174,20 @@ test("failures are logged once with the address masked, and again only after a n
 test("a receiver that never answers is given up after the timeout, never retried", async () => {
 	writeWebhook(t.paths, "https://ntfy.sh/t");
 	let calls = 0;
-	const lines: string[] = [];
+	const lines: Array<string> = [];
+
 	const sender = createNoticeSender({
 		paths: t.paths,
 		// Answers only when the request's signal gives up, as a real fetch does.
 		fetch: (_url, init) => {
 			calls += 1;
+
 			return new Promise((_, reject) => init?.signal?.addEventListener("abort", () => reject(init.signal?.reason)));
 		},
 		log: (l) => lines.push(l),
 		timeoutMs: 20,
 	});
+
 	const started = Date.now();
 	expect(await sender.send(BODY)).toBe(false);
 	expect(Date.now() - started).toBeLessThan(2000);
@@ -184,7 +206,8 @@ test("the shown address keeps scheme, host and port and masks user info and a pa
 test("an error that quotes the normalised address never carries its path or query into the log", async () => {
 	// Written with an upper-case host and a default port: the parser's href differs from the text kept.
 	writeWebhook(t.paths, "HTTPS://NTFY.sh:443/secret-topic?auth=tok");
-	const lines: string[] = [];
+	const lines: Array<string> = [];
+
 	const sender = createNoticeSender({
 		paths: t.paths,
 		fetch: async (url) => {
@@ -193,6 +216,7 @@ test("an error that quotes the normalised address never carries its path or quer
 		},
 		log: (l) => lines.push(l),
 	});
+
 	expect(await sender.send(BODY)).toBe(false);
 	expect(lines).toHaveLength(1);
 	expect(lines[0]).not.toContain("secret-topic");
@@ -200,12 +224,14 @@ test("an error that quotes the normalised address never carries its path or quer
 });
 
 test("each address has its own failure streak: a new address's first failure is logged", async () => {
-	const lines: string[] = [];
+	const lines: Array<string> = [];
+
 	const sender = createNoticeSender({
 		paths: t.paths,
 		fetch: async () => new Response("", { status: 503 }),
 		log: (l) => lines.push(l),
 	});
+
 	writeWebhook(t.paths, "https://a.example.com/x");
 	await sender.send(BODY);
 	await sender.send(BODY);
@@ -218,12 +244,14 @@ test("each address has its own failure streak: a new address's first failure is 
 });
 
 test("an address removed or replaced loses its failure streak, so its failures are logged again when it comes back", async () => {
-	const lines: string[] = [];
+	const lines: Array<string> = [];
+
 	const sender = createNoticeSender({
 		paths: t.paths,
 		fetch: async () => new Response("", { status: 503 }),
 		log: (l) => lines.push(l),
 	});
+
 	writeWebhook(t.paths, "https://a.example.com/x");
 	await sender.send(BODY);
 	writeWebhook(t.paths, null);

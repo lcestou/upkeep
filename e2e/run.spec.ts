@@ -7,6 +7,7 @@ test("a full run walks every stage to 3 updated, 1 failed and opens the pane on 
 	await expect(sentence(page)).toHaveText(/^Installing Zen Browser, 1 of 4$/);
 	await expect(sentence(page)).toHaveText("3 updated, 1 failed", { timeout: 20_000 });
 	const texts = await seen();
+
 	for (const word of [
 		"Queued",
 		"Backing up",
@@ -15,8 +16,10 @@ test("a full run walks every stage to 3 updated, 1 failed and opens the pane on 
 		"Restart Zen Browser to finish",
 		"Updated to 10.5.2",
 		"Failed",
-	])
+	]) {
 		expect(texts, word).toContain(word);
+	}
+
 	expect(texts.some((t) => /^Downloading [\d.]+ of [\d.]+ (kB|MB)$/.test(t))).toBe(true);
 	await expect(page.getByTestId("group-run")).toHaveText("This run");
 	await expect(page.getByTestId("restart-line")).toHaveText("Restart Zen Browser to finish.");
@@ -70,6 +73,7 @@ test("Stop after this one returns the rest to ready", async ({ page }) => {
 	await expect(sentence(page)).toHaveText("1 updated, 3 not started", { timeout: 10_000 });
 	await expect(page.getByTestId("install")).toHaveText("Install 3 updates");
 	await expect(page.getByTestId("done")).not.toHaveClass(/primary/);
+
 	for (const key of ["fd", "wrangler", "cursor"]) {
 		await expect(page.getByTestId(`status-${key}`)).toHaveText("Ready");
 		await expect(page.getByTestId(`tick-${key}`)).toBeChecked();
@@ -91,12 +95,15 @@ test("apps behind the one installing download early, wait with their file, and s
 	await load(page, "fixture&speed=1");
 	// Every value fd's stem reports, from the moment it first shows.
 	await page.evaluate(() => {
-		const seen: number[] = [];
+		const seen: Array<number> = [];
 		// SAFETY: the page's window gains one test-only field, written here and read back below.
-		(window as unknown as { __fd: number[] }).__fd = seen;
+		(window as unknown as { __fd: Array<number> }).__fd = seen;
 		new MutationObserver(() => {
 			const now = document.querySelector('[data-testid="stem-fd"]')?.getAttribute("aria-valuenow");
-			if (now) seen.push(Number(now));
+
+			if (now) {
+				seen.push(Number(now));
+			}
 		}).observe(document.body, { subtree: true, childList: true, attributes: true });
 	});
 	await page.getByTestId("install").click();
@@ -107,7 +114,7 @@ test("apps behind the one installing download early, wait with their file, and s
 	expect(await page.getByTestId("status-cursor").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 	await expect(sentence(page)).toHaveText(/^Installing wrangler/, { timeout: 10_000 });
 	// SAFETY: __fd was set on the page's window by the step above.
-	const fd = await page.evaluate(() => (window as unknown as { __fd: number[] }).__fd);
+	const fd = await page.evaluate(() => (window as unknown as { __fd: Array<number> }).__fd);
 	expect(fd.length).toBeGreaterThan(0);
 	// fd's download is 44 of its stem's 100 (its fixture stages): the stem starts past it, never at 0.
 	expect(Math.min(...fd)).toBeGreaterThanOrEqual(44);

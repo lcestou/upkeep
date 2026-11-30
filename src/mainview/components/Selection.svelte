@@ -6,10 +6,12 @@
 	let { model }: { model: Model } = $props();
 
 	const idle = $derived(model.run.phase === "idle");
+
 	// System rows have no size, so with any ticked the total is a floor.
 	const partial = $derived(
 		(model.systemPicked.length > 0 || model.tickedApps.some((a) => a.size === undefined)) && model.tickedBytes !== null,
 	);
+
 	const count = $derived(model.tickedApps.length + model.systemPicked.length);
 
 	let allBtn = $state<HTMLButtonElement | null>(null);
@@ -17,8 +19,9 @@
 
 	/** Selects all or none, then moves focus to the other button: the pressed one disables itself and focus would fall to the page. */
 	async function pick(all: boolean) {
-		if (all) model.selectAll();
-		else model.selectNone();
+		if (all) {model.selectAll();}
+		else {model.selectNone();}
+
 		await tick();
 		(all ? noneBtn : allBtn)?.focus();
 	}

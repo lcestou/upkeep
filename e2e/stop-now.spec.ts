@@ -24,7 +24,11 @@ test("Stop after this one escalates to Stop now, which puts the current app back
 	await expect(page.getByTestId("done")).toBeVisible({ timeout: 10_000 });
 	await expect(page.getByTestId("status-zen")).toHaveText("Stopped");
 	await expect(page.getByTestId("sentence-zen")).toHaveText("Stopped. 1.24b is back in place.");
-	for (const key of ["fd", "wrangler", "cursor"]) await expect(page.getByTestId(`status-${key}`)).toHaveText("Ready");
+
+	for (const key of ["fd", "wrangler", "cursor"]) {
+		await expect(page.getByTestId(`status-${key}`)).toHaveText("Ready");
+	}
+
 	// Stopping is not a failure: what was put back reads as a plain note, in the pane and in History.
 	await page.getByTestId("open-zen").click();
 	await expect(page.getByTestId("pane-detail")).toHaveClass(/\bnote\b/);
@@ -96,13 +100,16 @@ test("the quiet line and the row's Stop now do not move under reduced motion", a
 	await load(page, "fixture&speed=2&quiet=cut");
 	await page.getByTestId("install").click();
 	await page.getByTestId("stop-now-zen").waitFor();
+
 	const moving = await page.evaluate(() =>
 		["quiet-zen", "stop-now-zen"].map((id) => {
 			const el = document.querySelector(`[data-testid="${id}"]`);
 			const s = el ? getComputedStyle(el) : null;
+
 			return s ? s.animationName !== "none" || Number.parseFloat(s.transitionDuration) > 0.01 : true;
 		}),
 	);
+
 	expect(moving).toEqual([false, false]);
 });
 

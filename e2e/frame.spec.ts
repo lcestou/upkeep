@@ -1,13 +1,15 @@
 import type { Page } from "playwright/test";
 import { expect, load, test } from "./helpers";
 
-const ops = (page: Page) => page.evaluate(() => (globalThis as { upkeepOps?: string[] }).upkeepOps ?? []);
+const ops = (page: Page) => page.evaluate(() => (globalThis as { upkeepOps?: Array<string> }).upkeepOps ?? []);
 
 test("window buttons sit on the left in the desktop's order, and each sends its op", async ({ page }) => {
 	await load(page);
+
 	const ids = await page
 		.locator('[data-testid^="win-"]')
 		.evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")));
+
 	expect(ids).toEqual(["win-close", "win-maximize", "win-minimize"]);
 	const close = await page.getByTestId("win-close").boundingBox();
 	const mark = await page.locator("header .brand").boundingBox();
@@ -34,6 +36,7 @@ test("close and minimize do not open lit: their hover waits until the pointer co
 	await load(page);
 	const bg = (id: string) => page.getByTestId(id).evaluate((el) => getComputedStyle(el).backgroundColor);
 	const idle = await bg("win-close");
+
 	for (const id of ["win-close", "win-minimize"]) {
 		await page.getByTestId(id).hover();
 		await expect.poll(() => bg(id)).not.toBe(idle);
@@ -44,6 +47,7 @@ test("close and minimize do not open lit: their hover waits until the pointer co
 		await page.getByTestId(id).hover();
 		await expect.poll(() => bg(id)).not.toBe(idle);
 	}
+
 	// Ctrl+W hides the window too: with the pointer resting on close, close must not open lit either.
 	await page.getByTestId("win-close").hover();
 	await expect.poll(() => bg("win-close")).not.toBe(idle);
@@ -53,9 +57,11 @@ test("close and minimize do not open lit: their hover waits until the pointer co
 
 test("buttons on the right are mirrored and come last", async ({ page }) => {
 	await load(page, "fixture&buttons=right");
+
 	const ids = await page
 		.locator('[data-testid^="win-"]')
 		.evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")));
+
 	expect(ids).toEqual(["win-minimize", "win-maximize", "win-close"]);
 	const close = await page.getByTestId("win-close").boundingBox();
 	expect((close?.x ?? 0) + (close?.width ?? 0)).toBe(980 - 12);
@@ -68,16 +74,19 @@ test("the strip is a drag region, every control in it is not, and a double-click
 	await load(page);
 	const header = page.getByTestId("header");
 	await expect(header).toHaveClass(/electrobun-webkit-app-region-drag/);
+
 	const missing = await header.evaluate((h) =>
 		[...h.querySelectorAll("button, input, select, a, [role=tab]")]
 			.filter((el) => !el.classList.contains("electrobun-webkit-app-region-no-drag"))
 			.map((el) => el.outerHTML.slice(0, 60)),
 	);
+
 	expect(missing).toEqual([]);
 	// WebKit reports the prefixed property only.
 	expect(
 		await header.evaluate((h) => {
 			const st = getComputedStyle(h) as CSSStyleDeclaration & { webkitUserSelect?: string };
+
 			return st.userSelect || st.webkitUserSelect;
 		}),
 	).toBe("none");

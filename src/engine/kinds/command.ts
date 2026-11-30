@@ -8,28 +8,22 @@ import { isNewer } from "../version";
 import { isBad } from "./release";
 import { fill } from "./tree";
 import { prune, restoreBackup, takePoint } from "../backup";
-import {
-	type Checked,
-	cuttableRun,
-	fromRelease,
-	type KindCtx,
-	type Outcome,
-	probeProblem,
-	stageClock,
-	stopPressed,
-	stoppedOutcome,
-	type Target,
-} from "./context";
+import { cuttableRun, fromRelease, probeProblem, stageClock, stopPressed, stoppedOutcome } from "./context";
+import type { Checked, KindCtx, Outcome, Target } from "./context";
 
 /** A tool that updates itself: its own version flag, and the latest from npm, PyPI or GitHub. */
 export async function checkCommand(spec: AppSpec, ctx: KindCtx): Promise<Checked | null> {
 	const check = spec.check ?? [];
 	const probe = await probeCommand(check, { run: ctx.run });
+
 	if ("state" in probe && probe.state === "absent") {
 		ctx.log(`${spec.name} is not installed at ${check[0] ?? ""}, skipped.`);
+
 		return null;
 	}
+
 	const installed = "version" in probe ? probe.version : null;
+
 	const latest = await latestFromSource(spec.latest ?? "", {
 		cacheDir: join(ctx.paths.cache, "github"),
 		token: ctx.token,
@@ -37,10 +31,14 @@ export async function checkCommand(spec: AppSpec, ctx: KindCtx): Promise<Checked
 		onRate: ctx.onRate,
 		api: ctx.api,
 	});
-	if (isFailure(latest))
+
+	if (isFailure(latest)) {
 		return { installed, latest: null, status: "problem", detail: latest.detail, offline: latest.failure === "network" };
+	}
+
 	const base = latest.release ? fromRelease(latest.release) : {};
-	if (!("version" in probe))
+
+	if (!("version" in probe)) {
 		return {
 			installed,
 			latest: latest.version,
@@ -48,8 +46,10 @@ export async function checkCommand(spec: AppSpec, ctx: KindCtx): Promise<Checked
 			detail: probeProblem(spec.name, check[0] ?? "", probe),
 			...base,
 		};
+	}
+
 	// The tool's own updater takes whatever is latest, so a listed version is never offered: the row rests, saying why.
-	if (isBad(spec, { tag: latest.release?.tag ?? latest.version, version: latest.version }))
+	if (isBad(spec, { tag: latest.release?.tag ?? latest.version, version: latest.version })) {
 		return {
 			installed,
 			latest: installed,
@@ -57,6 +57,8 @@ export async function checkCommand(spec: AppSpec, ctx: KindCtx): Promise<Checked
 			detail: MESSAGES.badVersionPassed(latest.version, spec.bad_reason ?? ""),
 			...base,
 		};
+	}
+
 	return {
 		installed,
 		latest: latest.version,
@@ -83,6 +85,7 @@ export function tagOf(target: Pick<Target, "tag" | "version"> | undefined, versi
 export async function installCommand(spec: AppSpec, target: Target, ctx: KindCtx): Promise<Outcome> {
 	const clock = stageClock(ctx);
 	let point: string | null = null;
+
 	if (spec.restore?.length && target.from) {
 		clock.start("backup");
 		const tag = tagOf(target, target.from);
@@ -91,10 +94,15 @@ export async function installCommand(spec: AppSpec, target: Target, ctx: KindCtx
 		point = target.from;
 		ctx.log(`Restore point ${target.from} taken`);
 	}
-	if (stopPressed(ctx)) return { ...stoppedOutcome(target.from), stages: clock.stop() };
+
+	if (stopPressed(ctx)) {
+		return { ...stoppedOutcome(target.from), stages: clock.stop() };
+	}
+
 	clock.start("install");
 	const update = (spec.update ?? []).map((a) => fill(a, { tag: target.tag, version: target.version }));
 	ctx.log(`$ ${update.join(" ")}`);
+
 	// In home, never in whatever folder Upkeep was started from: a tool may write beside where it runs (old line 1725).
 	// Cuttable even without a restore command: the person pressed Stop now, and stoppedAfterCut says what is left.
 	const r = await ctx.run(update, {
@@ -104,6 +112,7 @@ export async function installCommand(spec: AppSpec, target: Target, ctx: KindCtx
 		// Never a root update: sudo cannot hand the kill on, so a cut would only orphan it.
 		cuttable: spec.sudo !== true && !runsAsRoot(update),
 	});
+
 	ctx.log(
 		r.stopped
 			? "The update command was stopped."
@@ -111,16 +120,26 @@ export async function installCommand(spec: AppSpec, target: Target, ctx: KindCtx
 				? "The update command ran past 600 s and was stopped."
 				: `The update command exited ${r.code}.`,
 	);
+
 	// An update that ran to its end (not cut) may have run the tool's migrations: its settings go back too.
-	if (stopPressed(ctx)) return stoppedAfterCut(spec, target, ctx, point, clock.stop(), !r.stopped);
+	if (stopPressed(ctx)) {
+		return stoppedAfterCut(spec, target, ctx, point, clock.stop(), !r.stopped);
+	}
+
 	clock.start("verify");
 	const after = await probeCommand(spec.check ?? [], { run: cuttableRun(ctx) });
-	if (stopPressed(ctx)) return stoppedAfterCut(spec, target, ctx, point, clock.stop(), true);
+
+	if (stopPressed(ctx)) {
+		return stoppedAfterCut(spec, target, ctx, point, clock.stop(), true);
+	}
+
 	const stages = clock.stop();
+
 	if (!("version" in after)) {
 		// The update and the check ran the new version, which may have rewritten its settings: they go back too.
 		const back = point ? await restoreBackup(ctx.paths, spec, point, ctx.run, spec.keep_with_restore) : null;
-		if (back?.ok)
+
+		if (back?.ok) {
 			return {
 				result: "rolled_back",
 				installed: point,
@@ -128,7 +147,12 @@ export async function installCommand(spec: AppSpec, target: Target, ctx: KindCtx
 				restartToApply: false,
 				stages,
 			};
-		if (back) ctx.log(`Restore failed: ${back.detail ?? ""}`);
+		}
+
+		if (back) {
+			ctx.log(`Restore failed: ${back.detail ?? ""}`);
+		}
+
 		return {
 			result: "failed",
 			installed: target.from,
@@ -141,7 +165,8 @@ export async function installCommand(spec: AppSpec, target: Target, ctx: KindCtx
 			stages,
 		};
 	}
-	if (after.version === target.from)
+
+	if (after.version === target.from) {
 		return {
 			result: "failed",
 			installed: after.version,
@@ -149,10 +174,16 @@ export async function installCommand(spec: AppSpec, target: Target, ctx: KindCtx
 			restartToApply: false,
 			stages,
 		};
-	if (point) prune(ctx.paths, spec.key, ctx.settings.keepBackups);
+	}
+
+	if (point) {
+		prune(ctx.paths, spec.key, ctx.settings.keepBackups);
+	}
+
 	const detail = after.version !== target.version ? MESSAGES.reportsVersion(after.version) : undefined;
 	// Only a table that can restart the tool asks for it; open sessions of one that cannot run on, as its note says.
 	const restartToApply = (spec.restart?.length ?? 0) > 0 || spec.relaunch === true;
+
 	return { result: "done", installed: after.version, detail, restartToApply, stages };
 }
 
@@ -172,12 +203,18 @@ async function stoppedAfterCut(
 ): Promise<Outcome> {
 	if (point) {
 		const back = await restoreBackup(ctx.paths, spec, point, ctx.run, ran ? spec.keep_with_restore : undefined);
-		if (back.ok) return { ...stoppedOutcome(point), stages };
+
+		if (back.ok) {
+			return { ...stoppedOutcome(point), stages };
+		}
+
 		// The restore's own sentence says what went wrong; the update itself was cut, so "would not start" would be wrong.
 		return { result: "failed", installed: target.from, detail: back.detail, restartToApply: false, stages };
 	}
+
 	const now = await probeCommand(spec.check ?? [], { run: ctx.run });
-	if ("version" in now)
+
+	if ("version" in now) {
 		return {
 			result: "stopped",
 			installed: now.version,
@@ -185,6 +222,8 @@ async function stoppedAfterCut(
 			restartToApply: false,
 			stages,
 		};
+	}
+
 	return {
 		result: "stopped",
 		installed: target.from,

@@ -1,4 +1,5 @@
-import { type ChildProcess, spawn } from "node:child_process";
+import { spawn } from "node:child_process";
+import type { ChildProcess } from "node:child_process";
 import { createInterface } from "node:readline";
 import { expect, test } from "./helpers";
 
@@ -13,9 +14,14 @@ test.beforeAll(async () => {
 	const child = spawn("bun", ["--preload", "./src/mainview/lib/runes-plugin.ts", "e2e/web-serve.ts"], {
 		stdio: ["pipe", "pipe", "inherit"],
 	});
+
 	server = child;
 	const out = child.stdout;
-	if (!out) throw new Error("no stdout from the harness");
+
+	if (!out) {
+		throw new Error("no stdout from the harness");
+	}
+
 	const first = await new Promise<string>((resolve) => createInterface({ input: out }).once("line", resolve));
 	served = JSON.parse(first);
 });
@@ -49,19 +55,21 @@ test("a second browser sees the run the first one started", async ({ browser }) 
 	await two.getByTestId("install").waitFor();
 	// Every sentence page two shows from now on, from the run page one starts.
 	await two.evaluate(() => {
-		const said: string[] = [];
+		const said: Array<string> = [];
 		Object.assign(globalThis, { said });
 		const h1 = document.querySelector('[data-testid="state-sentence"]');
-		if (h1)
+
+		if (h1) {
 			new MutationObserver(() => said.push(h1.textContent ?? "")).observe(h1, {
 				subtree: true,
 				childList: true,
 				characterData: true,
 			});
+		}
 	});
 	await one.getByTestId("check").click();
 	await expect
-		.poll(() => two.evaluate(() => (globalThis as { said?: string[] }).said ?? []))
+		.poll(() => two.evaluate(() => (globalThis as { said?: Array<string> }).said ?? []))
 		.toContainEqual(expect.stringMatching(/^Checking/));
 	await context.close();
 });
@@ -70,8 +78,9 @@ test("another service on the same host is sent no sign-in", async ({ page }) => 
 	await page.goto(served.link);
 	await page.getByTestId("install").waitFor();
 	await page.goto(`http://127.0.0.1:${served.other}/`);
-	const seen: Record<string, string>[] = await (await fetch(`http://127.0.0.1:${served.other}/seen`)).json();
+	const seen: Array<Record<string, string>> = await (await fetch(`http://127.0.0.1:${served.other}/seen`)).json();
 	expect(seen.length).toBeGreaterThan(0);
+
 	for (const headers of seen) {
 		expect(headers.cookie).toBeUndefined();
 		expect(headers["x-upkeep-signin"]).toBeUndefined();

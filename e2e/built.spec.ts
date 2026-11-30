@@ -42,11 +42,14 @@ test("the commits list is a labelled tab stop, scrolls past twelve lines, and cu
 	expect(title).toMatch(/on two GPUs at once$/);
 	const cut = await long.locator(".ct").evaluate((el) => el.scrollWidth > el.clientWidth);
 	expect(cut).toBe(true);
+
 	// Nothing in the pane scrolls sideways.
 	const side = await page.getByTestId("detail-llama").evaluate((el) => {
 		const scroller = el.closest(".scroll") ?? el;
+
 		return scroller.scrollWidth - scroller.clientWidth;
 	});
+
 	expect(side).toBeLessThanOrEqual(0);
 });
 
@@ -72,6 +75,7 @@ test("each starred failure of the plan reads its decided sentence on its row", a
 	// btop's put-back could not stop its unit, so the run stops there and Neovim, queued after it, never starts.
 	await expect(sentence(page)).toHaveText("1 updated, 7 failed, 1 not started", { timeout: 30_000 });
 	await page.keyboard.press("Escape");
+
 	const said = {
 		strata: "sudo needs a password here, so nothing was stopped or changed.",
 		comfyui: "The image queue has a job waiting. Nothing was changed.",
@@ -81,7 +85,10 @@ test("each starred failure of the plan reads its decided sentence on its row", a
 		tmux: "Would not start after the update, and putting 3.6a back failed: tmux did not answer. See the log.",
 		btop: "Could not stop btop to put 1.4.3 back. See the log.",
 	};
-	for (const [key, text] of Object.entries(said)) await expect(page.getByTestId(`sentence-${key}`)).toHaveText(text);
+
+	for (const [key, text] of Object.entries(said)) {
+		await expect(page.getByTestId(`sentence-${key}`)).toHaveText(text);
+	}
 });
 
 test("a put-back that failed stops the run there, and Install waits until that app is restored by hand", async ({

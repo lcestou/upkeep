@@ -33,6 +33,7 @@
 	);
 
 	const sameBuild = $derived(row.installed !== null && row.installed === row.latest);
+
 	// The whole change, as the cell's title and its accessible name; the drawn parts are hidden from assistive tech.
 	const said = $derived(
 		row.installed === null

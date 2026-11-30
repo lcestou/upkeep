@@ -3,7 +3,8 @@ import { open } from "node:fs/promises";
 import { dirname } from "node:path";
 import { MESSAGES } from "../shared/messages";
 import type { DownloadCheck } from "../shared/types";
-import { type Asset, type FetchLike, GITHUB_API } from "./github";
+import { GITHUB_API } from "./github";
+import type { Asset, FetchLike } from "./github";
 
 export type DownloadOpts = {
 	fetch: FetchLike;
@@ -52,23 +53,35 @@ async function attempt(
 	opts.signal?.addEventListener("abort", onOuterAbort);
 	let stalled = false;
 	let timer: ReturnType<typeof setTimeout> | undefined;
+
 	const arm = () => {
-		if (timer) clearTimeout(timer);
+		if (timer) {
+			clearTimeout(timer);
+		}
+
 		timer = setTimeout(() => {
 			stalled = true;
 			ctl.abort();
 		}, stallMs);
 	};
+
 	arm();
 	const fh = await open(file, "w");
+
 	try {
 		const res = await opts.fetch(url, { signal: ctl.signal, redirect: "follow", headers });
 		// An answer of any status is not a network error, so it is not retried.
 		started.any = true;
+
 		// A redirect from https to plain http would let anyone on the way swap the file.
-		if (url.startsWith("https://") && res.redirected && !res.url.startsWith("https://"))
+		if (url.startsWith("https://") && res.redirected && !res.url.startsWith("https://")) {
 			throw new Error(MESSAGES.downloadLeftHttps());
-		if (!res.ok || !res.body) throw new HttpFailed(res.status);
+		}
+
+		if (!res.ok || !res.body) {
+			throw new HttpFailed(res.status);
+		}
+
 		const length = Number(res.headers.get("content-length"));
 		const total = length > 0 ? length : null;
 		const hasher = new Bun.CryptoHasher("sha256");
@@ -77,30 +90,46 @@ async function attempt(
 		let bytes = 0;
 		opts.onProgress?.(0, total);
 		const reader = res.body.getReader();
+
 		for (;;) {
 			// oxlint-disable-next-line no-await-in-loop -- a stream is read one chunk at a time
 			const { done, value: chunk } = await reader.read();
-			if (done) break;
+
+			if (done) {
+				break;
+			}
+
 			arm();
 			hasher.update(chunk);
 			hasher512?.update(chunk);
+
 			// Awaited: a full disk must fail the download, not leave a short file behind a good hash.
 			for (let off = 0; off < chunk.byteLength;) {
 				// oxlint-disable-next-line no-await-in-loop -- a short write is finished before the next chunk
 				off += (await fh.write(chunk, off)).bytesWritten;
 			}
+
 			bytes += chunk.byteLength;
 			opts.onProgress?.(bytes, total);
 		}
+
 		await fh.sync();
 		const sha256 = hasher.digest("hex");
+
 		return hasher512 ? { bytes, sha256, sha512: hasher512.digest("hex") } : { bytes, sha256 };
-	} catch (err) {
-		if (stalled) throw new Stalled(MESSAGES.downloadStalled());
-		throw err;
+	} catch (error) {
+		if (stalled) {
+			throw new Stalled(MESSAGES.downloadStalled());
+		}
+
+		throw error;
 	} finally {
 		await fh.close();
-		if (timer) clearTimeout(timer);
+
+		if (timer) {
+			clearTimeout(timer);
+		}
+
 		opts.signal?.removeEventListener("abort", onOuterAbort);
 	}
 }
@@ -113,10 +142,14 @@ async function fetchTo(
 	headers?: Record<string, string>,
 ): Promise<DownloadResult> {
 	const started = { any: false };
+
 	try {
 		return await attempt(url, file, opts, started, headers);
-	} catch (err) {
-		if (err instanceof Stalled || started.any || opts.signal?.aborted) throw err;
+	} catch (error) {
+		if (error instanceof Stalled || started.any || opts.signal?.aborted) {
+			throw error;
+		}
+
 		// A cancel ends the wait at once, so a Stop is never held up by it.
 		await new Promise<void>((r) => {
 			const wait = setTimeout(r, opts.retryMs ?? 2000);
@@ -131,6 +164,7 @@ async function fetchTo(
 		});
 		// A cancel during the wait never reaches the second attempt: its listener would be added after the abort fired.
 		opts.signal?.throwIfAborted();
+
 		return attempt(url, file, opts, started, headers);
 	}
 }
@@ -142,12 +176,17 @@ async function fetchTo(
  */
 export async function download(url: string, file: string, opts: DownloadOpts): Promise<DownloadResult> {
 	mkdirSync(dirname(file), { recursive: true });
+
 	try {
 		return await fetchTo(url, file, opts);
-	} catch (err) {
+	} catch (error) {
 		const signed = opts.signedIn;
-		const isPrivate = err instanceof HttpFailed && err.status === 404 && signed?.url.startsWith(`${GITHUB_API}/`);
-		if (!isPrivate || !signed || opts.signal?.aborted) throw err;
+		const isPrivate = error instanceof HttpFailed && error.status === 404 && signed?.url.startsWith(`${GITHUB_API}/`);
+
+		if (!isPrivate || !signed || opts.signal?.aborted) {
+			throw error;
+		}
+
 		return fetchTo(signed.url, file, opts, {
 			Accept: "application/octet-stream",
 			Authorization: `Bearer ${signed.token}`,
@@ -169,15 +208,22 @@ export async function hashFile(file: string, sha512: boolean): Promise<DownloadR
 	const hasher512 = sha512 ? new Bun.CryptoHasher("sha512") : null;
 	let bytes = 0;
 	const reader = Bun.file(file).stream().getReader();
+
 	for (;;) {
 		// oxlint-disable-next-line no-await-in-loop -- a stream is read one chunk at a time
 		const { done, value } = await reader.read();
-		if (done) break;
+
+		if (done) {
+			break;
+		}
+
 		hasher.update(value);
 		hasher512?.update(value);
 		bytes += value.byteLength;
 	}
+
 	const sha256 = hasher.digest("hex");
+
 	return hasher512 ? { bytes, sha256, sha512: hasher512.digest("hex") } : { bytes, sha256 };
 }
 
@@ -194,20 +240,34 @@ export function needsSha512(asset: Pick<Asset, "sum">): boolean {
  * it whole. A sha512 sum with no sha512 in result fails, never passes unchecked.
  */
 export function verifyAsset(result: DownloadResult, asset: Pick<Asset, "size" | "digest" | "sum">): DownloadCheck {
-	if (asset.size > 0 && result.bytes !== asset.size)
+	if (asset.size > 0 && result.bytes !== asset.size) {
 		throw new Error(MESSAGES.downloadSizeMismatch(result.bytes, asset.size));
-	if (asset.size === 0 && !asset.sum && result.bytes < MIN_UNLISTED_BYTES)
+	}
+
+	if (asset.size === 0 && !asset.sum && result.bytes < MIN_UNLISTED_BYTES) {
 		throw new Error(MESSAGES.downloadTooSmall(result.bytes));
+	}
+
 	if (asset.digest) {
 		const want = asset.digest.replace(/^sha256:/, "").toLowerCase();
-		if (want !== result.sha256) throw new Error(MESSAGES.checksumMismatch());
+
+		if (want !== result.sha256) {
+			throw new Error(MESSAGES.checksumMismatch());
+		}
+
 		return "digest";
 	}
+
 	if (asset.sum) {
 		const got = asset.sum.algo === "sha512" ? result.sha512 : result.sha256;
-		if (got !== asset.sum.hex) throw new Error(MESSAGES.checksumFileMismatch(asset.sum.file));
+
+		if (got !== asset.sum.hex) {
+			throw new Error(MESSAGES.checksumFileMismatch(asset.sum.file));
+		}
+
 		return "sums";
 	}
+
 	return asset.size > 0 ? "size" : "none";
 }
 
@@ -225,7 +285,9 @@ export async function statedSize(url: string, fetch: FetchLike): Promise<number 
 			headers: { "accept-encoding": "identity" },
 			signal: AbortSignal.timeout(10_000),
 		});
+
 		const n = Number(res.headers.get("content-length"));
+
 		return res.ok && n > 0 ? n : undefined;
 	} catch {
 		return undefined;

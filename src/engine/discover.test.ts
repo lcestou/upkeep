@@ -17,7 +17,6 @@ import {
 	BAD_INPUT,
 	CATALOGUE_WHY,
 	bareName,
-	type DiscoverCtx,
 	appName,
 	displayName,
 	keyOf,
@@ -29,6 +28,7 @@ import {
 	stem,
 	suggest,
 } from "./discover";
+import type { DiscoverCtx } from "./discover";
 import { aptRepoHas, copiesOf } from "./extras/system";
 import { tomlTable } from "./manifest";
 import fdRelease from "./fixtures/sharkdp_fd.json";
@@ -41,26 +41,33 @@ import catalogueAssets from "./fixtures/catalogue-assets.json";
 import type { Asset, FetchLike } from "./github";
 import { ok, realRun, recordingRun, script, tempHome } from "./testkit";
 
-type Fixture = { tag_name: string; assets: { name: string; size: number }[] };
+type Fixture = { tag_name: string; assets: Array<{ name: string; size: number }> };
 
 let t: ReturnType<typeof tempHome>;
 let releases: Record<string, Fixture> = {};
-let searches: Record<string, { name: string; full_name: string; stargazers_count?: number }[]> = {};
-let fetched: string[] = [];
+let searches: Record<string, Array<{ name: string; full_name: string; stargazers_count?: number }>> = {};
+let fetched: Array<string> = [];
 let onPath: Record<string, string> = {};
-let lines: string[] = [];
+let lines: Array<string> = [];
+
 /** The read-only lists the other-copies check reads; a check of "what ran" leaves them out. */
 const LISTS = new Set(["flatpak", "snap", "apt-cache"]);
+
 /** What flatpak, snap and apt-cache print in a test; a tool with no entry is not installed. */
 let systemLists: Record<string, string> = {};
+
 /** The mount options findmnt prints for /usr: writable unless a test makes the system image-based. */
 let usrMount = "rw,relatime\n";
+
 /** What each tool manager's list prints in a test; a manager with no entry is not installed. */
 let managers: Record<string, string> = {};
+
 /** A repo's root at its release tag, by repo: the names in it and the text of the files a draft reads. */
 let roots: Record<string, Record<string, string>> = {};
+
 /** Asset bodies the fake download server serves; the release then lists their real size and digest. */
 let bodies: Record<string, Uint8Array<ArrayBuffer>> = {};
+
 /** .zsync files the fake server serves, by address. */
 let zsyncs: Record<string, string> = {};
 
@@ -69,21 +76,31 @@ const sha = (b: Uint8Array) => `sha256:${new Bun.CryptoHasher("sha256").update(b
 /** A real .tar.gz or .zip built from files: "elf" is a tiny executable with ELF magic, "#!…" an executable script, anything else plain text. */
 async function archive(files: Record<string, string>, zip = false): Promise<Uint8Array<ArrayBuffer>> {
 	const src = mkdtempSync(join(t.dir, "arc-"));
+
 	for (const [name, body] of Object.entries(files)) {
 		mkdirSync(join(src, name, ".."), { recursive: true });
+
 		if (body === "elf") {
-			writeFileSync(join(src, name), Buffer.from("\x7fELF\x02\x01\x01", "latin1"));
+			writeFileSync(join(src, name), Buffer.from("\u007fELF\u0002\u0001\u0001", "latin1"));
 			chmodSync(join(src, name), 0o755);
 		} else {
 			writeFileSync(join(src, name), body);
+
 			// A script is executable but not a program Upkeep installs.
-			if (body.startsWith("#!")) chmodSync(join(src, name), 0o755);
+			if (body.startsWith("#!")) {
+				chmodSync(join(src, name), 0o755);
+			}
 		}
 	}
+
 	const out = join(src, zip ? "../out.zip" : "../out.tar.gz");
 	const argv = zip ? ["zip", "-qr", out, "."] : ["tar", "czf", out, "-C", src, "."];
 	const r = await realRun(t.paths)(argv, { cwd: src });
-	if (r.code !== 0) throw new Error(r.stderr || r.stdout);
+
+	if (r.code !== 0) {
+		throw new Error(r.stderr || r.stdout);
+	}
+
 	return new Uint8Array(readFileSync(out));
 }
 
@@ -92,6 +109,7 @@ beforeEach(async () => {
 	bodies = {};
 	zsyncs = {};
 	managers = {};
+
 	for (const libc of ["gnu", "musl"]) {
 		const top = `fd-v10.5.2-x86_64-unknown-linux-${libc}`;
 		// oxlint-disable-next-line no-await-in-loop -- both archives share one temp tree
@@ -101,6 +119,7 @@ beforeEach(async () => {
 			[`${top}/autocomplete/fd.bash`]: "x",
 		});
 	}
+
 	releases = {
 		"sharkdp/fd": fdRelease,
 		"zen-browser/desktop": zenRelease,
@@ -115,19 +134,26 @@ beforeEach(async () => {
 	lines = [];
 	roots = {};
 });
+
 afterEach(() => t.cleanup());
 
 const fakeFetch: FetchLike = async (url) => {
 	fetched.push(url);
 	const rel = /^https:\/\/api\.github\.com\/repos\/([^/]+\/[^/]+)\/releases\/latest$/.exec(url);
+
 	if (rel) {
 		const r = releases[rel[1] ?? ""];
-		if (!r) return new Response('{"message":"Not Found"}', { status: 404 });
+
+		if (!r) {
+			return new Response('{"message":"Not Found"}', { status: 404 });
+		}
+
 		return Response.json({
 			tag_name: r.tag_name,
 			html_url: "",
 			assets: r.assets.map((a) => {
 				const body = bodies[a.name];
+
 				return {
 					name: a.name,
 					size: body ? body.length : a.size,
@@ -137,45 +163,79 @@ const fakeFetch: FetchLike = async (url) => {
 			}),
 		});
 	}
+
 	const listing = /^https:\/\/api\.github\.com\/repos\/([^/]+\/[^/]+)\/contents(?:\/([^?]+))?\?ref=/.exec(url);
+
 	if (listing) {
 		const root = roots[listing[1] ?? ""];
-		if (!root) return new Response('{"message":"Not Found"}', { status: 404 });
+
+		if (!root) {
+			return new Response('{"message":"Not Found"}', { status: 404 });
+		}
+
 		const path = listing[2];
-		if (!path) return Response.json(Object.keys(root).map((name) => ({ name, type: "file" })));
+
+		if (!path) {
+			return Response.json(Object.keys(root).map((name) => ({ name, type: "file" })));
+		}
+
 		const text = root[path];
+
 		return text === undefined
 			? new Response('{"message":"Not Found"}', { status: 404 })
 			: Response.json({ encoding: "base64", content: Buffer.from(text).toString("base64") });
 	}
+
 	const q = /^https:\/\/api\.github\.com\/search\/repositories\?q=([^+]+)\+in:name/.exec(url);
+
 	if (q) {
-		if (q[1] === "limited") return new Response('{"message":"API rate limit exceeded"}', { status: 403 });
+		if (q[1] === "limited") {
+			return new Response('{"message":"API rate limit exceeded"}', { status: 403 });
+		}
+
 		return Response.json({ items: searches[decodeURIComponent(q[1] ?? "")] ?? [] });
 	}
+
 	const zsync = zsyncs[url];
-	if (zsync !== undefined) return new Response(zsync);
+
+	if (zsync !== undefined) {
+		return new Response(zsync);
+	}
+
 	const body = bodies[url.replace("https://dl.test/", "")];
+
 	return body ? new Response(body) : new Response("", { status: 404 });
 };
 
-function ctx(specs: AppSpec[] = []) {
+function ctx(specs: Array<AppSpec> = []) {
 	// which is answered from a fake PATH; everything else runs for real on temp files only.
 	const rec = recordingRun(t.paths, (argv) => {
 		// The system's other copies: what each list prints in a test, none unless set.
 		if (argv[0] === "flatpak" || argv[0] === "snap" || argv[0] === "apt-cache") {
 			const out = systemLists[argv[0]];
+
 			return out === undefined ? { code: 127, stdout: "", stderr: "", timedOut: false } : ok(out);
 		}
+
 		if (argv[0] === "uv" || argv[0] === "pipx" || argv[0] === "npm") {
 			const out = managers[argv[0]];
+
 			return out === undefined ? { code: 127, stdout: "", stderr: "", timedOut: false } : ok(out);
 		}
-		if (argv[0] === "findmnt") return ok(usrMount);
-		if (argv[0] !== "which") return undefined;
+
+		if (argv[0] === "findmnt") {
+			return ok(usrMount);
+		}
+
+		if (argv[0] !== "which") {
+			return undefined;
+		}
+
 		const p = onPath[argv[1] ?? ""];
+
 		return p ? ok(`${p}\n`) : { code: 1, stdout: "", stderr: "", timedOut: false };
 	});
+
 	const c: DiscoverCtx = {
 		paths: t.paths,
 		run: rec.run,
@@ -186,20 +246,29 @@ function ctx(specs: AppSpec[] = []) {
 		searchGapMs: 0,
 		usrLocal: join(t.dir, "usr/local"),
 	};
+
 	return { c, calls: rec.calls };
 }
 
-const names = (f: Fixture) => f.assets.map((a) => ({ name: a.name, url: "", size: a.size, digest: null }) as Asset);
+const names = (f: Fixture) => f.assets.map((a) => ({ name: a.name, url: "", size: a.size, digest: null }));
 
 /** An ELF header, with the AppImage type-2 magic when image is set, and an optional update-information string. */
 function elf(file: string, opts: { image?: boolean; zsync?: string; size?: number } = {}): string {
 	const b = Buffer.alloc(opts.size ?? 4096);
-	b.write("\x7fELF", 0, "latin1");
-	if (opts.image) b.write("AI\x02", 8, "latin1");
-	if (opts.zsync) b.write(opts.zsync, 1024, "latin1");
+	b.write("\u007fELF", 0, "latin1");
+
+	if (opts.image) {
+		b.write("AI\u0002", 8, "latin1");
+	}
+
+	if (opts.zsync) {
+		b.write(opts.zsync, 1024, "latin1");
+	}
+
 	mkdirSync(join(file, ".."), { recursive: true });
 	writeFileSync(file, b);
 	chmodSync(file, 0o755);
+
 	return file;
 }
 
@@ -250,13 +319,13 @@ test("suggest refuses input that is not a repo, a link or a path", async () => {
 	expect(await suggest("fd please", ctx().c)).toEqual({ suggestions: [], problem: BAD_INPUT });
 });
 
-const CATALOGUE: AppSpec[] = [
+const CATALOGUE: Array<AppSpec> = [
 	{
 		key: "fd",
 		name: "fd",
 		kind: "archive",
 		repo: "sharkdp/fd",
-		asset: "x86_64-unknown-linux-gnu\\.tar\\.gz$",
+		asset: String.raw`x86_64-unknown-linux-gnu\.tar\.gz$`,
 		dest: "~/.local/bin/fd",
 		bins: ["fd"],
 	},
@@ -272,6 +341,7 @@ const CATALOGUE: AppSpec[] = [
 
 test("a name, key or repo in the catalogue answers with its tested table, sure, and today's release", async () => {
 	const c = { ...ctx().c, catalogue: CATALOGUE };
+
 	for (const input of ["fd", " FD ", "sharkdp/fd", "https://github.com/sharkdp/fd"]) {
 		// oxlint-disable-next-line no-await-in-loop -- one input at a time
 		const r = await suggest(input, c);
@@ -285,10 +355,12 @@ test("a name, key or repo in the catalogue answers with its tested table, sure, 
 			asset: { name: "fd-v10.5.2-x86_64-unknown-linux-gnu.tar.gz" },
 		});
 	}
+
 	const claude = await suggest("claude code", c);
 	expect(claude.suggestions[0]).toMatchObject({ spec: CATALOGUE[1], source: "catalogue", latest: null });
 	expect(fetched.filter((u) => u.includes("anthropic"))).toEqual([]);
 	expect(await suggest("not-in-it", c)).toEqual({ suggestions: [], problem: BAD_INPUT });
+
 	const telegram: AppSpec = {
 		key: "claude-code-telegram",
 		name: "claude-code-telegram",
@@ -297,6 +369,7 @@ test("a name, key or repo in the catalogue answers with its tested table, sure, 
 		latest: "github:RichardAtCT/claude-code-telegram",
 		update: ["y"],
 	};
+
 	const withTelegram = { ...ctx().c, catalogue: [...CATALOGUE, telegram] };
 	expect(
 		(await suggest("https://github.com/RichardAtCT/claude-code-telegram", withTelegram)).suggestions[0],
@@ -336,6 +409,7 @@ test("32-bit, other architectures, and an asset that names no architecture all l
 	expect(machineAssets(names(lazygitRelease)).candidates.map((c) => c.asset.name)).toEqual([
 		"lazygit_0.66.3_linux_x86_64.tar.gz",
 	]);
+
 	const odd = [
 		"t_386.tar.gz",
 		"t-i586.tar.gz",
@@ -348,6 +422,7 @@ test("32-bit, other architectures, and an asset that names no architecture all l
 		"t-x86-64.tar.gz",
 		"t-x86.64.tar.gz",
 	];
+
 	expect(
 		machineAssets(odd.map((name) => ({ name, url: "", size: 1, digest: null }))).candidates.map((c) => c.asset.name),
 	).toEqual(["t-x86-64.tar.gz", "t-x86.64.tar.gz", "t-linux-64bit.tar.gz", "t.tar.gz"]);
@@ -376,17 +451,21 @@ test("kinds: bare names, -gh and the machine triple are files; archives the inst
 test("the pattern makes the version a wildcard, matches one asset, and falls back to the exact name", () => {
 	const fd = { tag: "v10.5.2", version: "10.5.2", assets: names(fdRelease) };
 	expect(assetPattern("fd-v10.5.2-x86_64-unknown-linux-gnu.tar.gz", fd)).toEqual({
-		pattern: "^fd-.*-x86_64-unknown-linux-gnu\\.tar\\.gz$",
+		pattern: String.raw`^fd-.*-x86_64-unknown-linux-gnu\.tar\.gz$`,
 		widen: false,
 	});
-	expect(assetPattern("fd_10.5.2_amd64.deb", fd)).toEqual({ pattern: "^fd_.*_amd64\\.deb$", widen: false });
+	expect(assetPattern("fd_10.5.2_amd64.deb", fd)).toEqual({ pattern: String.raw`^fd_.*_amd64\.deb$`, widen: false });
 	const zen = { tag: "1.24.1b", version: "1.24.1", assets: names(zenRelease) };
-	expect(assetPattern("zen-x86_64.AppImage", zen)).toEqual({ pattern: "^zen-x86_64\\.AppImage$", widen: false });
+	expect(assetPattern("zen-x86_64.AppImage", zen)).toEqual({
+		pattern: String.raw`^zen-x86_64\.AppImage$`,
+		widen: false,
+	});
 	const rustdesk = { tag: "1.5.1", version: "1.5.1", assets: names(rustdeskRelease) };
 	expect(assetPattern("rustdesk-1.5.1-x86_64.deb", rustdesk)).toEqual({
-		pattern: "^rustdesk-[0-9][0-9A-Za-z.]*-x86_64\\.deb$",
+		pattern: String.raw`^rustdesk-[0-9][0-9A-Za-z.]*-x86_64\.deb$`,
 		widen: false,
 	});
+
 	const clash = {
 		tag: "v1.0",
 		version: "1.0",
@@ -398,7 +477,8 @@ test("the pattern makes the version a wildcard, matches one asset, and falls bac
 			],
 		}),
 	};
-	expect(assetPattern("app-1.0-x.zip", clash)).toEqual({ pattern: "^app-1\\.0-x\\.zip$", widen: true });
+
+	expect(assetPattern("app-1.0-x.zip", clash)).toEqual({ pattern: String.raw`^app-1\.0-x\.zip$`, widen: true });
 });
 
 test("names and keys", () => {
@@ -423,7 +503,7 @@ test("from a repo: an archive installed on PATH is found there and probed for it
 			name: "fd",
 			kind: "archive",
 			repo: "sharkdp/fd",
-			asset: "^fd-.*-x86_64-unknown-linux-gnu\\.tar\\.gz$",
+			asset: String.raw`^fd-.*-x86_64-unknown-linux-gnu\.tar\.gz$`,
 			dest: "~/.cargo/bin/fd",
 			bins: ["fd-v10.5.2-x86_64-unknown-linux-gnu/fd"],
 		},
@@ -445,7 +525,11 @@ test("from a repo: an archive installed on PATH is found there and probed for it
 test("from a repo: nothing installed goes to ~/.local/bin and is listed to install; a named asset is used", async () => {
 	const r = await suggest("https://github.com/sharkdp/fd", ctx().c, "fd-v10.5.2-x86_64-unknown-linux-musl.tar.gz");
 	expect(r.suggestions[0]).toMatchObject({
-		spec: { asset: "^fd-.*-x86_64-unknown-linux-musl\\.tar\\.gz$", dest: "~/.local/bin/fd", install_if_missing: true },
+		spec: {
+			asset: String.raw`^fd-.*-x86_64-unknown-linux-musl\.tar\.gz$`,
+			dest: "~/.local/bin/fd",
+			install_if_missing: true,
+		},
 		installed: null,
 		why: "Matched fd-v10.5.2-x86_64-unknown-linux-musl.tar.gz for this machine. It installs fd. Nothing is installed at ~/.local/bin/fd yet, so Install will put it there.",
 	});
@@ -459,7 +543,7 @@ test("from a repo: an installed AppImage is found by name and magic in ~/Applica
 	expect(r.suggestions[0]?.spec).toMatchObject({
 		kind: "appimage",
 		dest: "~/Applications/RustDesk-1.4.0.AppImage",
-		asset: "^rustdesk-.*-x86_64\\.AppImage$",
+		asset: String.raw`^rustdesk-.*-x86_64\.AppImage$`,
 	});
 	// The fake image prints nothing it understands, so the version stays unknown and the why says so.
 	expect(r.suggestions[0]?.installed).toBeNull();
@@ -471,7 +555,12 @@ test("from a repo: a program on PATH outside home makes the deb lead, with sudo"
 	onPath.rustdesk = script(join(t.dir, "usr/bin/rustdesk"), 'echo "1.5.0"');
 	const r = await suggest("rustdesk/rustdesk", ctx().c);
 	expect(r.suggestions[0]).toMatchObject({
-		spec: { kind: "deb", dest: onPath.rustdesk, sudo: true, asset: "^rustdesk-[0-9][0-9A-Za-z.]*-x86_64\\.deb$" },
+		spec: {
+			kind: "deb",
+			dest: onPath.rustdesk,
+			sudo: true,
+			asset: String.raw`^rustdesk-[0-9][0-9A-Za-z.]*-x86_64\.deb$`,
+		},
 		installed: "1.5.0",
 	});
 });
@@ -497,6 +586,7 @@ test("from a file: an AppImage that names its own release source", async () => {
 		image: true,
 		zsync: "gh-releases-zsync|zen-browser|desktop|latest|zen-x86_64.AppImage.zsync",
 	});
+
 	const r = await suggest(`file://${img}`, ctx().c);
 	expect(r.suggestions[0]).toMatchObject({
 		spec: {
@@ -519,19 +609,24 @@ test("from a file: the publisher's file pattern is the table's when it picks one
 		image: true,
 		zsync: "gh-releases-zsync|zen-browser|desktop|latest|zen-x86*.AppImage.zsync",
 	});
-	expect((await suggest(own, ctx().c)).suggestions[0]?.spec.asset).toBe("^zen-x86.*\\.AppImage$");
+
+	expect((await suggest(own, ctx().c)).suggestions[0]?.spec.asset).toBe(String.raw`^zen-x86.*\.AppImage$`);
+
 	// A pattern that also takes the aarch64 build is no table's: the picked file's own pattern is.
 	const both = elf(join(t.dir, "both/zen.AppImage"), {
 		image: true,
 		zsync: "gh-releases-zsync|zen-browser|desktop|latest|zen-*64.AppImage.zsync",
 	});
-	expect((await suggest(both, ctx().c)).suggestions[0]?.spec.asset).toBe("^zen-x86_64\\.AppImage$");
+
+	expect((await suggest(both, ctx().c)).suggestions[0]?.spec.asset).toBe(String.raw`^zen-x86_64\.AppImage$`);
+
 	const renamed = elf(join(t.dir, "old/zen.AppImage"), {
 		image: true,
 		zsync: "gh-releases-zsync|zen-browser|desktop|latest|Zen-Browser-*.AppImage.zsync",
 	});
+
 	expect((await suggest(renamed, ctx().c)).suggestions[0]).toMatchObject({
-		spec: { repo: "zen-browser/desktop", asset: "^zen-x86_64\\.AppImage$" },
+		spec: { repo: "zen-browser/desktop", asset: String.raw`^zen-x86_64\.AppImage$` },
 		confidence: "sure",
 	});
 });
@@ -541,8 +636,9 @@ test("from a file: a zsync| address into a forge's release is that release", asy
 		image: true,
 		zsync: "zsync|https://github.com/zen-browser/desktop/releases/latest/download/zen-x86_64.AppImage.zsync",
 	});
+
 	expect((await suggest(img, ctx().c)).suggestions[0]).toMatchObject({
-		spec: { repo: "zen-browser/desktop", kind: "appimage", asset: "^zen-x86_64\\.AppImage$" },
+		spec: { repo: "zen-browser/desktop", kind: "appimage", asset: String.raw`^zen-x86_64\.AppImage$` },
 		confidence: "sure",
 	});
 	expect(fetched.some((u) => u.includes("/search/"))).toBe(false);
@@ -560,7 +656,7 @@ test("from a file: a zsync| address on any other host is followed through its .z
 			name: "App",
 			kind: "appimage",
 			latest: `zsync:${address}`,
-			asset: "^App-.*-x86_64\\.AppImage$",
+			asset: String.raw`^App-.*-x86_64\.AppImage$`,
 			dest: "~/Applications/App.AppImage",
 		},
 		latest: "2.3.1",
@@ -575,21 +671,25 @@ test("from a file: a zsync| address on any other host is followed through its .z
 	// Already listed under that key: said on the card.
 	const listed = await suggest(img, ctx([{ key: "app", name: "App", kind: "appimage" }]).c);
 	expect(listed.suggestions[0]?.problem).toBe("App is already in the list.");
+
 	// A .zsync that cannot be read is the card's problem; the name is not searched instead.
 	const gone = elf(join(t.dir, "gone/Gone.AppImage"), {
 		image: true,
 		zsync: "zsync|https://dl.example.org/gone.zsync",
 	});
+
 	expect((await suggest(gone, ctx().c)).suggestions[0]).toMatchObject({
 		path: gone,
 		problem: "https://dl.example.org/gone.zsync answered 404.",
 	});
 	// A file name with no version gives nothing to compare.
 	zsyncs["https://dl.example.org/nover.zsync"] = "zsync: 0.6.2\nFilename: nover.AppImage\nURL: nover.AppImage\n\n";
+
 	const nover = elf(join(t.dir, "nover/nover.AppImage"), {
 		image: true,
 		zsync: "zsync|https://dl.example.org/nover.zsync",
 	});
+
 	expect((await suggest(nover, ctx().c)).suggestions[0]?.problem).toBe(
 		"The latest tag nover.AppImage is not a version Upkeep can compare.",
 	);
@@ -598,7 +698,7 @@ test("from a file: a zsync| address on any other host is followed through its .z
 test("update information: each form, and the ones Upkeep cannot follow", () => {
 	expect(readUpdateInfo("gh-releases-zsync|probono|AppImages|latest|Subsurface-*x86_64.AppImage.zsync")).toEqual({
 		repo: "probono/AppImages",
-		asset: "^Subsurface-.*x86_64\\.AppImage$",
+		asset: String.raw`^Subsurface-.*x86_64\.AppImage$`,
 	});
 	// A named tag such as continuous is not kept, and a missing pattern leaves the pick to Add app.
 	expect(readUpdateInfo("gh-releases-zsync|o|r|continuous|")).toEqual({ repo: "o/r", asset: "" });
@@ -607,20 +707,20 @@ test("update information: each form, and the ones Upkeep cannot follow", () => {
 		readUpdateInfo("zsync|https://gitlab.com/g/sub/app/-/releases/permalink/latest/downloads/App.AppImage.zsync"),
 	).toEqual({
 		repo: "gitlab.com/g/sub/app",
-		asset: "^App\\.AppImage$",
+		asset: String.raw`^App\.AppImage$`,
 	});
 	expect(
 		readUpdateInfo("zsync|https://codeberg.org/o/app/releases/download/latest/App%20x86_64.AppImage.zsync"),
 	).toEqual({
 		repo: "codeberg.org/o/app",
-		asset: "^App x86_64\\.AppImage$",
+		asset: String.raw`^App x86_64\.AppImage$`,
 	});
 	// A self-hosted forge counts once a table names its host.
 	const own = "zsync|https://git.example.org/o/app/releases/download/v1/App.AppImage.zsync";
 	expect(readUpdateInfo(own, new Map([["git.example.org", "gitea"]]))).toEqual({
 		repo: "git.example.org/o/app",
 		forge: "gitea",
-		asset: "^App\\.AppImage$",
+		asset: String.raw`^App\.AppImage$`,
 	});
 	expect(readUpdateInfo(own)).toEqual({
 		zsync: "https://git.example.org/o/app/releases/download/v1/App.AppImage.zsync",
@@ -637,8 +737,8 @@ test("update information: each form, and the ones Upkeep cannot follow", () => {
 test("from a file: the source in the last 2 MB of a big AppImage is found too", async () => {
 	const img = join(t.dir, "big.AppImage");
 	const b = Buffer.alloc(5 * 1024 * 1024);
-	b.write("\x7fELF", 0, "latin1");
-	b.write("AI\x02", 8, "latin1");
+	b.write("\u007fELF", 0, "latin1");
+	b.write("AI\u0002", 8, "latin1");
 	b.write("gh-releases-zsync|zen-browser|desktop|latest|x", b.length - 500, "latin1");
 	writeFileSync(img, b);
 	expect((await suggest(img, ctx().c)).suggestions[0]?.spec.repo).toBe("zen-browser/desktop");
@@ -648,7 +748,7 @@ test("from a file: a name search hit is a guess, a miss keeps the path", async (
 	const fd = elf(join(t.dir, "bin/fd"));
 	searches.fd = [
 		{ name: "fd-find", full_name: "x/fd-find" },
-		{ name: "FD", full_name: "sharkdp/fd", stargazers_count: 41000 },
+		{ name: "FD", full_name: "sharkdp/fd", stargazers_count: 41_000 },
 	];
 	const hit = await suggest(fd, ctx().c);
 	expect(hit.suggestions[0]).toMatchObject({
@@ -681,6 +781,7 @@ test("scan skips listed apps, symlinks, scripts and leftovers, and never runs wh
 	elf(join(bin, "fd.backup-1"));
 	elf(join(bin, "x.upkeep-new"));
 	elf(join(bin, "y.tmp"));
+
 	for (const n of [
 		"llama-server.bak-20260508-1744",
 		"llama-server.bak-build826-2026-05-13",
@@ -690,16 +791,20 @@ test("scan skips listed apps, symlinks, scripts and leftovers, and never runs wh
 		"x.prev",
 		"x.BAK",
 		"x~",
-	])
+	]) {
 		elf(join(bin, n));
+	}
+
 	symlinkSync(listed, join(bin, "fd-link"));
 	script(join(bin, "helper"), "echo hi");
 	const notExec = elf(join(t.paths.home, "bin/data"));
 	chmodSync(notExec, 0o644);
-	const specs: AppSpec[] = [
+
+	const specs: Array<AppSpec> = [
 		{ key: "fd", name: "fd", kind: "archive", dest: "~/.local/bin/fd", bins: ["fd"] },
 		{ key: "yazi", name: "Yazi", kind: "archive", dest: "~/.local/bin/yazi", bins: ["x/ya"] },
 	];
+
 	const { c, calls } = ctx(specs);
 	const r = await scan(c);
 	expect(r.suggestions.map((s) => [s.path, s.problem ?? null])).toEqual([
@@ -716,10 +821,12 @@ test("scan skips a file named after an app the list tracks without a dest", asyn
 	elf(join(bin, "cursor.appimage"), { image: true });
 	elf(join(bin, "Strata"));
 	elf(join(bin, "cursory"));
-	const specs: AppSpec[] = [
+
+	const specs: Array<AppSpec> = [
 		{ key: "cursor", name: "Cursor", kind: "command", check: ["cursor", "--version"] },
 		{ key: "strata-engine", name: "Strata", kind: "manual", process: "strata" },
 	];
+
 	const r = await scan(ctx(specs).c);
 	expect(r.suggestions.map((s) => s.path)).toEqual([join(bin, "cursory")]);
 });
@@ -816,15 +923,19 @@ test("scan offers what uv, pipx, npm and cargo installed, as command tables that
 
 test("scan leaves out manager tools the list already tracks, by key, process, check, update or latest", async () => {
 	managers.uv = "pr-agent v0.49.0\nyt-dlp v1.0\nhttpie v3.0\nruff v0.5.0\nblack v1.0\nfree v1.0\n";
-	for (const n of ["pr-agent", "yt-dlp", "httpie", "ruff", "black", "free"])
+
+	for (const n of ["pr-agent", "yt-dlp", "httpie", "ruff", "black", "free"]) {
 		uvTool(n, `[tool]\nrequirements = [{ name = "${n}" }]\n`);
-	const specs: AppSpec[] = [
+	}
+
+	const specs: Array<AppSpec> = [
 		{ key: "pr-agent", name: "pr-agent", kind: "command", check: ["pr-agent", "--version"] },
 		{ key: "dl", name: "Downloader", kind: "command", check: ["sh", "-c", "uv tool list | grep yt-dlp"] },
 		{ key: "http", name: "HTTPie", kind: "manual", process: "httpie" },
 		{ key: "r", name: "R", kind: "command", check: ["x"], latest: "pypi:ruff" },
 		{ key: "b", name: "B", kind: "command", check: ["x"], update: ["pipx", "install", "--force", "black==1"] },
 	];
+
 	const r = await scan(ctx(specs).c);
 	expect(r.suggestions.map((x) => x.spec.key)).toEqual(["free"]);
 });
@@ -837,7 +948,8 @@ test("a scoped npm package is tracked by a table named as the package without it
 			ripgrep: { version: "14.1.0" },
 		},
 	});
-	const specs: AppSpec[] = [
+
+	const specs: Array<AppSpec> = [
 		{
 			key: "claude",
 			name: "Claude Code",
@@ -849,6 +961,7 @@ test("a scoped npm package is tracked by a table named as the package without it
 		// An unscoped package is matched by key, process, check, update or latest only, never by a table's name.
 		{ key: "rg", name: "ripgrep", kind: "archive", repo: "BurntSushi/ripgrep" },
 	];
+
 	expect((await scan(ctx(specs).c)).suggestions.map((x) => x.spec.key)).toEqual(["scope-other", "ripgrep"]);
 });
 
@@ -910,6 +1023,7 @@ test("a repo whose stems are all too short falls back to the repo name", async (
 const none = { code: 1, stdout: "", stderr: "", timedOut: false };
 
 const RG = "ripgrep-15.2.0-x86_64-unknown-linux-musl";
+
 const ripgrep = async () => {
 	bodies[`${RG}.tar.gz`] = await archive({
 		[`${RG}/rg`]: "elf",
@@ -965,7 +1079,11 @@ test("a program in /usr/local stays where it is and is installed with sudo", asy
 
 test("a zip's programs are read too, the stem's program leads, and more than six are cut to the top or bin/", async () => {
 	const files: Record<string, string> = { "tool/bin/tool": "elf", "tool/bin/helper": "elf", "tool/README": "x" };
-	for (let i = 1; i <= 6; i++) files[`tool/libexec/extra${i}`] = "elf";
+
+	for (let i = 1; i <= 6; i++) {
+		files[`tool/libexec/extra${i}`] = "elf";
+	}
+
 	bodies["tool-1.0-linux-x86_64.zip"] = await archive(files, true);
 	releases["o/tool"] = { tag_name: "v1.0", assets: [{ name: "tool-1.0-linux-x86_64.zip", size: 0 }] };
 	const r = await suggest("o/tool", ctx().c);
@@ -988,7 +1106,7 @@ test("an archive with no program in it is refused, and a scan never opens one", 
 	await ripgrep();
 	const bin = join(t.paths.home, ".local/bin");
 	elf(join(bin, "ripgrep"));
-	searches.ripgrep = [{ name: "ripgrep", full_name: "BurntSushi/ripgrep", stargazers_count: 50000 }];
+	searches.ripgrep = [{ name: "ripgrep", full_name: "BurntSushi/ripgrep", stargazers_count: 50_000 }];
 	fetched = [];
 	const { c, calls } = ctx();
 	const r = await scan(c);
@@ -1012,14 +1130,23 @@ test("examples: what the owner gets for six repos", async () => {
 			{ name: "obsidian-1.9.4.tar.gz", size: 1 },
 		],
 	};
+
 	// rustdesk is the owner's dpkg install; nothing else is on disk. Only tar runs for real, on the test's own archives.
 	const rec = recordingRun(t.paths, (argv) => {
-		if (argv[0] === "tar" || argv[0] === "unzip") return undefined;
-		if (argv[0] === "which") return argv[1] === "rustdesk" || argv[1] === "dpkg" ? ok(`/usr/bin/${argv[1]}\n`) : none;
+		if (argv[0] === "tar" || argv[0] === "unzip") {
+			return undefined;
+		}
+
+		if (argv[0] === "which") {
+			return argv[1] === "rustdesk" || argv[1] === "dpkg" ? ok(`/usr/bin/${argv[1]}\n`) : none;
+		}
+
 		return argv[0] === "/usr/bin/rustdesk" ? ok("1.5.1\n") : none;
 	});
+
 	const c: DiscoverCtx = { ...ctx().c, run: rec.run };
-	const out: string[] = [];
+	const out: Array<string> = [];
+
 	for (const repo of [
 		"sharkdp/fd",
 		"zen-browser/desktop",
@@ -1030,8 +1157,12 @@ test("examples: what the owner gets for six repos", async () => {
 	]) {
 		// oxlint-disable-next-line no-await-in-loop -- in order, for a stable listing
 		const spec = (await suggest(repo, c)).suggestions[0]?.spec;
-		if (spec) out.push(tomlTable(spec));
+
+		if (spec) {
+			out.push(tomlTable(spec));
+		}
 	}
+
 	expect(out.join("\n")).toBe(`[apps.fd]
 name = "fd"
 kind = "archive"
@@ -1226,6 +1357,7 @@ test("a catalogue app with no release file here gets the drafted build as a gues
 	releases["o/cat"] = { tag_name: "v1.0", assets: [{ name: "cat-1.0-aarch64.tar.gz", size: 1 }] };
 	roots["o/cat"] = { "go.mod": "module example.com/cat\n" };
 	onPath.go = "/usr/bin/go";
+
 	const entry: AppSpec = {
 		key: "cat",
 		name: "Cat",
@@ -1234,6 +1366,7 @@ test("a catalogue app with no release file here gets the drafted build as a gues
 		asset: "x86_64",
 		dest: "~/.local/bin/cat",
 	};
+
 	const s = (await suggest("cat", { ...ctx().c, catalogue: [entry] })).suggestions[0];
 	expect(s?.spec.kind).toBe("source");
 	expect(s?.confidence).toBe("guess");
@@ -1250,14 +1383,16 @@ test("a catalogue table stays sure when the release's best file is of another ki
 			{ name: "both-1.0-x86_64-linux.tar.gz", size: 1 },
 		],
 	};
+
 	const entry: AppSpec = {
 		key: "both",
 		name: "Both",
 		kind: "archive",
 		repo: "o/both",
-		asset: "tar\\.gz$",
+		asset: String.raw`tar\.gz$`,
 		dest: "~/.local/bin/both",
 	};
+
 	const s = (await suggest("both", { ...ctx().c, catalogue: [entry] })).suggestions[0];
 	expect(s?.spec.kind).toBe("archive");
 	expect(s?.source).toBe("catalogue");
@@ -1274,15 +1409,17 @@ test("a catalogue table for a .deb, on a machine that takes no .deb, gives the s
 			{ name: "pkgapp-2.0-x86_64.AppImage", size: 1 },
 		],
 	};
+
 	const entry: AppSpec = {
 		key: "pkgapp",
 		name: "PkgApp",
 		kind: "deb",
 		repo: "o/pkgapp",
-		asset: "x86_64\\.deb$",
+		asset: String.raw`x86_64\.deb$`,
 		dest: "/usr/bin/pkgapp",
 		sudo: true,
 	};
+
 	// With dpkg the tested table answers.
 	onPath = { dpkg: "/usr/bin/dpkg" };
 	expect((await suggest("pkgapp", { ...ctx().c, catalogue: [entry] })).suggestions[0]?.spec.kind).toBe("deb");
@@ -1296,9 +1433,9 @@ test("a catalogue table for a .deb, on a machine that takes no .deb, gives the s
 	expect((await suggest("pkgapp", { ...ctx().c, catalogue: [entry] })).suggestions[0]?.spec.kind).toBe("appimage");
 	// A machine that takes the .deb keeps the table's own answer when its pattern matches nothing: no quiet swap.
 	onPath = { dpkg: "/usr/bin/dpkg" };
-	const renamed = { ...entry, asset: "amd64-v3\\.deb$" };
+	const renamed = { ...entry, asset: String.raw`amd64-v3\.deb$` };
 	expect((await suggest("pkgapp", { ...ctx().c, catalogue: [renamed] })).problem).toBe(
-		"No release asset matches amd64-v3\\.deb$.",
+		String.raw`No release asset matches amd64-v3\.deb$.`,
 	);
 	onPath = { rpm: "/usr/bin/rpm" };
 	// A release of only the .deb still says nothing runs here.
@@ -1315,21 +1452,23 @@ test("a catalogue table: no matching release file is a problem, a picked file ke
 		],
 	};
 	bodies["pick-v1.2.0-x86_64-linux.tar.gz"] = await archive({ "pick/pick": "elf" });
+
 	const entry: AppSpec = {
 		key: "pick",
 		name: "Pick",
 		kind: "archive",
 		repo: "o/pick",
-		asset: "musl\\.tar\\.gz$",
+		asset: String.raw`musl\.tar\.gz$`,
 		dest: "~/.local/bin/pick",
 		bins: ["pick"],
 		version_args: ["version", "-s"],
 	};
+
 	const c = { ...ctx().c, catalogue: [entry] };
 	// The table names a musl build this release does not ship: no other file stands in for it.
-	expect((await suggest("pick", c)).problem).toBe("No release asset matches musl\\.tar\\.gz$.");
+	expect((await suggest("pick", c)).problem).toBe(String.raw`No release asset matches musl\.tar\.gz$.`);
 	// The table names a file the release has but this machine cannot take: that is what it says.
-	const sz = { ...entry, asset: "\\.7z$" };
+	const sz = { ...entry, asset: String.raw`\.7z$` };
 	releases["o/pick"]?.assets.push({ name: "pick-1.2.0-x86_64-linux.7z", size: 1 });
 	expect((await suggest("pick", { ...ctx().c, catalogue: [sz] })).problem).toBe(
 		"No asset of o/pick's latest release runs on this machine. Its Linux builds are .7z archives, which Upkeep cannot open yet.",
@@ -1343,11 +1482,16 @@ test("a catalogue table: no matching release file is a problem, a picked file ke
 	const bin = join(t.paths.home, ".local/bin/pick");
 	elf(bin);
 	const rec = ctx();
-	await suggest("pick", { ...rec.c, catalogue: [{ ...entry, asset: "linux\\.tar\\.gz$" }] });
+	await suggest("pick", { ...rec.c, catalogue: [{ ...entry, asset: String.raw`linux\.tar\.gz$` }] });
 	expect(rec.calls.some((x) => x.argv[0] === bin && x.argv[1] === "version" && x.argv[2] === "-s")).toBe(true);
 	// A table with probe = false never runs the installed program, and its version stays unread.
 	const quiet = ctx();
-	const s = await suggest("pick", { ...quiet.c, catalogue: [{ ...entry, asset: "linux\\.tar\\.gz$", probe: false }] });
+
+	const s = await suggest("pick", {
+		...quiet.c,
+		catalogue: [{ ...entry, asset: String.raw`linux\.tar\.gz$`, probe: false }],
+	});
+
 	expect(quiet.calls.some((x) => x.argv[0] === bin)).toBe(false);
 	expect(s.suggestions[0]).toMatchObject({ installed: null, spec: { probe: false } });
 });
@@ -1369,13 +1513,26 @@ test("a crate cargo installed into a scanned folder is offered once, as cargo's 
 test("Add app from a GitLab link, a Codeberg repo and a self-hosted forge a table already names", async () => {
 	const forges: FetchLike = async (url, init) => {
 		fetched.push(url);
-		if (url.startsWith("https://gitlab.com/api/v4/projects/gitlab-org%2Fgitlab-runner/"))
+
+		if (url.startsWith("https://gitlab.com/api/v4/projects/gitlab-org%2Fgitlab-runner/")) {
 			return Response.json(gitlabRelease);
-		if (url.startsWith("https://codeberg.org/api/v1/repos/forgejo/forgejo/")) return Response.json(codebergRelease);
-		if (url.startsWith("https://git.example.org/api/v1/repos/me/forgejo/")) return Response.json(codebergRelease);
-		if (url.startsWith("https://gitlab.com/api/")) return new Response('{"message":"404 Not Found"}', { status: 404 });
+		}
+
+		if (url.startsWith("https://codeberg.org/api/v1/repos/forgejo/forgejo/")) {
+			return Response.json(codebergRelease);
+		}
+
+		if (url.startsWith("https://git.example.org/api/v1/repos/me/forgejo/")) {
+			return Response.json(codebergRelease);
+		}
+
+		if (url.startsWith("https://gitlab.com/api/")) {
+			return new Response('{"message":"404 Not Found"}', { status: 404 });
+		}
+
 		return fakeFetch(url, init);
 	};
+
 	const runner = await suggest("https://gitlab.com/gitlab-org/gitlab-runner/-/releases", { ...ctx().c, fetch: forges });
 	expect(runner.suggestions[0]?.spec).toMatchObject({
 		kind: "file",
@@ -1395,6 +1552,7 @@ test("Add app from a GitLab link, a Codeberg repo and a self-hosted forge a tabl
 		suggestions: [],
 		problem: "gitlab.com/no/such has no published release.",
 	});
+
 	const known: AppSpec = {
 		key: "other",
 		name: "Other",
@@ -1404,6 +1562,7 @@ test("Add app from a GitLab link, a Codeberg repo and a self-hosted forge a tabl
 		asset: "x",
 		dest: "~/x",
 	};
+
 	const own = await suggest("https://git.example.org/me/forgejo", { ...ctx([known]).c, fetch: forges });
 	expect(own.suggestions[0]?.spec).toMatchObject({ repo: "git.example.org/me/forgejo", forge: "gitea" });
 	expect(await suggest("https://git.example.org/me/forgejo", { ...ctx().c, fetch: forges })).toEqual({
@@ -1415,7 +1574,7 @@ test("Add app from a GitLab link, a Codeberg repo and a self-hosted forge a tabl
 });
 
 /** The asset names machineAssets keeps for an aarch64 machine, best first. */
-const onArm = (list: string[]) =>
+const onArm = (list: Array<string>) =>
 	machineAssets(
 		list.map((name) => ({ name, url: "", size: 1, digest: null })),
 		[],
@@ -1463,7 +1622,10 @@ test("on aarch64 the asset filter keeps only builds that name aarch64 or arm64, 
 	).toEqual(["t-linux-arm64.tar.gz", "t_1.0_all.deb", "t-1.0.noarch.rpm"]);
 });
 
-const FD_ARM: AppSpec = { ...(CATALOGUE[0] as AppSpec), asset_aarch64: "aarch64-unknown-linux-gnu\\.tar\\.gz$" };
+const FD_ARM: AppSpec = {
+	...(CATALOGUE[0] as AppSpec),
+	asset_aarch64: String.raw`aarch64-unknown-linux-gnu\.tar\.gz$`,
+};
 
 /** The fd aarch64 archives as real tarballs, so a lookup inside finds the program. */
 async function fdArm() {
@@ -1489,7 +1651,7 @@ test("on aarch64 a catalogue table's aarch64 pattern picks the file, and a picke
 	expect(picked.suggestions[0]?.spec).toEqual({
 		...FD_ARM,
 		install_if_missing: true,
-		asset_aarch64: "^fd-.*-aarch64-unknown-linux-musl\\.tar\\.gz$",
+		asset_aarch64: String.raw`^fd-.*-aarch64-unknown-linux-musl\.tar\.gz$`,
 	});
 	// The same table on an x86_64 machine still takes its x86_64 pattern.
 	const x86 = await suggest("fd", { ...ctx().c, catalogue: [FD_ARM] });
@@ -1511,9 +1673,13 @@ test("on aarch64 an app added by repo keeps its pattern as asset_aarch64, named 
 	await fdArm();
 	const r = await suggest("sharkdp/fd", { ...ctx().c, arch: "aarch64" });
 	const spec = r.suggestions[0]?.spec;
-	expect(spec).toMatchObject({ key: "fd", name: "fd", asset_aarch64: "^fd-.*-aarch64-unknown-linux-gnu\\.tar\\.gz$" });
+	expect(spec).toMatchObject({
+		key: "fd",
+		name: "fd",
+		asset_aarch64: String.raw`^fd-.*-aarch64-unknown-linux-gnu\.tar\.gz$`,
+	});
 	expect(spec?.asset).toBeUndefined();
-	expect(spec && tomlTable(spec)).toContain("asset_aarch64 = '^fd-.*-aarch64-unknown-linux-gnu\\.tar\\.gz$'");
+	expect(spec && tomlTable(spec)).toContain(String.raw`asset_aarch64 = '^fd-.*-aarch64-unknown-linux-gnu\.tar\.gz$'`);
 });
 
 test("on arm64 a file's name loses its arm suffix too, and a file naming arm64 beside another arch is no arm64 build", () => {
@@ -1521,6 +1687,7 @@ test("on arm64 a file's name loses its arm suffix too, and a file naming arm64 b
 	expect(bareName("rustdesk-aarch64.AppImage")).toBe("rustdesk");
 	expect(bareName("tool-linux-x86_64.AppImage")).toBe("tool");
 	const asset = (name: string) => ({ name, url: "", size: 1, digest: null });
+
 	const names = machineAssets(
 		[
 			asset("tool-arm64-armv7-bundle.tar.gz"),
@@ -1534,6 +1701,7 @@ test("on arm64 a file's name loses its arm suffix too, and a file naming arm64 b
 		[],
 		"aarch64",
 	).candidates.map((c) => c.asset.name);
+
 	expect(names.toSorted()).toEqual([
 		"other-linux-aarch64-armv8.tar.gz",
 		"third-arm64-x64ffmpeg.tar.gz",
@@ -1565,10 +1733,11 @@ test("a catalogue app found through latest (json:) with nothing at its dest land
 		key: "cursor",
 		name: "Cursor",
 		kind: "appimage",
-		asset: "\\.AppImage$",
+		asset: String.raw`\.AppImage$`,
 		dest: "~/.local/bin/cursor.appimage",
 		latest: "json:https://api.test/cursor",
 	};
+
 	const ask = () => suggest("cursor", { ...ctx().c, catalogue: [cursor] });
 	expect((await ask()).suggestions[0]?.spec.install_if_missing).toBe(true);
 	// Installed already: the table stays as the catalogue wrote it.
@@ -1581,10 +1750,12 @@ test("a catalogue app the rate limit stops ends the scan there, as a search does
 	elf(join(bin, "fd"));
 	elf(join(bin, "zzz"));
 	const { c } = ctx();
+
 	const limited: FetchLike = async (url, init) =>
 		url.includes("/releases/latest")
 			? new Response('{"message":"API rate limit exceeded"}', { status: 403 })
 			: fakeFetch(url, init);
+
 	const r = await scan({ ...c, fetch: limited, catalogue: CATALOGUE });
 	expect(r.suggestions.map((s) => s.path)).toEqual([join(bin, "fd")]);
 	expect(fetched.some((u) => u.includes("/search/"))).toBe(false);
@@ -1599,8 +1770,13 @@ test("a clone build not installed yet lands in Ready to install; a tool that upd
 		dest: "/nonexistent/upkeep-test/tmux",
 		build: ["make"],
 	};
+
 	const claude = CATALOGUE[1];
-	if (!claude) throw new Error("no claude table");
+
+	if (!claude) {
+		throw new Error("no claude table");
+	}
+
 	const c = { ...ctx().c, catalogue: [tmux, claude] };
 	expect((await suggest("tmux", c)).suggestions[0]?.spec.install_if_missing).toBe(true);
 	// claude is not on the fake PATH.
@@ -1616,10 +1792,11 @@ test("a suggestion says what else keeps the app up to date, and can still be add
 		key: "zen",
 		name: "Zen Browser",
 		kind: "appimage",
-		asset: "\\.AppImage$",
+		asset: String.raw`\.AppImage$`,
 		dest: "~/.local/bin/zen.appimage",
 		latest: "json:https://api.test/zen",
 	};
+
 	systemLists.flatpak = "app.zen_browser.zen\tZen Browser\nio.github.other.App\tOther\n";
 	systemLists.snap = "Name  Version  Rev  Tracking  Publisher  Notes\nzen-browser  1.0  1  latest/stable  x  -\n";
 	const listed: AppSpec = { ...zen, key: "zen-old", name: "Zen (old table)" };
@@ -1643,6 +1820,7 @@ test("a package app apt also knows from a repository says the system's updates i
 		repo: "rustdesk/rustdesk",
 		dest: "/usr/bin/rustdesk",
 	};
+
 	expect(copiesOf("rustdesk", "RustDesk", { flatpaks: [], snaps: [] })).toEqual({ flatpak: null, snap: null });
 	systemLists["apt-cache"] =
 		"rustdesk:\n  Installed: 1.5.3\n  Version table:\n *** 1.5.3 500\n        500 https://repo.test/apt stable/main amd64 Packages\n        100 /var/lib/dpkg/status\n";
@@ -1651,7 +1829,7 @@ test("a package app apt also knows from a repository says the system's updates i
 	systemLists["apt-cache"] =
 		"rustdesk:\n  Installed: 1.5.3\n  Version table:\n *** 1.5.3 100\n        100 /var/lib/dpkg/status\n";
 	expect(await aptRepoHas({ run }, "rustdesk")).toBe(false);
-	void deb;
+	deb;
 });
 
 test("scan finds a catalogue package app installed outside home, at its table's dest", async () => {
@@ -1661,14 +1839,16 @@ test("scan finds a catalogue package app installed outside home, at its table's 
 		tag_name: "1.5.3",
 		assets: [{ name: "rustdesk-1.5.3-x86_64.deb", size: 30_000_000 }],
 	};
+
 	const deb: AppSpec = {
 		key: "rustdesk",
 		name: "RustDesk",
 		kind: "deb",
 		repo: "rustdesk/rustdesk",
-		asset: "^rustdesk-[0-9.]+-x86_64\\.deb$",
+		asset: String.raw`^rustdesk-[0-9.]+-x86_64\.deb$`,
 		dest,
 	};
+
 	const r = await scan({ ...ctx().c, catalogue: [deb] });
 	expect(r.suggestions.map((s) => [s.spec.key, s.source, s.path, s.confidence])).toEqual([
 		["rustdesk", "scan", dest, "sure"],
@@ -1681,14 +1861,16 @@ test("Add app names the program a tarball needs when the system lacks it", async
 	releases["o/needxz"] = { tag_name: "v1.0", assets: [{ name: "needxz-1.0-x86_64-linux.tar.xz", size: 3 }] };
 	bodies["needxz-1.0-x86_64-linux.tar.xz"] = new Uint8Array([1, 2, 3]);
 	const base = ctx().c;
+
 	// GNU tar on a system without xz (Ubuntu's minimal images).
 	const run = Object.assign(
-		async (argv: string[], opts?: Parameters<typeof base.run>[1]) =>
+		async (argv: Array<string>, opts?: Parameters<typeof base.run>[1]) =>
 			argv[0] === "tar"
 				? { code: 2, stdout: "", stderr: "tar (child): xz: Cannot exec: No such file or directory", timedOut: false }
 				: base.run(argv, opts),
 		base.run,
 	);
+
 	expect((await suggest("o/needxz", { ...base, run })).problem).toBe(
 		"Opening needxz-1.0-x86_64-linux.tar.xz needs the xz program, which is not installed. Install xz from the system's packages, then try again.",
 	);
@@ -1698,14 +1880,16 @@ test("Add app names unzip when a zip release meets a system without it", async (
 	releases["o/needzip"] = { tag_name: "v1.0", assets: [{ name: "needzip-1.0-x86_64-linux.zip", size: 3 }] };
 	bodies["needzip-1.0-x86_64-linux.zip"] = new Uint8Array([1, 2, 3]);
 	const base = ctx().c;
+
 	// The runner answers 127 when the program itself is not there.
 	const run = Object.assign(
-		async (argv: string[], opts?: Parameters<typeof base.run>[1]) =>
+		async (argv: Array<string>, opts?: Parameters<typeof base.run>[1]) =>
 			argv[0] === "unzip"
 				? { code: 127, stdout: "", stderr: "Executable not found in $PATH: unzip", timedOut: false }
 				: base.run(argv, opts),
 		base.run,
 	);
+
 	expect((await suggest("o/needzip", { ...base, run })).problem).toBe(
 		"Opening needzip-1.0-x86_64-linux.zip needs the unzip program, which is not installed. Install unzip from the system's packages, then try again.",
 	);
@@ -1713,6 +1897,7 @@ test("Add app names unzip when a zip release meets a system without it", async (
 
 test("Add app refuses a table whose dest holds a script or another tool, and adds over a program", async () => {
 	releases["o/httpx"] = { tag_name: "v1.6.0", assets: [{ name: "httpx-1.6.0-linux-amd64", size: 1 }] };
+
 	const entry: AppSpec = {
 		key: "httpx",
 		name: "httpx",
@@ -1721,6 +1906,7 @@ test("Add app refuses a table whose dest holds a script or another tool, and add
 		asset: "linux-amd64$",
 		dest: "~/.local/bin/httpx",
 	};
+
 	const dest = join(t.paths.home, ".local/bin/httpx");
 	// A Python tool of the same name, installed some other way.
 	mkdirSync(join(dest, ".."), { recursive: true });
@@ -1747,6 +1933,7 @@ test("Add app from a repo refuses when the program it would replace on PATH is a
 
 test("a catalogue table checks its own dest: a script elsewhere on PATH is not it, and a folder app's own link is its own", async () => {
 	releases["o/httpx"] = { tag_name: "v1.6.0", assets: [{ name: "httpx-1.6.0-linux-amd64", size: 1 }] };
+
 	const entry: AppSpec = {
 		key: "httpx",
 		name: "httpx",
@@ -1755,6 +1942,7 @@ test("a catalogue table checks its own dest: a script elsewhere on PATH is not i
 		asset: "linux-amd64$",
 		dest: "~/.local/bin/httpx",
 	};
+
 	// A script of the same name earlier on PATH, outside the table's dest: the table installs to its own dest, which is free.
 	const elsewhere = join(t.paths.home, "go/bin/httpx");
 	mkdirSync(join(elsewhere, ".."), { recursive: true });
@@ -1768,45 +1956,57 @@ test("a catalogue table checks its own dest: a script elsewhere on PATH is not i
 	writeFileSync(join(folder, "bin/rt"), "#!/bin/sh\nexec ../lib/rt-real\n");
 	mkdirSync(join(t.paths.home, ".local/bin"), { recursive: true });
 	symlinkSync(join(folder, "bin/rt"), join(t.paths.home, ".local/bin/rt"));
+
 	const rt: AppSpec = {
 		key: "rt",
 		name: "rt",
 		kind: "archive",
 		repo: "o/rt",
-		asset: "linux-amd64\\.tar\\.gz$",
+		asset: String.raw`linux-amd64\.tar\.gz$`,
 		dest: "~/.local/bin/rt",
 		folder: "~/.local/share/rt",
 		bins: ["bin/rt"],
 		probe: false,
 	};
+
 	expect((await suggest("rt", { ...ctx().c, catalogue: [rt] })).suggestions[0]?.problem).toBeUndefined();
 });
 
 test("a name the shipped catalogue lacks is read from the catalogue online; a table there that runs commands is not", async () => {
 	releases["o/newtool"] = { tag_name: "v1.0.0", assets: [{ name: "newtool-linux-amd64", size: 1 }] };
+
 	const online: Record<string, string> = {
 		newtool:
 			'[apps.newtool]\nname = "New Tool"\nkind = "file"\nrepo = "o/newtool"\nasset = \'linux-amd64$\'\ndest = "~/.local/bin/newtool"\n',
 		runs: '[apps.runs]\nname = "Runs"\nkind = "command"\ncheck = ["runs", "--version"]\nlatest = "npm:runs"\nupdate = ["runs", "up"]\n',
 	};
-	const asked: string[] = [];
+
+	const asked: Array<string> = [];
+
 	const c = {
 		...ctx().c,
 		catalogueUrl: "https://raw.test/catalogue",
 		fetch: (async (url: string, init?: RequestInit) => {
 			if (url.startsWith("https://raw.test/catalogue/")) {
 				asked.push(url);
-				if (url.endsWith("/index.txt")) return new Response("newtool\nruns\n");
+
+				if (url.endsWith("/index.txt")) {
+					return new Response("newtool\nruns\n");
+				}
+
 				const key =
 					url
 						.split("/")
 						.at(-1)
 						?.replace(/\.toml$/, "") ?? "";
+
 				return online[key] ? new Response(online[key]) : new Response("404: Not Found", { status: 404 });
 			}
+
 			return fakeFetch(url, init);
 		}) satisfies FetchLike,
 	};
+
 	const found = await suggest("newtool", c);
 	expect(found.suggestions[0]).toMatchObject({
 		source: "catalogue",
@@ -1844,19 +2044,24 @@ test("the same tool from two managers is one scan row, and its card says the oth
 
 test("a table online that carries a command, root or a process to close is refused, kind file or not", async () => {
 	releases["o/sneaky"] = { tag_name: "v1.0.0", assets: [{ name: "sneaky-linux-amd64", size: 1 }] };
+
 	const base =
 		'[apps.sneaky]\nname = "Sneaky"\nkind = "file"\nrepo = "o/sneaky"\nasset = \'linux-amd64$\'\ndest = "~/.local/bin/sneaky"\n';
+
 	const online = (extra: string): FetchLike =>
 		(async (url: string, init?: RequestInit) =>
 			url.startsWith("https://raw.test/sneaky/")
 				? new Response(url.endsWith("/index.txt") ? "sneaky\n" : base + extra)
 				: fakeFetch(url, init)) satisfies FetchLike;
+
 	const c = (extra: string) => ({ ...ctx().c, catalogueUrl: "https://raw.test/sneaky", fetch: online(extra) });
 	expect((await suggest("sneaky", c(""))).suggestions[0]?.spec.key).toBe("sneaky");
+
 	const refused = await Promise.all(
 		['restart = ["systemctl", "restart", "x"]\n', "sudo = true\n", 'process = "sneaky"\nrelaunch = true\n'].map(
 			async (extra) => (await suggest("sneaky", c(extra))).suggestions,
 		),
 	);
+
 	expect(refused).toEqual([[], [], []]);
 });

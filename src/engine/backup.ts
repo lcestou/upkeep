@@ -20,27 +20,30 @@ import { basename, dirname, join } from "node:path";
 import { MESSAGES } from "../shared/messages";
 import type { AppSpec, RestorePoint } from "../shared/types";
 import { dropTree } from "./drop";
-import { isPackage, PACKAGE_TOOL, type PackageKind, packageInstall } from "./kinds/package";
-import { expandHome, type Paths } from "./paths";
+import { isPackage, PACKAGE_TOOL, packageInstall } from "./kinds/package";
+import type { PackageKind } from "./kinds/package";
+import { expandHome } from "./paths";
+import type { Paths } from "./paths";
 import { stampInstalled } from "./store";
-import { asRoot, installAside, type Run, SUDO_PASSWORD, sudoNeedsPassword } from "./run";
+import { asRoot, installAside, SUDO_PASSWORD, sudoNeedsPassword } from "./run";
+import type { Run } from "./run";
 
 export type BackupMeta = {
 	version: string;
 	at: string;
 	/** dir: a folder app's whole folder, copied with its links as links. link: a symlink, kept as its target only. */
-	files: { name: string; dest: string; mode: string; dir?: boolean; link?: string }[];
+	files: Array<{ name: string; dest: string; mode: string; dir?: boolean; link?: string }>;
 	sudo: boolean;
 	/** A .deb point: its one file is the old version's package, put back with dpkg -i. Older points on disk carry this. */
 	deb?: boolean;
 	/** An .rpm point: its one file is the old version's package, put back with rpm -U --oldpackage. */
 	rpm?: boolean;
 	/** A command app's point: no files, only the argv that puts this version back. */
-	command?: string[];
+	command?: Array<string>;
 	/** The tag that argv was filled with, so a later point of another version writes its tag the same way. */
 	tag?: string;
 	/** keep_with_restore paths saved in the point, each under upkeep-config/<i>, with where it goes back. */
-	config?: SavedConfig[];
+	config?: Array<SavedConfig>;
 	tree?: {
 		/** The app's table as it was at the run, so recovery and restore never depend on a later edit. */
 		spec: AppSpec;
@@ -50,11 +53,11 @@ export type BackupMeta = {
 		/** The stage this run builds into, so a recovery at step build can remove a half-built one. */
 		stage?: string | null;
 		commit: string | null;
-		kept: { rel: string; link: boolean }[];
-		records: string[];
-		needs: string[];
+		kept: Array<{ rel: string; link: boolean }>;
+		records: Array<string>;
+		needs: Array<string>;
 		/** place targets that were directories, saved under the point as placed-<i>. */
-		placed: { to: string; name: string }[];
+		placed: Array<{ to: string; name: string }>;
 	};
 };
 
@@ -68,8 +71,10 @@ export function backupDir(paths: Paths, key: string): string {
  * that is empty, . or .., would name a folder outside the app's backups (and its delete would take them all).
  */
 export function pointName(version: string): string {
-	if (version === "" || version === "." || version === ".." || version.includes("/") || version.includes("\0"))
+	if (version === "" || version === "." || version === ".." || version.includes("/") || version.includes("\0")) {
 		throw new Error(MESSAGES.pointNameRefused(JSON.stringify(version)));
+	}
+
 	return version;
 }
 
@@ -81,7 +86,7 @@ export function takePoint(
 	paths: Paths,
 	spec: Pick<AppSpec, "key" | "keep_with_restore">,
 	version: string,
-	how: { package: PackageKind; file: string } | { command: string[]; tag?: string },
+	how: { package: PackageKind; file: string } | { command: Array<string>; tag?: string },
 	at = new Date().toISOString(),
 	log: (line: string) => void = () => undefined,
 ): RestorePoint {
@@ -89,8 +94,10 @@ export function takePoint(
 	const tmp = `${dir}.upkeep-tmp`;
 	rmSync(tmp, { recursive: true, force: true });
 	mkdirSync(tmp, { recursive: true });
+
 	try {
 		const meta: BackupMeta = { version, at, files: [], sudo: false };
+
 		if ("package" in how) {
 			const name = basename(how.file);
 			copyFileSync(how.file, join(tmp, name));
@@ -100,15 +107,21 @@ export function takePoint(
 			meta.command = how.command;
 			meta.tag = how.tag;
 		}
+
 		const config = saveConfig(tmp, spec, paths, log);
-		if (config.length > 0) meta.config = config;
+
+		if (config.length > 0) {
+			meta.config = config;
+		}
+
 		writeFileSync(join(tmp, "meta.json"), JSON.stringify(meta, null, "\t"));
 		dropTree(dir, paths);
 		renameSync(tmp, dir);
-	} catch (err) {
+	} catch (error) {
 		rmSync(tmp, { recursive: true, force: true });
-		throw err;
+		throw error;
 	}
+
 	return { version, at };
 }
 
@@ -117,7 +130,7 @@ export function takeBackup(
 	paths: Paths,
 	spec: Pick<AppSpec, "key" | "sudo" | "keep_with_restore">,
 	version: string,
-	files: string[],
+	files: Array<string>,
 	at = new Date().toISOString(),
 	log: (line: string) => void = () => undefined,
 ): RestorePoint {
@@ -126,15 +139,19 @@ export function takeBackup(
 	const tmp = `${dir}.upkeep-tmp`;
 	rmSync(tmp, { recursive: true, force: true });
 	mkdirSync(tmp, { recursive: true });
+
 	try {
 		const meta: BackupMeta = { version, at, files: [], sudo: spec.sudo === true };
+
 		for (const file of files) {
 			const name = basename(file);
 			const st = lstatSync(file);
 			// The raw mode carries file-type bits that install -m rejects.
 			const mode = (st.mode & 0o7777).toString(8);
-			if (st.isSymbolicLink()) meta.files.push({ name, dest: file, mode, link: readlinkSync(file) });
-			else if (st.isDirectory()) {
+
+			if (st.isSymbolicLink()) {
+				meta.files.push({ name, dest: file, mode, link: readlinkSync(file) });
+			} else if (st.isDirectory()) {
 				// Its own name in the point: a folder app's folder and its program share a base name (kitty).
 				cpSync(file, join(tmp, `folder-${name}`), { recursive: true, verbatimSymlinks: true });
 				meta.files.push({ name: `folder-${name}`, dest: file, mode, dir: true });
@@ -143,15 +160,21 @@ export function takeBackup(
 				meta.files.push({ name, dest: file, mode });
 			}
 		}
+
 		const config = saveConfig(tmp, spec, paths, log);
-		if (config.length > 0) meta.config = config;
+
+		if (config.length > 0) {
+			meta.config = config;
+		}
+
 		writeFileSync(join(tmp, "meta.json"), JSON.stringify(meta, null, "\t"));
 		dropTree(dir, paths);
 		renameSync(tmp, dir);
-	} catch (err) {
+	} catch (error) {
 		rmSync(tmp, { recursive: true, force: true });
-		throw err;
+		throw error;
 	}
+
 	return { version, at };
 }
 
@@ -160,6 +183,7 @@ export function readMeta(dir: string): BackupMeta | null {
 	try {
 		// SAFETY: takeBackup wrote this file as a BackupMeta; the next line checks version, at and files, and the rest is trusted as written.
 		const m = JSON.parse(readFileSync(join(dir, "meta.json"), "utf8")) as BackupMeta;
+
 		return typeof m.version === "string" && typeof m.at === "string" && Array.isArray(m.files) ? m : null;
 	} catch {
 		return null;
@@ -167,19 +191,36 @@ export function readMeta(dir: string): BackupMeta | null {
 }
 
 /** Newest first. */
-export function listBackups(paths: Paths, key: string): RestorePoint[] {
+export function listBackups(paths: Paths, key: string): Array<RestorePoint> {
 	const root = backupDir(paths, key);
-	if (!existsSync(root)) return [];
-	const points: RestorePoint[] = [];
+
+	if (!existsSync(root)) {
+		return [];
+	}
+
+	const points: Array<RestorePoint> = [];
+
 	for (const name of readdirSync(root)) {
 		// A point still being built when the process died. prune removes it.
-		if (name.endsWith(".upkeep-tmp") || name.includes(".upkeep-drop.")) continue;
+		if (name.endsWith(".upkeep-tmp") || name.includes(".upkeep-drop.")) {
+			continue;
+		}
+
 		const meta = readMeta(join(root, name));
-		if (!meta) continue;
+
+		if (!meta) {
+			continue;
+		}
+
 		const point: RestorePoint = { version: meta.version, at: meta.at };
-		if (meta.config?.length) point.config = true;
+
+		if (meta.config?.length) {
+			point.config = true;
+		}
+
 		points.push(point);
 	}
+
 	return points.toSorted((a, b) => b.at.localeCompare(a.at));
 }
 
@@ -193,11 +234,15 @@ export async function restoreBackup(
 	spec: Pick<AppSpec, "key" | "dest">,
 	version: string,
 	run: Run,
-	config?: string[],
+	config?: Array<string>,
 ): Promise<{ ok: boolean; detail?: string }> {
 	const r = await putBack(paths, spec, version, run, config ?? []);
+
 	// The file back at dest is the point's version: recorded, for a program that cannot name its own.
-	if (r.ok && spec.dest) stampInstalled(paths, spec.key, expandHome(spec.dest, paths.home), version);
+	if (r.ok && spec.dest) {
+		stampInstalled(paths, spec.key, expandHome(spec.dest, paths.home), version);
+	}
+
 	return r;
 }
 
@@ -207,52 +252,81 @@ async function putBack(
 	spec: Pick<AppSpec, "key">,
 	version: string,
 	run: Run,
-	config: string[],
+	config: Array<string>,
 ): Promise<{ ok: boolean; detail?: string }> {
 	const dir = join(backupDir(paths, spec.key), version);
 	// A half-built point has a meta file and maybe not every file: it is never a version to go back to.
 	const meta = version.endsWith(".upkeep-tmp") ? null : readMeta(dir);
-	if (!meta) return { ok: false, detail: MESSAGES.noRestorePoint(version) };
+
+	if (!meta) {
+		return { ok: false, detail: MESSAGES.noRestorePoint(version) };
+	}
+
 	try {
 		await unpackPoint(dir, paths, run);
-	} catch (err) {
-		return { ok: false, detail: err instanceof Error ? err.message : String(err) };
+	} catch (error) {
+		return { ok: false, detail: error instanceof Error ? error.message : String(error) };
 	}
+
 	const settingsBack = () => configBack(dir, meta, paths, spec.key, config);
+
 	if (meta.command) {
 		const r = await run(meta.command, { timeoutMs: 600_000, cwd: paths.home });
-		if (sudoNeedsPassword(r)) return { ok: false, detail: SUDO_PASSWORD };
+
+		if (sudoNeedsPassword(r)) {
+			return { ok: false, detail: SUDO_PASSWORD };
+		}
+
 		return r.code === 0
 			? settingsBack()
 			: { ok: false, detail: MESSAGES.commandExited(meta.command.join(" "), r.code) };
 	}
+
 	const kind = meta.deb ? "deb" : meta.rpm ? "rpm" : null;
+
 	if (kind && isPackage(kind)) {
 		const file = join(dir, meta.files[0]?.name ?? "");
 		const r = await run(asRoot(packageInstall(kind, file), true), { timeoutMs: 600_000 });
-		if (sudoNeedsPassword(r)) return { ok: false, detail: SUDO_PASSWORD };
+
+		if (sudoNeedsPassword(r)) {
+			return { ok: false, detail: SUDO_PASSWORD };
+		}
+
 		return r.code === 0
 			? settingsBack()
 			: { ok: false, detail: MESSAGES.packageCouldNotPutBack(PACKAGE_TOOL[kind], version) };
 	}
+
 	for (const f of meta.files) {
 		if (f.link !== undefined || f.dir) {
 			try {
-				if (f.link !== undefined) relink(f.link, f.dest);
-				else swapFolder(join(dir, f.name), f.dest, paths, true);
-			} catch (err) {
+				if (f.link !== undefined) {
+					relink(f.link, f.dest);
+				} else {
+					swapFolder(join(dir, f.name), f.dest, paths, true);
+				}
+			} catch (error) {
 				return {
 					ok: false,
-					detail: MESSAGES.couldNotRestoreFile(f.name, err instanceof Error ? err.message : String(err)),
+					detail: MESSAGES.couldNotRestoreFile(f.name, error instanceof Error ? error.message : String(error)),
 				};
 			}
+
 			continue;
 		}
+
 		// oxlint-disable-next-line no-await-in-loop -- files go back one at a time so a failure stops the rest
 		const r = await installAside(run, join(dir, f.name), f.dest, f.mode, meta.sudo);
-		if (sudoNeedsPassword(r)) return { ok: false, detail: SUDO_PASSWORD };
-		if (r.code !== 0) return { ok: false, detail: MESSAGES.couldNotRestoreFile(f.name, (r.stderr || r.stdout).trim()) };
+
+		if (sudoNeedsPassword(r)) {
+			return { ok: false, detail: SUDO_PASSWORD };
+		}
+
+		if (r.code !== 0) {
+			return { ok: false, detail: MESSAGES.couldNotRestoreFile(f.name, (r.stderr || r.stdout).trim()) };
+		}
 	}
+
 	return settingsBack();
 }
 
@@ -262,13 +336,14 @@ function configBack(
 	meta: BackupMeta,
 	paths: Paths,
 	key: string,
-	config: string[],
+	config: Array<string>,
 ): { ok: boolean; detail?: string } {
 	try {
 		putConfigBack(point, meta.config ?? [], paths, key, config);
+
 		return { ok: true };
-	} catch (err) {
-		return { ok: false, detail: err instanceof Error ? err.message : String(err) };
+	} catch (error) {
+		return { ok: false, detail: error instanceof Error ? error.message : String(error) };
 	}
 }
 
@@ -288,6 +363,7 @@ export type SavedConfig = { path: string; name: string };
 function there(p: string): boolean {
 	try {
 		lstatSync(p);
+
 		return true;
 	} catch {
 		return false;
@@ -310,12 +386,26 @@ const atOrUnder = (p: string, root: string) => p === root || p.startsWith(`${roo
  * the time, not at load: a path can become a link or a mount after the table was written.
  */
 function configPathProblem(p: string, paths: Paths): string | null {
-	if (!p.startsWith(`${paths.home}/`) || p.split("/").includes("..")) return "it is not under home";
-	if ([paths.config, paths.state, paths.data, paths.cache].some((own) => atOrUnder(p, own) || atOrUnder(own, p)))
+	if (!p.startsWith(`${paths.home}/`) || p.split("/").includes("..")) {
+		return "it is not under home";
+	}
+
+	if ([paths.config, paths.state, paths.data, paths.cache].some((own) => atOrUnder(p, own) || atOrUnder(own, p))) {
 		return "it holds Upkeep's own files";
-	if (!there(p)) return null;
-	if (lstatSync(p).isSymbolicLink()) return "it is a link; name the folder it points to";
-	if (statSync(p).dev !== statSync(dirname(p)).dev) return "it is a mount point";
+	}
+
+	if (!there(p)) {
+		return null;
+	}
+
+	if (lstatSync(p).isSymbolicLink()) {
+		return "it is a link; name the folder it points to";
+	}
+
+	if (statSync(p).dev !== statSync(dirname(p)).dev) {
+		return "it is a mount point";
+	}
+
 	return null;
 }
 
@@ -323,15 +413,26 @@ function configPathProblem(p: string, paths: Paths): string | null {
 function sameTree(a: string, b: string): boolean {
 	const sa = lstatSync(a, { throwIfNoEntry: false });
 	const sb = lstatSync(b, { throwIfNoEntry: false });
-	if (!sa || !sb) return false;
-	if (sa.isSymbolicLink() || sb.isSymbolicLink())
+
+	if (!sa || !sb) {
+		return false;
+	}
+
+	if (sa.isSymbolicLink() || sb.isSymbolicLink()) {
 		return sa.isSymbolicLink() && sb.isSymbolicLink() && readlinkSync(a) === readlinkSync(b);
-	if (sa.isDirectory() !== sb.isDirectory()) return false;
+	}
+
+	if (sa.isDirectory() !== sb.isDirectory()) {
+		return false;
+	}
+
 	if (sa.isDirectory()) {
 		const na = readdirSync(a).toSorted();
 		const nb = readdirSync(b).toSorted();
+
 		return na.length === nb.length && na.every((n, i) => n === nb[i] && sameTree(join(a, n), join(b, n)));
 	}
+
 	return sa.isFile() && sb.isFile() && sa.size === sb.size && readFileSync(a).equals(readFileSync(b));
 }
 
@@ -346,32 +447,43 @@ export function saveConfig(
 	spec: Pick<AppSpec, "key" | "keep_with_restore">,
 	paths: Paths,
 	log: (line: string) => void,
-): SavedConfig[] {
-	const saved: SavedConfig[] = [];
+): Array<SavedConfig> {
+	const saved: Array<SavedConfig> = [];
 	const leftOut = (raw: string, why: string) => log(`Left ${raw} out of the restore point of ${spec.key}: ${why}.`);
+
 	for (const [i, raw] of (spec.keep_with_restore ?? []).entries()) {
 		const path = configPath(raw, paths.home);
-		if (!there(path)) continue;
+
+		if (!there(path)) {
+			continue;
+		}
+
 		const problem = configPathProblem(path, paths);
+
 		if (problem) {
 			leftOut(raw, problem);
 			continue;
 		}
+
 		const size = bytesOf(path);
+
 		if (size > CONFIG_CAP) {
 			leftOut(raw, `${Math.round(size / 1024 / 1024)} MB is over 200 MB`);
 			continue;
 		}
+
 		const name = join(CONFIG_DIR, String(i));
+
 		try {
 			mkdirSync(join(into, CONFIG_DIR), { recursive: true });
 			cpSync(path, join(into, name), { recursive: true, verbatimSymlinks: true, preserveTimestamps: true });
 			saved.push({ path, name });
-		} catch (err) {
+		} catch (error) {
 			rmSync(join(into, name), { recursive: true, force: true });
-			leftOut(raw, err instanceof Error ? err.message : String(err));
+			leftOut(raw, error instanceof Error ? error.message : String(error));
 		}
 	}
+
 	return saved;
 }
 
@@ -388,43 +500,63 @@ export function saveConfig(
  */
 export function putConfigBack(
 	point: string,
-	saved: SavedConfig[],
+	saved: Array<SavedConfig>,
 	paths: Paths,
 	key: string,
-	config: string[],
+	config: Array<string>,
 	at = new Date().toISOString(),
 	rename: (from: string, to: string) => void = renameSync,
 ): void {
 	const named = new Set(config.map((c) => configPath(c, paths.home)));
 	const todo = saved.filter((c) => named.has(c.path) && there(join(point, c.name)));
-	if (todo.length === 0) return;
+
+	if (todo.length === 0) {
+		return;
+	}
+
 	const root = join(paths.data, "config-aside", key);
 	// Numbered, not dated: a clock set back must never make the newest aside look oldest and be pruned.
-	const aside = join(root, `${String((asideSeqs(root)[0] ?? 0) + 1).padStart(6, "0")}-${at.replace(/[:.]/g, "-")}`);
+	const aside = join(root, `${String((asideSeqs(root)[0] ?? 0) + 1).padStart(6, "0")}-${at.replaceAll(/[:.]/g, "-")}`);
 	let used = false;
+
 	for (const [i, c] of todo.entries()) {
 		const src = join(point, c.name);
 		const fail = (why: string, cause?: unknown) => new Error(MESSAGES.couldNotRestoreFile(c.path, why), { cause });
 		const problem = configPathProblem(c.path, paths);
-		if (problem) throw fail(problem);
+
+		if (problem) {
+			throw fail(problem);
+		}
+
 		const next = `${c.path}.upkeep-new`;
 		const to = join(aside, String(i));
 		let moved = false;
+
 		try {
 			// A cut in the cross-file-system branch below left the old live folder beside it: stale when the live path is
 			// there (its whole copy is in an aside), else possibly the only copy, so it goes back in first.
 			const old = `${c.path}.upkeep-old`;
+
 			if (there(old)) {
-				if (there(c.path)) dropTree(old, paths);
-				else rename(old, c.path);
+				if (there(c.path)) {
+					dropTree(old, paths);
+				} else {
+					rename(old, c.path);
+				}
 			}
-			if (sameTree(src, c.path)) continue;
+
+			if (sameTree(src, c.path)) {
+				continue;
+			}
+
 			rmSync(next, { recursive: true, force: true });
 			mkdirSync(dirname(c.path), { recursive: true });
 			cpSync(src, next, { recursive: true, verbatimSymlinks: true, preserveTimestamps: true });
+
 			if (there(c.path)) {
 				mkdirSync(aside, { recursive: true });
 				used = true;
+
 				try {
 					rename(c.path, to);
 					moved = true;
@@ -437,22 +569,32 @@ export function putConfigBack(
 					dropTree(`${c.path}.upkeep-old`, paths);
 				}
 			}
+
 			rename(next, c.path);
-		} catch (err) {
+		} catch (error) {
 			try {
 				rmSync(next, { recursive: true, force: true });
 			} catch {
 				// Left for the next try, which clears it first.
 			}
+
 			// The live path is never left missing: what was moved aside goes back where it was.
-			if (moved && !there(c.path))
+			if (moved && !there(c.path)) {
 				cpSync(to, c.path, { recursive: true, verbatimSymlinks: true, preserveTimestamps: true });
-			throw fail(err instanceof Error ? err.message : String(err), err);
+			}
+
+			throw fail(error instanceof Error ? error.message : String(error), error);
 		}
 	}
+
 	if (used) {
 		const keep = new Set(asideSeqs(root).slice(0, ASIDE_KEEP));
-		for (const name of readdirSync(root)) if (!keep.has(seqOf(name))) dropTree(join(root, name), paths);
+
+		for (const name of readdirSync(root)) {
+			if (!keep.has(seqOf(name))) {
+				dropTree(join(root, name), paths);
+			}
+		}
 	}
 }
 
@@ -460,18 +602,22 @@ export function putConfigBack(
 const seqOf = (name: string) => Number.parseInt(/^\d+/.exec(name)?.[0] ?? "0", 10);
 
 /** The numbers of the asides under root, newest first, with 0 last so an empty root starts at 1. */
-function asideSeqs(root: string): number[] {
+function asideSeqs(root: string): Array<number> {
 	const seqs = there(root) ? readdirSync(root).map(seqOf) : [];
+
 	return [...seqs, 0].toSorted((a, b) => b - a);
 }
 
 /** Points link at target, by a new link renamed over it, so the name is never missing. One already pointing there is left alone. */
 export function relink(target: string, link: string): void {
 	try {
-		if (lstatSync(link).isSymbolicLink() && readlinkSync(link) === target) return;
+		if (lstatSync(link).isSymbolicLink() && readlinkSync(link) === target) {
+			return;
+		}
 	} catch {
 		// not there yet
 	}
+
 	const next = `${link}.upkeep-new`;
 	rmSync(next, { force: true });
 	symlinkSync(target, next);
@@ -487,16 +633,24 @@ export function swapFolder(src: string, folder: string, paths: Pick<Paths, "cach
 	const next = `${folder}.upkeep-new`;
 	rmSync(next, { recursive: true, force: true });
 	mkdirSync(dirname(folder), { recursive: true });
-	if (copy) cpSync(src, next, { recursive: true, verbatimSymlinks: true });
-	else
+
+	if (copy) {
+		cpSync(src, next, { recursive: true, verbatimSymlinks: true });
+	} else {
 		try {
 			renameSync(src, next);
 		} catch {
 			cpSync(src, next, { recursive: true, verbatimSymlinks: true });
 		}
+	}
+
 	const old = `${folder}.upkeep-old`;
 	dropTree(old, paths);
-	if (existsSync(folder)) renameSync(folder, old);
+
+	if (existsSync(folder)) {
+		renameSync(folder, old);
+	}
+
 	renameSync(next, folder);
 	dropTree(old, paths);
 }
@@ -507,15 +661,23 @@ export function swapFolder(src: string, folder: string, paths: Pick<Paths, "cach
  */
 export function prune(paths: Paths, key: string, keep: number): void {
 	const root = backupDir(paths, key);
-	if (existsSync(root))
-		for (const name of readdirSync(root))
-			if (name.endsWith(".upkeep-tmp") || name.endsWith(".upkeep-unpack") || name.includes(".upkeep-drop."))
+
+	if (existsSync(root)) {
+		for (const name of readdirSync(root)) {
+			if (name.endsWith(".upkeep-tmp") || name.endsWith(".upkeep-unpack") || name.includes(".upkeep-drop.")) {
 				dropTree(join(root, name), paths);
-	for (const p of listBackups(paths, key).slice(Math.max(1, keep))) dropTree(join(root, p.version), paths);
+			}
+		}
+	}
+
+	for (const p of listBackups(paths, key).slice(Math.max(1, keep))) {
+		dropTree(join(root, p.version), paths);
+	}
 }
 
 /** A packed point's files, in its own folder beside meta.json, so the point is listed and read as before. */
 const PACKED = ".upkeep-packed.tar.zst";
+
 /** Marks a point that did not shrink by a tenth when packed, so it is not tried again. */
 const PLAIN = ".upkeep-plain";
 
@@ -523,7 +685,11 @@ const PLAIN = ".upkeep-plain";
 function bytesOf(p: string): number {
 	try {
 		const st = lstatSync(p);
-		if (!st.isDirectory()) return st.size;
+
+		if (!st.isDirectory()) {
+			return st.size;
+		}
+
 		return readdirSync(p).reduce((n, name) => n + bytesOf(join(p, name)), 0);
 	} catch {
 		return 0;
@@ -533,18 +699,22 @@ function bytesOf(p: string): number {
 /** Whether the file starts as an AppImage does: ELF, with the type-2 magic at byte 8. False when it cannot be read. */
 function isAppImageFile(file: string): boolean {
 	let fd: number | null = null;
+
 	try {
 		fd = openSync(file, "r");
 		const b = Buffer.alloc(11);
+
 		return (
 			readSync(fd, b, 0, 11, 0) === 11 &&
-			b.toString("latin1", 0, 4) === "\x7fELF" &&
-			b.toString("latin1", 8, 11) === "AI\x02"
+			b.toString("latin1", 0, 4) === "\u007fELF" &&
+			b.toString("latin1", 8, 11) === "AI\u0002"
 		);
 	} catch {
 		return false;
 	} finally {
-		if (fd !== null) closeSync(fd);
+		if (fd !== null) {
+			closeSync(fd);
+		}
 	}
 }
 
@@ -560,46 +730,71 @@ function isAppImageFile(file: string): boolean {
  */
 export async function packOlder(paths: Paths, key: string, run: Run, log: (line: string) => void): Promise<void> {
 	const root = backupDir(paths, key);
+
 	for (const p of listBackups(paths, key).slice(1)) {
 		const point = join(root, p.version);
 		const meta = readMeta(point);
 		// Settings pack well, so a point holding them is packed whatever its kind.
 		const settings = (meta?.config?.length ?? 0) > 0;
-		if (!meta || ((meta.deb || meta.rpm || meta.command) && !settings) || existsSync(join(point, PLAIN))) continue;
+
+		if (!meta || ((meta.deb || meta.rpm || meta.command) && !settings) || existsSync(join(point, PLAIN))) {
+			continue;
+		}
+
 		const packed = join(point, PACKED);
 		const tmp = `${packed}.upkeep-tmp`;
 		const failed = (why: string) => log(`Could not pack the ${p.version} restore point of ${key}: ${why}`);
+
 		try {
 			rmSync(tmp, { force: true });
 			const entries = readdirSync(point).filter((n) => n !== "meta.json" && n !== PACKED && n !== PLAIN);
+
 			// A pack cut after its rename: the tarball is whole, so what is left plain goes.
 			if (existsSync(packed)) {
-				for (const n of entries) dropTree(join(point, n), paths);
+				for (const n of entries) {
+					dropTree(join(point, n), paths);
+				}
+
 				continue;
 			}
+
 			const files = meta.files.filter((f) => f.link === undefined);
+
 			const images =
 				!meta.tree && files.length > 0 && files.every((f) => !f.dir && isAppImageFile(join(point, f.name)));
-			if (entries.length === 0 || (images && !settings)) continue;
+
+			if (entries.length === 0 || (images && !settings)) {
+				continue;
+			}
+
 			// oxlint-disable-next-line no-await-in-loop -- one tarball at a time, so two never fill the disk together
 			const r = await run(["tar", "--zstd", "-cf", tmp, "-C", point, "--", ...entries], { timeoutMs: 600_000 });
+
 			if (r.code !== 0) {
 				rmSync(tmp, { force: true });
 				failed((r.stderr || r.stdout).trim());
+
 				return;
 			}
+
 			const before = entries.reduce((n, e) => n + bytesOf(join(point, e)), 0);
+
 			if (statSync(tmp).size > before * 0.9) {
 				rmSync(tmp, { force: true });
 				writeFileSync(join(point, PLAIN), "");
 				continue;
 			}
+
 			renameSync(tmp, packed);
-			for (const n of entries) dropTree(join(point, n), paths);
+
+			for (const n of entries) {
+				dropTree(join(point, n), paths);
+			}
+
 			log(`Packed the ${p.version} restore point of ${key}.`);
-		} catch (err) {
+		} catch (error) {
 			rmSync(tmp, { force: true });
-			failed(err instanceof Error ? err.message : String(err));
+			failed(error instanceof Error ? error.message : String(error));
 		}
 	}
 }
@@ -611,19 +806,26 @@ export async function packOlder(paths: Paths, key: string, run: Run, log: (line:
  */
 export async function unpackPoint(point: string, paths: Pick<Paths, "cache">, run: Run): Promise<void> {
 	const packed = join(point, PACKED);
-	if (!existsSync(packed)) return;
+
+	if (!existsSync(packed)) {
+		return;
+	}
+
 	const aside = `${point}.upkeep-unpack`;
 	dropTree(aside, paths);
 	mkdirSync(aside, { recursive: true });
 	const r = await run(["tar", "--zstd", "-xpf", packed, "-C", aside], { timeoutMs: 600_000 });
+
 	if (r.code !== 0) {
 		dropTree(aside, paths);
 		throw new Error(MESSAGES.couldNotUnpackPoint(basename(point), (r.stderr || r.stdout).trim()));
 	}
+
 	for (const name of readdirSync(aside)) {
 		dropTree(join(point, name), paths);
 		renameSync(join(aside, name), join(point, name));
 	}
+
 	dropTree(aside, paths);
 	rmSync(packed, { force: true });
 }

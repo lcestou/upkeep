@@ -13,11 +13,20 @@ export function quietOf(
 	lastLine: string | undefined,
 	now: number,
 ): { m: number; n: number | null } | null {
-	if (app.status !== "working") return null;
+	if (app.status !== "working") {
+		return null;
+	}
+
 	const last = Math.max(Date.parse(app.activeAt ?? "") || 0, Date.parse(lastLine ?? "") || 0);
-	if (last === 0 || now - last < QUIET_MS) return null;
+
+	if (last === 0 || now - last < QUIET_MS) {
+		return null;
+	}
+
 	const step = app.step;
+
 	const n =
 		step && step.limitMs !== null ? Math.max(0, Math.ceil((Date.parse(step.at) + step.limitMs - now) / 60_000)) : null;
+
 	return { m: Math.floor((now - last) / 60_000), n };
 }

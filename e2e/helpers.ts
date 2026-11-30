@@ -1,12 +1,15 @@
-import { test as base, expect, type Page } from "playwright/test";
+import { test as base, expect } from "playwright/test";
+import type { Page } from "playwright/test";
 
 /** Every spec fails on a console error, an uncaught exception or a failed request. */
-export const test = base.extend<{ errors: string[] }>({
+export const test = base.extend<{ errors: Array<string> }>({
 	errors: [
 		async ({ page }, use) => {
-			const errors: string[] = [];
+			const errors: Array<string> = [];
 			page.on("console", (m) => {
-				if (m.type() === "error") errors.push(`console: ${m.text()}`);
+				if (m.type() === "error") {
+					errors.push(`console: ${m.text()}`);
+				}
 			});
 			page.on("pageerror", (e) => errors.push(`page: ${e.message}`));
 			page.on("requestfailed", (r) => errors.push(`request: ${r.url()}`));
@@ -32,12 +35,16 @@ export async function recordStatuses(page: Page) {
 	await page.evaluate(() => {
 		const seen = new Set<string>();
 		(window as unknown as { __seen: Set<string> }).__seen = seen;
+
 		const grab = () => {
-			for (const el of document.querySelectorAll('[data-testid^="status-"], [data-testid^="stem-"] .caption'))
+			for (const el of document.querySelectorAll('[data-testid^="status-"], [data-testid^="stem-"] .caption')) {
 				seen.add(el.textContent?.trim() ?? "");
+			}
 		};
+
 		new MutationObserver(grab).observe(document.body, { subtree: true, childList: true, characterData: true });
 	});
+
 	return () => page.evaluate(() => [...(window as unknown as { __seen: Set<string> }).__seen]);
 }
 

@@ -1,30 +1,36 @@
 import { expect, test } from "bun:test";
-import { MESSAGES, type MessageId } from "../../shared/messages";
+import { MESSAGES } from "../../shared/messages";
+import type { MessageId } from "../../shared/messages";
 import { isStopNote, match, say, sentencesOf } from "./engine-say";
 import { ENGINE_COPY } from "./engine-text";
 
-const ids = Object.keys(MESSAGES) as MessageId[];
+const ids = Object.keys(MESSAGES) as Array<MessageId>;
+
 /** Distinct values that read like real ones and could not be mistaken for a template's fixed words. */
 const sample = (n: number) => Array.from({ length: n }, (_, i) => `v${i}-q${i}x`);
 
 test("the window words every engine sentence the same as the engine, in English", () => {
 	for (const id of ids) {
-		const engine = MESSAGES[id] as (...v: string[]) => string;
-		const window = ENGINE_COPY[id] as (...v: string[]) => string;
+		const engine = MESSAGES[id];
+		const window = ENGINE_COPY[id];
 		const values = sample(engine.length);
 		expect(`${id}: ${window(...values)}`).toBe(`${id}: ${engine(...values)}`);
 	}
 });
 
 test("every engine sentence is read back as its own template, with its values", () => {
-	const wrong: string[] = [];
+	const wrong: Array<string> = [];
+
 	for (const id of ids) {
-		const engine = MESSAGES[id] as (...v: string[]) => string;
+		const engine = MESSAGES[id];
 		const values = sample(engine.length);
 		const found = match(engine(...values));
-		if (found?.id !== id || JSON.stringify(found.values) !== JSON.stringify(values))
+
+		if (found?.id !== id || JSON.stringify(found.values) !== JSON.stringify(values)) {
 			wrong.push(`${id} read as ${found?.id ?? "nothing"} ${JSON.stringify(found?.values ?? [])}`);
+		}
 	}
+
 	expect(wrong).toEqual([]);
 });
 
@@ -60,7 +66,7 @@ test("of two templates that fit alike, the one that reads its value back as an e
 
 test("a sentence nested many times over is read in bounded time", () => {
 	// Uncapped, every "Could not restore" inside the value was read again: about 3 s at this size, then a stack overflow.
-	const text = `${"Could not restore x: ".repeat(30000)}end`;
+	const text = `${"Could not restore x: ".repeat(30_000)}end`;
 	const started = performance.now();
 	expect(match(text)?.id).toBe("couldNotRestoreFile");
 	expect(performance.now() - started).toBeLessThan(250);
@@ -72,6 +78,7 @@ test("a line of several engine sentences, as Add app's why is, is read sentence 
 		MESSAGES.itInstalls("fd"),
 		MESSAGES.nothingInstalledAt("~/.local/bin/fd"),
 	];
+
 	expect(sentencesOf(parts.join(" "))).toEqual(parts);
 	// A sentence with a full stop inside is one template, not two.
 	expect(sentencesOf(MESSAGES.refusedNothingChanged("disk full"))).toEqual([

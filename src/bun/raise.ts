@@ -1,4 +1,5 @@
-import { dlopen, FFIType, type Library, toArrayBuffer } from "bun:ffi";
+import { dlopen, FFIType, toArrayBuffer } from "bun:ffi";
+import type { Library } from "bun:ffi";
 
 const X11_SYMBOLS = {
 	// The display is kept as its address, a u64, so 0n is "none".
@@ -41,6 +42,7 @@ export function openX11(): X11 | null {
 
 const CLIENT_MESSAGE = 33;
 const SUBSTRUCTURE_NOTIFY_AND_REDIRECT = (1 << 19) | (1 << 20);
+
 // EWMH source indication: 1 is an application, 2 a pager. A window manager trusts a pager to move focus.
 const SOURCE_PAGER = 2n;
 
@@ -60,22 +62,31 @@ export function activateEvent(win: bigint, atom: bigint): BigUint64Array {
 	ev[5] = atom;
 	view.setInt32(48, 32, true);
 	ev[7] = SOURCE_PAGER;
+
 	return ev;
 }
 
 /** A window property of 32-bit items, which Xlib hands back as longs; empty when it is missing or of another format. */
-function longs(x: X11, display: bigint, win: bigint, prop: bigint): bigint[] {
+function longs(x: X11, display: bigint, win: bigint, prop: bigint): Array<bigint> {
 	const type = new BigUint64Array(1);
 	const format = new Int32Array(1);
 	const count = new BigUint64Array(1);
 	const after = new BigUint64Array(1);
 	const data = new BigUint64Array(1);
-	if (x.XGetWindowProperty(display, win, prop, 0, 4096, 0, 0n, type, format, count, after, data) !== 0) return [];
-	if (!data[0]) return [];
+
+	if (x.XGetWindowProperty(display, win, prop, 0, 4096, 0, 0n, type, format, count, after, data) !== 0) {
+		return [];
+	}
+
+	if (!data[0]) {
+		return [];
+	}
+
 	const n = format[0] === 32 ? Number(count[0]) : 0;
 	// Copied out before XFree: the view reads Xlib's memory.
 	const out = n ? [...new BigUint64Array(toArrayBuffer(data[0], 0, n * 8))] : [];
 	x.XFree(data[0]);
+
 	return out;
 }
 
@@ -89,18 +100,34 @@ function longs(x: X11, display: bigint, win: bigint, prop: bigint): bigint[] {
  */
 export function createRaiser(x: X11 | null): (pid: number) => boolean {
 	let display = 0n;
+
 	return (pid) => {
-		if (!x) return false;
-		if (!display) display = x.XOpenDisplay(null);
+		if (!x) {
+			return false;
+		}
+
+		if (!display) {
+			display = x.XOpenDisplay(null);
+		}
+
 		const d = display;
-		if (!d) return false;
+
+		if (!d) {
+			return false;
+		}
+
 		const atom = (name: string) => x.XInternAtom(d, cstr(name), 0);
 		const root = x.XDefaultRootWindow(d);
 		const pidAtom = atom("_NET_WM_PID");
 		const win = longs(x, d, root, atom("_NET_CLIENT_LIST")).findLast((w) => longs(x, d, w, pidAtom)[0] === BigInt(pid));
-		if (win === undefined) return false;
+
+		if (win === undefined) {
+			return false;
+		}
+
 		x.XSendEvent(d, root, 0, SUBSTRUCTURE_NOTIFY_AND_REDIRECT, activateEvent(win, atom("_NET_ACTIVE_WINDOW")));
 		x.XFlush(d);
+
 		return true;
 	};
 }

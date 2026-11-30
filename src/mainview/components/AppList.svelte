@@ -19,6 +19,7 @@
 	// Fresh starts folded; the choice lasts for the session. A filter opens it while it is active.
 	const FRESH_KEY = "upkeep.freshOpen";
 	let freshOpen = $state(readFresh());
+
 	/** The fold state kept for this session; false when storage is blocked. */
 	function readFresh(): boolean {
 		try {
@@ -27,37 +28,49 @@
 			return false;
 		}
 	}
+
 	/** Folds or unfolds Fresh and remembers it; a blocked storage only costs the memory. */
 	function toggleFresh() {
 		freshOpen = !freshOpen;
+
 		try {
 			sessionStorage.setItem(FRESH_KEY, freshOpen ? "1" : "0");
 		} catch {
 			// Storage can be blocked; the fold still works for this page.
 		}
 	}
+
 	// An add that lands an app in Fresh opens it, so the new row is there to see.
 	// svelte-ignore state_referenced_locally
 	let revealed = model.reveal;
+
 	$effect(() => {
-		if (model.reveal === revealed) return;
+		if (model.reveal === revealed) {return;}
+
 		revealed = model.reveal;
-		if (model.apps.some((a) => a.status === "fresh")) freshOpen = true;
+
+		if (model.apps.some((a) => a.status === "fresh")) {freshOpen = true;}
 	});
+
 	const filtering = $derived(model.filter.trim() !== "");
 	const freshShown = $derived(freshOpen || filtering);
 
-	const items: Item[] = $derived.by(() => {
-		const out: Item[] = [];
+	const items: Array<Item> = $derived.by(() => {
+		const out: Array<Item> = [];
+
 		for (const group of model.groups) {
 			out.push({ id: `g:${group.id}`, group });
-			if (group.id === "fresh" && !freshShown) continue;
-			for (const app of group.apps) out.push({ id: app.key, group, app });
+
+			if (group.id === "fresh" && !freshShown) {continue;}
+
+			for (const app of group.apps) {out.push({ id: app.key, group, app });}
 		}
+
 		return out;
 	});
 
 	const idle = $derived(model.run.phase === "idle");
+
 	// The header tick describes, and acts on, the ready rows the filter shows.
 	const shownTicked = $derived(model.shownReady.filter((a) => model.ticked.has(a.key)).length);
 	const all = $derived(model.shownReady.length > 0 && shownTicked === model.shownReady.length);
@@ -67,6 +80,7 @@
 	// One tab stop for the whole list: the open row, else the last focused row, else the first.
 	let focusKey = $state<string | null>(null);
 	const rowKeys = $derived(items.flatMap((i) => (i.app ? [i.app.key] : [])));
+
 	const tabKey = $derived(
 		[model.openKey, focusKey].find((k) => k !== null && rowKeys.includes(k)) ?? rowKeys[0] ?? null,
 	);
@@ -74,93 +88,125 @@
 	let root = $state<HTMLElement | null>(null);
 
 	/** Every drawn row, in screen order, for keyboard moves; empty before the list mounts. */
-	function rowButtons(): HTMLElement[] {
+	function rowButtons(): Array<HTMLElement> {
 		return root ? [...root.querySelectorAll<HTMLElement>("[data-row]")] : [];
 	}
 
 	/** List keys: PageUp and PageDown move by a screenful, Space ticks, Enter opens, arrows move, `a` adds, Ctrl+A selects all. An open pane follows the focused row. */
 	function onkeydown(e: KeyboardEvent) {
 		const target = e.target;
+
 		// PageUp and PageDown move row focus by as many rows as the list shows; elsewhere in the list they scroll a page.
 		if ((e.key === "PageDown" || e.key === "PageUp") && root) {
 			e.preventDefault();
 			const dir = e.key === "PageDown" ? 1 : -1;
 			const rows = rowButtons();
 			const i = target instanceof HTMLElement ? rows.indexOf(target) : -1;
+
 			if (i < 0) {
 				root.scrollBy({ top: dir * root.clientHeight * 0.9 });
+
 				return;
 			}
+
 			const page = Math.max(1, Math.floor((root.clientHeight - 34) / 44));
 			const next = rows[Math.max(0, Math.min(rows.length - 1, i + dir * page))];
 			next?.focus({ preventScroll: true });
 			next?.scrollIntoView({ block: "nearest" });
-			if (model.openKey && next?.dataset.row) model.select(next.dataset.row);
+
+			if (model.openKey && next?.dataset.row) {model.select(next.dataset.row);}
+
 			return;
 		}
-		if (!(target instanceof HTMLElement) || !target.dataset.row) return;
+
+		if (!(target instanceof HTMLElement) || !target.dataset.row) {return;}
+
 		const key = target.dataset.row;
+
 		if (e.key === " ") {
 			// Space ticks the focused row; Enter opens it.
 			e.preventDefault();
+
 			// During a run the tick joins the run, as a click does; toggle decides.
-			if (model.run.phase !== "checking") model.toggle(key);
+			if (model.run.phase !== "checking") {model.toggle(key);}
+
 			return;
 		}
+
 		if (e.key === "ArrowRight") {
 			e.preventDefault();
 			model.select(key);
+
 			return;
 		}
+
 		if (e.key === "ArrowLeft" && model.openKey) {
 			e.preventDefault();
 			model.close();
+
 			return;
 		}
+
 		if (e.key === "a" && !e.ctrlKey && !e.metaKey && !e.altKey) {
 			e.preventDefault();
 			model.openAdd();
+
 			return;
 		}
+
 		if (e.key === "a" && (e.ctrlKey || e.metaKey) && idle) {
 			e.preventDefault();
 			model.selectAll();
+
 			return;
 		}
+
 		const rows = rowButtons();
 		const i = rows.indexOf(target);
 		const to = new Map([["ArrowDown", i + 1], ["ArrowUp", i - 1], ["Home", 0], ["End", rows.length - 1]]).get(e.key);
-		if (to === undefined) return;
+
+		if (to === undefined) {return;}
+
 		e.preventDefault();
 		const next = rows[Math.max(0, Math.min(rows.length - 1, to))];
 		const nextKey = next?.dataset.row;
-		if (!next || !nextKey) return;
+
+		if (!next || !nextKey) {return;}
+
 		next.focus({ preventScroll: true });
 		next.scrollIntoView({ block: "nearest" });
-		if (model.openKey) model.select(nextKey);
+
+		if (model.openKey) {model.select(nextKey);}
 	}
 
 	/** Remembers the last focused row, so the list keeps one tab stop there. */
 	function onfocusin(e: FocusEvent) {
 		const key = e.target instanceof HTMLElement ? e.target.dataset.row : undefined;
-		if (key) focusKey = key;
+
+		if (key) {focusKey = key;}
 	}
 
 	/** Filter field keys: Down enters the list, Enter opens the first match, Escape clears the text first. */
 	function onfilterkey(e: KeyboardEvent) {
 		const first = rowButtons()[0];
+
 		if (e.key === "ArrowDown" && first) {
 			e.preventDefault();
 			first.focus({ preventScroll: true });
 			first.scrollIntoView({ block: "nearest" });
+
 			return;
 		}
+
 		if (e.key === "Enter" && model.filter.trim() && first?.dataset.row) {
 			e.preventDefault();
 			model.select(first.dataset.row);
+
 			return;
 		}
-		if (e.key !== "Escape" || !model.filter) return;
+
+		if (e.key !== "Escape" || !model.filter) {return;}
+
 		// Escape in the field clears it and goes no further, so an open pane stays open.
 		e.preventDefault();
 		e.stopPropagation();
@@ -170,21 +216,27 @@
 	/** A row the list's bottom edge cuts in half is covered, so the last visible row is whole or absent. */
 	const cutoff: Attachment<HTMLElement> = (node) => {
 		const wrap = node.parentElement;
+
 		const update = () => {
 			const bottom = node.getBoundingClientRect().bottom;
 			let cut = 0;
+
 			for (const row of node.querySelectorAll<HTMLElement>(".row, .ghead")) {
 				const r = row.getBoundingClientRect();
-				if (r.top < bottom && r.bottom > bottom + 0.5) cut = bottom - r.top;
+
+				if (r.top < bottom && r.bottom > bottom + 0.5) {cut = bottom - r.top;}
 			}
+
 			wrap?.style.setProperty("--cut", `${Math.max(0, Math.round(cut))}px`);
 		};
+
 		const ro = new ResizeObserver(update);
 		ro.observe(node);
 		const mo = new MutationObserver(update);
 		mo.observe(node, { childList: true, subtree: true });
 		node.addEventListener("scroll", update, { passive: true });
 		update();
+
 		return () => {
 			ro.disconnect();
 			mo.disconnect();

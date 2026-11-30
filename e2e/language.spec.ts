@@ -7,7 +7,11 @@ import { expect, load, test } from "./helpers";
 function inLanguage(code: string, english: string): string {
 	const text = readFileSync(new URL(`../src/mainview/locales/${code}.po`, import.meta.url), "utf8");
 	const entry = parseCatalog(text).find((e) => e.english === english);
-	if (!entry?.translation) throw new Error(`${code} has no translation of "${english}"`);
+
+	if (!entry?.translation) {
+		throw new Error(`${code} has no translation of "${english}"`);
+	}
+
 	return entry.translation;
 }
 
@@ -165,9 +169,11 @@ test("what the engine reports follows the language: a row's problem is worded fr
 	await page.getByTestId("setting-language").click();
 	await page.getByTestId("setting-language-es").click();
 	await page.getByTestId("tab-updates").click();
+
 	const es = inLanguage("es", "{0} will not start ({1}).")
 		.replace("{0}", "BorgBackup")
 		.replace("{1}", "~/.local/bin/borg");
+
 	await expect(line).toHaveText(es);
 	expect(es).not.toBe("BorgBackup will not start (~/.local/bin/borg).");
 });

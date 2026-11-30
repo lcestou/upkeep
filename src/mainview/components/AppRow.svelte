@@ -4,7 +4,8 @@
 	import { CHIP, KIND_LABEL, TEXT, WATCH, quietLine, statusText } from "../lib/copy";
 	import { fitLine, fitWords } from "../lib/fit";
 	import { formatBytes } from "../lib/format";
-	import { IN_RUN, type Model } from "../lib/model.svelte";
+	import { IN_RUN } from '../lib/model.svelte';
+import type { Model } from '../lib/model.svelte';
 	import { ms } from "../lib/motion";
 	import { CARE, glyphColor, restoreText } from "../lib/state";
 	import { quietOf } from "../lib/quiet";
@@ -23,30 +24,40 @@
 	const from = $derived(model.run.results.find((r) => r.key === app.key)?.from ?? null);
 	const restore = $derived(restoreText(app));
 	const stemmed = $derived(app.status === "working" || app.status === "done");
+
 	// A ready row may carry why its last try ended; it reads like any reason line.
 	const sentence = $derived(
 		app.detail && ["problem", "failed", "rolled_back", "stopped", "done", "ready"].includes(app.status) ? say(app.detail) : null,
 	);
+
 	// While a row is re-checked it keeps what it showed before: its versions and its (disabled) tick.
 	const was = $derived(app.status === "checking" ? model.prior[app.key] : undefined);
 	const look = $derived(was ? { ...app, status: was } : app);
+
 	// An app that can keep a restore point but has none yet says so; one that cannot stays blank.
 	const canRestore = $derived(app.canRestore);
 	const noVersions = $derived(app.installed === null && app.latest === null && !app.versionless);
+
 	// During a run only the working row and a failure burn at full colour; the rest of the run steps back.
 	const back = $derived(inRun && (app.status === "queued" || app.status === "done"));
 	const chip = CHIP.running;
 	const statusWord = $derived(fresh && !app.restartToApply ? "" : statusText(app));
+
 	// The quiet line's clock ticks only while the row works; the newest log line is read only then too.
 	let now = $state(Date.now());
+
 	$effect(() => {
-		if (app.status !== "working") return;
+		if (app.status !== "working") {return;}
+
 		now = Date.now();
 		const id = setInterval(() => (now = Date.now()), 15_000);
+
 		return () => clearInterval(id);
 	});
+
 	const lastLine = $derived(app.status === "working" ? model.log.findLast((l) => l.key === app.key)?.at : undefined);
 	const quiet = $derived(quietOf(app, lastLine, now));
+
 	// What a working row waits for after Stop now (an engine sentence), else its quiet line.
 	const workLine = $derived(
 		// The row has room for the short form only; the pane carries the step's limit too.

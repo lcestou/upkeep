@@ -4,10 +4,11 @@ import { checkAndRetry, checkAtStart } from "./start-check";
 
 /** An engine stand-in whose checks find the network down for the first `down` tries. */
 function fakeEngine(down: number) {
-	const checks: (boolean | undefined)[] = [];
+	const checks: Array<boolean | undefined> = [];
+
 	return {
 		checks,
-		check: async (_keys?: string[], opts?: { quietOffline?: boolean }) => {
+		check: async (_keys?: Array<string>, opts?: { quietOffline?: boolean }) => {
 			checks.push(opts?.quietOffline);
 		},
 		offline: () => checks.length <= down,
@@ -16,7 +17,7 @@ function fakeEngine(down: number) {
 
 test("a start with the network up checks once", async () => {
 	const engine = fakeEngine(0);
-	const waits: number[] = [];
+	const waits: Array<number> = [];
 	await checkAtStart(
 		engine,
 		async (ms) => {
@@ -30,7 +31,7 @@ test("a start with the network up checks once", async () => {
 
 test("a start before the network is up waits and checks again quietly until one gets through", async () => {
 	const engine = fakeEngine(2);
-	const waits: number[] = [];
+	const waits: Array<number> = [];
 	await checkAtStart(
 		engine,
 		async (ms) => {
@@ -44,7 +45,7 @@ test("a start before the network is up waits and checks again quietly until one 
 
 test("when the network never comes, only the last try may show the failure", async () => {
 	const engine = fakeEngine(99);
-	const waits: number[] = [];
+	const waits: Array<number> = [];
 	await checkAtStart(
 		engine,
 		async (ms) => {
@@ -61,8 +62,9 @@ test("when the network never comes, only the last try may show the failure", asy
 });
 
 /** An engine stand-in for the retry: each installAuto answers the next wait in turn. */
-function retryEngine(offline: boolean, waits: ("metered" | "battery" | undefined)[]) {
-	const calls: string[] = [];
+function retryEngine(offline: boolean, waits: Array<"metered" | "battery" | undefined>) {
+	const calls: Array<string> = [];
+
 	return {
 		calls,
 		check: async () => {
@@ -72,6 +74,7 @@ function retryEngine(offline: boolean, waits: ("metered" | "battery" | undefined
 		installAuto: async () => {
 			calls.push("installAuto");
 			const wait = waits.shift();
+
 			return wait ? { started: false, wait } : { started: true };
 		},
 	};
@@ -83,6 +86,7 @@ test("a busy or checking refusal keeps the apps waiting; a start or nothing read
 		offline: () => false,
 		installAuto: async () => r,
 	});
+
 	expect(await checkAndRetry(answer({ started: false, reason: REASON_BUSY }), "metered")).toBe("metered");
 	expect(await checkAndRetry(answer({ started: false, reason: REASON_CHECKING }), "battery")).toBe("battery");
 	expect(await checkAndRetry(answer({ started: false, reason: REASON_NOTHING }), "metered")).toBeUndefined();

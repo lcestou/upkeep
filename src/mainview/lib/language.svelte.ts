@@ -3,7 +3,8 @@
  * locale. The choice itself lives in Upkeep's settings (`language`), so the tray follows it too; this module only
  * shows what the settings say.
  */
-import { type LanguageCode, type LanguageSetting, resolveLanguage } from "../../shared/languages";
+import { resolveLanguage } from "../../shared/languages";
+import type { LanguageCode, LanguageSetting } from "../../shared/languages";
 import { setLocale } from "../locales/main.loader.svelte.js";
 
 let current = $state<LanguageCode>("en");
@@ -34,7 +35,7 @@ export function showLanguage(code: LanguageCode): void {
  * Shows what a setting asks for. "system" follows the desktop's languages as the main process reads them from its
  * environment (the list the tray uses); with none given, the webview's own list, which comes from the C locale.
  */
-export function followSetting(setting: LanguageSetting, desktop: readonly string[] = []): void {
+export function followSetting(setting: LanguageSetting, desktop: ReadonlyArray<string> = []): void {
 	const nav = globalThis.navigator;
 	const own = [...(nav?.languages ?? [nav?.language])].filter((tag): tag is string => Boolean(tag));
 	showLanguage(resolveLanguage(setting, desktop.length > 0 ? desktop : own));

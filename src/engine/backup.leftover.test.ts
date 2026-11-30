@@ -5,9 +5,11 @@ import { listBackups, prune, restoreBackup, takeBackup } from "./backup";
 import { tempHome } from "./testkit";
 
 let t: ReturnType<typeof tempHome>;
+
 beforeEach(() => {
 	t = tempHome("backup-leftover");
 });
+
 afterEach(() => t.cleanup());
 
 /** A runner that must not be reached. */

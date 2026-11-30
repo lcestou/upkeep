@@ -4,7 +4,8 @@ import type { Early } from "../ahead";
 import type { Asset, FetchLike, Rate, Release } from "../github";
 import type { Arch } from "../arch";
 import type { Paths } from "../paths";
-import { type ProbeResult, readProbe, stripEscapes } from "../probe";
+import { readProbe, stripEscapes } from "../probe";
+import type { ProbeResult } from "../probe";
 import type { Run } from "../run";
 
 /** Install and every other restore wait until the interrupted update is put back: its marker is the only record of it. */
@@ -58,7 +59,7 @@ export type Checked = {
 	releaseUrl?: string;
 	publishedAt?: string;
 	/** The newest commits up to the release tag, newest first, at most 30 and never more than ahead. */
-	commits?: { sha: string; title: string }[];
+	commits?: Array<{ sha: string; title: string }>;
 	/** How many commits the release is ahead of the installed build. */
 	ahead?: number;
 	/** What an install of this app would put in place. */
@@ -120,6 +121,7 @@ export function stoppedOutcome(installed: string | null): Omit<Outcome, "stages"
 /** ctx.run with every call cuttable, for a helper that takes a runner (a probe) on the way forward, never on an undo. */
 export function cuttableRun(ctx: KindCtx): Run {
 	const run: Run = (argv, opts) => ctx.run(argv, { ...opts, cuttable: true });
+
 	// An AppImage's probe mounts it through start, which a cut leaves alone: the probe stops its own mount.
 	return ctx.run.start ? Object.assign(run, { start: ctx.run.start }) : run;
 }
@@ -129,9 +131,13 @@ export function stageClock(ctx: KindCtx) {
 	const stages: Partial<Record<Stage, number>> = {};
 	let current: Stage | null = null;
 	let since = 0;
+
 	const end = () => {
-		if (current) stages[current] = (stages[current] ?? 0) + (Date.now() - since);
+		if (current) {
+			stages[current] = (stages[current] ?? 0) + (Date.now() - since);
+		}
 	};
+
 	return {
 		start(stage: Stage, pct: number | null = null): void {
 			end();
@@ -142,6 +148,7 @@ export function stageClock(ctx: KindCtx) {
 		stop() {
 			end();
 			current = null;
+
 			return stages;
 		},
 	};
@@ -149,8 +156,10 @@ export function stageClock(ctx: KindCtx) {
 
 /** The sentence for a probe that found the app but read no version: a broken one will not start, with the line it failed on when there is one; any other shows the probe's own detail. */
 export function probeProblem(name: string, dest: string, probe: Exclude<ProbeResult, { version: string }>): string {
-	if (probe.state === "broken")
+	if (probe.state === "broken") {
 		return probe.detail ? MESSAGES.willNotStartBecause(name, dest, probe.detail) : MESSAGES.willNotStart(name, dest);
+	}
+
 	return probe.detail ? MESSAGES.versionProbeFailedWithDetail(probe.detail) : MESSAGES.versionProbeFailed();
 }
 
@@ -165,10 +174,18 @@ export async function readInstalled(
 	ctx: Pick<KindCtx, "run">,
 ): Promise<{ probe: ProbeResult; installed: string | null } | null> {
 	const out = await ctx.run(spec.check ?? [], { timeoutMs: 10_000, merge: true });
-	if (out.code === 127) return null;
+
+	if (out.code === 127) {
+		return null;
+	}
+
 	const first = stripEscapes(out.stdout).split("\n")[0]?.trim() ?? "";
 	let probe = readProbe(out.code, out.stdout);
-	if ("version" in probe && !first) probe = { state: "unknown", detail: MESSAGES.versionProbePrintedNothing() };
+
+	if ("version" in probe && !first) {
+		probe = { state: "unknown", detail: MESSAGES.versionProbePrintedNothing() };
+	}
+
 	return { probe, installed: "version" in probe ? first : null };
 }
 
@@ -178,5 +195,5 @@ export async function readInstalled(
  * is not seen.
  */
 export function nonInteractive(step: string): string {
-	return step.replace(/(^\s*|[;&|({`]\s*|\b(?:then|else|do)\s+)sudo (?!-n )/gm, "$1sudo -n ");
+	return step.replaceAll(/(^\s*|[;&|({`]\s*|\b(?:then|else|do)\s+)sudo (?!-n )/gm, "$1sudo -n ");
 }

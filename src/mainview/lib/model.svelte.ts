@@ -21,11 +21,21 @@ import type {
 } from "../../shared/types";
 import { followSetting } from "./language.svelte";
 import { rangeClicks } from "./range";
-import { GROUP_LABEL, type GroupId, stateSentence } from "./copy";
+import { GROUP_LABEL, stateSentence } from "./copy";
+import type { GroupId } from "./copy";
 
 export type View = "updates" | "history" | "cleanup" | "settings";
 
-export const GROUP_ORDER: GroupId[] = ["run", "ready", "manual", "problem", "held", "checking", "restart", "fresh"];
+export const GROUP_ORDER: Array<GroupId> = [
+	"run",
+	"ready",
+	"manual",
+	"problem",
+	"held",
+	"checking",
+	"restart",
+	"fresh",
+];
 
 /**
  * Apps in a run form their own group until the summary is dismissed, so rows do not jump mid-run.
@@ -34,10 +44,17 @@ export const GROUP_ORDER: GroupId[] = ["run", "ready", "manual", "problem", "hel
  */
 export function groupOf(app: AppState, prior?: AppStatus): GroupId {
 	const status = app.status === "checking" && prior ? prior : app.status;
+
 	// An app with a sign since its update needs a look: folded away in Fresh, the sign would go unseen.
-	if (status === "fresh" && app.watch) return "problem";
+	if (status === "fresh" && app.watch) {
+		return "problem";
+	}
+
 	// An update that waits on a restart keeps its own group, open above Fresh, until the app restarts.
-	if (status === "fresh" && app.restartToApply) return "restart";
+	if (status === "fresh" && app.restartToApply) {
+		return "restart";
+	}
+
 	switch (status) {
 		case "manual":
 		case "problem":
@@ -65,7 +82,7 @@ export function runLabel(phase: RunState["phase"]): string {
 	return phase === "installing" ? GROUP_LABEL.installing : GROUP_LABEL.thisRun;
 }
 
-export type Group = { id: GroupId; label: string; apps: AppState[] };
+export type Group = { id: GroupId; label: string; apps: Array<AppState> };
 
 // The window keeps the newest lines only; the whole run is in its log file (Open log file). Each row's pane reads
 // its own lines from these, so a quiet app's early lines last as long as 2000 do.
@@ -97,10 +114,10 @@ export type ShownLine = LogLine & { id: number };
 
 /** The view's state: the engine's snapshot, applied events and the choices the person has made in the window. It never talks to the engine except through the bridge it is given. */
 export class Model {
-	apps = $state<AppState[]>([]);
+	apps = $state<Array<AppState>>([]);
 	run = $state<RunState>(idleRun());
 	/** The desktop's languages from the main process, most preferred first; empty until start() has them. */
-	desktopLanguages: string[] = [];
+	desktopLanguages: Array<string> = [];
 	settings = $state<Settings>({
 		keepBackups: 1,
 		notify: true,
@@ -140,9 +157,9 @@ export class Model {
 	// A window rebuilt for a frame or corner change is opened with #settings, so the owner stays where he was.
 	view = $state<View>(globalThis.location?.hash === "#settings" ? "settings" : "updates");
 	/** The run's log lines, each with a number that never repeats, so a list keyed on it draws only the lines that came and went. */
-	log = $state<ShownLine[]>([]);
+	log = $state<Array<ShownLine>>([]);
 	#logSeq = 0;
-	history = $state<HistoryRow[]>([]);
+	history = $state<Array<HistoryRow>>([]);
 	loaded = $state(false);
 	/** The status each app had when a re-check began, so its row and its tick survive the check. */
 	prior = $state<Record<string, AppStatus>>({});
@@ -186,7 +203,7 @@ export class Model {
 	/** The engine's reason when it refused a request, shown until the next request. */
 	refusal = $state<string | null>(null);
 
-	groups: Group[] = $derived(
+	groups: Array<Group> = $derived(
 		GROUP_ORDER.map((id) => ({
 			id,
 			label: id === "run" ? runLabel(this.run.phase) : GROUP_LABEL[id],
@@ -200,23 +217,28 @@ export class Model {
 	 * The run's group lists its apps in the order they run, which the engine gives. Every other group is alphabetical
 	 * by name, so an app is easy to find; History says which ones changed lately.
 	 */
-	#ordered(id: GroupId, apps: AppState[]): AppState[] {
+	#ordered(id: GroupId, apps: Array<AppState>): Array<AppState> {
 		const order = this.run.queue;
-		if (id !== "run" || !order)
+
+		if (id !== "run" || !order) {
 			return apps.toSorted((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+		}
+
 		const at = (k: string) => {
 			const i = order.indexOf(k);
+
 			return i < 0 ? order.length : i;
 		};
+
 		return apps.toSorted((a, b) => at(a.key) - at(b.key));
 	}
 	/** The filter as matched: trimmed and lower case; empty means no filter. */
 	get #needle(): string {
 		return this.filter.trim().toLowerCase();
 	}
-	shown: AppState[] = $derived(this.#needle ? this.apps.filter((a) => matches(a, this.#needle)) : this.apps);
+	shown: Array<AppState> = $derived(this.#needle ? this.apps.filter((a) => matches(a, this.#needle)) : this.apps);
 	/** System rows the filter shows; shown only while the setting is on. */
-	systemShown: SystemRow[] = $derived(
+	systemShown: Array<SystemRow> = $derived(
 		this.extras?.settings.system === "show"
 			? (this.extras.system.rows ?? []).filter((r) => !this.#needle || r.name.toLowerCase().includes(this.#needle))
 			: [],
@@ -228,13 +250,13 @@ export class Model {
 		new Set(this.extras?.settings.systemInstall === true ? (this.extras.system.installable ?? []) : []),
 	);
 	/** Ticked System rows the footer's Install takes; a tick on a row that left the list or became uninstallable drops. */
-	systemPicked: string[] = $derived(
+	systemPicked: Array<string> = $derived(
 		(this.extras?.system.rows ?? [])
 			.filter((r) => this.systemTicked.has(r.id) && this.systemCan.has(r.id))
 			.map((r) => r.id),
 	);
 	/** The commands the person reads before a System install starts; null while not asking. */
-	systemPlan = $state.raw<{ ids: string[]; commands: string[][] } | null>(null);
+	systemPlan = $state.raw<{ ids: Array<string>; commands: Array<Array<string>> } | null>(null);
 	/** Why the last System plan or start was refused, until the next press. */
 	systemReason = $state<string | null>(null);
 	/** The start time of the System install whose results were dismissed or replaced; the group hides that one. */
@@ -243,7 +265,7 @@ export class Model {
 	confirming = $state(false);
 	/** True from a confirmed System install until it ends, when the ticked apps start: the two share one run lock. */
 	#appsAfterSystem = false;
-	ready: AppState[] = $derived(this.apps.filter((a) => a.status === "ready"));
+	ready: Array<AppState> = $derived(this.apps.filter((a) => a.status === "ready"));
 	/** Nothing to decide: no run, nothing ready, by hand or needing a look, and no check under way. */
 	allFresh: boolean = $derived(
 		this.run.phase === "idle" &&
@@ -251,7 +273,7 @@ export class Model {
 			this.apps.every((a) => a.status === "fresh" || a.status === "held"),
 	);
 	/** Ticked apps that can go into a run; during a re-check, the ones that were ready before it began still count. */
-	tickedApps: AppState[] = $derived(
+	tickedApps: Array<AppState> = $derived(
 		this.apps.filter(
 			(a) =>
 				this.ticked.has(a.key) && (a.status === "ready" || (a.status === "checking" && this.prior[a.key] === "ready")),
@@ -263,7 +285,7 @@ export class Model {
 		this.run.phase === "summary" ? this.apps.filter((a) => this.runKeys.has(a.key) && a.status === "ready").length : 0,
 	);
 	/** Fresh apps whose running copy predates their update. */
-	restarts: AppState[] = $derived(
+	restarts: Array<AppState> = $derived(
 		this.apps.filter((a) => a.restartToApply && (a.status === "fresh" || a.status === "done")),
 	);
 	/** Ticked apps the filter hides; Install still counts them. */
@@ -271,6 +293,7 @@ export class Model {
 
 	tickedBytes: number | null = $derived.by(() => {
 		const sizes = this.tickedApps.flatMap((a) => (a.size === undefined ? [] : [a.size]));
+
 		return sizes.length === 0 ? null : sizes.reduce((s, n) => s + n, 0);
 	});
 	problems: number = $derived(this.apps.filter((a) => a.status === "problem").length);
@@ -293,11 +316,11 @@ export class Model {
 		}),
 	);
 	// A stopped app is the person's choice, not a failure: it is never offered as Retry.
-	failedKeys: string[] = $derived(
+	failedKeys: Array<string> = $derived(
 		this.run.results.filter((r) => r.result !== "updated" && r.result !== "stopped").map((r) => r.key),
 	);
 	/** The apps in this run in the engine's order: list order, with apps added during the run after them. */
-	queue: AppState[] = $derived(
+	queue: Array<AppState> = $derived(
 		this.run.phase === "installing" || this.run.phase === "summary"
 			? this.#ordered(
 					"run",
@@ -321,8 +344,13 @@ export class Model {
 	/** Subscribes to events before asking for the snapshot so none are missed. A chrome or extras request that fails leaves them null; the snapshot request itself is allowed to reject. */
 	async start(): Promise<void> {
 		const bridge = this.#bridge;
-		if (!bridge) return;
+
+		if (!bridge) {
+			return;
+		}
+
 		this.#off = bridge.onEvent((e) => this.apply(e));
+
 		const [snap, chrome, extras, languages, self, whenDone] = await Promise.all([
 			bridge.request("snapshot", {}),
 			this.send("chrome", {}),
@@ -331,11 +359,22 @@ export class Model {
 			this.send("self", {}),
 			this.send("whenDone", {}),
 		]);
-		if (self) this.self = self;
-		if (whenDone) this.whenDone = whenDone;
+
+		if (self) {
+			this.self = self;
+		}
+
+		if (whenDone) {
+			this.whenDone = whenDone;
+		}
+
 		this.desktopLanguages = languages ?? [];
 		this.chrome = chrome;
-		if (extras) this.extras = extras;
+
+		if (extras) {
+			this.extras = extras;
+		}
+
 		this.load(snap);
 	}
 
@@ -365,79 +404,135 @@ export class Model {
 				const key = e.app.key;
 				const i = this.apps.findIndex((a) => a.key === key);
 				const before = i === -1 ? undefined : this.apps[i];
+
 				// A row being checked keeps its last known versions until the answer arrives.
 				const app: AppState =
 					e.app.status === "checking" && before
 						? { ...e.app, installed: e.app.installed ?? before.installed, latest: e.app.latest ?? before.latest }
 						: e.app;
-				if (i === -1) this.apps.push(app);
-				else this.apps[i] = app;
-				if (e.app.status === "queued" && !this.runKeys.has(key)) this.runKeys = new Set([...this.runKeys, key]);
+
+				if (i === -1) {
+					this.apps.push(app);
+				} else {
+					this.apps[i] = app;
+				}
+
+				if (e.app.status === "queued" && !this.runKeys.has(key)) {
+					this.runKeys = new Set([...this.runKeys, key]);
+				}
+
 				if (e.app.status === "checking") {
 					// A re-check leaves the tick alone and remembers where the row was.
-					if (before && before.status !== "checking" && !(key in this.prior)) this.prior[key] = before.status;
+					if (before && before.status !== "checking" && !(key in this.prior)) {
+						this.prior[key] = before.status;
+					}
+
 					return;
 				}
+
 				const was = key in this.prior ? this.prior[key] : before?.status;
 				delete this.prior[key];
-				if (newlyReady(was, e.app)) this.#tick(key, true);
-				else if (e.app.status !== "ready" && this.ticked.has(key)) this.#tick(key, false);
+
+				if (newlyReady(was, e.app)) {
+					this.#tick(key, true);
+				} else if (e.app.status !== "ready" && this.ticked.has(key)) {
+					this.#tick(key, false);
+				}
+
 				return;
 			}
+
 			case "run": {
 				const before = this.run.phase;
-				if (e.run.phase === "idle") this.runKeys = new Set();
+
+				if (e.run.phase === "idle") {
+					this.runKeys = new Set();
+				}
+
 				this.run = e.run;
+
 				if (e.run.phase === "installing") {
-					if (this.openKey && !this.pinned && e.run.currentKey) this.openKey = e.run.currentKey;
+					if (this.openKey && !this.pinned && e.run.currentKey) {
+						this.openKey = e.run.currentKey;
+					}
+
 					return;
 				}
+
 				this.pinned = false;
 				// A run that ends with failures opens the inspector on the first one; a clean run leaves it alone.
 				const failed = e.run.results.find((r) => r.result !== "updated" && r.result !== "stopped");
-				if (before === "installing" && e.run.phase === "summary" && failed) this.openKey = failed.key;
+
+				if (before === "installing" && e.run.phase === "summary" && failed) {
+					this.openKey = failed.key;
+				}
+
 				return;
 			}
+
 			case "log":
 				this.log.push({ ...e.line, id: ++this.#logSeq });
-				if (this.log.length > LOG_CAP) this.log.splice(0, this.log.length - LOG_CAP);
+
+				if (this.log.length > LOG_CAP) {
+					this.log.splice(0, this.log.length - LOG_CAP);
+				}
+
 				return;
 			case "chrome":
 				this.chrome = e.chrome;
+
 				return;
 			case "self":
 				this.self = e.self;
 				break;
 			case "whenDone":
 				this.whenDone = e.whenDone;
+
 				return;
 			case "browser":
 				this.browserAccess = e.browser;
+
 				return;
 			case "extras": {
 				const was = this.extras?.system.phase;
 				this.extras = e.extras;
+
 				// A System install confirmed with apps ticked has ended: the apps run now.
 				if (this.#appsAfterSystem && was === "installing" && e.extras.system.phase !== "installing") {
 					this.#appsAfterSystem = false;
 					void this.install();
 				}
+
 				// Cleanup switched off while its tab shows: the tab is gone, so Settings, where the switch is, shows.
-				if (this.view === "cleanup" && !e.extras.settings.cleanup) this.view = "settings";
+				if (this.view === "cleanup" && !e.extras.settings.cleanup) {
+					this.view = "settings";
+				}
+
 				return;
 			}
+
 			case "removed": {
 				this.apps = this.apps.filter((a) => a.key !== e.key);
-				if (this.ticked.has(e.key)) this.#tick(e.key, false);
-				if (this.openKey === e.key) this.openKey = null;
+
+				if (this.ticked.has(e.key)) {
+					this.#tick(e.key, false);
+				}
+
+				if (this.openKey === e.key) {
+					this.openKey = null;
+				}
+
 				delete this.prior[e.key];
+
 				return;
 			}
+
 			case "meta":
 				this.rate = e.rate;
 				this.checkedAt = e.checkedAt;
 				this.settings = e.settings;
 				followSetting(this.settings.language, this.desktopLanguages);
+
 				return;
 		}
 	}
@@ -445,8 +540,13 @@ export class Model {
 	/** Adds or removes one key by swapping in a new set, because the ticked set is raw state and a mutation would not notify. */
 	#tick(key: string, on: boolean): void {
 		const next = new Set(this.ticked);
-		if (on) next.add(key);
-		else next.delete(key);
+
+		if (on) {
+			next.add(key);
+		} else {
+			next.delete(key);
+		}
+
 		this.ticked = next;
 	}
 
@@ -457,24 +557,36 @@ export class Model {
 	 * tick, in the order the window lists them. During a run a Shift-click joins only the app clicked.
 	 */
 	toggle(key: string, range = false): void {
-		if (this.apps.find((a) => a.key === key)?.status !== "ready") return;
-		// During a run a tick is a request to join it, as in a download manager; the row turns Queued.
-		if (this.run.phase === "installing") {
-			if (!this.run.stopping) void this.#join(key);
+		if (this.apps.find((a) => a.key === key)?.status !== "ready") {
 			return;
 		}
+
+		// During a run a tick is a request to join it, as in a download manager; the row turns Queued.
+		if (this.run.phase === "installing") {
+			if (!this.run.stopping) {
+				void this.#join(key);
+			}
+
+			return;
+		}
+
 		const on = !this.ticked.has(key);
 		const ids = this.groups.flatMap((g) => g.apps.filter((a) => a.status === "ready").map((a) => a.key));
 		const next = new Set(this.ticked);
+
 		for (const one of this.#span(ids, key, range)) {
-			if (on) next.add(one);
-			else next.delete(one);
+			if (on) {
+				next.add(one);
+			} else {
+				next.delete(one);
+			}
 		}
+
 		this.ticked = next;
 	}
 
 	/** Ready apps the filter shows; Select all, Select none and the header tick act on these. */
-	shownReady: AppState[] = $derived(this.ready.filter((a) => this.shown.includes(a)));
+	shownReady: Array<AppState> = $derived(this.ready.filter((a) => this.shown.includes(a)));
 
 	/** Ticks the ready apps the filter shows, keeping the ticks already made. */
 	selectAll(): void {
@@ -499,10 +611,15 @@ export class Model {
 	tickSystem(id: string, on: boolean, range = false): void {
 		const ids = this.systemShown.filter((r) => this.systemCan.has(r.id)).map((r) => r.id);
 		const next = new Set(this.systemTicked);
+
 		for (const one of this.#systemSpan(ids, id, range)) {
-			if (on) next.add(one);
-			else next.delete(one);
+			if (on) {
+				next.add(one);
+			} else {
+				next.delete(one);
+			}
 		}
+
 		this.systemTicked = next;
 		this.systemPlan = null;
 	}
@@ -514,19 +631,33 @@ export class Model {
 	 * System rows are never dropped while the apps go ahead.
 	 */
 	async installTicked(): Promise<void> {
-		if (this.starting || this.confirming) return;
+		if (this.starting || this.confirming) {
+			return;
+		}
+
 		this.systemReason = null;
 		const ids = this.systemPicked;
-		if (ids.length === 0) return this.install();
+
+		if (ids.length === 0) {
+			return this.install();
+		}
+
 		// An earlier install's result or refusal makes way for this one.
 		this.systemSeen = this.extras?.system.install?.at ?? null;
 		const answer = await this.send("systemPlan", { ids });
-		if (!answer) return;
-		if (answer.commands.length > 0) {
-			this.systemPlan = { ids, commands: answer.commands };
+
+		if (!answer) {
 			return;
 		}
+
+		if (answer.commands.length > 0) {
+			this.systemPlan = { ids, commands: answer.commands };
+
+			return;
+		}
+
 		this.systemReason = answer.reason ?? null;
+
 		return this.install();
 	}
 
@@ -538,7 +669,11 @@ export class Model {
 	async confirmSystem(): Promise<void> {
 		const p = this.systemPlan;
 		this.systemPlan = null;
-		if (!p) return;
+
+		if (!p) {
+			return;
+		}
+
 		// Set before asking: the install could end before its answer arrives, and its end is what starts the apps.
 		this.#appsAfterSystem = true;
 		// The sheet is gone, so the footer's Install would enable again; `confirming` holds it until the answer. Not
@@ -546,13 +681,17 @@ export class Model {
 		this.confirming = true;
 		const answer = await this.send("systemInstall", p);
 		this.confirming = false;
+
 		if (answer?.started) {
 			const ran = new Set(p.ids);
 			this.systemTicked = new Set([...this.systemTicked].filter((id) => !ran.has(id)));
+
 			return;
 		}
+
 		this.#appsAfterSystem = false;
 		this.systemReason = answer?.reason ?? null;
+
 		return this.install();
 	}
 
@@ -568,7 +707,10 @@ export class Model {
 	select(key: string): void {
 		this.adding = false;
 		this.openKey = key;
-		if (this.run.phase === "installing") this.pinned = true;
+
+		if (this.run.phase === "installing") {
+			this.pinned = true;
+		}
 	}
 
 	/** Closes the inspector and the add pane. */
@@ -580,9 +722,13 @@ export class Model {
 	/** Opens the add pane. When input is given it is handed over and findSeq is bumped to make the pane look it up; with none, what was typed before stays. */
 	openAdd(input?: string): void {
 		// Adding an app is the window's alone: its file can land anywhere in the home folder.
-		if (this.inBrowser) return;
+		if (this.inBrowser) {
+			return;
+		}
+
 		this.openKey = null;
 		this.adding = true;
+
 		if (input !== undefined) {
 			this.addInput = input;
 			this.findSeq++;
@@ -593,13 +739,21 @@ export class Model {
 	/** Sets a field now and clears it after ms, restarting the clock when set again. */
 	flash(which: "notice" | "added", value: string, key = ""): void {
 		clearTimeout(this.#timers.get(which));
-		if (which === "notice") this.notice = value;
-		else this.addedNote = { key, text: value };
+
+		if (which === "notice") {
+			this.notice = value;
+		} else {
+			this.addedNote = { key, text: value };
+		}
+
 		this.#timers.set(
 			which,
 			setTimeout(() => {
-				if (which === "notice") this.notice = null;
-				else this.addedNote = null;
+				if (which === "notice") {
+					this.notice = null;
+				} else {
+					this.addedNote = null;
+				}
 			}, 5000),
 		);
 	}
@@ -608,14 +762,20 @@ export class Model {
 	async #ask<T extends { started?: boolean; reason?: string }>(p: Promise<T>): Promise<T> {
 		const res = await p;
 		this.refusal = res.started === false ? (res.reason ?? null) : null;
+
 		return res;
 	}
 
 	/** Starts a run for the keys, by default the ticked apps. Does nothing with no keys or while a start is in flight; a rejected request is swallowed and the run's events tell the story. */
-	async install(keys: string[] = this.tickedApps.map((a) => a.key)): Promise<void> {
+	async install(keys: Array<string> = this.tickedApps.map((a) => a.key)): Promise<void> {
 		const bridge = this.#bridge;
-		if (!bridge || keys.length === 0 || this.starting) return;
+
+		if (!bridge || keys.length === 0 || this.starting) {
+			return;
+		}
+
 		this.starting = true;
+
 		try {
 			await this.#ask(bridge.request("install", { keys }));
 		} catch {
@@ -631,8 +791,13 @@ export class Model {
 	 */
 	async installNow(key: string): Promise<void> {
 		const bridge = this.#bridge;
-		if (!bridge || this.starting) return;
+
+		if (!bridge || this.starting) {
+			return;
+		}
+
 		this.starting = true;
+
 		try {
 			await this.#ask(bridge.request("install", { keys: [key], now: true }));
 		} catch {
@@ -645,7 +810,11 @@ export class Model {
 	/** Asks for one app to join the run under way. Not held by `starting`, so a second quick tick is never dropped. */
 	async #join(key: string): Promise<void> {
 		const bridge = this.#bridge;
-		if (!bridge) return;
+
+		if (!bridge) {
+			return;
+		}
+
 		try {
 			await this.#ask(bridge.request("install", { keys: [key] }));
 		} catch {
@@ -661,9 +830,14 @@ export class Model {
 	/** Asks for a check, and the system list as well when that group is on. A refused check leaves the last refusal showing. */
 	async check(): Promise<void> {
 		// The system list checks beside the apps; nothing waits on it.
-		if (this.extras?.settings.system === "show") void this.send("systemCheck", {});
+		if (this.extras?.settings.system === "show") {
+			void this.send("systemCheck", {});
+		}
+
 		// A check that did not start (a run or a check already going) leaves what the last refusal said.
-		if ((await this.send("check", {}))?.started) this.refusal = null;
+		if ((await this.send("check", {}))?.started) {
+			this.refusal = null;
+		}
 	}
 
 	/**
@@ -672,11 +846,17 @@ export class Model {
 	 */
 	async setExtras(patch: Partial<ExtrasSettings>): Promise<void> {
 		const settings = await this.send("setExtras", patch);
-		if (!settings) return;
-		if (this.extras && patch.system === undefined) {
-			this.extras = { ...this.extras, settings };
+
+		if (!settings) {
 			return;
 		}
+
+		if (this.extras && patch.system === undefined) {
+			this.extras = { ...this.extras, settings };
+
+			return;
+		}
+
 		const system = this.extras?.system;
 		const on = settings.system === "show";
 		this.extras = {
@@ -717,19 +897,28 @@ export class Model {
 	/** Clears the run summary on the engine's side. */
 	async dismiss(): Promise<void> {
 		// A note on why the PC was not suspended or shut down belongs to this summary and goes with it.
-		if (this.whenDone.cancelled && !this.whenDone.countdown) void this.cancelWhenDone();
+		if (this.whenDone.cancelled && !this.whenDone.countdown) {
+			void this.cancelWhenDone();
+		}
+
 		await this.send("dismissSummary", {});
 	}
 
 	/** Loads the newest 200 history rows; a failed request leaves the rows already shown. */
 	async loadHistory(): Promise<void> {
 		const rows = await this.send("history", { limit: 200 });
-		if (rows) this.history = rows;
+
+		if (rows) {
+			this.history = rows;
+		}
 	}
 
 	/** Sends a title-bar op, from a button or a shortcut. Close and minimize mark the buttons cold (see buttonsCold). */
 	windowOp(op: WindowButton): void {
-		if (op !== "maximize") this.buttonsCold = true;
+		if (op !== "maximize") {
+			this.buttonsCold = true;
+		}
+
 		void this.send("window", { op });
 	}
 
@@ -750,7 +939,11 @@ export class Model {
 
 	request: Bridge["request"] = (name, params) => {
 		const bridge = this.#bridge;
-		if (!bridge) return Promise.reject(new Error("No bridge."));
+
+		if (!bridge) {
+			return Promise.reject(new Error("No bridge."));
+		}
+
 		return bridge.request(name, params);
 	};
 }

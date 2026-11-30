@@ -35,7 +35,8 @@ export const fwupdArgv = (deviceId: string) => [
 const RESTART_FLAGS = new Set(["needs-reboot", "needs-shutdown"]);
 
 /** A JSON list of strings; anything else reads as empty. */
-const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+const strings = (v: unknown): Array<string> =>
+	Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
 
 /**
  * One row per device in fwupdmgr get-updates --json with a release to install: the device's name, its version now and
@@ -43,19 +44,31 @@ const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is
  * lists them newest first). A device whose flags say it needs a restart gets the restart-needed note; fwupd puts that
  * on the device, never on a release. Null when the text is not fwupd's JSON, so a broken answer is not an empty list.
  */
-export function parseFwupd(stdout: string): SystemRow[] | null {
+export function parseFwupd(stdout: string): Array<SystemRow> | null {
 	let data: unknown;
+
 	try {
 		data = JSON.parse(stdout);
 	} catch {
 		return null;
 	}
-	if (!isRecord(data) || !Array.isArray(data.Devices)) return null;
-	return data.Devices.flatMap((dev: unknown): SystemRow[] => {
-		if (!isRecord(dev) || typeof dev.DeviceId !== "string" || !dev.DeviceId || !Array.isArray(dev.Releases)) return [];
+
+	if (!isRecord(data) || !Array.isArray(data.Devices)) {
+		return null;
+	}
+
+	return data.Devices.flatMap((dev: unknown): Array<SystemRow> => {
+		if (!isRecord(dev) || typeof dev.DeviceId !== "string" || !dev.DeviceId || !Array.isArray(dev.Releases)) {
+			return [];
+		}
+
 		const releases = dev.Releases.filter(isRecord);
 		const release = releases.find((r) => strings(r.Flags).includes("is-upgrade")) ?? releases[0];
-		if (!release || typeof release.Version !== "string" || !release.Version) return [];
+
+		if (!release || typeof release.Version !== "string" || !release.Version) {
+			return [];
+		}
+
 		const row: SystemRow = {
 			id: `firmware:${dev.DeviceId}`,
 			source: "firmware",
@@ -65,7 +78,11 @@ export function parseFwupd(stdout: string): SystemRow[] | null {
 			latest: release.Version,
 			running: false,
 		};
-		if (strings(dev.Flags).some((f) => RESTART_FLAGS.has(f))) row.note = "restart-needed";
+
+		if (strings(dev.Flags).some((f) => RESTART_FLAGS.has(f))) {
+			row.note = "restart-needed";
+		}
+
 		return [row];
 	});
 }

@@ -26,7 +26,7 @@ function row(key: string, status: AppStatus, extra: Partial<AppState> = {}): App
 }
 
 /** A snapshot of the given rows, checked at a fixed time. */
-const snap = (apps: AppState[], checkedAt: string | null = "2026-11-25T10:00:00.000Z"): Snapshot => ({
+const snap = (apps: Array<AppState>, checkedAt: string | null = "2026-11-25T10:00:00.000Z"): Snapshot => ({
 	apps,
 	run: { id: null, phase: "idle", index: 0, total: 0, currentKey: null, stopping: false, results: [], retry: false },
 	settings: DEFAULT_SETTINGS,
@@ -39,6 +39,7 @@ test("every state lands in one bucket, and rows still checking count only in app
 	const apps = (
 		["fresh", "done", "ready", "manual", "held", "problem", "failed", "rolled_back", "stopped", "checking"] as const
 	).map((s, i) => row(`a${i}`, s));
+
 	expect(countsOf(apps)).toEqual({ apps: 10, upToDate: 2, ready: 1, manual: 1, held: 1, failing: 4, unchecked: 0 });
 	// A listed app with no row counts in apps and as unchecked; a listed app with a row counts once.
 	expect(countsOf(apps, [{ key: "a0" }, { key: "new" }])).toMatchObject({ apps: 11, unchecked: 1 });
@@ -49,6 +50,7 @@ test("the status lists ready and held apps with versions, and failing ones with 
 		snap([row("bat", "fresh"), row("borg", "ready"), row("gh", "held"), row("jq", "problem", { detail: "404" })]),
 		false,
 	);
+
 	expect(s.ready).toEqual([{ key: "borg", name: "BORG", installed: "1.0", latest: "1.1" }]);
 	expect(s.failing).toEqual([{ key: "jq", name: "JQ", installed: "1.0", latest: "1.1", detail: "404" }]);
 	expect(statusLines(s)).toEqual([
@@ -63,6 +65,7 @@ test("the status lists ready and held apps with versions, and failing ones with 
 
 test("a waiting security fix is marked in the lines, the JSON and the metrics", () => {
 	const fix = { ids: [{ id: "CVE-2026-0001", url: "https://www.cve.org/CVERecord?id=CVE-2026-0001" }] };
+
 	const s = statusOf(
 		snap([
 			row("borg", "ready", { security: fix }),
@@ -71,6 +74,7 @@ test("a waiting security fix is marked in the lines, the JSON and the metrics", 
 		]),
 		false,
 	);
+
 	expect(s.ready[0]?.security).toEqual(fix);
 	expect(statusLines(s)).toContain("  UPDATE: BORG 1.0 -> 1.1 (security fix: CVE-2026-0001)");
 	expect(statusLines(s).find((l) => l.includes("HELD"))).toContain("(security fix)");
@@ -78,16 +82,20 @@ test("a waiting security fix is marked in the lines, the JSON and the metrics", 
 });
 
 test("metrics are Prometheus text: escaped labels, the check time in seconds, and a closing newline", () => {
-	const s = statusOf(snap([row('we"ird\\key', "ready", { installed: null, latest: "2\n0" })]), true);
+	const s = statusOf(snap([row(String.raw`we"ird\key`, "ready", { installed: null, latest: "2\n0" })]), true);
 	const text = metricsText(s);
 	expect(text.endsWith("\n")).toBe(true);
 	expect(text).toContain("upkeep_last_check_timestamp_seconds 1795600800\n");
 	expect(text).toContain("upkeep_run_in_progress 1\n");
 	expect(text).toContain('upkeep_apps{state="ready"} 1\n');
 	expect(text).toContain('upkeep_update_ready{app="we\\"ird\\\\key",installed="",latest="2\\n0"} 1\n');
+
 	// Every sample line is a metric name, optional labels and a number.
-	for (const line of text.trimEnd().split("\n"))
-		if (!line.startsWith("#")) expect(line).toMatch(/^upkeep_[a-z_]+(\{.*\})? \d+$/);
+	for (const line of text.trimEnd().split("\n")) {
+		if (!line.startsWith("#")) {
+			expect(line).toMatch(/^upkeep_[a-z_]+(\{.*\})? \d+$/);
+		}
+	}
 });
 
 test("before the first check the time reads 0 and the text says no check has run", () => {
@@ -109,6 +117,7 @@ test("a held row says what holds it, and a reason shows on held, ready and up-to
 		]),
 		false,
 	);
+
 	expect(s.held[0]).toEqual({
 		key: "pz",
 		name: "PZ",
@@ -144,6 +153,7 @@ test("a manual app is its own by-hand count and line, apart from ready, in the t
 
 test("an app with a sign since its update gets a WATCH line and a watch entry, whatever its bucket", () => {
 	const at = "2026-11-24T12:00:00.000Z";
+
 	const s = statusOf(
 		snap([
 			row("tool", "fresh", { installed: "1.1", watch: { sign: "crash", from: "1.0", to: "1.1", at, crashes: 2 } }),
@@ -153,6 +163,7 @@ test("an app with a sign since its update gets a WATCH line and a watch entry, w
 		]),
 		false,
 	);
+
 	expect(s.watch.map((a) => a.key)).toEqual(["tool", "web", "svc"]);
 	expect(s.watch[0]).toEqual({
 		key: "tool",

@@ -632,6 +632,6 @@ export const MESSAGES = {
 	selfTestFailed: (v0: Value) => `Upkeep ${v0} failed its start test, so nothing was changed.`,
 	/** bun/self-update.ts. {0} the new version, whose swap did not happen */
 	selfNotApplied: (v0: Value) => `The update to Upkeep ${v0} was not applied. Nothing was changed.`,
-} satisfies Record<string, (...values: Value[]) => string>;
+} satisfies Record<string, (...values: Array<Value>) => string>;
 
 export type MessageId = keyof typeof MESSAGES;

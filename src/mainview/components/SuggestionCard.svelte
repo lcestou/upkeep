@@ -25,6 +25,7 @@
 	// Editable copies; the card is keyed by its suggestion, so a new suggestion starts fresh.
 	// svelte-ignore state_referenced_locally
 	let name = $state(suggestion.spec.name);
+
 	// svelte-ignore state_referenced_locally
 	let dest = $state(suggestion.spec.dest ?? "");
 
@@ -32,6 +33,7 @@
 	const guess = $derived(s.confidence === "guess");
 	const options = $derived(s.asset ? [s.asset.name, ...s.alternatives] : s.alternatives);
 	const key = $derived(s.spec.key);
+
 	// A table with commands of its own (a self-updating tool, a source build) says what it will run before it is added.
 	const runs = $derived(s.spec.update?.join(" ") ?? s.spec.build?.join(" && ") ?? null);
 

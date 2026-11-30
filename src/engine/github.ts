@@ -27,7 +27,7 @@ export type Release = {
 	url: string;
 	publishedAt: string;
 	notes: string;
-	assets: Asset[];
+	assets: Array<Asset>;
 	/** The forge marks it a pre-release. Only a release list says so; releases/latest never answers with one. */
 	prerelease?: boolean;
 	/** GitHub says the release is immutable: its files cannot change after it was published. */
@@ -89,14 +89,25 @@ export function record(v: unknown): Record<string, unknown> {
  * Forgejo answer in this same shape, without the digest.
  */
 export function parseRelease(body: unknown): Release | null {
-	if (typeof body !== "object" || body === null) return null;
+	if (typeof body !== "object" || body === null) {
+		return null;
+	}
+
 	const b = record(body);
 	const tag = str(b.tag_name);
-	if (!tag) return null;
-	const assets: Asset[] = [];
+
+	if (!tag) {
+		return null;
+	}
+
+	const assets: Array<Asset> = [];
+
 	if (Array.isArray(b.assets)) {
 		for (const item of b.assets) {
-			if (typeof item !== "object" || item === null) continue;
+			if (typeof item !== "object" || item === null) {
+				continue;
+			}
+
 			const a = record(item);
 			assets.push({
 				name: str(a.name),
@@ -107,6 +118,7 @@ export function parseRelease(body: unknown): Release | null {
 			});
 		}
 	}
+
 	const release: Release = {
 		tag,
 		version: tagVersion(tag),
@@ -116,15 +128,23 @@ export function parseRelease(body: unknown): Release | null {
 		assets,
 		prerelease: b.prerelease === true,
 	};
-	if (b.immutable === true) release.immutable = true;
+
+	if (b.immutable === true) {
+		release.immutable = true;
+	}
+
 	return release;
 }
 
 /** A release list's body as releases, newest first as the forge lists them. A draft or an entry with no tag is left out. */
-export function parseReleases(body: unknown, parse: (item: unknown) => Release | null = parseRelease): Release[] {
-	if (!Array.isArray(body)) return [];
+export function parseReleases(body: unknown, parse: (item: unknown) => Release | null = parseRelease): Array<Release> {
+	if (!Array.isArray(body)) {
+		return [];
+	}
+
 	return body.flatMap((item) => {
 		const r = record(item).draft === true ? null : parse(item);
+
 		return r ? [r] : [];
 	});
 }
@@ -135,6 +155,7 @@ type Cached = { etag: string; body: string };
 function readCache(file: string): Cached | null {
 	try {
 		const c = record(JSON.parse(readFileSync(file, "utf8")));
+
 		return typeof c.etag === "string" && typeof c.body === "string" ? { etag: c.etag, body: c.body } : null;
 	} catch {
 		return null;
@@ -158,15 +179,21 @@ export async function revalidate(
 	const cached = readCache(cacheFile);
 	const sent = cached ? { ...headers, "If-None-Match": cached.etag } : headers;
 	const res = await fetch(url, { headers: sent });
-	if (res.status === 304 && cached) return { res, text: cached.body, fromCache: true };
+
+	if (res.status === 304 && cached) {
+		return { res, text: cached.body, fromCache: true };
+	}
+
 	const text = await res.text();
 	const etag = res.headers.get("etag");
+
 	if (res.ok && etag) {
 		mkdirSync(dirname(cacheFile), { recursive: true });
 		const tmp = `${cacheFile}.${process.pid}.tmp`;
 		writeFileSync(tmp, JSON.stringify({ etag, body: text }));
 		renameSync(tmp, cacheFile);
 	}
+
 	return { res, text, fromCache: false };
 }
 
@@ -179,7 +206,11 @@ function readRate(res: Response, opts: ReleaseOpts): RateRead {
 	const hasRate = res.headers.has("x-ratelimit-remaining") && Number.isFinite(limit) && Number.isFinite(remaining);
 	const reset = Number(res.headers.get("x-ratelimit-reset"));
 	const resetAt = reset > 0 ? new Date(reset * 1000).toISOString() : undefined;
-	if (hasRate) opts.onRate?.(resetAt ? { limit, remaining, resetAt } : { limit, remaining });
+
+	if (hasRate) {
+		opts.onRate?.(resetAt ? { limit, remaining, resetAt } : { limit, remaining });
+	}
+
 	return { hasRate, remaining, resetAt };
 }
 
@@ -190,12 +221,14 @@ function rateFailure(res: Response, text: string, rate: RateRead): Failure | nul
 		(text.includes("API rate limit exceeded") ||
 			text.includes("secondary rate limit") ||
 			((res.status === 403 || res.status === 429) && rate.hasRate && rate.remaining === 0))
-	)
+	) {
 		return {
 			failure: "rate",
 			detail: MESSAGES.rateLimitSearch(),
 			resetAt: rate.resetAt,
 		};
+	}
+
 	return null;
 }
 
@@ -203,19 +236,29 @@ function rateFailure(res: Response, text: string, rate: RateRead): Failure | nul
 async function githubJson(path: string, opts: ReleaseOpts): Promise<{ status: number; body: unknown } | Failure> {
 	const api = opts.api ?? GITHUB_API;
 	const headers: Record<string, string> = { Accept: "application/vnd.github+json", "User-Agent": "upkeep" };
-	if (opts.token && api === GITHUB_API) headers.Authorization = `Bearer ${opts.token}`;
+
+	if (opts.token && api === GITHUB_API) {
+		headers.Authorization = `Bearer ${opts.token}`;
+	}
+
 	let res: Response;
+
 	try {
 		res = await opts.fetch(`${api}${path}`, { headers });
-	} catch (err) {
+	} catch (error) {
 		return {
 			failure: "network",
-			detail: MESSAGES.couldNotReachGithubSearch(err instanceof Error ? err.message : String(err)),
+			detail: MESSAGES.couldNotReachGithubSearch(error instanceof Error ? error.message : String(error)),
 		};
 	}
+
 	const text = await res.text();
 	const limited = rateFailure(res, text, readRate(res, opts));
-	if (limited) return limited;
+
+	if (limited) {
+		return limited;
+	}
+
 	try {
 		return { status: res.status, body: res.ok ? JSON.parse(text) : null };
 	} catch {
@@ -226,7 +269,7 @@ async function githubJson(path: string, opts: ReleaseOpts): Promise<{ status: nu
 export type Comparison = {
 	status: "ahead" | "behind" | "identical" | "diverged";
 	ahead: number;
-	commits: { sha: string; title: string }[];
+	commits: Array<{ sha: string; title: string }>;
 };
 
 /** How far head is ahead of base on GitHub, with up to 30 of the newest commits up to head. base is a sha or a tag. */
@@ -237,49 +280,85 @@ export async function compareRefs(
 	opts: ReleaseOpts,
 ): Promise<Comparison | Failure> {
 	const cmp = await githubJson(`/repos/${repo}/compare/${base}...${head}?per_page=1`, opts);
-	if (isFailure(cmp)) return cmp;
-	if (cmp.status === 404) return { failure: "http", detail: MESSAGES.githubUnknownRef(base, repo) };
-	if (cmp.status !== 200) return { failure: "http", detail: MESSAGES.githubAnsweredSearch(cmp.status, repo) };
+
+	if (isFailure(cmp)) {
+		return cmp;
+	}
+
+	if (cmp.status === 404) {
+		return { failure: "http", detail: MESSAGES.githubUnknownRef(base, repo) };
+	}
+
+	if (cmp.status !== 200) {
+		return { failure: "http", detail: MESSAGES.githubAnsweredSearch(cmp.status, repo) };
+	}
+
 	const c = record(cmp.body);
 	const status = c.status;
-	if (status !== "ahead" && status !== "behind" && status !== "identical" && status !== "diverged")
+
+	if (status !== "ahead" && status !== "behind" && status !== "identical" && status !== "diverged") {
 		return { failure: "http", detail: MESSAGES.githubNoComparison(repo) };
+	}
+
 	const ahead = typeof c.ahead_by === "number" ? c.ahead_by : 0;
-	if (ahead === 0) return { status, ahead, commits: [] };
+
+	if (ahead === 0) {
+		return { status, ahead, commits: [] };
+	}
+
 	// Compare lists oldest first and stops at 250; the commits endpoint is newest first.
 	const list = await githubJson(`/repos/${repo}/commits?sha=${head}&per_page=30`, opts);
-	if (isFailure(list)) return list;
-	if (list.status !== 200 || !Array.isArray(list.body))
+
+	if (isFailure(list)) {
+		return list;
+	}
+
+	if (list.status !== 200 || !Array.isArray(list.body)) {
 		return { failure: "http", detail: MESSAGES.githubAnsweredSearch(list.status, repo) };
+	}
+
 	const commits = list.body.slice(0, Math.min(30, ahead)).map((item) => {
 		const x = record(item);
 		const commit = record(x.commit);
+
 		return { sha: str(x.sha), title: str(commit.message).split("\n")[0] ?? "" };
 	});
+
 	return { status, ahead, commits };
 }
 
 /** The names of the files and folders at a repo's root at ref, as GitHub lists them. */
-export async function rootNames(repo: string, ref: string, opts: ReleaseOpts): Promise<string[] | Failure> {
+export async function rootNames(repo: string, ref: string, opts: ReleaseOpts): Promise<Array<string> | Failure> {
 	const r = await githubJson(`/repos/${repo}/contents?ref=${encodeURIComponent(ref)}`, opts);
-	if (isFailure(r)) return r;
-	if (r.status !== 200 || !Array.isArray(r.body))
+
+	if (isFailure(r)) {
+		return r;
+	}
+
+	if (r.status !== 200 || !Array.isArray(r.body)) {
 		return { failure: "http", detail: MESSAGES.githubAnsweredSearch(r.status, repo) };
+	}
+
 	return r.body.map((item) => str(record(item).name)).filter(Boolean);
 }
 
 /** One small text file of a repo at ref, or null when it cannot be read: a draft does without it. */
 export async function repoText(repo: string, path: string, ref: string, opts: ReleaseOpts): Promise<string | null> {
 	const r = await githubJson(`/repos/${repo}/contents/${path}?ref=${encodeURIComponent(ref)}`, opts);
-	if (isFailure(r) || r.status !== 200) return null;
+
+	if (isFailure(r) || r.status !== 200) {
+		return null;
+	}
+
 	const f = record(r.body);
+
 	return f.encoding === "base64" && typeof f.content === "string"
 		? Buffer.from(f.content, "base64").toString("utf8")
 		: null;
 }
 
 /** Null for an empty list. Throws, as Bun.semver.order does, when a string is not a semver version. */
-const highest = (vs: string[]) => vs.toSorted((a, b) => Bun.semver.order(b, a))[0] ?? null;
+const highest = (vs: Array<string>) => vs.toSorted((a, b) => Bun.semver.order(b, a))[0] ?? null;
 
 /**
  * The dist-tags pick: the highest stable version at or above installed, else the highest prerelease at or above it.
@@ -293,7 +372,9 @@ export function pickDistTag(tags: Record<string, unknown>, installed?: string): 
 			return false;
 		}
 	};
+
 	const versions = [...new Set(Object.values(tags).filter((v): v is string => typeof v === "string"))].filter(ok);
+
 	return highest(versions.filter((v) => !v.includes("-"))) ?? highest(versions);
 }
 
@@ -304,6 +385,7 @@ export function pickDistTag(tags: Record<string, unknown>, installed?: string): 
 export async function fetchRelease(repo: string, opts: ReleaseOpts): Promise<Release | Failure> {
 	const which = opts.tag === undefined ? "latest" : `tags/${encodeURIComponent(opts.tag)}`;
 	const at = opts.tag === undefined ? "" : `@${encodeURIComponent(opts.tag)}`;
+
 	return cachedGithub(`/repos/${repo}/releases/${which}`, at, repo, opts, (body) =>
 		body === undefined
 			? { failure: "http", detail: MESSAGES.githubReleaseNotJson(repo) }
@@ -315,7 +397,7 @@ export async function fetchRelease(repo: string, opts: ReleaseOpts): Promise<Rel
  * The newest RELEASE_LIST releases of owner/repo, pre-releases included and drafts left out, revalidated with its own
  * cached etag as fetchRelease is. An empty list is an answer, not a failure.
  */
-export async function fetchReleases(repo: string, opts: ReleaseOpts): Promise<Release[] | Failure> {
+export async function fetchReleases(repo: string, opts: ReleaseOpts): Promise<Array<Release> | Failure> {
 	// "#" never starts an encoded tag, so the list never shares a cache file with a release by its tag.
 	return cachedGithub(`/repos/${repo}/releases?per_page=${RELEASE_LIST}`, "#list", repo, opts, (body) =>
 		Array.isArray(body) ? parseReleases(body) : { failure: "http", detail: MESSAGES.githubReleaseNotJson(repo) },
@@ -326,7 +408,7 @@ export async function fetchReleases(repo: string, opts: ReleaseOpts): Promise<Re
  * The published security advisories of owner/repo, newest first, as GitHub's repository advisories list gives them,
  * revalidated with its own cached etag as fetchReleases is. A repo with none answers an empty list.
  */
-export async function fetchAdvisories(repo: string, opts: ReleaseOpts): Promise<unknown[] | Failure> {
+export async function fetchAdvisories(repo: string, opts: ReleaseOpts): Promise<Array<unknown> | Failure> {
 	return cachedGithub(
 		`/repos/${repo}/security-advisories?state=published&per_page=100`,
 		"#advisories",
@@ -347,6 +429,7 @@ export async function fetchRepoId(repo: string, opts: ReleaseOpts): Promise<Repo
 	return cachedGithub(`/repos/${repo}`, "#repo", repo, opts, (body) => {
 		const b = record(body);
 		const owner = record(b.owner).id;
+
 		return typeof b.id === "number" && typeof owner === "number" && str(b.full_name)
 			? { name: str(b.full_name), id: b.id, owner }
 			: { failure: "http", detail: MESSAGES.githubReleaseNotJson(repo) };
@@ -368,25 +451,44 @@ async function cachedGithub<T extends object>(
 	const api = opts.api ?? GITHUB_API;
 	const cacheFile = join(opts.cacheDir, `${repo.replace("/", "__")}${suffix}.json`);
 	const headers: Record<string, string> = { Accept: "application/vnd.github+json", "User-Agent": "upkeep" };
-	if (opts.token && api === GITHUB_API) headers.Authorization = `Bearer ${opts.token}`;
+
+	if (opts.token && api === GITHUB_API) {
+		headers.Authorization = `Bearer ${opts.token}`;
+	}
+
 	let got: Revalidated;
+
 	try {
 		got = await revalidate(`${api}${path}`, cacheFile, headers, opts.fetch);
-	} catch (err) {
+	} catch (error) {
 		return {
 			failure: "network",
-			detail: MESSAGES.couldNotReachGithubSearch(err instanceof Error ? err.message : String(err)),
+			detail: MESSAGES.couldNotReachGithubSearch(error instanceof Error ? error.message : String(error)),
 		};
 	}
+
 	const rate = readRate(got.res, opts);
+
 	if (got.fromCache) {
 		const r = read(parseJson(got.text));
-		if (isFailure(r)) rmSync(cacheFile, { force: true });
+
+		if (isFailure(r)) {
+			rmSync(cacheFile, { force: true });
+		}
+
 		return r;
 	}
+
 	const limited = rateFailure(got.res, got.text, rate);
-	if (limited) return limited;
-	if (!got.res.ok) return { failure: "http", detail: MESSAGES.githubAnsweredSearch(got.res.status, repo) };
+
+	if (limited) {
+		return limited;
+	}
+
+	if (!got.res.ok) {
+		return { failure: "http", detail: MESSAGES.githubAnsweredSearch(got.res.status, repo) };
+	}
+
 	return read(parseJson(got.text));
 }
 
@@ -403,15 +505,23 @@ function parseJson(text: string): unknown {
 export type RepoHit = { name: string; fullName: string; stars: number };
 
 /** The items of a repository search answer. An item without a string name and full name and a numeric star count is dropped. */
-export function parseRepoSearch(body: unknown): RepoHit[] {
+export function parseRepoSearch(body: unknown): Array<RepoHit> {
 	const items = record(body).items;
-	if (!Array.isArray(items)) return [];
-	const hits: RepoHit[] = [];
+
+	if (!Array.isArray(items)) {
+		return [];
+	}
+
+	const hits: Array<RepoHit> = [];
+
 	for (const item of items) {
 		const i = record(item);
-		if (typeof i.name === "string" && typeof i.full_name === "string" && typeof i.stargazers_count === "number")
+
+		if (typeof i.name === "string" && typeof i.full_name === "string" && typeof i.stargazers_count === "number") {
 			hits.push({ name: i.name, fullName: i.full_name, stars: i.stargazers_count });
+		}
 	}
+
 	return hits;
 }
 
@@ -422,12 +532,18 @@ const SIDE_FILES = /\.(sha256|sha256sum|sha512|sha512sum|sig|asc|minisig|zsync)$
  * The first asset matching pattern, skipping checksum and signature files and source rpms (which install only sources),
  * with the number of matches.
  */
-export function pickAsset(release: Release, pattern: string): { asset: Asset; count: number; names: string[] } | null {
+export function pickAsset(
+	release: Release,
+	pattern: string,
+): { asset: Asset; count: number; names: Array<string> } | null {
 	const re = new RegExp(pattern);
+
 	const matches = release.assets.filter(
 		(a) => re.test(a.name) && !SIDE_FILES.test(a.name) && !/\.src\.rpm$/i.test(a.name),
 	);
+
 	const first = matches[0];
+
 	return first ? { asset: first, count: matches.length, names: matches.map((m) => m.name) } : null;
 }
 
@@ -436,9 +552,13 @@ export function pickAsset(release: Release, pattern: string): { asset: Asset; co
  * logged out. gh is not asked at all once a token was pasted.
  */
 export async function githubToken(run: Run, pasted: string | null = null): Promise<string | null> {
-	if (pasted) return pasted;
+	if (pasted) {
+		return pasted;
+	}
+
 	const r = await run(["gh", "auth", "token"], { timeoutMs: 10_000 });
 	const token = r.stdout.trim();
+
 	return r.code === 0 && token ? token : null;
 }
 
@@ -449,32 +569,45 @@ export async function githubToken(run: Run, pasted: string | null = null): Promi
  */
 async function jsonRelease(url: string, opts: ReleaseOpts): Promise<{ version: string; release: Release } | Failure> {
 	let res: Response;
+
 	try {
 		res = await opts.fetch(url, { headers: { Accept: "application/json" } });
-	} catch (err) {
+	} catch (error) {
 		return {
 			failure: "network",
-			detail: MESSAGES.couldNotReachUrl(url, err instanceof Error ? err.message : String(err)),
+			detail: MESSAGES.couldNotReachUrl(url, error instanceof Error ? error.message : String(error)),
 		};
 	}
-	if (!res.ok) return { failure: "http", detail: MESSAGES.urlAnswered(url, res.status) };
+
+	if (!res.ok) {
+		return { failure: "http", detail: MESSAGES.urlAnswered(url, res.status) };
+	}
+
 	let body: unknown = null;
+
 	try {
 		body = await res.json();
 	} catch {
 		// not JSON: no version, said below
 	}
+
 	const b = record(body);
 	const version = str(b.version);
 	const download = str(b.downloadUrl);
 	let at: URL | null = null;
+
 	try {
 		at = download ? new URL(download) : null;
 	} catch {
 		at = null;
 	}
-	if (!version || !at || at.protocol !== "https:") return { failure: "http", detail: MESSAGES.urlSentNoVersion(url) };
+
+	if (!version || !at || at.protocol !== "https:") {
+		return { failure: "http", detail: MESSAGES.urlSentNoVersion(url) };
+	}
+
 	const asset = { name: basename(at.pathname), url: at.href, size: 0, digest: null };
+
 	return { version, release: { tag: version, version, url: "", publishedAt: "", notes: "", assets: [asset] } };
 }
 
@@ -490,52 +623,80 @@ export async function latestFromSource(
 	const sep = source.indexOf(":");
 	const scheme = source.slice(0, sep);
 	const name = source.slice(sep + 1);
+
 	if (scheme === "github") {
 		const r = await fetchRelease(name, opts);
-		if (isFailure(r)) return r;
+
+		if (isFailure(r)) {
+			return r;
+		}
+
 		return r.version
 			? { version: r.version, release: r }
 			: { failure: "http", detail: MESSAGES.noTrackedVersionTag(name) };
 	}
-	if (scheme === "json") return jsonRelease(name, opts);
+
+	if (scheme === "json") {
+		return jsonRelease(name, opts);
+	}
+
 	if (scheme === "text") {
 		// The first line of a plain answer, read as a vendor's own updater reads it, so the two never disagree.
 		let text = "";
+
 		try {
 			const res = await opts.fetch(name, { headers: { Accept: "text/plain" } });
-			if (!res.ok) return { failure: "http", detail: MESSAGES.urlAnswered(name, res.status) };
+
+			if (!res.ok) {
+				return { failure: "http", detail: MESSAGES.urlAnswered(name, res.status) };
+			}
+
 			text = await res.text();
-		} catch (err) {
+		} catch (error) {
 			return {
 				failure: "network",
-				detail: MESSAGES.couldNotReachUrl(name, err instanceof Error ? err.message : String(err)),
+				detail: MESSAGES.couldNotReachUrl(name, error instanceof Error ? error.message : String(error)),
 			};
 		}
+
 		const first = text.trim().split("\n")[0]?.trim() ?? "";
+
 		// An error page served with 200 is not a version: it has to start with a digit and hold no space or tag.
 		return /^\d[\w.+-]*$/.test(first)
 			? { version: first }
 			: { failure: "http", detail: MESSAGES.urlSentNoVersion(name) };
 	}
+
 	if (scheme === "npm-tags") {
 		const url = `https://registry.npmjs.org/-/package/${name}/dist-tags`;
 		let tags: unknown;
+
 		try {
 			const res = await opts.fetch(url, { headers: { Accept: "application/json" } });
-			if (!res.ok) return { failure: "http", detail: MESSAGES.urlAnswered(url, res.status) };
+
+			if (!res.ok) {
+				return { failure: "http", detail: MESSAGES.urlAnswered(url, res.status) };
+			}
+
 			tags = await res.json();
-		} catch (err) {
+		} catch (error) {
 			return {
 				failure: "network",
-				detail: MESSAGES.couldNotReachUrl(url, err instanceof Error ? err.message : String(err)),
+				detail: MESSAGES.couldNotReachUrl(url, error instanceof Error ? error.message : String(error)),
 			};
 		}
+
 		const pick = pickDistTag(record(tags), opts.installed);
-		if (pick) return { version: pick };
+
+		if (pick) {
+			return { version: pick };
+		}
+
 		return opts.installed
 			? { failure: "http", detail: MESSAGES.noVersionAtOrAbove(opts.installed) }
 			: { failure: "http", detail: MESSAGES.urlSentNoVersion(url) };
 	}
+
 	const url =
 		scheme === "npm"
 			? `https://registry.npmjs.org/${name}/latest`
@@ -544,25 +705,41 @@ export async function latestFromSource(
 				: scheme === "crates"
 					? `https://crates.io/api/v1/crates/${name}`
 					: null;
-	if (!url) return { failure: "http", detail: MESSAGES.unknownVersionSource(source) };
+
+	if (!url) {
+		return { failure: "http", detail: MESSAGES.unknownVersionSource(source) };
+	}
+
 	let body: unknown;
+
 	try {
 		// crates.io refuses a request that names no client.
 		const headers: Record<string, string> = { Accept: "application/json" };
-		if (scheme === "crates") headers["User-Agent"] = "upkeep";
+
+		if (scheme === "crates") {
+			headers["User-Agent"] = "upkeep";
+		}
+
 		const res = await opts.fetch(url, { headers });
-		if (!res.ok) return { failure: "http", detail: MESSAGES.urlAnswered(url, res.status) };
+
+		if (!res.ok) {
+			return { failure: "http", detail: MESSAGES.urlAnswered(url, res.status) };
+		}
+
 		body = await res.json();
-	} catch (err) {
+	} catch (error) {
 		return {
 			failure: "network",
-			detail: MESSAGES.couldNotReachUrl(url, err instanceof Error ? err.message : String(err)),
+			detail: MESSAGES.couldNotReachUrl(url, error instanceof Error ? error.message : String(error)),
 		};
 	}
+
 	const b = record(body);
 	const info = record(b.info);
+
 	const version = str(
 		scheme === "npm" ? b.version : scheme === "crates" ? record(b.crate).max_stable_version : info.version,
 	);
+
 	return version ? { version } : { failure: "http", detail: MESSAGES.urlSentNoVersion(url) };
 }

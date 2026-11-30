@@ -4,7 +4,11 @@ import { expect, load, test } from "./helpers";
 /** Opens the System group; the fold is remembered for the session, so a reload may find it open already. */
 async function openGroup(page: Page) {
 	const toggle = page.getByTestId("group-system-toggle");
-	if ((await toggle.getAttribute("aria-expanded")) === "false") await toggle.click();
+
+	if ((await toggle.getAttribute("aria-expanded")) === "false") {
+		await toggle.click();
+	}
+
 	await expect(toggle).toHaveAttribute("aria-expanded", "true");
 }
 

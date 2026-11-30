@@ -47,9 +47,11 @@ const DISCORD = "flatpak:app/com.discordapp.Discord/x86_64/stable";
 const PLATFORM = "flatpak:runtime/org.gnome.Platform/x86_64/51";
 
 let t: ReturnType<typeof tempHome>;
+
 beforeEach(() => {
 	t = tempHome("sysinstall");
 });
+
 afterEach(() => t.cleanup());
 
 const missing: ProcessResult = { code: 127, stdout: "", stderr: "Executable not found in $PATH", timedOut: false };
@@ -81,36 +83,69 @@ const PERL_IGNORE = `${GLOBS},google-chrome-stable,libgphoto2,libnfs,libsoup3,op
  */
 function box(over: Map<string, ProcessResult | Promise<ProcessResult>> = new Map()) {
 	let installed = false;
-	return strictRun((argv: string[], opts: RunOpts) => {
+
+	return strictRun((argv: Array<string>, opts: RunOpts) => {
 		const key = argv.join(" ");
 		const o = over.get(key);
-		if (o) return o;
-		if (argv[0] === "cinnamon-spice-updater" || argv[0] === "snap") return missing;
-		if (key === SUDO_CHECK.join(" ")) return ok();
-		if (key === DPKG_LOCK_CHECK.join(" ")) return exit(1);
-		if (argv[0] === "pkcheck") return ok();
-		if (key === MINT_LIST.join(" "))
+
+		if (o) {
+			return o;
+		}
+
+		if (argv[0] === "cinnamon-spice-updater" || argv[0] === "snap") {
+			return missing;
+		}
+
+		if (key === SUDO_CHECK.join(" ")) {
+			return ok();
+		}
+
+		if (key === DPKG_LOCK_CHECK.join(" ")) {
+			return exit(1);
+		}
+
+		if (argv[0] === "pkcheck") {
+			return ok();
+		}
+
+		if (key === MINT_LIST.join(" ")) {
 			return ok(installed ? fx("mint-list.txt").replace(/^security\s+perl\s.*$/m, "") : fx("mint-list.txt"));
-		if (key === trialArgv(PERL_IGNORE).join(" "))
+		}
+
+		if (key === trialArgv(PERL_IGNORE).join(" ")) {
 			return ok("Inst perl [5.38.2-3.2ubuntu0.6] (5.38.2-3.2ubuntu0.7 Ubuntu:24.04/noble-updates [amd64])\n");
-		if (key === FLATPAK_UPDATES.join(" "))
+		}
+
+		if (key === FLATPAK_UPDATES.join(" ")) {
 			return ok(
 				installed ? fx("flatpak-updates.txt").replace(/^app\/com\.discordapp.*\n/m, "") : fx("flatpak-updates.txt"),
 			);
-		if (key === FLATPAK_RUNNING.join(" ")) return ok("com.discordapp.Discord\n");
-		const saved: [string[], string][] = [
+		}
+
+		if (key === FLATPAK_RUNNING.join(" ")) {
+			return ok("com.discordapp.Discord\n");
+		}
+
+		const saved: Array<[Array<string>, string]> = [
 			[SOURCE_VERSIONS, "dpkg-sources.txt"],
 			[FLATPAK_INSTALLED, "flatpak-list.txt"],
 			[DRIVER_GL, "dpkg-gl.txt"],
 			[FLATPAK_RUNTIMES, "flatpak-runtimes.txt"],
 		];
+
 		const hit = saved.find(([a]) => a.join(" ") === key);
-		if (hit) return ok(fx(hit[1]));
+
+		if (hit) {
+			return ok(fx(hit[1]));
+		}
+
 		if (key === aptArgv(PERL_IGNORE).join(" ") || argv.slice(0, 2).join(" ") === "flatpak update") {
 			opts.onLine?.("installing");
 			installed = true;
+
 			return ok();
 		}
+
 		return undefined;
 	});
 }
@@ -120,12 +155,13 @@ async function shown(run: ReturnType<typeof box>["run"]) {
 	updateExtras(t.paths, { system: "show", systemInstall: true });
 	const x = createExtras({ paths: t.paths, run, now: () => new Date("2026-11-12T10:00:00Z") });
 	await x.idle();
+
 	return x;
 }
 
 /** The command a System install would run for these rows, as the person is shown it. */
-const plan = (x: Awaited<ReturnType<typeof shown>>, ids: string[]) => x.planSystem(ids).commands;
-const isRootInstall = (argv: string[]) => argv[0] === "sudo" && argv[2] === "mintupdate-cli";
+const plan = (x: Awaited<ReturnType<typeof shown>>, ids: Array<string>) => x.planSystem(ids).commands;
+const isRootInstall = (argv: Array<string>) => argv[0] === "sudo" && argv[2] === "mintupdate-cli";
 
 test("apt runs through mintupdate-cli as root, always with --keep-configuration and the kernel and driver globs in -i", () => {
 	const rows = [
@@ -134,6 +170,7 @@ test("apt runs through mintupdate-cli as root, always with --keep-configuration 
 		{ ...row("apt:linux-6.8.0-150", "apt", "kernel"), note: "update-manager-only" as const },
 		{ ...row("apt:nvidia-graphics-drivers-580", "apt", "driver"), note: "update-manager-only" as const },
 	];
+
 	// Ticking the kernel and the driver changes nothing: they are not installable and stay in -i.
 	const steps = planSteps(rows, ["apt:perl", "apt:linux-6.8.0-150", "apt:nvidia-graphics-drivers-580"], "mint");
 	expect(steps).toHaveLength(1);
@@ -167,6 +204,7 @@ test("Upkeep installs Update Manager's, apt's, dnf's and zypper's packages, Flat
 	expect(installable(row(DISCORD, "flatpak", "app"), null)).toBe(true);
 	expect(installable(row("snap:firefox", "snap", "snap"), null)).toBe(true);
 	expect(installable(row("cinnamon:applet:a@b", "cinnamon", "applet"), null)).toBe(true);
+
 	// Order: apt, Flatpak, Snap, then one Cinnamon update per spice type.
 	const rows = [
 		row("cinnamon:applet:a@b", "cinnamon", "applet"),
@@ -175,6 +213,7 @@ test("Upkeep installs Update Manager's, apt's, dnf's and zypper's packages, Flat
 		row(DISCORD, "flatpak", "app"),
 		row("apt:perl", "apt", "security"),
 	];
+
 	expect(
 		planSteps(
 			rows,
@@ -220,8 +259,11 @@ test("a finished install runs apt before Flatpak in their own process groups, ch
 	const flatpak = ran.findIndex((c) => c.startsWith("flatpak update"));
 	expect(apt).toBeGreaterThan(ran.indexOf(trialArgv(PERL_IGNORE).join(" ")));
 	expect(flatpak).toBeGreaterThan(apt);
-	for (const c of calls.filter((c) => c.argv[0] === "sudo" && c.argv[2] !== "true" && c.argv[2] !== "fuser"))
+
+	for (const c of calls.filter((c) => c.argv[0] === "sudo" && c.argv[2] !== "true" && c.argv[2] !== "fuser")) {
 		expect(c.opts).toMatchObject({ group: true, timeoutMs: 3_600_000 });
+	}
+
 	expect(calls.find((c) => c.argv[1] === "update")?.opts.group).toBe(true);
 	const install = x.snapshot().system.install;
 	expect(install?.refused).toBeNull();
@@ -255,6 +297,7 @@ test("a finished install runs apt before Flatpak in their own process groups, ch
 
 test("a row still listed after its step ran is failed, and a timed-out step names its command", async () => {
 	const ignore = `${GLOBS},google-chrome-stable,libgphoto2,libnfs,openjdk-21,openjdk-8,perl`;
+
 	const { run, calls } = box(
 		new Map([
 			[
@@ -268,6 +311,7 @@ test("a row still listed after its step ran is failed, and a timed-out step name
 			[aptArgv(ignore).join(" "), ok()],
 		]),
 	);
+
 	const x = await shown(run);
 	const ids = ["snap:firefox", "apt:libsoup3"];
 	expect(x.installSystem(ids, plan(x, ids))).toEqual({ started: true });
@@ -287,6 +331,7 @@ test("the trial run refuses a kernel or NVIDIA package, and the root install nev
 	const trial = ok(
 		"Inst perl [1] (2)\nInst linux-image-6.8.0-150-generic (6.8.0-150.150 Ubuntu:24.04/noble-updates [amd64])\nInst libnvidia-gl-580 [580.178] (580.182)\n",
 	);
+
 	const { run, calls } = box(new Map([[trialArgv(PERL_IGNORE).join(" "), trial]]));
 	const x = await shown(run);
 	expect(x.installSystem(["apt:perl"], plan(x, ["apt:perl"]))).toEqual({ started: true });
@@ -301,7 +346,7 @@ test("the trial run refuses a kernel or NVIDIA package, and the root install nev
 });
 
 test("pre-checks refuse with a sentence and run nothing: sudo, the dpkg lock, polkit, a changed list", async () => {
-	const cases: [Map<string, ProcessResult>, string[], string][] = [
+	const cases: Array<[Map<string, ProcessResult>, Array<string>, string]> = [
 		[
 			new Map([[SUDO_CHECK.join(" "), exit(1, "", "sudo: a password is required")]]),
 			["apt:perl"],
@@ -323,6 +368,7 @@ test("pre-checks refuse with a sentence and run nothing: sudo, the dpkg lock, po
 			MESSAGES.systemPolkit(),
 		],
 	];
+
 	for (const [over, ids, reason] of cases) {
 		const { run, calls } = box(over);
 		// oxlint-disable-next-line no-await-in-loop -- each case gets its own extras, one after another
@@ -333,6 +379,7 @@ test("pre-checks refuse with a sentence and run nothing: sudo, the dpkg lock, po
 		expect(x.snapshot().system.install?.refused).toBe(reason);
 		expect(calls.some((c) => isRootInstall(c.argv) || c.argv.slice(0, 2).join(" ") === "flatpak update")).toBe(false);
 	}
+
 	// What runs must be what was shown.
 	const { run } = box();
 	const x = await shown(run);
@@ -382,6 +429,7 @@ test("Update Manager's own priority updates come with any apt install, since min
 		row("apt:mintupdate", "apt", "package"),
 		row("apt:mint-upgrade-info", "apt", "package"),
 	];
+
 	const steps = planSteps(rows, ["apt:perl"], "mint");
 	expect(steps[0]?.ids.toSorted()).toEqual(["apt:mint-upgrade-info", "apt:mintupdate", "apt:perl"]);
 	expect(steps[0]?.argv.at(-1)).toBe(GLOBS);
@@ -390,7 +438,7 @@ test("Update Manager's own priority updates come with any apt install, since min
 });
 
 test("a trial run that failed, checked nothing, or removes a package refuses; a sudoers rule refusing fuser is sudo", async () => {
-	const cases: [Map<string, ProcessResult>, string][] = [
+	const cases: Array<[Map<string, ProcessResult>, string]> = [
 		[
 			new Map([
 				[
@@ -410,6 +458,7 @@ test("a trial run that failed, checked nothing, or removes a package refuses; a 
 		],
 		[new Map([[DPKG_LOCK_CHECK.join(" "), exit(1, "", "sudo: a password is required")]]), MESSAGES.systemSudo()],
 	];
+
 	for (const [over, refused] of cases) {
 		rmSync(join(t.paths.state), { recursive: true, force: true });
 		const { run, calls } = box(over);
@@ -425,9 +474,11 @@ test("a trial run that failed, checked nothing, or removes a package refuses; a 
 
 test("while an install runs, the group and its switch cannot be turned off, and it counts as installing to the end", async () => {
 	let release: (() => void) | undefined;
+
 	const slow = new Promise<ProcessResult>((r) => {
 		release = () => r(ok());
 	});
+
 	const { run } = box(new Map([[aptArgv(PERL_IGNORE).join(" "), slow]]));
 	const x = await shown(run);
 	expect(x.installSystem(["apt:perl"], plan(x, ["apt:perl"]))).toEqual({ started: true });
@@ -449,23 +500,43 @@ const UBUNTU_LIST = [
 	"tzdata/noble-updates,noble-security 2026e-0ubuntu0.24.04.1 all [upgradable from: 2024a-2ubuntu1]",
 	"",
 ].join("\n");
+
 const UBUNTU_SPECS = ["less:amd64", "tzdata"];
 
 /** An Ubuntu machine, faked as box() fakes Mint: no mintupdate-cli, apt's list, a clean simulation, every install exiting 0. */
 function ubuntu(over: Map<string, ProcessResult> = new Map()) {
 	let installed = false;
-	return strictRun((argv: string[]) => {
+
+	return strictRun((argv: Array<string>) => {
 		const key = argv.join(" ");
 		const o = over.get(key);
-		if (o) return o;
-		if (key === SUDO_CHECK.join(" ")) return ok();
-		if (key === DPKG_LOCK_CHECK.join(" ")) return exit(1);
-		if (key === APT_LIST.join(" ")) return ok(installed ? "Listing...\n" : UBUNTU_LIST);
-		if (key === aptGetTrialArgv(UBUNTU_SPECS).join(" ")) return ok("Inst less [1] (2)\nInst tzdata [1] (2)\n");
-		if (key === aptGetArgv(UBUNTU_SPECS).join(" ")) {
-			installed = true;
+
+		if (o) {
+			return o;
+		}
+
+		if (key === SUDO_CHECK.join(" ")) {
 			return ok();
 		}
+
+		if (key === DPKG_LOCK_CHECK.join(" ")) {
+			return exit(1);
+		}
+
+		if (key === APT_LIST.join(" ")) {
+			return ok(installed ? "Listing...\n" : UBUNTU_LIST);
+		}
+
+		if (key === aptGetTrialArgv(UBUNTU_SPECS).join(" ")) {
+			return ok("Inst less [1] (2)\nInst tzdata [1] (2)\n");
+		}
+
+		if (key === aptGetArgv(UBUNTU_SPECS).join(" ")) {
+			installed = true;
+
+			return ok();
+		}
+
 		return missing;
 	});
 }
@@ -498,7 +569,8 @@ test("with no fuser to ask, the lock check steps aside: apt-get refuses a held l
 
 test("on plain apt, a simulation that names a kernel, removes a package or fails, or a changed list, refuses before root runs", async () => {
 	const trial = aptGetTrialArgv(UBUNTU_SPECS).join(" ");
-	const cases: [Map<string, ProcessResult>, string][] = [
+
+	const cases: Array<[Map<string, ProcessResult>, string]> = [
 		[
 			new Map([[trial, ok("Inst less [1] (2)\nInst linux-image-6.8.0-99-generic (1)\n")]]),
 			MESSAGES.systemTrialNamesRestart("linux-image-6.8.0-99-generic"),
@@ -509,6 +581,7 @@ test("on plain apt, a simulation that names a kernel, removes a package or fails
 			MESSAGES.systemTrialFailed("E: Unable to locate package less"),
 		],
 	];
+
 	for (const [over, refused] of cases) {
 		rmSync(join(t.paths.state), { recursive: true, force: true });
 		const { run, calls } = ubuntu(over);
@@ -521,21 +594,33 @@ test("on plain apt, a simulation that names a kernel, removes a package or fails
 		expect(x.snapshot().system.install?.refused).toBe(refused);
 		expect(calls.some((c) => c.argv[4] === "apt-get" && c.argv[0] === "sudo")).toBe(false);
 	}
+
 	// The list read again before the install no longer matches the rows shown.
 	rmSync(join(t.paths.state), { recursive: true, force: true });
 	let reads = 0;
-	const { run } = strictRun((argv: string[]) => {
+
+	const { run } = strictRun((argv: Array<string>) => {
 		const key = argv.join(" ");
-		if (key === SUDO_CHECK.join(" ")) return ok();
-		if (key === DPKG_LOCK_CHECK.join(" ")) return exit(1);
-		if (key === APT_LIST.join(" "))
+
+		if (key === SUDO_CHECK.join(" ")) {
+			return ok();
+		}
+
+		if (key === DPKG_LOCK_CHECK.join(" ")) {
+			return exit(1);
+		}
+
+		if (key === APT_LIST.join(" ")) {
 			return ok(
 				reads++ === 0
 					? UBUNTU_LIST
 					: `${UBUNTU_LIST}nano/noble-updates 7.2-2ubuntu0.2 amd64 [upgradable from: 7.2-2build1]\n`,
 			);
+		}
+
 		return missing;
 	});
+
 	const x = await shown(run);
 	const ids = x.snapshot().system.rows.map((r) => r.id);
 	expect(x.installSystem(ids, plan(x, ids))).toEqual({ started: true });
@@ -551,7 +636,9 @@ const FEDORA_LIST = [
 	"tzdata.noarch  2026f-1.fc45  updates",
 	"",
 ].join("\n");
+
 const FEDORA_SPECS = ["curl.x86_64", "libcurl.x86_64", "tzdata.noarch"];
+
 const FEDORA_TRIAL = [
 	"Updating and loading repositories:",
 	"Repositories loaded.",
@@ -575,18 +662,37 @@ const FEDORA_TRIAL = [
 /** A Fedora machine: dnf's list and rpm's versions, dnf's trial answered no (exit 1), every install exiting 0. */
 function fedora(over: Map<string, ProcessResult> = new Map()) {
 	let installed = false;
-	return strictRun((argv: string[]) => {
+
+	return strictRun((argv: Array<string>) => {
 		const key = argv.join(" ");
 		const o = over.get(key);
-		if (o) return o;
-		if (key === SUDO_CHECK.join(" ")) return ok();
-		if (key === DNF_LIST.join(" ")) return installed ? ok() : exit(100, FEDORA_LIST);
-		if (key === RPM_VERSIONS.join(" ")) return ok("curl.x86_64\t8.21.0-6.fc45\n");
-		if (key === dnfTrialArgv(FEDORA_SPECS).join(" ")) return exit(1, FEDORA_TRIAL);
-		if (key === dnfArgv(FEDORA_SPECS).join(" ")) {
-			installed = true;
+
+		if (o) {
+			return o;
+		}
+
+		if (key === SUDO_CHECK.join(" ")) {
 			return ok();
 		}
+
+		if (key === DNF_LIST.join(" ")) {
+			return installed ? ok() : exit(100, FEDORA_LIST);
+		}
+
+		if (key === RPM_VERSIONS.join(" ")) {
+			return ok("curl.x86_64\t8.21.0-6.fc45\n");
+		}
+
+		if (key === dnfTrialArgv(FEDORA_SPECS).join(" ")) {
+			return exit(1, FEDORA_TRIAL);
+		}
+
+		if (key === dnfArgv(FEDORA_SPECS).join(" ")) {
+			installed = true;
+
+			return ok();
+		}
+
 		return missing;
 	});
 }
@@ -608,12 +714,18 @@ test("on Fedora, the ticked packages install through dnf upgrade with kernels an
 
 test("on Fedora, a trial that removes a package, names a kernel or fails, or a changed list, refuses before root runs", async () => {
 	const trial = dnfTrialArgv(FEDORA_SPECS).join(" ");
-	const removes = `${FEDORA_TRIAL.replace("\nTransaction Summary:", "Removing:\n libold   x86_64 0:1.0-1.fc45 @System 1 KiB\n\nTransaction Summary:")}`;
+
+	const removes = FEDORA_TRIAL.replace(
+		"\nTransaction Summary:",
+		"Removing:\n libold   x86_64 0:1.0-1.fc45 @System 1 KiB\n\nTransaction Summary:",
+	);
+
 	const kernel = FEDORA_TRIAL.replace(
 		"Upgrading:\n",
 		"Installing:\n kernel-core x86_64 0:6.20.1-200.fc45 updates 20 MiB\nUpgrading:\n",
 	);
-	const cases: [Map<string, ProcessResult>, string][] = [
+
+	const cases: Array<[Map<string, ProcessResult>, string]> = [
 		[new Map([[trial, exit(1, removes)]]), MESSAGES.systemTrialRemoves("libold")],
 		[new Map([[trial, exit(1, kernel)]]), MESSAGES.systemTrialNamesRestart("kernel-core")],
 		// An upgrade that obsoletes another package removes it, though no Removing heading says so.
@@ -638,6 +750,7 @@ test("on Fedora, a trial that removes a package, names a kernel or fails, or a c
 		],
 		[new Map([[trial, exit(1, "Nothing to do.\n")]]), MESSAGES.systemTrialFailed("Nothing to do.")],
 	];
+
 	for (const [over, refused] of cases) {
 		rmSync(join(t.paths.state), { recursive: true, force: true });
 		const { run, calls } = fedora(over);
@@ -650,14 +763,17 @@ test("on Fedora, a trial that removes a package, names a kernel or fails, or a c
 		expect(x.snapshot().system.install?.refused).toBe(refused);
 		expect(calls.some((c) => c.argv.join(" ") === dnfArgv(FEDORA_SPECS).join(" "))).toBe(false);
 	}
+
 	// The list read again before the install names other packages than the rows shown.
 	rmSync(join(t.paths.state), { recursive: true, force: true });
 	let reads = 0;
 	const { run, calls } = fedora(new Map());
+
 	const changing: typeof run = async (argv, opts) =>
 		argv.join(" ") === DNF_LIST.join(" ") && ++reads > 1
 			? exit(100, "Upgrades\nbash.x86_64 5.3-1.fc45 updates\n")
 			: run(argv, opts);
+
 	const x = await shown(changing);
 	const ids = x.snapshot().system.rows.map((r) => r.id);
 	expect(x.installSystem(ids, plan(x, ids))).toEqual({ started: true });
@@ -673,9 +789,12 @@ const LEAP_LIST = [
 	"v  | repo-oss (16.0) | libcurl4 | 8.14.1-160000.2.2 | 8.14.1-160000.9.1 | x86_64",
 	"",
 ].join("\n");
+
 const LEAP_NAMES = ["curl.x86_64", "libcurl4.x86_64"];
+
 /** The names as zypper prints them in its dry run: no arch. */
 const LEAP_PRINTED = ["curl", "libcurl4"];
+
 const LEAP_TRIAL = [
 	"Loading repository data...",
 	"Reading installed packages...",
@@ -695,17 +814,33 @@ const LEAP_TRIAL = [
 /** An openSUSE machine: zypper's list, its dry run, every install exiting 0. */
 function leap(over: Map<string, ProcessResult> = new Map()) {
 	let installed = false;
-	return strictRun((argv: string[]) => {
+
+	return strictRun((argv: Array<string>) => {
 		const key = argv.join(" ");
 		const o = over.get(key);
-		if (o) return o;
-		if (key === SUDO_CHECK.join(" ")) return ok();
-		if (key === ZYPPER_LIST.join(" ")) return ok(installed ? "No updates found.\n" : LEAP_LIST);
-		if (key === zypperTrialArgv(LEAP_NAMES).join(" ")) return ok(LEAP_TRIAL);
-		if (key === zypperArgv(LEAP_NAMES).join(" ")) {
-			installed = true;
+
+		if (o) {
+			return o;
+		}
+
+		if (key === SUDO_CHECK.join(" ")) {
 			return ok();
 		}
+
+		if (key === ZYPPER_LIST.join(" ")) {
+			return ok(installed ? "No updates found.\n" : LEAP_LIST);
+		}
+
+		if (key === zypperTrialArgv(LEAP_NAMES).join(" ")) {
+			return ok(LEAP_TRIAL);
+		}
+
+		if (key === zypperArgv(LEAP_NAMES).join(" ")) {
+			installed = true;
+
+			return ok();
+		}
+
 		return missing;
 	});
 }
@@ -720,6 +855,7 @@ test("on openSUSE, the ticked packages install through zypper update without rec
 	await x.idle();
 	expect(x.snapshot().system.install?.refused ?? null).toBeNull();
 	expect(x.snapshot().system.install?.outcomes.map((o) => o.status)).toEqual(["done", "done"]);
+
 	// A dry run that removes a package, or pulls a new kernel in, refuses.
 	for (const [extra, refused] of [
 		["The following package is going to be REMOVED:\n  libold1\n\n", MESSAGES.systemTrialRemoves("libold1")],
@@ -729,9 +865,11 @@ test("on openSUSE, the ticked packages install through zypper update without rec
 		],
 	]) {
 		rmSync(join(t.paths.state), { recursive: true, force: true });
+
 		const trial = new Map([
 			[zypperTrialArgv(LEAP_NAMES).join(" "), ok(LEAP_TRIAL.replace("\nThe following 2", `\n${extra}The following 2`))],
 		]);
+
 		const { run: r2, calls } = leap(trial);
 		// oxlint-disable-next-line no-await-in-loop -- each case is its own install
 		const y = await shown(r2);
@@ -753,6 +891,7 @@ test("pacman rows, and kernel or NVIDIA rpm packages, are never installable", ()
 		latest: "2",
 		running: false,
 	});
+
 	expect(installable(pkg("pacman", "less"), "pacman")).toBe(false);
 	expect(installable(pkg("dnf", "less"), "dnf")).toBe(true);
 	expect(installable(pkg("dnf", "kernel-tools"), "dnf")).toBe(false);
@@ -762,9 +901,11 @@ test("pacman rows, and kernel or NVIDIA rpm packages, are never installable", ()
 	expect(dnfNames(FEDORA_TRIAL, /^Upgrading/)).toEqual(["curl", "libcurl", "tzdata"]);
 	// A replacing line under an upgrade is the package's own old version, not a removal.
 	expect(dnfReplaced(FEDORA_TRIAL)).toEqual([]);
+
 	// The same with a name dnf wraps onto a line of its own.
 	const wrapped =
 		"Upgrading:\n some-very-long-package-name-for-fedora\n                     noarch 0:2-1.fc45 updates 1 KiB\n   replacing some-very-long-package-name-for-fedora noarch 0:1-1.fc45 @System 1 KiB\n";
+
 	expect(dnfReplaced(wrapped)).toEqual([]);
 	// The trials run in the C locale, since their headings are read.
 	expect(dnfTrialArgv(["a"]).slice(0, 5)).toEqual(["sudo", "-n", "env", "LC_ALL=C", "dnf"]);

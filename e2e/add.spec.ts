@@ -123,12 +123,14 @@ test("Paste its repo keeps the scanned file as dest", async ({ page }) => {
 
 test("drop a file URI anywhere on the window", async ({ page }) => {
 	await load(page, "fixture&speed=4");
+
 	const fire = (type: string) =>
 		page.evaluate((t) => {
 			const data = new DataTransfer();
 			data.setData("text/uri-list", "file:///home/owner/Downloads/Obsidian-1.9.4.AppImage");
 			document.body.dispatchEvent(new DragEvent(t, { dataTransfer: data, bubbles: true, cancelable: true }));
 		}, type);
+
 	await fire("dragenter");
 	await expect(page.getByTestId("drop-veil")).toContainText("Drop to add it to Upkeep");
 	await fire("drop");
@@ -140,6 +142,7 @@ test("drop a file URI anywhere on the window", async ({ page }) => {
 
 test("drop a file in the real window: WebKitGTK gives its address only as link text in text/html", async ({ page }) => {
 	await load(page, "fixture&speed=4");
+
 	const fire = (type: string) =>
 		page.evaluate((t) => {
 			// As WebKitGTK delivers a dragged file: an empty uri list, no files, the address as the text of a bare <a>.
@@ -150,6 +153,7 @@ test("drop a file in the real window: WebKitGTK gives its address only as link t
 			);
 			document.body.dispatchEvent(new DragEvent(t, { dataTransfer: data, bubbles: true, cancelable: true }));
 		}, type);
+
 	await fire("dragenter");
 	await fire("drop");
 	await expect(page.getByTestId("add-pane")).toBeVisible();
@@ -163,8 +167,10 @@ test("a dragged selection keeps its own words; the HTML is read only when nothin
 		const data = new DataTransfer();
 		data.setData("text/plain", "BurntSushi/ripgrep");
 		data.setData("text/html", '<span>BurntSushi/ripgrep <a href="https://example.com/x">notes</a></span>');
-		for (const t of ["dragenter", "drop"])
+
+		for (const t of ["dragenter", "drop"]) {
 			document.body.dispatchEvent(new DragEvent(t, { dataTransfer: data, bubbles: true, cancelable: true }));
+		}
 	});
 	await expect(page.getByTestId("add-input")).toHaveValue("BurntSushi/ripgrep");
 });
@@ -222,10 +228,15 @@ test("keyboard only: a, type, Enter, Tab to Add to Upkeep, Enter", async ({ page
 	await page.keyboard.type("BurntSushi/ripgrep");
 	await page.keyboard.press("Enter");
 	await expect(page.getByTestId("suggestion-ripgrep")).toBeVisible();
+
 	for (let i = 0; i < 12; i++) {
-		if ((await page.evaluate(() => document.activeElement?.getAttribute("data-testid"))) === "sug-add") break;
+		if ((await page.evaluate(() => document.activeElement?.getAttribute("data-testid"))) === "sug-add") {
+			break;
+		}
+
 		await page.keyboard.press("Tab");
 	}
+
 	await expect(page.getByTestId("sug-add")).toBeFocused();
 	await page.keyboard.press("Enter");
 	await expect(page.getByTestId("added-note")).toHaveText("Added ripgrep.");
@@ -243,13 +254,19 @@ test.describe("at 760 by 520", () => {
 		const p = await pane.boundingBox();
 		expect(p?.x).toBe(0);
 		await expect(page.getByTestId("inspector-close")).toHaveText("Back to list");
+
 		for (const el of await pane.locator("button, input, select").all()) {
 			await el.scrollIntoViewIfNeeded();
 			const b = await el.boundingBox();
-			if (!b || !p) continue;
+
+			if (!b || !p) {
+				continue;
+			}
+
 			expect(b.x).toBeGreaterThanOrEqual(p.x);
 			expect(b.x + b.width).toBeLessThanOrEqual(p.x + p.width + 0.5);
 		}
+
 		expect(await pane.locator(".scroll").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 	});
 });
@@ -299,7 +316,11 @@ test("a Shift-click in the scan list ticks every row since the last one clicked"
 	expect(n).toBeGreaterThan(2);
 	await ticks.first().click();
 	await ticks.last().click({ modifiers: ["Shift"] });
-	for (let i = 0; i < n; i++) await expect(ticks.nth(i)).toBeChecked();
+
+	for (let i = 0; i < n; i++) {
+		await expect(ticks.nth(i)).toBeChecked();
+	}
+
 	await expect(page.getByTestId("scan-add")).toHaveText(`Add ${n} apps`);
 	expect(await page.evaluate(() => window.getSelection()?.toString() ?? "")).toBe("");
 });
@@ -308,9 +329,11 @@ test("a scanned app that is also a Flatpak says so and starts unticked; the othe
 	await load(page, "fixture&scan=also");
 	await page.getByTestId("add-app").first().click();
 	await page.getByTestId("add-scan").click();
+
 	const key = (await page.locator('[data-testid^="scan-also-"]').first().getAttribute("data-testid"))?.slice(
 		"scan-also-".length,
 	);
+
 	expect(key).toBeTruthy();
 	await expect(page.getByTestId(`scan-also-${key}`)).toContainText("also installed as a Flatpak");
 	await expect(page.getByTestId(`scan-tick-${key}`)).not.toBeChecked();

@@ -2,7 +2,8 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { MESSAGES } from "../shared/messages";
-import { createEngine, type EngineDeps, REASON_BUSY } from "./engine";
+import { createEngine, REASON_BUSY } from "./engine";
+import type { EngineDeps } from "./engine";
 import type { FetchLike } from "./github";
 import { appsDir } from "./menu";
 import { loadState } from "./store";
@@ -10,10 +11,12 @@ import { recordingRun, script, tempHome } from "./testkit";
 import { createRunner } from "./run";
 
 let t: ReturnType<typeof tempHome>;
+
 beforeEach(() => {
 	t = tempHome("engine-menu");
 	mkdirSync(join(t.dir, "proc"));
 });
+
 afterEach(() => t.cleanup());
 
 const MANIFEST = `
@@ -33,7 +36,7 @@ dest = "~/.local/bin/tool"
 `;
 
 /** The first bytes of a type-2 AppImage, then the version the fake answers with. */
-const image = (v: string) => `\x7fELF\x02\x01\x01\x00AI\x02\x00\x00\x00\x00\x00\nVERSION=${v}\n`;
+const image = (v: string) => `\u007fELF\u0002\u0001\u0001\u0000AI\u0002\u0000\u0000\u0000\u0000\u0000\nVERSION=${v}\n`;
 
 /**
  * What runs in place of the fake image (its path is $1): --version prints the version written in it, and
@@ -57,8 +60,9 @@ function deps(): EngineDeps {
 	// Its own capture folder: two runners counting from 0 in one folder would share output files.
 	const real = createRunner(t.paths.home, join(t.dir, "fake-tmp"), "/usr/bin:/bin");
 	script(join(t.paths.home, ".local/bin/tool"), 'echo "tool 1.0.0"');
+
 	const fetch: FetchLike = async (url) => {
-		if (url === "https://api.github.com/repos/o/img/releases/latest")
+		if (url === "https://api.github.com/repos/o/img/releases/latest") {
 			return Response.json({
 				tag_name: "v1.1.0",
 				html_url: "https://github.com/o/img/releases/tag/v1.1.0",
@@ -73,9 +77,15 @@ function deps(): EngineDeps {
 					},
 				],
 			});
-		if (url === "https://dl.test/img.AppImage") return new Response(Buffer.from(image("1.1.0"), "latin1"));
+		}
+
+		if (url === "https://dl.test/img.AppImage") {
+			return new Response(Buffer.from(image("1.1.0"), "latin1"));
+		}
+
 		return new Response("{}", { status: 404 });
 	};
+
 	const { run } = recordingRun(t.paths, (argv, opts) =>
 		argv[0] === dest
 			? real(["bash", runtime, ...argv], opts)
@@ -85,6 +95,7 @@ function deps(): EngineDeps {
 					? { code: 127, stdout: "", stderr: "", timedOut: false }
 					: undefined,
 	);
+
 	return {
 		paths: t.paths,
 		seedManifest: join(t.dir, "seed.toml"),
@@ -155,7 +166,9 @@ test("an AppImage with no entry inside says so and records nothing; a run in pro
 	expect(loadState(t.paths).menu).toEqual({});
 	const during: { p?: Promise<{ ok: boolean; detail?: string }> } = {};
 	engine.subscribe((e) => {
-		if (e.type === "run" && e.run.phase === "installing") during.p ??= engine.setMenu("img", true);
+		if (e.type === "run" && e.run.phase === "installing") {
+			during.p ??= engine.setMenu("img", true);
+		}
 	});
 	await engine.install(["img"]);
 	await engine.idle();
@@ -167,7 +180,9 @@ test("Stop now during an update leaves the entry as it was: the old version is p
 	await engine.check();
 	await engine.setMenu("img", true);
 	engine.subscribe((e) => {
-		if (e.type === "app" && e.app.key === "img" && e.app.stage === "verify") engine.stopNow();
+		if (e.type === "app" && e.app.key === "img" && e.app.stage === "verify") {
+			engine.stopNow();
+		}
 	});
 	await engine.install(["img"]);
 	await engine.idle();
@@ -184,7 +199,9 @@ test("an AppImage gone after its update has its entry removed, and a write that 
 	const dest = join(t.paths.home, "Applications/img.AppImage");
 	// finishApp tells the row before the entry is refreshed: the file goes in between.
 	engine.subscribe((e) => {
-		if (e.type === "app" && e.app.key === "img" && e.app.status === "done") rmSync(dest, { force: true });
+		if (e.type === "app" && e.app.key === "img" && e.app.status === "done") {
+			rmSync(dest, { force: true });
+		}
 	});
 	await engine.install(["img"]);
 	await engine.idle();
@@ -192,7 +209,11 @@ test("an AppImage gone after its update has its entry removed, and a write that 
 	expect(loadState(t.paths).menu.img).toBeUndefined();
 	engine.dismissSummary();
 	// A file where the applications folder would be: the switch says why, and nothing is recorded.
-	writeFileSync(dest, "\x7fELF\x02\x01\x01\x00AI\x02\x00\x00\x00\x00\x00\nVERSION=1.1.0\n", "latin1");
+	writeFileSync(
+		dest,
+		"\u007fELF\u0002\u0001\u0001\u0000AI\u0002\u0000\u0000\u0000\u0000\u0000\nVERSION=1.1.0\n",
+		"latin1",
+	);
 	rmSync(appsDir(t.paths), { recursive: true, force: true });
 	writeFileSync(appsDir(t.paths), "");
 	const r = await engine.setMenu("img", true);

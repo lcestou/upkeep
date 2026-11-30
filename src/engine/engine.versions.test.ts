@@ -47,7 +47,7 @@ type Rel = {
  * version), a candidate, the latest stable one, older ones (one whose file is missing, one from before a rename) and
  * a draft. Each test starts from this list.
  */
-const START: Rel[] = [
+const START: Array<Rel> = [
 	{ tag: "v2.0.0", file: "cli-linux" },
 	{ tag: "v1.2.0-rc.1", prerelease: true },
 	{ tag: "v1.1.0" },
@@ -56,21 +56,28 @@ const START: Rel[] = [
 	{ tag: "v0.8.0", file: "Tool-x86_64" },
 	{ tag: "v0.7.0", draft: true },
 ];
-let releases: Rel[] = [];
+
+let releases: Array<Rel> = [];
+
 /** While set, a release file sends one byte and then waits until its fetch is aborted, as a slow download does. */
 let stall = false;
+
 /** The tag releases/latest answers. */
 let latestTag = "v1.1.0";
+
 /** What the release list answers in place of releases, when set; releases/latest and tags still read releases. */
-let listed: Rel[] | null = null;
+let listed: Array<Rel> | null = null;
+
 /** The id GET /repos/o/tool answers with; the repo's name and owner never change here. */
 let repoId = 7;
 
 let t: ReturnType<typeof tempHome>;
+
 beforeEach(() => {
 	t = tempHome("engine-versions");
 	mkdirSync(join(t.dir, "proc"));
 });
+
 afterEach(() => t.cleanup());
 
 /** The program a release ships: a script that prints the release's version, or what prints says. */
@@ -79,6 +86,7 @@ const program = (tag: string, prints = tag.slice(1)) => new TextEncoder().encode
 /** A release body in GitHub's shape, its one file served from dl.test. */
 function body(r: Rel) {
 	const file = r.file ?? "tool-linux";
+
 	return {
 		tag_name: r.tag,
 		prerelease: r.prerelease === true,
@@ -109,18 +117,25 @@ async function setup(now = () => new Date()) {
 	writeFileSync(join(t.paths.home, ".config/tool/settings"), "as 1.1.0 left it");
 	script(join(bin, "cmd"), 'echo "cmd 1.0.0"');
 	script(join(bin, "cb"), 'echo "tool 1.1.0"');
-	const asked: { url: string; etag?: string }[] = [];
+	const asked: Array<{ url: string; etag?: string }> = [];
 	releases = [...START];
 	stall = false;
 	latestTag = "v1.1.0";
 	listed = null;
 	repoId = 7;
+
 	const fetch: FetchLike = async (url, init) => {
-		if (url === "https://api.github.com/repos/o/tool")
+		if (url === "https://api.github.com/repos/o/tool") {
 			return Response.json({ id: repoId, full_name: "o/tool", owner: { id: 1 } });
-		if (url.includes("registry.npmjs.org")) return Response.json({ version: "1.0.0" });
+		}
+
+		if (url.includes("registry.npmjs.org")) {
+			return Response.json({ version: "1.0.0" });
+		}
+
 		const dl = /^https:\/\/dl\.test\/([^/]+)\/[^/]+$/.exec(url);
-		if (dl && stall)
+
+		if (dl && stall) {
 			return new Response(
 				new ReadableStream<Uint8Array>({
 					start(c) {
@@ -130,31 +145,45 @@ async function setup(now = () => new Date()) {
 				}),
 				{ headers: { "content-length": "100" } },
 			);
+		}
+
 		if (dl) {
 			const r = releases.find((x) => x.tag === dl[1]);
+
 			return r && !r.broken ? new Response(program(r.tag, r.prints)) : new Response("missing", { status: 404 });
 		}
+
 		const etag = new Headers(init?.headers).get("If-None-Match") ?? undefined;
 		asked.push({ url, etag });
+
 		// Codeberg answers in Gitea's shape, which is GitHub's for these fields, with its list asked by limit.
 		const api = url.startsWith("https://codeberg.org/")
 			? "https://codeberg.org/api/v1/repos/o/cb/releases"
 			: "https://api.github.com/repos/o/tool/releases";
+
 		const tag =
 			url === `${api}/latest`
 				? latestTag
 				: url.startsWith(`${api}/tags/`)
 					? decodeURIComponent(url.slice(api.length + 6))
 					: null;
+
 		if (url === `${api}?per_page=10` || url === `${api}?limit=10`) {
 			const list = listed ?? releases;
 			const etagNow = `"${list.map((x) => x.tag).join()}"`;
-			if (etag === etagNow) return new Response(null, { status: 304 });
+
+			if (etag === etagNow) {
+				return new Response(null, { status: 304 });
+			}
+
 			return Response.json(list.map(body), { headers: { etag: etagNow } });
 		}
+
 		const r = releases.find((x) => x.tag === tag);
+
 		return r ? Response.json(body(r)) : new Response("{}", { status: 404 });
 	};
+
 	const { run } = recordingRun(t.paths, (argv) =>
 		argv[0] === "gh"
 			? { code: 1, stdout: "", stderr: "", timedOut: false }
@@ -162,6 +191,7 @@ async function setup(now = () => new Date()) {
 				? { code: 127, stdout: "", stderr: "", timedOut: false }
 				: undefined,
 	);
+
 	const engine = createEngine({
 		paths: t.paths,
 		seedManifest: join(t.dir, "seed.toml"),
@@ -174,8 +204,10 @@ async function setup(now = () => new Date()) {
 		version: "9.9.9",
 		freeBytes: () => 1e12,
 	});
+
 	await engine.check();
 	const row = (key = "tool") => engine.snapshot().apps.find((a) => a.key === key);
+
 	return { engine, asked, row };
 }
 
@@ -337,7 +369,9 @@ test("Stop now ends a picked install like any other: nothing is skipped and the 
 	const { engine, row } = await setup();
 	stall = true;
 	engine.subscribe((e) => {
-		if (e.type === "app" && e.app.key === "tool" && e.app.status === "working") engine.stopNow();
+		if (e.type === "app" && e.app.key === "tool" && e.app.status === "working") {
+			engine.stopNow();
+		}
 	});
 	expect(await engine.installVersion("tool", "v1.0.0")).toEqual({ started: true });
 	await engine.idle();

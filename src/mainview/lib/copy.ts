@@ -530,22 +530,27 @@ export const IMPORT = {
 		return "Cancel";
 	},
 } as const;
+
 /** Under the commands: the apps in the file that only install their release files, with no command and no root. */
 export const importPlain = (n: number) =>
 	plural(n, [
 		"It also has # app that only installs its release files, without root.",
 		"It also has # apps that only install their release files, without root.",
 	]);
+
 /** After Import, beside importedNote: apps the file wanted installed automatically that came in off, being new or changed. */
 export const importAutoOffNote = (n: number) =>
 	plural(n, [
 		"Automatic installs came in off for # app that is new here or changed.",
 		"Automatic installs came in off for # apps that are new here or changed.",
 	]);
+
 /** After Export: the file it wrote. */
 export const exportedNote = (file: string) => `Saved ${file}.`;
+
 /** After Import: how many apps the new list holds. */
 export const importedNote = (n: number) => plural(n, ["Imported a list of # app.", "Imported a list of # apps."]);
+
 /** Why an Export or Import did nothing; the reason comes from the engine or the system, so it has no final stop. */
 export const setupFailed = (reason: string) => `Nothing was changed: ${reason}`;
 
@@ -583,53 +588,76 @@ export const goBackLabel = (v: string) => `Go back to ${v}`;
 export function watchLine(sign: "crash" | "service" | "health", crashes: number, to: string, relative: string): string {
 	if (sign === "crash") {
 		const times = plural(crashes, ["# time", "# times"]);
+
 		return `Crashed ${times} since ${to} was installed ${relative}.`;
 	}
-	if (sign === "service") return `Its service has been failing since ${to} was installed ${relative}.`;
+
+	if (sign === "service") {
+		return `Its service has been failing since ${to} was installed ${relative}.`;
+	}
+
 	return `Its health address has stopped answering since ${to} was installed ${relative}.`;
 }
 
 /** Button text for a restore point; the version is the one it restores to. */
 export const restoreLabel = (v: string) => `Restore ${v}`;
+
 /** Button text that skips one version without holding the app. */
 export const skipLabel = (v: string) => `Skip ${v}`;
+
 /** Button text that undoes a skip of that version. */
 export const stopSkipLabel = (v: string) => `Stop skipping ${v}`;
+
 /** Button text that installs one release from Other versions. */
 export const installVersionLabel = (v: string) => `Install ${v}`;
+
 /** The pane's line for a held app: the version it stays at. */
 export const heldAt = (v: string) => `Held at ${v}.`;
+
 /** The release line in the pane; relative is already a phrase such as "3 days ago". */
 export const releasedLabel = (relative: string) => `Released ${relative}`;
+
 /** Under the notes of skipped releases: how many were left out because the notes shown are already long. */
 export const olderNotes = (n: number) => plural(n, ["# older release not shown.", "# older releases not shown."]);
+
 /** The pane's sentence on a release still settling: the day it is offered, or the hour when that is later today. */
 export const settlesLine = (version: string, iso: string) =>
 	isToday(iso)
 		? `${version} is offered at ${shortTime(iso)} today, after the wait set in Settings.`
 		: `${version} is offered from ${shortDate(iso)}, after the wait set in Settings.`;
+
 /** The pane's sentence on a paused app: the day its pause ends. */
 export const pausedLine = (iso: string) => `Paused until ${shortDate(iso)}, then offered again by itself.`;
+
 /** What Settings shows for a kept GitHub token: only its last four characters. */
 export const tokenKeptLine = (last: string) => `A token ending in ${last} is saved.`;
+
 /** The kept notice address, masked past its host. */
 export const webhookKeptLine = (masked: string) => `Notices go to ${masked}`;
+
 /** Tooltip over the checked time; relative is already a phrase such as "2 hours ago". */
 export const checkedTitle = (relative: string) => `Checked ${relative}`;
+
 /** The note after a restore finishes. It ends with a full stop, unlike the button label. */
 export const restoredText = (v: string) => `Restored ${v}.`;
+
 /** Shown on the Stop button once pressed, while the running app finishes. */
 export const stoppingLabel = (name: string) => `Stopping after ${name}`;
+
 /** Shown on Stop now once pressed, while the running app is cut or waited out and put back. */
 export const stoppingNowLabel = (name: string) => `Stopping ${name}…`;
+
 /** The Retry button when n apps failed; always reads "failed", even for a rolled-back app. */
 export const retryLabel = (n: number) => plural(n, ["Retry # failed", "Retry # failed"]);
+
 /** The rate-limit line in Settings. Counts requests, not apps. */
 export const rateText = (remaining: number, limit: number) =>
 	`GitHub requests left this hour: ${remaining} of ${limit}`;
+
 /** The bar shown while GitHub's hourly budget is used up; time is when it starts over. */
 export const rateOutText = (time: string) =>
 	`GitHub's hourly limit for this network is used up. Checks resume at ${time}.`;
+
 /** The bar's second sentence, only without a GitHub sign-in: gh's token raises the limit. */
 export const RATE = {
 	get signIn() {
@@ -639,12 +667,16 @@ export const RATE = {
 		return "Dismiss";
 	},
 };
+
 /** The version shown in About, with no leading v. */
 export const versionText = (v: string) => `Version ${v}`;
 
 /** Install button text. Zero reads as the generic label, because the button is disabled then. */
 export function installLabel(n: number): string {
-	if (n === 0) return "Install updates";
+	if (n === 0) {
+		return "Install updates";
+	}
+
 	return plural(n, ["Install # update", "Install # updates"]);
 }
 
@@ -654,9 +686,13 @@ const atLeast = (size: string) => `at least ${size}`;
 
 /** partial: some ticked app has no known size, so the total is a floor. hidden: ticked apps the filter hides. */
 export function selectionText(n: number, bytes: number | null, partial = false, hidden = 0): string {
-	if (n === 0) return TEXT.nothingSelected;
+	if (n === 0) {
+		return TEXT.nothingSelected;
+	}
+
 	const size = bytes === null ? "" : ` · ${partial ? atLeast(formatBytes(bytes)) : formatBytes(bytes)}`;
 	const tail = hidden > 0 ? ` · ${plural(hidden, ["# hidden", "# hidden"])}` : "";
+
 	return `${plural(n, ["# selected", "# selected"])}${size}${tail}`;
 }
 
@@ -713,24 +749,32 @@ export const NO_RESTORE = {
 
 /** A row's version cell when nothing is installed, read in place of "to". */
 export const notInstalledLine = (latest: string) => `Not installed. ${latest} is the latest.`;
+
 /** Version cell text for an installed app. */
 export const installedText = (v: string) => `Installed ${v}`;
+
 /** The detail of a row whose last try failed; the fixture matches the text before the reason to clear it. */
 export const lastTryFailed = (why: string) => `Last try failed. ${why}`;
+
 /** The pane's heading over a built app's commits; from is the installed build's commit, when it is known. */
 export const commitsHeading = (n: number, from: string | null) =>
 	from === null
 		? plural(n, ["# commit since the installed build", "# commits since the installed build"])
 		: `${plural(n, ["# commit", "# commits"])} ${sinceCommit(from)}`;
+
 /** The tail of the commits heading when the installed build's commit is known. */
 // @wc-include
 const sinceCommit = (from: string) => `since ${from}`;
+
 /** The line under a capped commits list. Text, not a link: the pane's release link already opens the project. */
 export const moreCommits = (n: number, shown: number) => `All ${n} on GitHub (${n - shown} not shown)`;
+
 /** The restart sentence over the list; names are joined with commas and never trimmed. */
-export const restartLine = (names: string[]) => `Restart ${names.join(", ")} to finish.`;
+export const restartLine = (names: Array<string>) => `Restart ${names.join(", ")} to finish.`;
+
 /** How many apps are updated by hand; the number is not pluralised. */
 export const byHandLine = (n: number) => plural(n, ["# more by hand", "# more by hand"]);
+
 export const RUN_TEXT = {
 	get inProgress() {
 		return "A run is in progress.";
@@ -742,11 +786,14 @@ export const RUN_TEXT = {
 		return "Restart pending";
 	},
 } as const;
+
 /** The all-fresh line. English reads "All 1 apps" for a list of one; other languages may use their own forms. */
 export const allFreshLine = (n: number) => plural(n, ["All # apps are up to date.", "All # apps are up to date."]);
+
 /** The list with no apps yet, as a new person first sees it. */
 export const emptyLine = () =>
 	"Add the apps you want Upkeep to keep up to date: type a name such as fd, or paste a GitHub repo.";
+
 /** The empty-filter message; the text is quoted exactly as typed after trimming by the caller. */
 export const noMatch = (text: string) => `No app matches "${text}".`;
 
@@ -769,9 +816,18 @@ export function statusText(app: AppState): string {
 		case "manual":
 			return "By hand";
 		case "held":
-			if (app.paused) return `Paused until ${shortDate(app.paused)}`;
-			if (app.skipped) return `Skipping ${app.skipped}`;
-			if (!app.settles) return "Held";
+			if (app.paused) {
+				return `Paused until ${shortDate(app.paused)}`;
+			}
+
+			if (app.skipped) {
+				return `Skipping ${app.skipped}`;
+			}
+
+			if (!app.settles) {
+				return "Held";
+			}
+
 			return isToday(app.settles) ? `Offered at ${shortTime(app.settles)}` : `Offered from ${shortDate(app.settles)}`;
 		case "problem":
 			return "Needs a look";
@@ -795,6 +851,7 @@ function partOf(pct: number, total: number): string {
 	const whole = formatBytes(total);
 	const unit = whole.split(" ")[1] ?? "B";
 	const scale = 1000 ** Math.max(0, ["B", "kB", "MB", "GB", "TB"].indexOf(unit));
+
 	return `${((total * pct) / 100 / scale).toFixed(1)} of ${whole}`;
 }
 
@@ -810,7 +867,10 @@ export function workingText(stage: Stage | undefined, pct: number | null | undef
 		case "verify":
 			return "Verifying";
 		default:
-			if (pct === null || pct === undefined) return "Downloading";
+			if (pct === null || pct === undefined) {
+				return "Downloading";
+			}
+
 			return size !== undefined ? `Downloading ${partOf(pct, size)}` : `Downloading ${Math.round(pct)}%`;
 	}
 }
@@ -819,8 +879,9 @@ export function workingText(stage: Stage | undefined, pct: number | null | undef
 const failedCount = (n: number) => plural(n, ["# failed", "# failed"]);
 
 /** The failed part of a run's summary as resultCounts words it, or null when nothing failed. */
-export function failedPart(results: readonly { result: RunResult["result"] }[]): string | null {
+export function failedPart(results: ReadonlyArray<{ result: RunResult["result"] }>): string | null {
 	const failed = results.filter((r) => r.result === "failed" || r.result === "rolled_back").length;
+
 	return failed === 0 ? null : failedCount(failed);
 }
 
@@ -831,15 +892,16 @@ export function failedPart(results: readonly { result: RunResult["result"] }[]):
 export const aboutManifest = (failure: string | null | undefined) => Boolean(failure?.includes("apps.toml"));
 
 /** "3 updated, 1 failed": the summary sentence, also the heading count of a run in History. */
-export function resultCounts(results: readonly { result: RunResult["result"] }[]): string {
+export function resultCounts(results: ReadonlyArray<{ result: RunResult["result"] }>): string {
 	const ok = results.filter((r) => r.result === "updated").length;
 	const failed = results.filter((r) => r.result === "failed" || r.result === "rolled_back").length;
 	const updated = plural(ok, ["# updated", "# updated"]);
+
 	return failed === 0 ? updated : `${updated}, ${failedCount(failed)}`;
 }
 
 /** A History run's sentence; a retry says so first. */
-export const runSentence = (rows: readonly { result: RunResult["result"]; retry?: boolean }[]) =>
+export const runSentence = (rows: ReadonlyArray<{ result: RunResult["result"]; retry?: boolean }>) =>
 	`${rows.some((r) => r.retry) ? "Retry: " : ""}${resultCounts(rows)}`;
 
 /** The line shown when saving apps.toml fails. The reason comes from the engine, so it has no final stop. */
@@ -857,16 +919,32 @@ export type SentenceInput = {
 
 /** The one-line state of the whole list in the header. A run phase wins over ready and problem counts; an empty list says so, and a list with nothing to do says everything is fresh. */
 export function stateSentence({ run, ready, problems, currentName, notStarted = 0, total }: SentenceInput): string {
-	if (run.phase === "checking") return `Checking ${run.index} of ${run.total}`;
-	if (run.phase === "installing")
+	if (run.phase === "checking") {
+		return `Checking ${run.index} of ${run.total}`;
+	}
+
+	if (run.phase === "installing") {
 		return `${run.retry ? "Retrying" : "Installing"} ${currentName ?? ""}, ${run.index} of ${run.total}`;
-	if (run.phase === "summary")
+	}
+
+	if (run.phase === "summary") {
 		return (
 			resultCounts(run.results) + (notStarted > 0 ? `, ${plural(notStarted, ["# not started", "# not started"])}` : "")
 		);
-	if (total === 0) return "No apps yet";
-	if (ready > 0) return plural(ready, ["# update ready", "# updates ready"]);
-	if (problems > 0) return plural(problems, ["# needs a look", "# need a look"]);
+	}
+
+	if (total === 0) {
+		return "No apps yet";
+	}
+
+	if (ready > 0) {
+		return plural(ready, ["# update ready", "# updates ready"]);
+	}
+
+	if (problems > 0) {
+		return plural(problems, ["# needs a look", "# need a look"]);
+	}
+
 	return "Everything is fresh";
 }
 
@@ -958,14 +1036,19 @@ export const ADD = {
 
 /** Notice after one app was added. */
 export const addedOne = (name: string) => `Added ${name}.`;
+
 /** Notice after a batch of added apps, singular and plural. */
 export const addedMany = (n: number) => plural(n, ["Added # app.", "Added # apps."]);
+
 /** Heading over scan results. */
 export const foundApps = (n: number) => plural(n, ["Found # app not in the list", "Found # apps not in the list"]);
+
 /** Button text for adding the ticked scan results. */
 export const addApps = (n: number) => plural(n, ["Add # app", "Add # apps"]);
+
 /** The confirmation question before removing; says the app itself stays installed. */
 export const removeAsk = (name: string) => `Remove ${name} from the list? The app itself stays installed.`;
+
 /** Notice after an app was removed from the list. */
 export const removedNote = (name: string) => `Removed ${name}.`;
 
@@ -981,16 +1064,19 @@ export const RESTART = {
 		return "Not now";
 	},
 } as const;
+
 /** The question before Upkeep closes apps to reopen them; unsaved work is the cost. */
-export const restartAsk = (names: string[]) =>
+export const restartAsk = (names: Array<string>) =>
 	names.length === 1
 		? `${names[0]} will close and reopen. Unsaved work in it is lost.`
 		: `${names.join(", ")} will close and reopen. Unsaved work in them is lost.`;
+
 /** The Restart to finish group's button: restarts every app in it whose table says how. */
-export const restartAllLabel = (names: string[]) =>
+export const restartAllLabel = (names: Array<string>) =>
 	names.length === 1 ? `Restart ${names[0]} now` : plural(names.length, ["Restart # apps now", "Restart # apps now"]);
+
 /** Notice after a restart worked. */
-export const restartedNote = (names: string[]) => `Restarted ${names.join(", ")}.`;
+export const restartedNote = (names: Array<string>) => `Restarted ${names.join(", ")}.`;
 
 /** The built-in window frame and About. */
 export const WIN = {
@@ -1189,10 +1275,13 @@ export const BROWSER = {
 		return "Uninstall Upkeep from its window on the PC.";
 	},
 };
+
 /** Browser access could not listen: another program holds the port. */
 export const browserPortTaken = (port: number) => `Port ${port} is in use by another program. Pick another port.`;
+
 /** Browser access could not start for another reason; detail is the system's error code, as data. */
 export const browserFailed = (detail: string) => `Browser access could not start: ${detail}`;
+
 /** How many browsers are connected right now. */
 export const browsersNow = (n: number) => `Browsers connected now: ${n}`;
 
@@ -1263,8 +1352,10 @@ export const SELF = {
 		return "Installs a new version of Upkeep while it sits in the tray, and restarts it. Off: Upkeep tells you and waits.";
 	},
 } as const;
+
 /** The row's sentence on the first start of a new version. */
 export const selfUpdated = (version: string) => `Upkeep was updated to ${version}.`;
+
 /** The row's sentence after the start script put the version before back. */
 export const selfRolledBack = (version: string) =>
 	`Upkeep ${version} would not start, so the version before it was put back.`;
@@ -1430,19 +1521,26 @@ export const SYS = {
 
 /** The group's subline: when it was checked, or that a check is under way. */
 export function systemChecked(relative: string | null, checking: boolean, source = "Update Manager"): string {
-	if (checking) return `From ${source}, checking`;
+	if (checking) {
+		return `From ${source}, checking`;
+	}
+
 	return relative ? `From ${source}, checked ${relative}` : `From ${source}`;
 }
 
 /** True when the problem is a missing command that starts with the tool name; the arguments after the name do not matter. */
 const absentTool = (problem: SystemState["problem"], tool: string) =>
 	problem?.code === "missing" && problem.command.startsWith(tool);
+
 /** True on a system without Linux Mint's Update Manager: no package list, no button for it, and nothing wrong. */
 export const noMint = (problem: SystemState["problem"]) => absentTool(problem, "mintupdate-cli");
 
 /** A source this system simply does not have is said quietly, not as a fault. Null when the problem is a real one. */
 export function systemAbsent(problem: SystemState["problem"]): string | null {
-	if (noMint(problem)) return SYS.mintOnly;
+	if (noMint(problem)) {
+		return SYS.mintOnly;
+	}
+
 	return absentTool(problem, "flatpak") ? SYS.noFlatpak : null;
 }
 
@@ -1483,18 +1581,32 @@ export const ALSO_FROM = {
  * group holds their rows, joined the way the language joins a list. On Linux Mint, Update Manager already shows
  * Cinnamon's spices, so it is not named twice.
  */
-export function systemSources(packages: SystemState["packages"], rows: { source: string }[]): string {
+export function systemSources(packages: SystemState["packages"], rows: Array<{ source: string }>): string {
 	const names = [packages ? PACKAGES_FROM[packages] : "Flatpak"];
-	if (rows.some((r) => r.source === "snap")) names.push(ALSO_FROM.snap);
-	if (packages !== "mint" && rows.some((r) => r.source === "cinnamon")) names.push(ALSO_FROM.cinnamon);
-	if (rows.some((r) => r.source === "firmware")) names.push(ALSO_FROM.firmware);
+
+	if (rows.some((r) => r.source === "snap")) {
+		names.push(ALSO_FROM.snap);
+	}
+
+	if (packages !== "mint" && rows.some((r) => r.source === "cinnamon")) {
+		names.push(ALSO_FROM.cinnamon);
+	}
+
+	if (rows.some((r) => r.source === "firmware")) {
+		names.push(ALSO_FROM.firmware);
+	}
+
 	return new Intl.ListFormat(language.locale, { type: "conjunction" }).format(names);
 }
 
 /** Sentence for a System list problem. A missing tool says so; a failed read names the source and appends the detail when there is one. */
 export function systemProblem(problem: NonNullable<SystemState["problem"]>): string {
-	if (problem.code === "missing") return `${problem.command} is not installed, so this part of the list is empty.`;
+	if (problem.code === "missing") {
+		return `${problem.command} is not installed, so this part of the list is empty.`;
+	}
+
 	const tool = problem.command.split(" ")[0] ?? "";
+
 	const source =
 		tool === "flatpak"
 			? "Flatpak"
@@ -1507,6 +1619,7 @@ export function systemProblem(problem: NonNullable<SystemState["problem"]>): str
 						: tool === "checkupdates" || tool === "pacman"
 							? "pacman"
 							: PACKAGES_FROM.mint;
+
 	return problem.detail ? `Could not read the ${source} list: ${problem.detail}` : `Could not read the ${source} list.`;
 }
 
@@ -1521,6 +1634,7 @@ export function systemThenApps(n: number): string {
 
 /** The command sheet's line when a snapshot is taken first; the tool is Timeshift or Snapper. */
 export const systemConfirmSnapshot = (tool: string) => `Upkeep takes a ${tool} snapshot first.`;
+
 /** The same for Timeshift in rsync mode, which takes none when its newest snapshot is under 6 hours old. */
 export const systemConfirmSnapshotFresh = (tool: string) =>
 	`Upkeep takes a ${tool} snapshot first, unless one is under 6 hours old.`;
@@ -1551,7 +1665,7 @@ export const CHECK_EVERY = [
 			return "Only when I ask";
 		},
 	},
-] as const satisfies readonly { v: Settings["checkEvery"]; label: string }[];
+] as const satisfies ReadonlyArray<{ v: Settings["checkEvery"]; label: string }>;
 
 /** The waits Settings offers before a new release is offered, in days. */
 export const WAIT_DAYS = [
@@ -1582,7 +1696,7 @@ export const WAIT_DAYS = [
 			return "7 days";
 		},
 	},
-] as const satisfies readonly { v: Settings["waitDays"]; label: string }[];
+] as const satisfies ReadonlyArray<{ v: Settings["waitDays"]; label: string }>;
 
 /** The pauses a row's pane offers, in days. A month is 30 days, so every pause is a plain count. */
 export const PAUSE_DAYS = [
@@ -1827,28 +1941,39 @@ export const CLEAN = {
 /** A shown kernel item's facts: the running kernel, and the newest when it is another. */
 export const kernelsLine = (running: string, newest: string) =>
 	running === newest ? `Running ${running}.` : `Running ${running}, newest installed ${newest}.`;
+
 /** A shown Timeshift item's facts. */
 export const snapshotsLine = (count: number, newest: string) =>
 	`${plural(count, ["# snapshot.", "# snapshots."])} ${newestLine(newest)}`;
+
 /** The newest snapshot, after the count. */
 const newestLine = (newest: string) => `Newest ${newest}.`;
+
 /** How many hand-made copies a shown item counted. */
 export const copiesLine = (count: number) => plural(count, ["# copy.", "# copies."]);
+
 /** When the list was last measured. */
 export const measuredLine = (relative: string) => `Measured ${relative}`;
+
 /** The footer button that opens the review: what the ticks free. */
 export const reviewLabel = (size: string) => `Review ${size}`;
+
 /** The review sheet's button, naming what it deletes. */
 export const deleteLabel = (size: string) => `Delete ${size}`;
+
 /** The review sheet's total line. */
 export const totalLine = (size: string) => `${size} in all.`;
+
 /** The review sheet's line naming what cannot come back. */
-export const finalLine = (names: string[]) =>
+export const finalLine = (names: Array<string>) =>
 	`Cannot be undone: ${new Intl.ListFormat(language.locale, { type: "conjunction" }).format(names)}.`;
+
 /** The field label for removing packages; word is the literal word to type, never translated. */
 export const typeLabel = (word: string) => `Type ${word} to also remove packages`;
+
 /** A finished cleanup's line. */
 export const freedLine = (size: string) => `Freed ${size}.`;
+
 /** A History row for a cleanup: what it freed. */
 export const freedShort = (size: string) => `${size} freed`;
 
@@ -1888,9 +2013,12 @@ export const WHEN = {
 		return "A System update failed.";
 	},
 };
+
 /** The countdown to a suspend after a run, in whole seconds. */
 export const suspendIn = (n: number) => `Suspending in ${n} s`;
+
 /** The countdown to a shut-down after a run, in whole seconds. */
 export const shutDownIn = (n: number) => `Shutting down in ${n} s`;
+
 /** logind refused the call; its own words follow, untranslated. */
 export const refusedText = (detail: string) => `The system refused: ${detail}`;

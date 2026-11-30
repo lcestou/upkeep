@@ -12,13 +12,15 @@ import { loadState, updateState } from "../engine/store";
 import type { BrowserAccessView, EngineEvent, RunPhase, WindowButton, WindowChrome } from "../shared/types";
 import { syncAutostart, syncMenuExec } from "./autostart";
 import { syncCommand } from "./command";
-import { kdeButtonLayout, parseButtonLayout, type SystemLayout, windowChrome } from "./chrome";
+import { kdeButtonLayout, parseButtonLayout, windowChrome } from "./chrome";
+import type { SystemLayout } from "./chrome";
 import { createCoalescer } from "./coalesce";
 import { applyAcceleration } from "./compositing";
 import { cEnv, dropStrayIcuData, setCEnv, unsetCEnv } from "./icu";
 import { kwinButtons, onPlasma, onXfce, panelIsLight } from "./panel";
 import { createRaiser, openX11 } from "./raise";
-import { type LanguageCode, resolveLanguage, systemLanguages } from "../shared/languages";
+import { resolveLanguage, systemLanguages } from "../shared/languages";
+import type { LanguageCode } from "../shared/languages";
 import { isDevBuild, playDevScript } from "./dev-script";
 import { startSchedule } from "./schedule";
 import { checkAndRetry, checkAtStart } from "./start-check";
@@ -28,12 +30,15 @@ import { entryArgv, SELF_FILES } from "./self-shim";
 import { desktopShortcuts, uninstallUpkeep } from "./uninstall";
 import { CATALOGUE_URL } from "./about";
 import { MESSAGES } from "../shared/messages";
-import { createSelf, type Self, startTestAnswer } from "./self-update";
-import { upkeepRequests, type WindowHooks } from "./requests";
+import { createSelf, startTestAnswer } from "./self-update";
+import type { Self } from "./self-update";
+import { upkeepRequests } from "./requests";
+import type { WindowHooks } from "./requests";
 import { defineUpkeepRpc, osRelease } from "./rpc";
 import { DEFAULT_BROWSER_ACCESS, networkFacts } from "./web-access";
 import { browserRequests } from "./web-handlers";
-import { type BrowserAccess, createBrowserAccess } from "./web-server";
+import { createBrowserAccess } from "./web-server";
+import type { BrowserAccess } from "./web-server";
 import { createWhenDone, WHEN_DONE } from "./when-done";
 import { loadWindowSize, saveWindowSize } from "./window-size";
 import {
@@ -53,9 +58,11 @@ import {
 dropStrayIcuData();
 
 const VERSION = pkg.version;
+
 // Started at login: no window, check, install what is marked automatic, stay in the tray.
 // An environment variable, because the framework's launcher drops command-line arguments on Linux.
 const background = process.env.UPKEEP_BACKGROUND === "1";
+
 // A start test: the running version started this build from its staging folder, with copies of the person's files,
 // to see that it comes up before anything is swapped. It answers in this file and leaves; it owns no socket and no
 // tray, runs no check and touches nothing real.
@@ -81,8 +88,10 @@ const gpuAtStart = applyAcceleration(() => loadState(deps.paths).settings.hardwa
 
 let win: BrowserWindow | null = null;
 let quitting = false;
+
 // Set when the quit handler gave the instance socket away, so a quit that then did not happen takes it back.
 let socketFreed = false;
+
 // The tray's Quit during a System install: Upkeep quits once the install ends, never in the middle of it.
 let quitAfterSystem = false;
 let rebuilding = false;
@@ -94,7 +103,9 @@ const raise = createRaiser(openX11());
 
 /** Raises the window as a pager would, trying every 50 ms while a window just shown is not yet managed. */
 function raiseSoon(tries: number): void {
-	if (!raise(process.pid) && tries > 1) setTimeout(() => raiseSoon(tries - 1), 50);
+	if (!raise(process.pid) && tries > 1) {
+		setTimeout(() => raiseSoon(tries - 1), 50);
+	}
 }
 
 /** `tab` opens the view on that tab: a window rebuilt from Settings comes back on Settings. */
@@ -103,8 +114,10 @@ function openWindow(tab = ""): void {
 		win.show();
 		win.activate();
 		raiseSoon(10);
+
 		return;
 	}
+
 	const now = chrome();
 	builtFrame = frameKey(now);
 	rpc = makeRpc();
@@ -118,18 +131,24 @@ function openWindow(tab = ""): void {
 		transparent: now.rounded,
 		// No x or y: the framework then centres the window itself, with no jump from the corner.
 		// SAFETY: the framework types a frame with x and y, but it centres the window when they are missing; the size file never holds a position.
-		frame: loadWindowSize(sizeFile) as { x: number; y: number; width: number; height: number },
+		frame: loadWindowSize(sizeFile),
 	});
 	// A window made fresh (the first open after a start at login) meets the same focus guard, and takes longer to map.
 	raiseSoon(20);
 	// A drag fires many resize events; the size is written once it has been still for half a second.
 	win.on("resize", () => {
 		tellChrome();
-		if (sizeTimer) clearTimeout(sizeTimer);
+
+		if (sizeTimer) {
+			clearTimeout(sizeTimer);
+		}
+
 		sizeTimer = setTimeout(() => {
 			// An exception in a timer ends the process, mid-run included; a size is not worth that.
 			try {
-				if (win && !win.isMaximized()) saveWindowSize(sizeFile, win.getSize());
+				if (win && !win.isMaximized()) {
+					saveWindowSize(sizeFile, win.getSize());
+				}
 			} catch {
 				// disk full or read-only: keep the old size
 			}
@@ -137,11 +156,18 @@ function openWindow(tab = ""): void {
 	});
 	// The framework destroys the window unless a handler refuses. Hiding keeps the view's state and the tray alive.
 	win.on("will-close", (event) => {
-		if (quitting || rebuilding) return;
+		if (quitting || rebuilding) {
+			return;
+		}
+
 		// With no tray a hidden window is unreachable: close quits instead, except during a run or a System install.
-		if (!tray.visible && !installing()) return quit();
+		if (!tray.visible && !installing()) {
+			return quit();
+		}
+
 		// SAFETY: the framework passes a plain event object whose `response` field it reads back after the handlers run; the type does not declare it.
 		(event as { response?: { allow: boolean } }).response = { allow: false };
+
 		if (tray.visible) {
 			win?.hide();
 			// With the window out of the way, an update of Upkeep the person asked to be automatic may go ahead.
@@ -155,17 +181,25 @@ function openWindow(tab = ""): void {
  * keeps its own in kwinrc; a GNOME schema installed beside it would only give GNOME's default there.
  */
 function readSystemLayout(): SystemLayout {
-	if (onPlasma(process.env)) return parseButtonLayout(kdeButtonLayout(...kwinButtons()));
+	if (onPlasma(process.env)) {
+		return parseButtonLayout(kdeButtonLayout(...kwinButtons()));
+	}
+
 	for (const schema of ["org.cinnamon.desktop.wm.preferences", "org.gnome.desktop.wm.preferences"]) {
 		try {
 			const out = Bun.spawnSync(["gsettings", "get", schema, "button-layout"], { stdin: "ignore", stderr: "ignore" });
-			if (out.exitCode === 0 && out.stdout.toString().includes(":")) return parseButtonLayout(out.stdout.toString());
+
+			if (out.exitCode === 0 && out.stdout.toString().includes(":")) {
+				return parseButtonLayout(out.stdout.toString());
+			}
 		} catch {
 			// No gsettings on this desktop: fall through to the default.
 		}
 	}
+
 	return parseButtonLayout("");
 }
+
 const systemLayout = readSystemLayout();
 
 /** The frame state the view should draw now: the settings, the desktop layout and whether the window is maximised. */
@@ -174,13 +208,21 @@ function chrome(): WindowChrome {
 }
 
 let toldChrome = "";
+
 /** Tells the view when the frame, the button side or the maximised state changed. */
 function tellChrome(): void {
 	const now = chrome();
 	const key = JSON.stringify(now);
-	if (key === toldChrome) return;
+
+	if (key === toldChrome) {
+		return;
+	}
+
 	toldChrome = key;
-	if (win) rpc.send.event({ type: "chrome", chrome: now });
+
+	if (win) {
+		rpc.send.event({ type: "chrome", chrome: now });
+	}
 }
 
 /** What a window is built with and cannot change afterwards. */
@@ -194,27 +236,42 @@ function followFrameSetting(): void {
 		const old = win;
 		win = null;
 		rebuilding = true;
+
 		try {
 			old.close();
 		} finally {
 			rebuilding = false;
 		}
+
 		openWindow("settings");
 	}
+
 	tellChrome();
 }
 
 /** Runs a title-bar button the view drew. Does nothing before a window exists; close hides to the tray rather than ending the app. */
 function windowOp(op: WindowButton): void {
-	if (!win) return;
-	if (op === "minimize") win.minimize();
-	else if (op === "maximize") {
-		if (win.isMaximized()) win.unmaximize();
-		else win.maximize();
+	if (!win) {
+		return;
+	}
+
+	if (op === "minimize") {
+		win.minimize();
+	} else if (op === "maximize") {
+		if (win.isMaximized()) {
+			win.unmaximize();
+		} else {
+			win.maximize();
+		}
+
 		tellChrome();
-	} else if (!tray.visible && !installing()) quit();
+	} else if (!tray.visible && !installing()) {
+		quit();
+	}
 	// Close hides, exactly as the desktop's own close button does.
-	else if (tray.visible) win.hide();
+	else if (tray.visible) {
+		win.hide();
+	}
 }
 
 /**
@@ -226,7 +283,7 @@ function installing(): boolean {
 }
 
 /** Starts argv with nothing attached and never waits on it. */
-function detach(argv: string[]): void {
+function detach(argv: Array<string>): void {
 	Bun.spawn(argv, { stdin: "ignore", stdout: "ignore", stderr: "ignore" }).unref();
 }
 
@@ -252,8 +309,10 @@ Electrobun.events.on("before-quit", (event) => {
 	if (selfApi.snapshot().phase === "restarting" && installing()) {
 		// SAFETY: the framework passes a plain event object whose `response` field it reads back after the handlers run; the type does not declare it.
 		(event as { response?: { allow: boolean } }).response = { allow: false };
+
 		return;
 	}
+
 	quitting = true;
 	socketFreed = true;
 	extras.stopSystem();
@@ -261,9 +320,13 @@ Electrobun.events.on("before-quit", (event) => {
 });
 
 const engine = createEngine(deps);
+
 // An update cut off by a crash or a power cut is finished or undone before the first check. Never in a start test:
 // recovery acts on the installed apps themselves, and a test changes nothing real.
-if (!selftest) void engine.recover();
+if (!selftest) {
+	void engine.recover();
+}
+
 // The system updates list: same paths and runner, its own state, never awaited by the engine's check.
 // The background run below never installs system updates and never cleans: only the window's confirmed press does.
 const extras = createExtras({
@@ -273,12 +336,14 @@ const extras = createExtras({
 	// Cleanup looks for Upkeep's own leftovers beside each installed app.
 	leftoverDirs: () => [...new Set(engine.snapshot().apps.flatMap((a) => (a.dest ? [dirname(a.dest)] : [])))],
 });
+
 // What happens when a run ends, for this run only: the window and the tray both read and set this one.
 const whenDone = createWhenDone({
 	run: deps.run,
 	now: Date.now,
 	later: (ms, fn) => {
 		const timer = setTimeout(fn, ms);
+
 		return () => clearTimeout(timer);
 	},
 	raise: () => openWindow(),
@@ -289,29 +354,36 @@ const whenDone = createWhenDone({
 	},
 	log: (line) => console.log(line),
 });
+
 // The launcher and icon of this very install, so a login entry always points at the copy that wrote it.
 const launcher = join(import.meta.dir, "../../../bin/launcher");
 const appIcon = join(import.meta.dir, "../../appIcon.png");
+
 /** The menu entry the installer writes, which Upkeep points at its start script and an uninstall removes. */
 const menuEntry = join(dirname(deps.paths.data), "applications", "Upkeep.desktop");
+
 /**
  * Makes the login entry, the menu entry and the `upkeep` command match the settings; skipped in dev and source runs.
  * Throws if the autostart folder cannot be written; a ~/.local/bin that cannot be written is logged instead.
  */
 function applyLoginSetting(): void {
 	// Only an installed build may own the login entry; a dev bundle or a source run would point it at a moving target.
-	if (isDevBuild(import.meta.dir) || !existsSync(launcher)) return;
+	if (isDevBuild(import.meta.dir) || !existsSync(launcher)) {
+		return;
+	}
+
 	// Both entries start Upkeep through the start script beside the app folder, which repairs an interrupted
 	// self-update first; each falls back to the launcher when the script is not there.
 	const root = dirname(dirname(dirname(launcher)));
 	const command = entryArgv(root);
 	syncAutostart(deps.paths.config, engine.snapshot().settings.checkAtLogin, command, appIcon);
 	syncMenuExec(menuEntry, command, launcher, SELF_FILES.shim);
+
 	// Its own try: a ~/.local/bin that cannot be written must not stop the frame setting that is applied after this.
 	try {
 		syncCommand(deps.paths.home, engine.snapshot().settings.upkeepCommand, root);
-	} catch (err) {
-		console.error("upkeep command:", err);
+	} catch (error) {
+		console.error("upkeep command:", error);
 	}
 }
 
@@ -330,12 +402,17 @@ const self: Self | null = selftest
 				// show its own window.
 				stayUp: async () => {
 					quitting = false;
-					if (!socketFreed) return;
+
+					if (!socketFreed) {
+						return;
+					}
+
 					socketFreed = false;
 					await claimInstance(deps.paths.socket, openWindow);
 				},
 			}),
 		);
+
 /** What the view may ask of self-update; a start test answers that there is none. */
 const selfApi: Pick<Self, "snapshot" | "prepare" | "restart" | "dismiss"> = self ?? {
 	snapshot: () => ({ phase: "none" }),
@@ -347,6 +424,7 @@ const selfApi: Pick<Self, "snapshot" | "prepare" | "restart" | "dismiss"> = self
 // One channel per window: a channel stays tied to the webview it was first given to, so a rebuilt window with the old one never hears from this process and stays blank.
 /** Browser access once its server exists (set after the tray); null before, and always in a start test. */
 let browserAccess: BrowserAccess | null = null;
+
 /** Browser access before the server exists, and in a start test: off, with nothing to change. */
 const BROWSER_OFF: BrowserAccessView = { ...DEFAULT_BROWSER_ACCESS, status: "off", link: null, browsers: 0 };
 
@@ -365,13 +443,19 @@ function windowHooks(onSnapshot?: () => void): WindowHooks {
 		},
 		applyEntries: applyLoginSetting,
 		uninstall: (purge) => {
-			if (isDevBuild(import.meta.dir) || !existsSync(launcher))
+			if (isDevBuild(import.meta.dir) || !existsSync(launcher)) {
 				return { ok: false, problem: MESSAGES.uninstallInstalledOnly() };
+			}
+
 			// A run, or Upkeep's own update being prepared or swapped in: either would write into what the finish deletes.
 			const own = selfApi.snapshot().phase;
-			if (installing() || own === "preparing" || own === "restarting")
+
+			if (installing() || own === "preparing" || own === "restarting") {
 				return { ok: false, problem: MESSAGES.uninstallWaitRun() };
+			}
+
 			const root = dirname(dirname(dirname(launcher)));
+
 			const ctx = {
 				root,
 				launcher,
@@ -382,9 +466,14 @@ function windowHooks(onSnapshot?: () => void): WindowHooks {
 				purge,
 				spawnDetached: detach,
 			};
-			if (!uninstallUpkeep(ctx)) return { ok: false, problem: MESSAGES.uninstallRefused(root) };
+
+			if (!uninstallUpkeep(ctx)) {
+				return { ok: false, problem: MESSAGES.uninstallRefused(root) };
+			}
+
 			// The answer reaches the window first; the finish waits for this process to end before it deletes anything.
 			setTimeout(quit, 500);
+
 			return { ok: true };
 		},
 		chrome,
@@ -408,6 +497,7 @@ function windowHooks(onSnapshot?: () => void): WindowHooks {
 function makeRpc(onSnapshot?: () => void) {
 	return defineUpkeepRpc(engine, deps, windowHooks(onSnapshot));
 }
+
 let rpc = makeRpc();
 
 if (selftest) {
@@ -431,11 +521,14 @@ if (selftest) {
 /** "-dark" for the tray's dark pictures on a light panel (panel.ts), "" for the light ones. */
 const toneNow = () => (panelIsLight(process.env) ? "-dark" : "");
 let trayTone = toneNow();
+
 // The 22 px pictures on a 1x screen, where the 44 px ones scaled down go soft; a 2x or fractional screen keeps the 44 px
 // ones. Read once at start, from the primary display as GTK sees it.
 const traySize = Screen.getPrimaryDisplay().scaleFactor <= 1 ? "-22" : "";
+
 /** The tray picture for an icon state, in the panel's tone and the screen's size. */
 const trayImage = (icon: string) => `views://tray/${icon}${trayTone}${traySize}.png`;
+
 const tray = new Tray({
 	title: "Upkeep",
 	image: trayImage("idle"),
@@ -443,19 +536,32 @@ const tray = new Tray({
 	width: 22,
 	height: 22,
 });
+
 let shownIcon = "";
 let shownTitle = "";
 let shownMenu = "";
+
 // Plasma and Xfce switch between light and dark without a restart: their colours are read again each minute, and the
 // icon redrawn when they flip. Other desktops keep the light pictures, so nothing is read there.
-if (onPlasma(process.env) || onXfce(process.env))
+if (onPlasma(process.env) || onXfce(process.env)) {
 	setInterval(() => {
-		if (quitting) return;
+		if (quitting) {
+			return;
+		}
+
 		const tone = toneNow();
-		if (tone === trayTone) return;
+
+		if (tone === trayTone) {
+			return;
+		}
+
 		trayTone = tone;
-		if (shownIcon) tray.setImage(trayImage(shownIcon));
+
+		if (shownIcon) {
+			tray.setImage(trayImage(shownIcon));
+		}
 	}, 60_000);
+}
 
 /** The tray's and the notifications' language: the setting, or for "system" the desktop's from the environment. */
 function trayLanguage(): LanguageCode {
@@ -467,17 +573,22 @@ function refreshTray(): void {
 	const snapshot = engine.snapshot();
 	const code = trayLanguage();
 	const icon = trayIcon(snapshot);
+
 	if (icon !== shownIcon) {
 		shownIcon = icon;
 		tray.setImage(trayImage(icon));
 	}
+
 	const title = trayTitle(snapshot, code);
+
 	if (title !== shownTitle) {
 		shownTitle = title;
 		tray.setTitle(title);
 	}
+
 	const menu = trayMenu(snapshot, extras.snapshot().system, code, selfApi.snapshot(), whenDone.snapshot());
 	const key = JSON.stringify(menu);
+
 	if (key !== shownMenu) {
 		shownMenu = key;
 		tray.setMenu(menu);
@@ -487,27 +598,46 @@ function refreshTray(): void {
 tray.on("tray-clicked", (event) => {
 	// SAFETY: the framework gives the clicked menu item's `action` string in `data`; the type does not declare it and a click with no data leaves it undefined.
 	const action = (event as { data?: { action?: string } }).data?.action;
-	if (action === "open") openWindow();
-	else if (action === "check") void engine.check();
+
+	if (action === "open") {
+		openWindow();
+	} else if (action === "check") {
+		void engine.check();
+	}
 	// The window holds the owner's ticks; once it exists, its Install is the one that honours them.
 	else if (action === "install") {
-		if (win) openWindow();
-		else void engine.install(engine.readyKeys(false));
+		if (win) {
+			openWindow();
+		} else {
+			void engine.install(engine.readyKeys(false));
+		}
 	} else if (action === "quit") {
-		if (extras.installing()) quitAfterSystem = true;
+		if (extras.installing()) {
+			quitAfterSystem = true;
+		}
+
 		// During a run the menu offers Quit as a when-done choice; a stale menu's Quit is taken the same way.
-		if (engine.snapshot().run.phase === "installing") whenDone.choose("quit");
-		else if (!quitAfterSystem) quit();
-	} else if (action === "cancel-power") whenDone.cancel();
-	else if (action?.startsWith("then-")) {
+		if (engine.snapshot().run.phase === "installing") {
+			whenDone.choose("quit");
+		} else if (!quitAfterSystem) {
+			quit();
+		}
+	} else if (action === "cancel-power") {
+		whenDone.cancel();
+	} else if (action?.startsWith("then-")) {
 		const choice = WHEN_DONE.find((c) => `then-${c}` === action);
-		if (choice && engine.snapshot().run.phase === "installing") whenDone.choose(choice);
+
+		if (choice && engine.snapshot().run.phase === "installing") {
+			whenDone.choose(choice);
+		}
 	}
 });
 
 /** Shows a desktop notice unless the owner turned notices off. */
 function notify(body: string): void {
-	if (engine.snapshot().settings.notify) Utils.showNotification({ title: "Upkeep", body });
+	if (engine.snapshot().settings.notify) {
+		Utils.showNotification({ title: "Upkeep", body });
+	}
 }
 
 /** Every app in apps.toml, read now, so a notice counts the ones with no row yet as status does. A broken file is the apps it can read. */
@@ -524,18 +654,24 @@ const notices = createNoticeSender({
 // installs, its checks say nothing: the one notice comes after, once the automatic apps are either queued (and get
 // their own "Updated" notice) or waiting (and are named with what they wait for).
 let noticeHeld = false;
+
 // What the automatic apps wait for since a check held them back; each scheduled check tries them again.
 let heldBack: "metered" | "battery" | undefined;
 
 /** The schedule's check. While automatic apps wait, it tries them again after the check and sends one notice after. */
 async function scheduledCheck(): Promise<void> {
-	if (!heldBack) return engine.check();
+	if (!heldBack) {
+		return engine.check();
+	}
+
 	noticeHeld = true;
+
 	try {
 		heldBack = await checkAndRetry(engine, heldBack);
 	} finally {
 		noticeHeld = false;
 	}
+
 	announceReady(heldBack);
 }
 
@@ -545,32 +681,56 @@ async function scheduledCheck(): Promise<void> {
  */
 function announceReady(wait?: "metered" | "battery"): void {
 	// A check that found no network learned nothing new; the next one speaks.
-	if (noticeHeld || engine.offline()) return;
+	if (noticeHeld || engine.offline()) {
+		return;
+	}
+
 	const snapshot = engine.snapshot();
 	const fingerprint = readyFingerprint(snapshot, wait);
-	if (fingerprint === loadState(deps.paths).notified) return;
+
+	if (fingerprint === loadState(deps.paths).notified) {
+		return;
+	}
+
 	updateState(deps.paths, (s) => {
 		s.notified = fingerprint;
 	});
-	if (!fingerprint) return;
+
+	if (!fingerprint) {
+		return;
+	}
+
 	const text = readyNotice(readyNames(snapshot), trayLanguage(), wait);
+
 	// The address is told whether or not the window shows: it is read somewhere else.
-	if (snapshot.settings.webhookReady) void notices.send(webhookBody("ready", snapshot, text, hostname(), listedApps()));
+	if (snapshot.settings.webhookReady) {
+		void notices.send(webhookBody("ready", snapshot, text, hostname(), listedApps()));
+	}
+
 	// A visible window already shows the list.
-	if (!win?.isVisible()) notify(text);
+	if (!win?.isVisible()) {
+		notify(text);
+	}
 }
 
 /** Says the outcome of an install with no window to read it: one notice for the updated apps, one per failure. */
 function announceRun(): void {
-	for (const text of runNotices(engine.snapshot().run.results, trayLanguage())) notify(text);
+	for (const text of runNotices(engine.snapshot().run.results, trayLanguage())) {
+		notify(text);
+	}
 }
 
 // Before the window exists there is nobody to tell; the view asks for a snapshot when it mounts.
 const toView = createCoalescer((event: EngineEvent) => {
-	if (win) rpc.send.event(event);
+	if (win) {
+		rpc.send.event(event);
+	}
+
 	browserAccess?.broadcast(event);
 });
+
 let phase: RunPhase = "idle";
+
 // Checks on the owner's schedule for as long as Upkeep runs; any check, pressed or scheduled, restarts the wait.
 const schedule = startSchedule({
 	every: () => engine.snapshot().settings.checkEvery,
@@ -583,7 +743,10 @@ extras.subscribe((event) => {
 	toView.push(event);
 	whenDone.system(extras.snapshot().system);
 	refreshTray();
-	if (quitAfterSystem && !extras.installing() && engine.snapshot().run.phase !== "installing") quit();
+
+	if (quitAfterSystem && !extras.installing() && engine.snapshot().run.phase !== "installing") {
+		quit();
+	}
 });
 
 self?.subscribe((state) => {
@@ -604,89 +767,128 @@ try {
 		retry: { tries: 10, ms: 1000 },
 	});
 	browserAccess.subscribe((browser) => {
-		if (win) rpc.send.event({ type: "browser", browser });
+		if (win) {
+			rpc.send.event({ type: "browser", browser });
+		}
 	});
-} catch (err) {
-	console.error("browser access:", err);
+} catch (error) {
+	console.error("browser access:", error);
 }
 
 /** After a check of the apps: looks for a new Upkeep too, says so once, and installs it when that is switched on. */
 async function selfLook(): Promise<void> {
-	if (!self) return;
+	if (!self) {
+		return;
+	}
+
 	try {
 		const version = await self.check();
-		if (version && !win?.isVisible()) notify(selfNotice(version, trayLanguage()));
+
+		if (version && !win?.isVisible()) {
+			notify(selfNotice(version, trayLanguage()));
+		}
+
 		await self.auto();
-	} catch (err) {
+	} catch (error) {
 		// Upkeep's own update must never take the app list's check down with it.
-		console.error("self-update:", err);
+		console.error("self-update:", error);
 	}
 }
 
 const settled = createSettleWatch();
+
 engine.subscribe((event) => {
 	toView.push(event);
+
 	// A release whose wait ran out turned Ready without a check: say so as a check would. During a run or its summary
 	// the notice waits for idle; while a login or scheduled check holds its notice, that check says it.
-	if (event.type === "app" && settled.row(event.app, phase !== "idle" || noticeHeld)) announceReady(heldBack);
+	if (event.type === "app" && settled.row(event.app, phase !== "idle" || noticeHeld)) {
+		announceReady(heldBack);
+	}
+
 	if (event.type !== "run") {
 		// A meta event carries the settings, which may switch the language the tray speaks.
-		if (event.type === "app" || event.type === "meta") refreshTray();
+		if (event.type === "app" || event.type === "meta") {
+			refreshTray();
+		}
+
 		return;
 	}
+
 	const before = phase;
 	phase = event.run.phase;
-	if (phase === "installing" && before !== "installing") whenDone.runStarted();
+
+	if (phase === "installing" && before !== "installing") {
+		whenDone.runStarted();
+	}
+
 	refreshTray();
+
 	// A finished check or a dismissed run both just looked at every app: the schedule's wait starts again.
-	if (phase === "idle" && (before === "checking" || before === "summary")) schedule.checked();
+	if (phase === "idle" && (before === "checking" || before === "summary")) {
+		schedule.checked();
+	}
+
 	// A wait that ran out during the run: its notice goes out now. After a check, that check's own notice covers it.
-	if (phase === "idle" && settled.idle() && before === "summary") announceReady(heldBack);
+	if (phase === "idle" && settled.idle() && before === "summary") {
+		announceReady(heldBack);
+	}
+
 	if (before === "checking" && phase === "idle") {
 		announceReady(heldBack);
 		void selfLook();
 	}
+
 	if (before === "installing" && phase === "summary") {
 		const done = engine.snapshot();
 		// A suspend or power-off raises the window here, before the hidden-window check below, so its summary stays.
 		const quitAfterRun = whenDone.runEnded(done.run) === "quit";
 		const said = runNotices(done.run.results, trayLanguage()).join("\n");
+
 		// Never awaited by the run; a quit after it waits for it (10 s at most), so the POST is not cut off.
 		const sent =
 			done.settings.webhookRun && said
 				? notices.send(webhookBody("run", done, said, hostname(), listedApps()))
 				: Promise.resolve(false);
+
 		// With no window to read the summary in, say it once and clear it.
 		if (!win?.isVisible() || quitAfterRun) {
 			announceRun();
 			engine.dismissSummary();
 		}
-		if (quitAfterRun && !extras.installing()) void sent.finally(() => quit());
+
+		if (quitAfterRun && !extras.installing()) {
+			void sent.finally(() => quit());
+		}
 	}
 });
 
 refreshTray();
+
 // Only an entry the owner asked for is kept: off removes a stale file, on repairs a moved install.
 try {
 	applyLoginSetting();
-} catch (err) {
+} catch (error) {
 	// An autostart folder that cannot be written must not leave the app half started.
-	console.error("login entry:", err);
+	console.error("login entry:", error);
 }
 
 // What the last self-update attempt came to. After one, the window comes back as it was, whatever started this process.
 let wasOpen: boolean | null = null;
+
 try {
 	wasOpen = (await self?.settle()) ?? null;
-} catch (err) {
+} catch (error) {
 	// Settling writes beside the app folder; a failure there must not stop Upkeep from starting.
-	console.error("self-update:", err);
+	console.error("self-update:", error);
 }
+
 const startHidden = wasOpen === null ? background : !wasOpen;
 
 if (startHidden && tray.visible) {
 	noticeHeld = true;
 	let wait: "metered" | "battery" | undefined;
+
 	try {
 		await checkAtStart(engine);
 		wait = (await engine.installAuto()).wait;
@@ -694,11 +896,13 @@ if (startHidden && tray.visible) {
 	} finally {
 		noticeHeld = false;
 	}
+
 	announceReady(wait);
 } else {
 	openWindow();
 	const checked = engine.check();
 	const script = process.env.UPKEEP_DEV_SCRIPT;
+
 	if (script && isDevBuild(import.meta.dir)) {
 		await checked;
 		await playDevScript(

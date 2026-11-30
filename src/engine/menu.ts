@@ -40,7 +40,7 @@ const OWN = "upkeep-";
  * escape keeps its character.
  */
 function unescapeValue(v: string): string {
-	return v.replace(/\\(.)/g, (_, c: string) => ({ s: " ", n: "\n", t: "\t", r: "\r" })[c] ?? c);
+	return v.replaceAll(/\\(.)/g, (_, c: string) => ({ s: " ", n: "\n", t: "\t", r: "\r" })[c] ?? c);
 }
 
 /**
@@ -48,7 +48,10 @@ function unescapeValue(v: string): string {
  * \\r in the image's own Exec turned into, which written raw would end the line.
  */
 const escapeValue = (v: string) =>
-	v.replace(/[\\\n\t\r]/g, (c) => ({ "\n": "\\n", "\t": "\\t", "\r": "\\r" })[c] ?? "\\\\");
+	v.replaceAll(
+		/[\\\n\t\r]/g,
+		(c) => ({ "\n": String.raw`\n`, "\t": String.raw`\t`, "\r": String.raw`\r` })[c] ?? String.raw`\\`,
+	);
 
 type Word = { text: string; start: number; end: number };
 
@@ -56,28 +59,40 @@ type Word = { text: string; start: number; end: number };
  * The words of an Exec value whose string escapes are already undone, by the spec's quoting rule: a quoted word keeps
  * its spaces and its backslash escapes are undone. An unclosed quote runs to the end.
  */
-function words(exec: string): Word[] {
-	const out: Word[] = [];
+function words(exec: string): Array<Word> {
+	const out: Array<Word> = [];
 	let i = 0;
+
 	while (i < exec.length) {
 		if (/\s/.test(exec[i] ?? "")) {
 			i++;
 			continue;
 		}
+
 		const start = i;
 		let text = "";
+
 		if (exec[i] === '"') {
 			i++;
+
 			while (i < exec.length && exec[i] !== '"') {
-				if (exec[i] === "\\" && i + 1 < exec.length) i++;
+				if (exec[i] === "\\" && i + 1 < exec.length) {
+					i++;
+				}
+
 				text += exec[i++];
 			}
+
 			i++;
 		} else {
-			while (i < exec.length && !/\s/.test(exec[i] ?? "")) text += exec[i++];
+			while (i < exec.length && !/\s/.test(exec[i] ?? "")) {
+				text += exec[i++];
+			}
 		}
+
 		out.push({ text, start, end: Math.min(i, exec.length) });
 	}
+
 	return out;
 }
 
@@ -86,14 +101,23 @@ function words(exec: string): Word[] {
  * the value of a flag that takes one as the next word (-u NAME, -C DIR, -S STRING and their long forms). Wrong for -S,
  * whose string may itself hold the program.
  */
-function programAt(ws: Word[]): number {
-	if (ws[0]?.text !== "env" && !ws[0]?.text.endsWith("/env")) return 0;
-	let i = 1;
-	for (let t = ws[i]?.text; t !== undefined; t = ws[i]?.text) {
-		if (ENV_VALUE_FLAGS.has(t)) i += 2;
-		else if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(t) || t.startsWith("-")) i++;
-		else break;
+function programAt(ws: Array<Word>): number {
+	if (ws[0]?.text !== "env" && !ws[0]?.text.endsWith("/env")) {
+		return 0;
 	}
+
+	let i = 1;
+
+	for (let t = ws[i]?.text; t !== undefined; t = ws[i]?.text) {
+		if (ENV_VALUE_FLAGS.has(t)) {
+			i += 2;
+		} else if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(t) || t.startsWith("-")) {
+			i++;
+		} else {
+			break;
+		}
+	}
+
 	return i;
 }
 
@@ -103,6 +127,7 @@ const ENV_VALUE_FLAGS = new Set(["-u", "-C", "-S", "--unset", "--chdir", "--spli
 /** The program an Exec= value starts, past an env prefix, with both escape layers undone. */
 export function execProgram(exec: string): string {
 	const ws = words(unescapeValue(exec.trim()));
+
 	return ws[programAt(ws)]?.text ?? "";
 }
 
@@ -111,17 +136,23 @@ export function execProgram(exec: string): string {
  * a control character, which no escape keeps on one line; writeMenu refuses such a dest before it gets here.
  */
 function quoteWord(path: string): string {
-	if (hasControl(path)) throw new Error(MESSAGES.menuNoEntry(JSON.stringify(path)));
-	return `"${path.replace(/[\\"`$]/g, (c) => `\\${c}`).replaceAll("%", "%%")}"`;
+	if (hasControl(path)) {
+		throw new Error(MESSAGES.menuNoEntry(JSON.stringify(path)));
+	}
+
+	return `"${path.replaceAll(/[\\"`$]/g, (c) => `\\${c}`).replaceAll("%", "%%")}"`;
 }
 
 /** A line break or other control character, which no Exec= escape keeps on one line. */
 // oxlint-disable-next-line no-control-regex -- control characters are what it finds
-const hasControl = (v: string) => /[\x00-\x1f\x7f]/.test(v);
+const hasControl = (v: string) => /[\u0000-\u001f\u007f]/.test(v);
 
 /** file, when it sits directly in dir; else throws, so a key that slipped past the manifest never writes elsewhere. */
 function directlyIn(dir: string, file: string): string {
-	if (dirname(resolve(file)) !== resolve(dir)) throw new Error(MESSAGES.menuNoEntry(file));
+	if (dirname(resolve(file)) !== resolve(dir)) {
+		throw new Error(MESSAGES.menuNoEntry(file));
+	}
+
 	return file;
 }
 
@@ -133,8 +164,12 @@ function rewriteExec(exec: string, dest: string): string {
 	const value = unescapeValue(exec.trim());
 	const ws = words(value);
 	const w = ws[programAt(ws)];
+
 	// No program after an env prefix (or no value at all): dest goes at the end.
-	if (!w) return escapeValue(`${value}${value ? " " : ""}${quoteWord(dest)}`);
+	if (!w) {
+		return escapeValue(`${value}${value ? " " : ""}${quoteWord(dest)}`);
+	}
+
 	return escapeValue(`${value.slice(0, w.start)}${quoteWord(dest)}${value.slice(w.end)}`);
 }
 
@@ -146,36 +181,65 @@ function rewriteExec(exec: string, dest: string): string {
  */
 export function rewriteEntry(text: string, dest: string, icon: string | null): string {
 	let group = "";
+
 	const lines = text.split(/\r?\n/).flatMap((line) => {
-		if (line.startsWith("[")) group = line.trim();
-		if (/^(TryExec|DBusActivatable)\s*=/.test(line)) return [];
+		if (line.startsWith("[")) {
+			group = line.trim();
+		}
+
+		if (/^(TryExec|DBusActivatable)\s*=/.test(line)) {
+			return [];
+		}
+
 		const exec = /^Exec\s*=(.*)$/.exec(line);
-		if (exec) return [`Exec=${rewriteExec(exec[1] ?? "", dest)}`];
-		if (icon && group === "[Desktop Entry]" && /^Icon\s*=/.test(line)) return [`Icon=${icon}`];
+
+		if (exec) {
+			return [`Exec=${rewriteExec(exec[1] ?? "", dest)}`];
+		}
+
+		if (icon && group === "[Desktop Entry]" && /^Icon\s*=/.test(line)) {
+			return [`Icon=${icon}`];
+		}
+
 		return [line];
 	});
+
 	return lines.join("\n").replace(/\n*$/, "\n");
 }
 
 /** A key's value in the [Desktop Entry] group, trimmed, or null. Another group's key of the same name is not read. */
 function mainValue(text: string, key: string): string | null {
 	let main = false;
+
 	for (const line of text.split(/\r?\n/)) {
-		if (line.startsWith("[")) main = line.trim() === "[Desktop Entry]";
-		else if (main) {
+		if (line.startsWith("[")) {
+			main = line.trim() === "[Desktop Entry]";
+		} else if (main) {
 			const m = new RegExp(`^${key}\\s*=\\s*(.*?)\\s*$`).exec(line);
-			if (m) return m[1] ?? "";
+
+			if (m) {
+				return m[1] ?? "";
+			}
 		}
 	}
+
 	return null;
 }
 
 /** The icon's extension by its first bytes: .png, .svg, or null for anything else. */
 function iconExt(file: string): ".png" | ".svg" | null {
 	const b = head(file, 256);
-	if (!b) return null;
-	if (b.subarray(1, 4).toString("latin1") === "PNG") return ".png";
+
+	if (!b) {
+		return null;
+	}
+
+	if (b.subarray(1, 4).toString("latin1") === "PNG") {
+		return ".png";
+	}
+
 	const start = b.toString("utf8").trimStart();
+
 	return start.startsWith("<svg") || start.startsWith("<?xml") ? ".svg" : null;
 }
 
@@ -183,8 +247,15 @@ function iconExt(file: string): ".png" | ".svg" | null {
 function insideFile(root: string, p: string): string | null {
 	try {
 		let file = p;
-		if (lstatSync(file).isSymbolicLink()) file = resolve(dirname(file), readlinkSync(file));
-		if (!resolve(file).startsWith(`${resolve(root)}/`)) return null;
+
+		if (lstatSync(file).isSymbolicLink()) {
+			file = resolve(dirname(file), readlinkSync(file));
+		}
+
+		if (!resolve(file).startsWith(`${resolve(root)}/`)) {
+			return null;
+		}
+
 		return lstatSync(file).isFile() ? file : null;
 	} catch {
 		return null;
@@ -208,20 +279,30 @@ async function extract(dest: string, pattern: string, root: string, run: Run): P
 async function pull(dest: string, tmp: string, name: string, run: Run): Promise<string | null> {
 	const p = join(tmp, "squashfs-root", name);
 	const st = lstatSync(p, { throwIfNoEntry: false });
-	if (!st) return null;
+
+	if (!st) {
+		return null;
+	}
+
 	if (st.isSymbolicLink()) {
 		const target = readlinkSync(p);
-		if (!target.startsWith("/")) await extract(dest, target, tmp, run);
+
+		if (!target.startsWith("/")) {
+			await extract(dest, target, tmp, run);
+		}
 	}
+
 	return insideFile(join(tmp, "squashfs-root"), p);
 }
 
 /** Temp folders a crash or kill left, older than an hour, so a write under way in another call is never touched. */
 function sweep(cache: string): void {
 	try {
-		for (const n of readdirSync(cache))
-			if (n.startsWith("menu-") && Date.now() - statSync(join(cache, n)).mtimeMs > 3_600_000)
+		for (const n of readdirSync(cache)) {
+			if (n.startsWith("menu-") && Date.now() - statSync(join(cache, n)).mtimeMs > 3_600_000) {
 				rmSync(join(cache, n), { recursive: true, force: true });
+			}
+		}
 	} catch {
 		// no cache folder yet
 	}
@@ -237,12 +318,12 @@ export async function writeMenu(
 	key: string,
 	dest: string,
 	ctx: MenuCtx,
-): Promise<{ files: string[] } | { problem: string }> {
+): Promise<{ files: Array<string> } | { problem: string }> {
 	try {
 		return await writeMenuFiles(key, dest, ctx);
-	} catch (err) {
+	} catch (error) {
 		// A full disk or a folder Upkeep may not write is a sentence for the row, never an error out of the request.
-		return { problem: MESSAGES.menuCouldNotWrite(err instanceof Error ? err.message : String(err)) };
+		return { problem: MESSAGES.menuCouldNotWrite(error instanceof Error ? error.message : String(error)) };
 	}
 }
 
@@ -251,66 +332,104 @@ async function writeMenuFiles(
 	key: string,
 	dest: string,
 	ctx: MenuCtx,
-): Promise<{ files: string[] } | { problem: string }> {
+): Promise<{ files: Array<string> } | { problem: string }> {
 	// The manifest refuses both; a dest with a line break would add a line of its own to the entry.
-	if (hasControl(dest) || !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(key)) return { problem: MESSAGES.menuNoEntry(dest) };
-	if (!existsSync(dest)) return { problem: MESSAGES.menuNotInstalled(dest) };
+	if (hasControl(dest) || !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(key)) {
+		return { problem: MESSAGES.menuNoEntry(dest) };
+	}
+
+	if (!existsSync(dest)) {
+		return { problem: MESSAGES.menuNotInstalled(dest) };
+	}
+
 	// Only the type-2 runtime answers --appimage-extract; anything else would start the app itself.
-	if (!isAppImage(head(dest, 16))) return { problem: MESSAGES.menuNoEntry(dest) };
+	if (!isAppImage(head(dest, 16))) {
+		return { problem: MESSAGES.menuNoEntry(dest) };
+	}
+
 	const cache = ctx.paths.cache;
 	mkdirSync(cache, { recursive: true });
 	sweep(cache);
 	const tmp = mkdtempSync(join(cache, "menu-"));
+
 	try {
 		const root = join(tmp, "squashfs-root");
 		await extract(dest, "*.desktop", tmp, ctx.run);
 		const names = existsSync(root) ? readdirSync(root).filter((n) => n.endsWith(".desktop")) : [];
 		let desktop: string | null = null;
+
 		for (const n of names) {
 			// oxlint-disable-next-line no-await-in-loop -- the first entry that reads is the one, in order
 			desktop = await pull(dest, tmp, n, ctx.run);
-			if (desktop) break;
+
+			if (desktop) {
+				break;
+			}
 		}
-		if (!desktop) return { problem: MESSAGES.menuNoEntry(dest) };
+
+		if (!desktop) {
+			return { problem: MESSAGES.menuNoEntry(dest) };
+		}
+
 		const text = readFileSync(desktop, "utf8");
 		const hidden = (k: string, v: string) => mainValue(text, k)?.toLowerCase() === v;
-		if (hidden("NoDisplay", "true") || hidden("Hidden", "true") || hidden("X-AppImage-Integrate", "false"))
+
+		if (hidden("NoDisplay", "true") || hidden("Hidden", "true") || hidden("X-AppImage-Integrate", "false")) {
 			return { problem: MESSAGES.menuStaysOut(dest) };
+		}
+
 		const name = mainValue(text, "Icon");
 		// The icon named by Icon= at the top level, else .DirIcon, which the format requires.
 		let icon: string | null = null;
+
 		if (name && !name.includes("/")) {
 			await extract(dest, `${name}.*`, tmp, ctx.run);
 			const hit = readdirSync(root).find((n) => n === `${name}.png` || n === `${name}.svg`);
 			icon = hit ? await pull(dest, tmp, hit, ctx.run) : null;
 		}
+
 		if (!icon) {
 			await extract(dest, ".DirIcon", tmp, ctx.run);
 			icon = await pull(dest, tmp, ".DirIcon", ctx.run);
 		}
-		const files: string[] = [];
+
+		const files: Array<string> = [];
 		const ext = icon ? iconExt(icon) : null;
 		// Icon= names the file by its full path, so it shows whatever its size, with no icon theme cache to update.
 		const icons = iconsDir(ctx.paths);
 		const iconDest = ext ? directlyIn(icons, join(icons, `${OWN}${key}${ext}`)) : null;
 		const entry = directlyIn(appsDir(ctx.paths), join(appsDir(ctx.paths), entryName(key)));
 		// A file this write created goes again when a later one fails, so nothing is left that state.json does not name.
-		const created: string[] = [];
+		const created: Array<string> = [];
+
 		const put = (file: string, data: string | Buffer) => {
 			const fresh = !existsSync(file);
 			mkdirSync(dirname(file), { recursive: true });
 			writeFileSync(file, data);
-			if (fresh) created.push(file);
+
+			if (fresh) {
+				created.push(file);
+			}
+
 			files.push(file);
 		};
+
 		try {
-			if (icon && iconDest) put(iconDest, readFileSync(icon));
+			if (icon && iconDest) {
+				put(iconDest, readFileSync(icon));
+			}
+
 			put(entry, rewriteEntry(text, dest, iconDest));
-		} catch (err) {
-			for (const f of created) rmSync(f, { force: true });
-			throw err;
+		} catch (error) {
+			for (const f of created) {
+				rmSync(f, { force: true });
+			}
+
+			throw error;
 		}
+
 		await refreshDatabase(ctx);
+
 		return { files };
 	} finally {
 		rmSync(tmp, { recursive: true, force: true });
@@ -322,23 +441,26 @@ async function writeMenuFiles(
  * folder Upkeep writes, so a hand edit of state.json cannot point it anywhere else. Synchronous and quiet, for
  * Uninstall Upkeep too.
  */
-export function removeMenuFiles(files: string[], paths: Paths): void {
+export function removeMenuFiles(files: Array<string>, paths: Paths): void {
 	const ours = new Set([resolve(appsDir(paths)), resolve(iconsDir(paths))]);
-	for (const f of files)
+
+	for (const f of files) {
 		try {
 			if (
 				ours.has(dirname(resolve(f))) &&
 				basename(f).startsWith(OWN) &&
 				lstatSync(f, { throwIfNoEntry: false })?.isFile()
-			)
+			) {
 				rmSync(f, { force: true });
+			}
 		} catch {
 			// A file in a folder Upkeep may no longer write stays; the others still go.
 		}
+	}
 }
 
 /** removeMenuFiles, then the menu's database refreshed. */
-export async function removeMenu(files: string[], ctx: MenuCtx): Promise<void> {
+export async function removeMenu(files: Array<string>, ctx: MenuCtx): Promise<void> {
 	removeMenuFiles(files, ctx.paths);
 	await refreshDatabase(ctx);
 }
@@ -365,21 +487,27 @@ function real(p: string): string {
 export function entryOwners(paths: Paths): Map<string, string> {
 	const out = new Map<string, string>();
 	const dir = appsDir(paths);
-	let names: string[];
+	let names: Array<string>;
+
 	try {
 		names = readdirSync(dir).filter((n) => n.endsWith(".desktop") && !n.startsWith(OWN));
 	} catch {
 		return out;
 	}
+
 	for (const n of names) {
 		try {
 			const exec = mainValue(readFileSync(join(dir, n), "utf8"), "Exec");
 			const program = exec ? execProgram(exec) : "";
-			if (program.startsWith("/") && !out.has(real(program))) out.set(real(program), join(dir, n));
+
+			if (program.startsWith("/") && !out.has(real(program))) {
+				out.set(real(program), join(dir, n));
+			}
 		} catch {
 			// an unreadable entry is not this app's
 		}
 	}
+
 	return out;
 }
 

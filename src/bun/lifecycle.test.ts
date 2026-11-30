@@ -7,14 +7,19 @@ import { isDevBuild } from "./dev-script";
 import { claimInstance, releaseInstance } from "./instance";
 import { trayIcon } from "./tray-model";
 
-const dirs: string[] = [];
+const dirs: Array<string> = [];
+
 function socketPath(): string {
 	const dir = mkdtempSync(join(tmpdir(), "upkeep-r3-"));
 	dirs.push(dir);
+
 	return join(dir, "upkeep.sock");
 }
+
 afterEach(() => {
-	for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+	for (const dir of dirs.splice(0)) {
+		rmSync(dir, { recursive: true, force: true });
+	}
 });
 
 test("a connection that does not say show leaves the window alone", async () => {
@@ -49,6 +54,7 @@ test("a run that ends with a rollback shows the failed icon", () => {
 		results: [{ key: "a", name: "A", from: "1", to: "1", result: "rolled_back" }] as RunState["results"],
 		retry: false,
 	};
+
 	const snapshot = { apps: [{ key: "a", name: "A", status: "rolled_back" } as AppState], run } as Snapshot;
 	expect(trayIcon(snapshot)).toBe("failed");
 });

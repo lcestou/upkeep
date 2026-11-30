@@ -1,17 +1,21 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { createEngine, type EngineDeps } from "../engine/engine";
+import { createEngine } from "../engine/engine";
+import type { EngineDeps } from "../engine/engine";
 import { createExtras } from "../engine/extras/extras";
 import { recordingRun, tempHome } from "../engine/testkit";
 import type { BrowserAccessView, ExtrasSettings, RequestHandlers, Requests } from "../shared/types";
-import { type Desktop, upkeepRequests } from "./requests";
+import { upkeepRequests } from "./requests";
+import type { Desktop } from "./requests";
 import { browserRequests, REQUEST_PLACE } from "./web-handlers";
 
 let t: ReturnType<typeof tempHome>;
+
 beforeEach(() => {
 	t = tempHome("web-handlers");
 });
+
 afterEach(() => t.cleanup());
 
 const VIEW: BrowserAccessView = {
@@ -28,6 +32,7 @@ const VIEW: BrowserAccessView = {
 function setup() {
 	writeFileSync(join(t.dir, "seed.toml"), "");
 	const { run } = recordingRun(t.paths, () => ({ code: 127, stdout: "", stderr: "", timedOut: false }));
+
 	const deps: EngineDeps = {
 		paths: t.paths,
 		seedManifest: join(t.dir, "seed.toml"),
@@ -36,9 +41,11 @@ function setup() {
 		now: () => new Date("2026-11-29T08:00:00Z"),
 		procRoot: join(t.dir, "proc"),
 	};
+
 	const engine = createEngine(deps);
-	const did: string[] = [];
+	const did: Array<string> = [];
 	const extras = createExtras({ paths: t.paths, run, now: deps.now });
+
 	const hooks = {
 		onSettings: () => void did.push("settings applied"),
 		applyEntries: () => void did.push("entries"),
@@ -84,14 +91,18 @@ function setup() {
 			newLink: () => (did.push("browser new link"), VIEW),
 		},
 	};
-	const desktop: Desktop[] = [];
+
+	const desktop: Array<Desktop> = [];
+
 	const r = browserRequests(
 		(d) => {
 			desktop.push(d);
+
 			return upkeepRequests(engine, deps, hooks, d);
 		},
 		() => "ID=test\n",
 	);
+
 	return { r, did, engine, desktop };
 }
 
@@ -170,17 +181,20 @@ test("the update work goes through: a check, when done and the snapshot answer",
 });
 
 test("every request a browser may not make as the window does is answered by the browser's own handler", async () => {
-	const called: string[] = [];
+	const called: Array<string> = [];
+
 	// SAFETY: every handler only records its name and answers a placeholder; the test reads only which were called.
 	const base = Object.fromEntries(
 		Object.keys(REQUEST_PLACE).map((name) => [name, () => (called.push(name), { ok: true, link: "x", url: "x" })]),
 	) as unknown as RequestHandlers;
+
 	const r = browserRequests(
 		() => base,
 		() => "",
 	);
+
 	// SAFETY: Object.keys of the record lists exactly the request names it was typed with.
-	const pcOnly = (Object.keys(REQUEST_PLACE) as (keyof Requests)[]).filter((n) => REQUEST_PLACE[n] === "pc");
+	const pcOnly = (Object.keys(REQUEST_PLACE) as Array<keyof Requests>).filter((n) => REQUEST_PLACE[n] === "pc");
 	expect(pcOnly.length).toBe(13);
 	// SAFETY: the placeholder handlers ignore their params.
 	// allSettled: a refusal that reads its params (Add app names each spec) may throw on the empty placeholder.

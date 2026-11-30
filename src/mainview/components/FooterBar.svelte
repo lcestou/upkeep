@@ -17,6 +17,7 @@
 	}: { model: Model; logOpen: boolean; ontogglelog: () => void; height?: number } = $props();
 
 	const running = $derived(model.run.phase === "installing" || model.run.phase === "summary");
+
 	// Selection controls only where something can be ticked.
 	const selectable = $derived(model.view === "updates" && (model.ready.length > 0 || model.systemCan.size > 0));
 </script>

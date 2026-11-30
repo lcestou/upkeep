@@ -18,7 +18,6 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-	type Attempt,
 	clearKept,
 	entryArgv,
 	installShim,
@@ -31,12 +30,14 @@ import {
 	treeBytes,
 	writeAttempt,
 } from "./self-shim";
+import type { Attempt } from "./self-shim";
 
 // The script runs under whatever /bin/sh a distribution ships, so every case runs under each shell found here.
 const SHELLS = [["dash"], ["bash", "--posix"], ["busybox", "sh"]].filter(([bin]) => Bun.which(bin ?? "") !== null);
 
 const OLD = "oldhash1";
 const NEW = "newhash2";
+
 const ATTEMPT: Attempt = {
 	fromVersion: "0.1.0",
 	fromHash: OLD,
@@ -58,6 +59,7 @@ beforeEach(() => {
 	mkdirSync(root);
 	installShim(root);
 });
+
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 /** A fake app tree: a launcher that records its hash and its arguments, and the version file the script reads. */
@@ -68,16 +70,18 @@ function tree(name: string, hash: string): string {
 	writeFileSync(join(at, "bin", "launcher"), `#!/bin/sh\necho "started ${hash} $*" >> "${log}"\n`, { mode: 0o755 });
 	// The framework writes this file on one line, with no spaces.
 	writeFileSync(join(at, "Resources", "version.json"), `{"version":"x","hash":"${hash}","channel":"stable"}`);
+
 	return at;
 }
 
 /** Runs the start script under one shell and returns its exit code. */
-function start(shell: string[], args: string[] = [root], env: Record<string, string> = {}): number {
+function start(shell: Array<string>, args: Array<string> = [root], env: Record<string, string> = {}): number {
 	const r = Bun.spawnSync([...shell, join(root, SELF_FILES.shim), ...args], {
 		stdout: "ignore",
 		stderr: "ignore",
 		env: { PATH: process.env.PATH ?? "/usr/bin:/bin", ...env },
 	});
+
 	return r.exitCode;
 }
 
@@ -88,6 +92,7 @@ const started = () =>
 				.split("\n")
 				.filter((l) => l !== "")
 		: [];
+
 /** The hash of the tree at name, read the way the script reads it. */
 const hashOf = (name: string) =>
 	/"hash":"([a-z0-9]+)"/.exec(readFileSync(join(root, name, "Resources", "version.json"), "utf8"))?.[1];
@@ -178,6 +183,7 @@ for (const shell of SHELLS) {
 			copyFileSync(realpathSync(Bun.which("sleep") ?? "/bin/sleep"), join(app, "bin", "busy"));
 			chmodSync(join(app, "bin", "busy"), 0o755);
 			const busy = Bun.spawn([join(app, "bin", "busy"), "30"], { stdout: "ignore", stderr: "ignore" });
+
 			try {
 				expect(start(shell)).toBe(0);
 				expect(started()).toEqual([`started ${NEW} `]);
@@ -294,11 +300,13 @@ test("at least one shell was found to run the script under", () => {
 
 test("the script never waits, ends a process or deletes", () => {
 	const code = START_SH.split("\n").filter((l) => !l.trimStart().startsWith("#"));
-	for (const word of ["sleep", "kill", "rm ", "rmdir", "wait"])
+
+	for (const word of ["sleep", "kill", "rm ", "rmdir", "wait"]) {
 		expect(
 			code.some((l) => new RegExp(`(^|[\\s;|&(])${word}`).test(l)),
 			word,
 		).toBe(false);
+	}
 });
 
 test("the script is written by rename, left alone when unchanged, and replaced when it differs", () => {
@@ -348,23 +356,29 @@ test("a kept copy that does not match is removed and reported", () => {
 	const app = tree("app", OLD);
 	writeFileSync(join(app, "Resources", "data"), "x".repeat(5000));
 	const keep = join(root, SELF_FILES.keep);
+
 	const cut = (from: string, to: string) => {
 		cpSync(from, to, { recursive: true });
 		truncateSync(join(to, "Resources", "data"), 100);
 	};
+
 	expect(() => keepCopy(app, keep, cut)).toThrow("does not match");
 	expect(existsSync(keep)).toBe(false);
+
 	// A file that lost its executable bit would not start either.
 	const noExec = (from: string, to: string) => {
 		cpSync(from, to, { recursive: true });
 		chmodSync(join(to, "bin", "launcher"), 0o644);
 	};
+
 	expect(() => keepCopy(app, keep, noExec)).toThrow("does not match");
+
 	// A file that is missing.
 	const short = (from: string, to: string) => {
 		cpSync(from, to, { recursive: true });
 		rmSync(join(to, "Resources", "data"));
 	};
+
 	expect(() => keepCopy(app, keep, short)).toThrow("does not match");
 });
 

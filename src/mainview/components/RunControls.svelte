@@ -8,9 +8,11 @@
 	let { model }: { model: Model } = $props();
 
 	const phase = $derived(model.run.phase);
+
 	// Ticked System rows count with the apps: one Install takes both.
 	const n = $derived(model.tickedApps.length + model.systemPicked.length);
 	const systemBusy = $derived(model.extras?.system.phase === "installing");
+
 	const why = $derived(
 		phase === "checking"
 			? TEXT.whyChecking
@@ -30,14 +32,19 @@
 	const handoff: Attachment<HTMLElement> = (node) => {
 		if (first) {
 			first = false;
+
 			return;
 		}
+
 		const was = document.activeElement;
 		const lost = was === document.body || was === null || (root?.contains(was) === true && !node.contains(was));
-		if (!lost) return;
+
+		if (!lost) {return;}
+
 		const target = [...node.querySelectorAll<HTMLButtonElement>("button")].find((b) => !b.disabled);
-		if (target) target.focus();
-		else document.querySelector<HTMLElement>('[data-testid="state-sentence"]')?.focus();
+
+		if (target) {target.focus();}
+		else {document.querySelector<HTMLElement>('[data-testid="state-sentence"]')?.focus();}
 	};
 </script>
 

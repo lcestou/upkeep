@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import { BrowserView, Utils } from "electrobun/main";
 import type { Engine, EngineDeps } from "../engine/engine";
 import type { UpkeepRPC } from "../mainview/lib/bridge";
-import { type Desktop, upkeepRequests, type WindowHooks } from "./requests";
+import { upkeepRequests } from "./requests";
+import type { Desktop, WindowHooks } from "./requests";
 
 /** The text of /etc/os-release for a bug report; a system with none still gets a report, it just names less. */
 export function osRelease(): string {
@@ -42,7 +43,7 @@ const desktop: Desktop = {
 export function defineUpkeepRpc(engine: Engine, deps: EngineDeps, hooks: WindowHooks) {
 	return BrowserView.defineRPC<UpkeepRPC>({
 		// Limits requests from this process to the view, of which there are none. The view's own limit is in bridge.ts.
-		maxRequestTime: 15000,
+		maxRequestTime: 15_000,
 		handlers: { requests: upkeepRequests(engine, deps, hooks, desktop), messages: {} },
 	});
 }

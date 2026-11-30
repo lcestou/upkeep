@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import type { Settings } from "../shared/types";
-import { kdeButtonLayout, parseButtonLayout, type SystemLayout, windowChrome } from "./chrome";
+import { kdeButtonLayout, parseButtonLayout, windowChrome } from "./chrome";
+import type { SystemLayout } from "./chrome";
 
 const settings: Settings = {
 	keepBackups: 1,

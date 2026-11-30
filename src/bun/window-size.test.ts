@@ -4,14 +4,19 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DEFAULT_SIZE, loadWindowSize, saveWindowSize } from "./window-size";
 
-const dirs: string[] = [];
+const dirs: Array<string> = [];
+
 function file(): string {
 	const dir = mkdtempSync(join(tmpdir(), "upkeep-window-"));
 	dirs.push(dir);
+
 	return join(dir, "state", "window.json");
 }
+
 afterEach(() => {
-	for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+	for (const dir of dirs.splice(0)) {
+		rmSync(dir, { recursive: true, force: true });
+	}
 });
 
 test("no file, or a file that is not a size, gives the default", () => {
@@ -36,6 +41,6 @@ test("a size outside what the layout supports is pulled back in", () => {
 	const f = file();
 	saveWindowSize(f, { width: 200, height: 100 });
 	expect(loadWindowSize(f)).toEqual({ width: 760, height: 520 });
-	saveWindowSize(f, { width: 99999, height: 99999 });
+	saveWindowSize(f, { width: 99_999, height: 99_999 });
 	expect(loadWindowSize(f)).toEqual({ width: 3840, height: 2160 });
 });

@@ -17,9 +17,11 @@ import { ok, realRun, script, strictRun, tempHome } from "./testkit";
 const fixture = (name: string) => readFileSync(join(import.meta.dir, "fixtures", name), "utf8");
 
 let t: ReturnType<typeof tempHome>;
+
 beforeEach(() => {
 	t = tempHome("managers");
 });
+
 afterEach(() => t.cleanup());
 
 test("uv tool list is read from the real output, entrypoint lines skipped", () => {
@@ -63,6 +65,7 @@ test("pipx list --json gives index installs an update may move: a name or a rang
 	const venv = (package_or_url: string) => ({
 		metadata: { main_package: { package: "black", package_version: "24.8.0", package_or_url } },
 	});
+
 	const json = JSON.stringify({
 		venvs: {
 			black: venv("black"),
@@ -85,6 +88,7 @@ test("pipx list --json gives index installs an update may move: a name or a rang
 			broken: { metadata: {} },
 		},
 	});
+
 	// An exact pin is the person's own choice of version: an update would overwrite it, so it is left to pipx.
 	expect(parsePipxList(json)).toEqual([
 		{ name: "black", version: "24.8.0" },
@@ -105,6 +109,7 @@ test("npm ls -g gives global packages without npm and corepack", () => {
 			linked: {},
 		},
 	});
+
 	expect(parseNpmList(json)).toEqual([
 		{ name: "wrangler", version: "4.1.0" },
 		{ name: "@oh-my-pi/pi-coding-agent", version: "2.0.1" },
@@ -121,6 +126,7 @@ test("cargo's .crates2.json gives crates.io installs only", () => {
 			"other 1.0.0 (registry+https://my.registry/index)": { bins: ["other"] },
 		},
 	});
+
 	expect(parseCrates(json)).toEqual([
 		{ name: "ripgrep", version: "14.1.0" },
 		{ name: "fd-find", version: "10.2.0" },
@@ -128,9 +134,14 @@ test("cargo's .crates2.json gives crates.io installs only", () => {
 });
 
 test("names with a shell character, a leading dash or a dot-dot are refused", () => {
-	for (const bad of ["a b", "a;rm", "$(x)", "`x`", "-rf", ".hidden", "a/../b", "a'b", ""])
+	for (const bad of ["a b", "a;rm", "$(x)", "`x`", "-rf", ".hidden", "a/../b", "a'b", ""]) {
 		expect(safeName(bad)).toBe(false);
-	for (const good of ["yt-dlp", "@oh-my-pi/pi-coding-agent", "foo_bar.baz"]) expect(safeName(good)).toBe(true);
+	}
+
+	for (const good of ["yt-dlp", "@oh-my-pi/pi-coding-agent", "foo_bar.baz"]) {
+		expect(safeName(good)).toBe(true);
+	}
+
 	const tool: Tool = { manager: "npm", name: "x;y", version: "1", extras: "", python: null, repo: null };
 	expect(toolSpec(tool, "x-y")).toBeNull();
 	expect(parseUvList("evil;name v1.0\n")).toEqual([]);
@@ -150,6 +161,7 @@ test("each manager's tool becomes a command table that updates through that mana
 		update: ["uv", "tool", "install", "--reinstall", "headroom-ai[proxy]=={version}"],
 		restore: ["uv", "tool", "install", "--reinstall", "headroom-ai[proxy]=={version}"],
 	});
+
 	const git = spec({
 		manager: "uv",
 		name: "pr-agent",
@@ -158,6 +170,7 @@ test("each manager's tool becomes a command table that updates through that mana
 		python: "3.12",
 		repo: "The-PR-Agent/pr-agent",
 	});
+
 	const gitInstall = [
 		"uv",
 		"tool",
@@ -167,6 +180,7 @@ test("each manager's tool becomes a command table that updates through that mana
 		"3.12",
 		"pr-agent[github] @ git+https://github.com/The-PR-Agent/pr-agent@{tag}",
 	];
+
 	expect(git).toEqual({
 		key: "k",
 		name: "pr-agent",
@@ -222,13 +236,23 @@ test("listTools asks each manager, reads uv receipts and cargo's file; a missing
 			installs: { "ripgrep 14.1.0 (registry+https://github.com/rust-lang/crates.io-index)": { bins: ["rg"] } },
 		}),
 	);
+
 	const { run, calls } = strictRun((argv) => {
-		if (argv[0] === "uv") return ok("yt-dlp v2026.8.19\n- yt-dlp\npr-agent v0.49.0\n- pr-agent\nnoreceipt v1.0\n");
-		if (argv[0] === "pipx") return { code: 127, stdout: "", stderr: "", timedOut: false };
-		if (argv[0] === "npm")
+		if (argv[0] === "uv") {
+			return ok("yt-dlp v2026.8.19\n- yt-dlp\npr-agent v0.49.0\n- pr-agent\nnoreceipt v1.0\n");
+		}
+
+		if (argv[0] === "pipx") {
+			return { code: 127, stdout: "", stderr: "", timedOut: false };
+		}
+
+		if (argv[0] === "npm") {
 			return { code: 1, stdout: '{"dependencies":{"x":{"version":"1"}}}', stderr: "", timedOut: false };
+		}
+
 		return undefined;
 	});
+
 	const tools = await listTools(run, t.paths.home);
 	expect(tools.map((x) => `${x.manager}:${x.name}:${x.version}`)).toEqual([
 		"uv:yt-dlp:2026.8.19",
@@ -247,6 +271,7 @@ test("listTools asks each manager, reads uv receipts and cargo's file; a missing
 test("a uv tool from a subfolder of a GitHub repo is left out, since its root does not install it", () => {
 	const r = (extra: string) =>
 		parseUvReceipt(`[tool]\nrequirements = [{ name = "x", git = "https://github.com/o/r"${extra} }]\n`, "x");
+
 	expect(r("")?.repo).toBe("o/r");
 	expect(r(', subdirectory = "pkg"')).toBeNull();
 	expect(

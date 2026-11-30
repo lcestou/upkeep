@@ -109,8 +109,14 @@ function browserPart<T extends object>(
 	place: { readonly [K in keyof T]: "browser" | "pc" },
 ): Partial<T> {
 	const out: Partial<T> = {};
+
 	// SAFETY: Object.keys of a Partial<T> lists keys of T or strays; a stray reads place as undefined and is dropped.
-	for (const key of Object.keys(patch) as (keyof T)[]) if (place[key] === "browser") out[key] = patch[key];
+	for (const key of Object.keys(patch) as Array<keyof T>) {
+		if (place[key] === "browser") {
+			out[key] = patch[key];
+		}
+	}
+
 	return out;
 }
 
@@ -124,10 +130,12 @@ function browserPart<T extends object>(
  */
 export function browserRequests(make: (desktop: Desktop) => RequestHandlers, osRelease: () => string): RequestHandlers {
 	let opened: string | null = null;
+
 	const desktop: Desktop = {
 		openPath: () => false,
 		openExternal: (url) => {
 			opened = url;
+
 			return true;
 		},
 		clipboardWriteText: () => {},
@@ -138,14 +146,17 @@ export function browserRequests(make: (desktop: Desktop) => RequestHandlers, osR
 		},
 		osRelease,
 	};
+
 	const base = make(desktop);
 	/** Browser access as the browser may see it: never the link. */
 	const withoutLink = async () => ({ ...(await base.browserAccess({})), link: null });
+
 	return {
 		...base,
 		open: async (p) => {
 			opened = null;
 			const r = await base.open(p);
+
 			return opened ? { ok: r.ok, url: opened } : { ok: false };
 		},
 		chrome: async () => ({ ...(await base.chrome({})), own: false, rounded: false, order: [] }),

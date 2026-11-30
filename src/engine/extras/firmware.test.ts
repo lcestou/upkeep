@@ -45,6 +45,7 @@ test("parseFwupd: no restart flag, no is-upgrade flag, no name, and what it leav
 			"junk",
 		],
 	});
+
 	expect(parseFwupd(json)).toEqual([
 		{
 			id: "firmware:dock",
@@ -74,7 +75,10 @@ test("parseFwupd: no restart flag, no is-upgrade flag, no name, and what it leav
 /** A machine with only fwupd: every other list is missing. */
 function onlyFwupd(answer: ProcessResult) {
 	return strictRun((argv) => {
-		if (argv.join(" ") === FWUPD_UPDATES.join(" ")) return answer;
+		if (argv.join(" ") === FWUPD_UPDATES.join(" ")) {
+			return answer;
+		}
+
 		return exit(127);
 	});
 }
@@ -83,6 +87,7 @@ test("checkSystem lists firmware after the rest, and nothing at all without fwup
 	const found = await checkSystem({ run: onlyFwupd(ok(SAMPLE)).run });
 	expect(found.rows.map((r) => r.id).at(-1)).toBe(DBX);
 	expect(found.rows).toHaveLength(3);
+
 	// Exit 2 is fwupd's "nothing to do", whatever it prints: no rows and no problem of fwupd's.
 	for (const r of [exit(2, ""), exit(2, "No updatable devices")]) {
 		// oxlint-disable-next-line no-await-in-loop -- each answer is its own machine
@@ -90,14 +95,20 @@ test("checkSystem lists firmware after the rest, and nothing at all without fwup
 		expect(nothing.rows).toEqual([]);
 		expect(nothing.problem?.command).not.toContain("fwupdmgr");
 	}
+
 	// On a Mint machine with Flatpak and nothing pending anywhere, exit 2 leaves the group with no problem at all.
 	const quiet = await checkSystem({
 		run: strictRun((argv) => {
-			if (argv.join(" ") === FWUPD_UPDATES.join(" ")) return exit(2, "No updatable devices");
+			if (argv.join(" ") === FWUPD_UPDATES.join(" ")) {
+				return exit(2, "No updatable devices");
+			}
+
 			return argv[0] === "cinnamon-spice-updater" || argv[0] === "snap" ? exit(127) : ok("");
 		}).run,
 	});
+
 	expect(quiet).toMatchObject({ rows: [], problem: null });
+
 	for (const r of [exit(127), exit(1, "Failed to connect to daemon"), { ...ok(SAMPLE), timedOut: true }]) {
 		// oxlint-disable-next-line no-await-in-loop -- each answer is its own machine
 		const check = await checkSystem({ run: onlyFwupd(r).run });
@@ -105,6 +116,7 @@ test("checkSystem lists firmware after the rest, and nothing at all without fwup
 		// The problem is Update Manager's missing list, never fwupd's.
 		expect(check.problem?.command).toBe("mintupdate-cli list");
 	}
+
 	// An answer that is not fwupd's JSON is a failed read of fwupd's list, not an empty one.
 	const broken = await checkSystem({ run: onlyFwupd(ok("WARNING: something unexpected\n{")).run });
 	expect(broken.rows).toEqual([]);
@@ -116,10 +128,11 @@ test("checkSystem lists firmware after the rest, and nothing at all without fwup
 });
 
 test("firmware installs one device per step, last, with every flag that keeps it from asking or restarting", () => {
-	const rows: SystemRow[] = [
+	const rows: Array<SystemRow> = [
 		...(parseFwupd(SAMPLE) ?? []),
 		{ id: "snap:core", source: "snap", name: "core", type: "snap", installed: "1", latest: "2", running: false },
 	];
+
 	expect(rows.every((r) => installable(r, null))).toBe(true);
 	const steps = planSteps(rows, [DBX, "snap:core", "firmware:0000000000000000000000000000000000000001"], null);
 	expect(steps.map((s) => s.kind)).toEqual(["snap", "firmware", "firmware"]);
@@ -144,16 +157,19 @@ test("firmware installs one device per step, last, with every flag that keeps it
 test("preflight refuses firmware on battery, and asks UPower only when firmware is ticked", async () => {
 	const rows = parseFwupd(SAMPLE) ?? [];
 	const steps = planSteps(rows, [DBX], null);
+
 	const ctx = (battery: boolean) =>
 		strictRun((argv) =>
 			argv.join(" ") === UPOWER_ON_BATTERY.join(" ") ? ok(battery ? "b true\n" : "b false\n") : undefined,
 		);
+
 	const log = () => undefined;
 	expect(await preflight(steps, rows, { run: ctx(true).run, pid: 1, log })).toBe(MESSAGES.firmwareBattery());
 	expect(await preflight(steps, rows, { run: ctx(false).run, pid: 1, log })).toBeNull();
 	// No UPower at all (a desktop) reads as mains power.
 	const noUpower = strictRun((argv) => (argv[0] === "busctl" ? exit(1) : undefined));
 	expect(await preflight(steps, rows, { run: noUpower.run, pid: 1, log })).toBeNull();
+
 	// A Snap alone never asks UPower.
 	const snap: SystemRow = {
 		id: "snap:a",
@@ -164,6 +180,7 @@ test("preflight refuses firmware on battery, and asks UPower only when firmware 
 		latest: "2",
 		running: false,
 	};
+
 	const snapOnly = strictRun((argv) => (argv.join(" ") === SUDO_CHECK.join(" ") ? ok() : undefined));
 	expect(await preflight(planSteps([snap], ["snap:a"], null), [snap], { run: snapOnly.run, pid: 1, log })).toBeNull();
 	expect(snapOnly.calls.map((c) => c.argv[0])).toEqual(["sudo"]);
@@ -179,8 +196,13 @@ test("a firmware row is judged by its step: done, saying a restart is needed whe
 		latest: "2",
 		running: false,
 	};
+
 	const dbx = (parseFwupd(SAMPLE) ?? []).find((r) => r.id === DBX);
-	if (!dbx) throw new Error("no dbx row");
+
+	if (!dbx) {
+		throw new Error("no dbx row");
+	}
+
 	// Still listed afterwards (a capsule waits for the restart) is not a failure.
 	const after = { rows: [dbx, dock], problem: null, glMissing: null, packages: null };
 	const failed = new Map([["firmware:dock", MESSAGES.commandExited("fwupdmgr update dock", 1)]]);

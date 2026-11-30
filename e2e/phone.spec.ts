@@ -7,6 +7,7 @@ const PHONES = [
 	{ width: 390, height: 844 },
 	{ width: 360, height: 740 },
 ];
+
 const BROWSER = "fixture&browser=on";
 
 /** The page never scrolls sideways: nothing reaches past the screen's right edge. */
@@ -21,22 +22,32 @@ async function expectNoSideScroll(page: Page) {
  */
 async function expectTouchTargets(page: Page) {
 	const small = await page.evaluate(() => {
-		const out: string[] = [];
+		const out: Array<string> = [];
+
 		for (const el of document.querySelectorAll<HTMLElement>('button, [role="tab"], select, input[type="checkbox"]')) {
 			// A link inside a sentence is exempt, as WCAG 2.5.8 has it: it is as tall as the line it sits in.
-			if (el.closest("[inert]") || el.getClientRects().length === 0 || getComputedStyle(el).display === "inline")
+			if (el.closest("[inert]") || el.getClientRects().length === 0 || getComputedStyle(el).display === "inline") {
 				continue;
+			}
+
 			el.scrollIntoView({ block: "center", inline: "nearest" });
 			const r = el.getBoundingClientRect();
 			const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-			if (!hit || !(el === hit || el.contains(hit) || hit.contains(el))) continue;
-			if (r.width < 44 || r.height < 44)
+
+			if (!hit || !(el === hit || el.contains(hit) || hit.contains(el))) {
+				continue;
+			}
+
+			if (r.width < 44 || r.height < 44) {
 				out.push(
 					`${el.dataset.testid ?? el.textContent?.trim() ?? el.tagName} ${Math.round(r.width)}x${Math.round(r.height)}`,
 				);
+			}
 		}
+
 		return out;
 	});
+
 	expect(small, "touch targets under 44 by 44").toEqual([]);
 }
 
@@ -54,10 +65,12 @@ for (const phone of PHONES) {
 
 		test("Updates fits the screen, with 14 px text at least and Install in reach", async ({ page }) => {
 			await load(page, BROWSER);
-			const size = await page.evaluate(() => parseFloat(getComputedStyle(document.body).fontSize));
+			const size = await page.evaluate(() => Number.parseFloat(getComputedStyle(document.body).fontSize));
 			expect(size).toBeGreaterThanOrEqual(14);
 			const status = page.getByTestId("status-fd");
-			expect(await status.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(14);
+			expect(await status.evaluate((el) => Number.parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(
+				14,
+			);
 			await expectFits(page);
 			const install = page.getByTestId("install");
 			await expect(install).toBeInViewport({ ratio: 1 });
@@ -85,11 +98,13 @@ for (const phone of PHONES) {
 
 		test("History, Settings, Cleanup and the log fit the screen", async ({ page }) => {
 			await load(page, `${BROWSER}&cleanup=on`);
+
 			for (const tab of ["history", "settings", "cleanup"]) {
 				await page.getByTestId(`tab-${tab}`).tap();
 				await expect(page.getByTestId(`tab-${tab}`)).toHaveAttribute("aria-selected", "true");
 				await expectFits(page);
 			}
+
 			await page.getByTestId("tab-updates").tap();
 			await page.getByTestId("log-toggle").tap();
 			await expect(page.getByTestId("log-toggle")).toHaveAttribute("aria-expanded", "true");
@@ -112,15 +127,18 @@ for (const phone of PHONES) {
 }
 
 // The longest tab labels among the ten languages fit a 320 px phone in full, never cut with an ellipsis.
-for (const locale of ["de-DE", "pl-PL", "ru-RU"])
+for (const locale of ["de-DE", "pl-PL", "ru-RU"]) {
 	test.describe(`${locale} on a 320 px phone`, () => {
 		test.use({ locale, viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true });
 
 		test("every tab shows its whole label", async ({ page }) => {
 			await load(page, BROWSER);
+
 			const cut = await page
 				.getByRole("tab")
 				.evaluateAll((tabs) => tabs.filter((t) => t.scrollWidth > t.clientWidth).map((t) => t.textContent?.trim()));
+
 			expect(cut).toEqual([]);
 		});
 	});
+}

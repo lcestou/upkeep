@@ -39,7 +39,7 @@ export type State = {
 	/** What Upkeep last wrote at each app's dest, by key: read back when the program itself names no version. */
 	installed: Record<string, Stamp>;
 	/** Apps whose menu entry is on, by key: the files Upkeep wrote for it, which are all it ever deletes. */
-	menu: Record<string, string[]>;
+	menu: Record<string, Array<string>>;
 	/** The release file each app's last check offered, by key, so a later check can tell when the same tag's file changed. */
 	seen: Record<string, Seen>;
 	/** Apps held because their offered release's file changed after it was first seen: key to that tag. */
@@ -67,26 +67,46 @@ const SIGNS = new Set(["crash", "service", "health"] as const);
  */
 function probationsOf(v: unknown): Record<string, Probation> {
 	const out: Record<string, Probation> = {};
+
 	for (const [key, p] of Object.entries(obj<unknown>(v))) {
 		const r = obj<unknown>(p);
-		if (typeof r.at !== "string" || Number.isNaN(Date.parse(r.at)) || !isVersion(r.from) || !isVersion(r.to)) continue;
+
+		if (typeof r.at !== "string" || Number.isNaN(Date.parse(r.at)) || !isVersion(r.from) || !isVersion(r.to)) {
+			continue;
+		}
+
 		const restarts: Record<string, number> = {};
-		for (const [u, n] of Object.entries(obj<unknown>(r.restarts))) if (typeof n === "number") restarts[u] = n;
+
+		for (const [u, n] of Object.entries(obj<unknown>(r.restarts))) {
+			if (typeof n === "number") {
+				restarts[u] = n;
+			}
+		}
+
 		const rec: Probation = {
 			at: r.at,
 			// SAFETY: isVersion() just held for both: each is a string or null.
-			from: r.from as string | null,
+			from: r.from,
 			// SAFETY: as above.
-			to: r.to as string | null,
+			to: r.to,
 			restarts,
 			failed: Array.isArray(r.failed) ? r.failed.filter((u): u is string => typeof u === "string") : [],
 			misses: typeof r.misses === "number" ? r.misses : 0,
 		};
+
 		const sign = [...SIGNS].find((s) => s === r.sign);
-		if (sign) rec.sign = sign;
-		if (typeof r.crashes === "number") rec.crashes = r.crashes;
+
+		if (sign) {
+			rec.sign = sign;
+		}
+
+		if (typeof r.crashes === "number") {
+			rec.crashes = r.crashes;
+		}
+
 		out[key] = rec;
 	}
+
 	return out;
 }
 
@@ -100,11 +120,20 @@ export type SecurityLook = { latest: string; fix: SecurityFix | null; complete: 
 /** The looks with a string latest, a complete flag and a fix of string id and https address pairs; anything else is dropped. */
 function looksOf(v: unknown): Record<string, SecurityLook> {
 	const out: Record<string, SecurityLook> = {};
+
 	for (const [key, l] of Object.entries(obj<unknown>(v))) {
 		const r = obj<unknown>(l);
-		if (typeof r.latest !== "string" || typeof r.complete !== "boolean") continue;
+
+		if (typeof r.latest !== "string" || typeof r.complete !== "boolean") {
+			continue;
+		}
+
 		const ids = r.fix === null ? null : obj<unknown>(r.fix).ids;
-		if (ids !== null && !Array.isArray(ids)) continue;
+
+		if (ids !== null && !Array.isArray(ids)) {
+			continue;
+		}
+
 		const fix =
 			ids === null
 				? null
@@ -114,8 +143,10 @@ function looksOf(v: unknown): Record<string, SecurityLook> {
 							.filter((a) => typeof a.id === "string" && typeof a.url === "string" && a.url.startsWith("https://"))
 							.map((a) => ({ id: String(a.id), url: String(a.url) })),
 					};
+
 		out[key] = { latest: r.latest, fix, complete: r.complete };
 	}
+
 	return out;
 }
 
@@ -128,16 +159,20 @@ export type Origin = RepoId & { repo: string };
 /** The entries that hold a string repo and name and two numeric ids; anything else a hand edit left is dropped. */
 function originsOf(v: unknown): Record<string, Origin> {
 	const out: Record<string, Origin> = {};
+
 	for (const [key, o] of Object.entries(obj<unknown>(v))) {
 		const r = obj<unknown>(o);
+
 		if (
 			typeof r.repo === "string" &&
 			typeof r.name === "string" &&
 			typeof r.id === "number" &&
 			typeof r.owner === "number"
-		)
+		) {
 			out[key] = { repo: r.repo, name: r.name, id: r.id, owner: r.owner };
+		}
 	}
+
 	return out;
 }
 
@@ -147,11 +182,15 @@ export type Seen = { tag: string; file: string; hash: string };
 /** The entries that hold three strings; anything else a hand edit left is dropped. */
 function seenOf(v: unknown): Record<string, Seen> {
 	const out: Record<string, Seen> = {};
+
 	for (const [key, s] of Object.entries(obj<unknown>(v))) {
 		const r = obj<unknown>(s);
-		if (typeof r.tag === "string" && typeof r.file === "string" && typeof r.hash === "string")
+
+		if (typeof r.tag === "string" && typeof r.file === "string" && typeof r.hash === "string") {
 			out[key] = { tag: r.tag, file: r.file, hash: r.hash };
+		}
 	}
+
 	return out;
 }
 
@@ -165,16 +204,20 @@ export type Stamp = { version: string; size: number; mtimeMs: number; ino: numbe
 /** The entries that hold a string version and three numbers; anything else a hand edit left is dropped. */
 function stampsOf(v: unknown): Record<string, Stamp> {
 	const out: Record<string, Stamp> = {};
+
 	for (const [key, s] of Object.entries(obj<unknown>(v))) {
 		const r = obj<unknown>(s);
+
 		if (
 			typeof r.version === "string" &&
 			typeof r.size === "number" &&
 			typeof r.mtimeMs === "number" &&
 			typeof r.ino === "number"
-		)
+		) {
 			out[key] = { version: r.version, size: r.size, mtimeMs: r.mtimeMs, ino: r.ino };
+		}
 	}
+
 	return out;
 }
 
@@ -204,6 +247,7 @@ const WAITS = [0, 1, 3, 7] as const;
 /** Any missing or out-of-range field takes its default; keepBackups is rounded into 1 to 5. */
 export function clampSettings(s: Partial<Settings>): Settings {
 	const keep = Number(s.keepBackups ?? DEFAULT_SETTINGS.keepBackups);
+
 	return {
 		keepBackups: Math.min(5, Math.max(1, Number.isFinite(keep) ? Math.round(keep) : 1)),
 		notify: typeof s.notify === "boolean" ? s.notify : DEFAULT_SETTINGS.notify,
@@ -238,10 +282,15 @@ function obj<T>(v: unknown): Record<string, T> {
 }
 
 /** The entries that hold a list of strings; any other value a hand edit left is dropped. */
-function filesOf(v: unknown): Record<string, string[]> {
-	const out: Record<string, string[]> = {};
-	for (const [key, files] of Object.entries(obj<unknown>(v)))
-		if (Array.isArray(files) && files.every((f) => typeof f === "string")) out[key] = files;
+function filesOf(v: unknown): Record<string, Array<string>> {
+	const out: Record<string, Array<string>> = {};
+
+	for (const [key, files] of Object.entries(obj<unknown>(v))) {
+		if (Array.isArray(files) && files.every((f) => typeof f === "string")) {
+			out[key] = files;
+		}
+	}
+
 	return out;
 }
 
@@ -256,22 +305,27 @@ const stateFile = (paths: Paths) => join(paths.state, "state.json");
 export function loadState(paths: Paths): State {
 	let raw: Record<string, unknown> = {};
 	const file = stateFile(paths);
+
 	try {
 		raw = obj(JSON.parse(readFileSync(file, "utf8")));
-	} catch (err) {
+	} catch (error) {
 		// Absent: defaults. Unreadable: defaults too, but the next write would replace the file, so keep what was there beside it.
 		// SAFETY: readFileSync throws an ErrnoException; JSON.parse's SyntaxError has no code, which reads as not ENOENT.
-		if ((err as NodeJS.ErrnoException).code !== "ENOENT") {
+		if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
 			try {
 				// One read, so the copy holds the very bytes its name was made from, even if the file changes meanwhile.
 				const bytes = readFileSync(file);
 				const keep = `${file}.unreadable-${new Bun.CryptoHasher("sha256").update(bytes).digest("hex").slice(0, 12)}`;
-				if (!existsSync(keep)) writeFileSync(keep, bytes);
+
+				if (!existsSync(keep)) {
+					writeFileSync(keep, bytes);
+				}
 			} catch {
 				// nothing to keep, or nowhere to keep it
 			}
 		}
 	}
+
 	return {
 		skip: obj<string>(raw.skip),
 		hold: obj<true>(raw.hold),
@@ -309,6 +363,7 @@ const STATE_LOCK_STALE_MS = 10_000;
 function lockPid(lock: string): number | null {
 	try {
 		const pid = readFileSync(lock, "utf8").trim();
+
 		return /^\d+$/.test(pid) ? Number(pid) : null;
 	} catch {
 		return null;
@@ -322,12 +377,15 @@ function lockPid(lock: string): number | null {
  */
 function lockAbandoned(lock: string): boolean {
 	let age: number;
+
 	try {
 		age = Date.now() - statSync(lock).mtimeMs;
 	} catch {
 		return false;
 	}
+
 	const pid = lockPid(lock);
+
 	return age > STATE_LOCK_STALE_MS || (pid !== null && !existsSync(join("/proc", String(pid))));
 }
 
@@ -342,40 +400,51 @@ export function withStateLock<T>(paths: Paths, fn: () => T): T {
 	const lock = `${stateFile(paths)}.lock`;
 	const until = Date.now() + STATE_LOCK_WAIT_MS;
 	let held = false;
+
 	for (;;) {
 		try {
 			writeFileSync(lock, String(process.pid), { flag: "wx" });
 			held = true;
 			break;
-		} catch (err) {
+		} catch (error) {
 			// SAFETY: writeFileSync throws an ErrnoException, which carries the code.
-			if ((err as NodeJS.ErrnoException).code !== "EEXIST" || Date.now() > until) break;
-			if (lockAbandoned(lock))
+			if ((error as NodeJS.ErrnoException).code !== "EEXIST" || Date.now() > until) {
+				break;
+			}
+
+			if (lockAbandoned(lock)) {
 				try {
 					rmSync(lock, { force: true });
 				} catch {
 					// Not ours to remove (a directory, a permission): go on without the lock.
 					break;
 				}
-			else Bun.sleepSync(10);
+			} else {
+				Bun.sleepSync(10);
+			}
 		}
 	}
+
 	try {
 		return fn();
 	} finally {
 		// Only our own: a lock another process holds now is never removed here.
-		if (held && lockPid(lock) === process.pid) rmSync(lock, { force: true });
+		if (held && lockPid(lock) === process.pid) {
+			rmSync(lock, { force: true });
+		}
 	}
 }
 
 /** Re-reads the file, applies one change, writes it back by rename, under the state lock: the window and the command line may both be running. */
 export function updateState(paths: Paths, change: (s: State) => void): State {
 	mkdirSync(paths.state, { recursive: true });
+
 	return withStateLock(paths, () => {
 		const s = loadState(paths);
 		change(s);
 		s.settings = clampSettings(s.settings);
 		writeAtomic(stateFile(paths), JSON.stringify(s, null, "\t"));
+
 		return s;
 	});
 }
@@ -396,8 +465,15 @@ export const isTokenText = (t: string) => GITHUB_TOKEN.test(t);
 function readSecret(file: string, valid: (t: string) => boolean): string | null {
 	try {
 		const t = readFileSync(file, "utf8").trim();
-		if (!valid(t)) return null;
-		if (statSync(file).mode & 0o077) chmodSync(file, 0o600);
+
+		if (!valid(t)) {
+			return null;
+		}
+
+		if (statSync(file).mode & 0o077) {
+			chmodSync(file, 0o600);
+		}
+
 		return t;
 	} catch {
 		return null;
@@ -408,8 +484,10 @@ function readSecret(file: string, valid: (t: string) => boolean): string | null 
 function writeSecret(paths: Paths, file: string, text: string | null): void {
 	if (text === null) {
 		rmSync(file, { force: true });
+
 		return;
 	}
+
 	mkdirSync(paths.state, { recursive: true });
 	const tmp = `${file}.${process.pid}.tmp`;
 	// A fresh file made 0600 as it is written (a crash's leftover goes first); rename keeps the mode.
@@ -429,8 +507,13 @@ export function readToken(paths: Paths): string | null {
  */
 export function writeToken(paths: Paths, token: string | null): boolean {
 	const t = token?.trim() ?? null;
-	if (t !== null && !GITHUB_TOKEN.test(t)) return false;
+
+	if (t !== null && !GITHUB_TOKEN.test(t)) {
+		return false;
+	}
+
 	writeSecret(paths, tokenFile(paths), t);
+
 	return true;
 }
 
@@ -466,23 +549,33 @@ export function writeBrowserToken(paths: Paths, token: string | null): void {
 /** Records that file holds version, as Upkeep just wrote it. A file that is not there drops the record instead. */
 export function stampInstalled(paths: Paths, key: string, file: string, version: string): void {
 	let st: { size: number; mtimeMs: number; ino: number } | null = null;
+
 	try {
 		st = statSync(file);
 	} catch {
 		// nothing there to vouch for
 	}
+
 	updateState(paths, (s) => {
-		if (st) s.installed[key] = { version, size: st.size, mtimeMs: st.mtimeMs, ino: st.ino };
-		else delete s.installed[key];
+		if (st) {
+			s.installed[key] = { version, size: st.size, mtimeMs: st.mtimeMs, ino: st.ino };
+		} else {
+			delete s.installed[key];
+		}
 	});
 }
 
 /** The version recorded for key while file is still the one Upkeep wrote there, else null. A symlink is followed. */
 export function stampedVersion(paths: Paths, key: string, file: string): string | null {
 	const s = loadState(paths).installed[key];
-	if (!s) return null;
+
+	if (!s) {
+		return null;
+	}
+
 	try {
 		const st = statSync(file);
+
 		return st.size === s.size && st.mtimeMs === s.mtimeMs && st.ino === s.ino ? s.version : null;
 	} catch {
 		return null;
@@ -493,6 +586,7 @@ export function stampedVersion(paths: Paths, key: string, file: string): string 
 export function startTime(pid: number, procRoot = "/proc"): string | null {
 	try {
 		const stat = readFileSync(join(procRoot, String(pid), "stat"), "utf8");
+
 		// Fields after the comm's closing paren start at field 3.
 		return stat.slice(stat.lastIndexOf(")") + 2).split(" ")[19] ?? null;
 	} catch {
@@ -509,11 +603,15 @@ function createExclusive(file: string, text: string): boolean {
 		const fd = openSync(file, "wx", 0o644);
 		writeFileSync(fd, text);
 		closeSync(fd);
+
 		return true;
-	} catch (err) {
+	} catch (error) {
 		// SAFETY: openSync and writeFileSync throw ErrnoException, which carries the code.
-		if ((err as NodeJS.ErrnoException).code === "EEXIST") return false;
-		throw err;
+		if ((error as NodeJS.ErrnoException).code === "EEXIST") {
+			return false;
+		}
+
+		throw error;
 	}
 }
 
@@ -525,24 +623,37 @@ export function claimLock(paths: Paths, pid = process.pid, procRoot = "/proc", o
 	mkdirSync(paths.state, { recursive: true });
 	const file = lockFile(paths);
 	const mine = `${pid} ${startTime(pid, procRoot) ?? "0"}${owner ? ` ${owner}` : ""}`;
-	if (createExclusive(file, mine)) return true;
+
+	if (createExclusive(file, mine)) {
+		return true;
+	}
+
 	let held = "";
+
 	try {
 		held = readFileSync(file, "utf8").trim();
 	} catch {
 		// released between our create and read
 	}
+
 	const [holder, started] = held.split(" ");
 	const live = holder !== undefined && /^\d+$/.test(holder) && startTime(Number(holder), procRoot) === started;
-	if (live) return false;
+
+	if (live) {
+		return false;
+	}
+
 	// Rename aside first, so two claimers that both judged it stale cannot both win the create.
 	const aside = `${file}.stale-${pid}`;
+
 	try {
 		renameSync(file, aside);
 	} catch {
 		// another claimer moved it first
 	}
+
 	rmSync(aside, { force: true });
+
 	return createExclusive(file, mine);
 }
 
@@ -552,12 +663,15 @@ export function claimLock(paths: Paths, pid = process.pid, procRoot = "/proc", o
  */
 export function lockHeld(paths: Paths, procRoot = "/proc"): boolean {
 	let held = "";
+
 	try {
 		held = readFileSync(lockFile(paths), "utf8").trim();
 	} catch {
 		return false;
 	}
+
 	const [holder, started] = held.split(" ");
+
 	return holder !== undefined && /^\d+$/.test(holder) && startTime(Number(holder), procRoot) === started;
 }
 
@@ -567,9 +681,13 @@ export function lockHeld(paths: Paths, procRoot = "/proc"): boolean {
  */
 export function releaseLock(paths: Paths, pid = process.pid, owner = ""): void {
 	const file = lockFile(paths);
+
 	try {
 		const [holder, , held = ""] = readFileSync(file, "utf8").trim().split(" ");
-		if (holder === String(pid) && held === owner) rmSync(file, { force: true });
+
+		if (holder === String(pid) && held === owner) {
+			rmSync(file, { force: true });
+		}
 	} catch {
 		// not held
 	}
@@ -580,32 +698,42 @@ export type Inflight = {
 	dest: string;
 	backupVersion: string | null;
 	/** Every file the install writes beside (an archive's bins), so recovery finds each temp copy even after the app left the list. */
-	files?: string[];
+	files?: Array<string>;
 	tree?: {
 		step: "pause" | "build" | "stopping" | "placing" | "starting" | "verify";
 		/** The build step running now, so recovery can end its tree first. */
 		build: { pid: number; started: number } | null;
 		/** serve entries that were active when the run began, and pause entries that were held. */
-		active: string[];
-		paused: string[];
+		active: Array<string>;
+		paused: Array<string>;
 	};
 };
 
 const TREE_STEPS = new Set(["pause", "build", "stopping", "placing", "starting", "verify"]);
+
 /** An empty array counts. */
-const strings = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === "string");
+const strings = (v: unknown): v is Array<string> => Array.isArray(v) && v.every((x) => typeof x === "string");
 
 /** A marker's tree, only when every field has the right type. */
 function treeOf(v: unknown): Inflight["tree"] | undefined {
 	const t = obj<unknown>(v);
-	if (typeof t.step !== "string" || !TREE_STEPS.has(t.step) || !strings(t.active) || !strings(t.paused))
+
+	if (typeof t.step !== "string" || !TREE_STEPS.has(t.step) || !strings(t.active) || !strings(t.paused)) {
 		return undefined;
+	}
+
 	let build: { pid: number; started: number } | null = null;
+
 	if (t.build !== null) {
 		const b = obj<unknown>(t.build);
-		if (typeof b.pid !== "number" || typeof b.started !== "number") return undefined;
+
+		if (typeof b.pid !== "number" || typeof b.started !== "number") {
+			return undefined;
+		}
+
 		build = { pid: b.pid, started: b.started };
 	}
+
 	// SAFETY: TREE_STEPS holds exactly the names of the step union, and t.step is in it.
 	return { step: t.step as NonNullable<Inflight["tree"]>["step"], build, active: t.active, paused: t.paused };
 }
@@ -623,18 +751,31 @@ export function writeInflight(paths: Paths, inflight: Inflight): void {
 export function readInflight(paths: Paths): Inflight | null {
 	try {
 		const v = obj<unknown>(JSON.parse(readFileSync(inflightFile(paths), "utf8")));
-		if (typeof v.key !== "string" || typeof v.dest !== "string") return null;
+
+		if (typeof v.key !== "string" || typeof v.dest !== "string") {
+			return null;
+		}
+
 		const marker: Inflight = {
 			key: v.key,
 			dest: v.dest,
 			backupVersion: typeof v.backupVersion === "string" ? v.backupVersion : null,
 		};
+
 		// A list with no path left in it says nothing, so recovery falls back to the table.
 		const files = Array.isArray(v.files) ? v.files.filter((f): f is string => typeof f === "string") : [];
-		if (files.length > 0) marker.files = files;
+
+		if (files.length > 0) {
+			marker.files = files;
+		}
+
 		// A tree that does not read cleanly is dropped; the rest of the marker still counts.
 		const tree = v.tree === undefined ? undefined : treeOf(v.tree);
-		if (tree) marker.tree = tree;
+
+		if (tree) {
+			marker.tree = tree;
+		}
+
 		return marker;
 	} catch {
 		return null;
@@ -653,15 +794,19 @@ const historyFile = (paths: Paths) => join(paths.data, "history.jsonl");
 function endsMidLine(file: string): boolean {
 	try {
 		const text = readFileSync(file);
-		return text.length > 0 && text[text.length - 1] !== 0x0a;
+
+		return text.length > 0 && text.at(-1) !== 0x0a;
 	} catch {
 		return false;
 	}
 }
 
 /** Appends whole lines. After a line cut short by a crash it starts on a fresh one, or the next row would be joined to the torn line and lost with it. */
-export function appendHistory(paths: Paths, rows: HistoryRow[]): void {
-	if (rows.length === 0) return;
+export function appendHistory(paths: Paths, rows: Array<HistoryRow>): void {
+	if (rows.length === 0) {
+		return;
+	}
+
 	mkdirSync(paths.data, { recursive: true });
 	const file = historyFile(paths);
 	const lead = endsMidLine(file) ? "\n" : "";
@@ -669,16 +814,22 @@ export function appendHistory(paths: Paths, rows: HistoryRow[]): void {
 }
 
 /** The last limit rows, newest first. */
-export function readHistory(paths: Paths, limit: number): HistoryRow[] {
+export function readHistory(paths: Paths, limit: number): Array<HistoryRow> {
 	let text = "";
+
 	try {
 		text = readFileSync(historyFile(paths), "utf8");
 	} catch {
 		return [];
 	}
-	const rows: HistoryRow[] = [];
+
+	const rows: Array<HistoryRow> = [];
+
 	for (const line of text.split("\n")) {
-		if (!line.trim()) continue;
+		if (!line.trim()) {
+			continue;
+		}
+
 		try {
 			// SAFETY: appendHistory is the only writer, one HistoryRow per line; a hand-edited row is not checked.
 			rows.push(JSON.parse(line) as HistoryRow);
@@ -686,6 +837,7 @@ export function readHistory(paths: Paths, limit: number): HistoryRow[] {
 			// a torn last line from a crash
 		}
 	}
+
 	return rows.toReversed().slice(0, Math.max(0, limit));
 }
 
@@ -695,7 +847,11 @@ const logsDir = (paths: Paths) => join(paths.state, "logs");
 /** HH:MM:SS in local time. A string that is not a date is returned as given. */
 function clock(at: string): string {
 	const d = new Date(at);
-	if (Number.isNaN(d.getTime())) return at;
+
+	if (Number.isNaN(d.getTime())) {
+		return at;
+	}
+
 	return [d.getHours(), d.getMinutes(), d.getSeconds()].map((n) => String(n).padStart(2, "0")).join(":");
 }
 
@@ -711,11 +867,14 @@ export function openRunLog(paths: Paths, runId: string): RunLog {
 	mkdirSync(logsDir(paths), { recursive: true });
 	const file = join(logsDir(paths), `${runId}.log`);
 	let open = true;
+
 	return {
 		file,
 		write(line) {
 			// One append per line: a crash loses at most the line being written.
-			if (open) appendFileSync(file, `${formatLogLine(line).replace(/\n/g, " ")}\n`);
+			if (open) {
+				appendFileSync(file, `${formatLogLine(line).replaceAll("\n", " ")}\n`);
+			}
 		},
 		close() {
 			open = false;
@@ -724,34 +883,51 @@ export function openRunLog(paths: Paths, runId: string): RunLog {
 }
 
 /** The run's log as lines. at is the HH:MM:SS the file holds. */
-export function readRunLog(paths: Paths, runId: string): LogLine[] {
-	if (!/^[\w.-]+$/.test(runId)) return [];
+export function readRunLog(paths: Paths, runId: string): Array<LogLine> {
+	if (!/^[\w.-]+$/.test(runId)) {
+		return [];
+	}
+
 	let text = "";
+
 	try {
 		text = readFileSync(join(logsDir(paths), `${runId}.log`), "utf8");
 	} catch {
 		return [];
 	}
-	const lines: LogLine[] = [];
+
+	const lines: Array<LogLine> = [];
+
 	for (const raw of text.split("\n")) {
 		const m = /^\[([^\]]+)\] (?:\[([^\]]+)\] )?(.*)$/.exec(raw);
-		if (m) lines.push({ at: m[1] ?? "", key: m[2] ?? null, text: m[3] ?? "" });
+
+		if (m) {
+			lines.push({ at: m[1] ?? "", key: m[2] ?? null, text: m[3] ?? "" });
+		}
 	}
+
 	return lines;
 }
 
 /** Deletes the oldest run logs beyond keep. */
 export function pruneLogs(paths: Paths, keep = 50): void {
 	const dir = logsDir(paths);
-	if (!existsSync(dir)) return;
+
+	if (!existsSync(dir)) {
+		return;
+	}
+
 	const files = readdirSync(dir)
 		.filter((f) => f.endsWith(".log"))
 		.map((f) => ({ f, t: statSync(join(dir, f)).mtimeMs }))
 		.toSorted((a, b) => b.t - a.t || b.f.localeCompare(a.f));
-	for (const { f } of files.slice(keep)) rmSync(join(dir, f), { force: true });
+
+	for (const { f } of files.slice(keep)) {
+		rmSync(join(dir, f), { force: true });
+	}
 }
 
-const DEFAULT_WEIGHTS: Record<AppKind, [Stage, number][]> = {
+const DEFAULT_WEIGHTS: Record<AppKind, Array<[Stage, number]>> = {
 	appimage: [
 		["download", 60],
 		["backup", 10],
@@ -795,27 +971,40 @@ const DEFAULT_WEIGHTS: Record<AppKind, [Stage, number][]> = {
 
 /** Stage widths from the last update's timings, each at least 8, summing to 100; the kind's default when there is none. */
 export function stageWeights(
-	history: HistoryRow[],
+	history: Array<HistoryRow>,
 	key: string,
 	kind: AppKind,
-	given?: [Stage, number][],
-): { id: Stage; weight: number }[] {
+	given?: Array<[Stage, number]>,
+): Array<{ id: Stage; weight: number }> {
 	const defaults = given ?? DEFAULT_WEIGHTS[kind];
 	const fallback = defaults.map(([id, weight]) => ({ id, weight }));
 	// history is newest first, as readHistory returns it.
 	const last = history.find((r) => r.key === key && r.result === "updated");
-	if (!last || defaults.length === 0) return fallback;
+
+	if (!last || defaults.length === 0) {
+		return fallback;
+	}
+
 	const ms = defaults.map(([id]) => last.stages[id]);
-	if (!ms.every((v): v is number => typeof v === "number" && v >= 0)) return fallback;
+
+	if (!ms.every((v): v is number => typeof v === "number" && v >= 0)) {
+		return fallback;
+	}
+
 	const times = ms;
 	const total = times.reduce((a, b) => a + b, 0);
-	if (total <= 0) return fallback;
+
+	if (total <= 0) {
+		return fallback;
+	}
+
 	const floored = times.map((t) => Math.max(8, (t / total) * 100));
 	const sum = floored.reduce((a, b) => a + b, 0);
 	const weights = floored.map((w) => Math.round((w / sum) * 100));
 	// Rounding can leave the sum at 99 or 101; the widest stage absorbs it.
 	const widest = weights.indexOf(Math.max(...weights));
 	weights[widest] = (weights[widest] ?? 0) + 100 - weights.reduce((a, b) => a + b, 0);
+
 	return defaults.map(([id], i) => ({ id, weight: weights[i] ?? 0 }));
 }
 
@@ -830,7 +1019,7 @@ export type KnownRow = {
 	releaseUrl?: string;
 	publishedAt?: string;
 	/** A built row's newest commits (at most 30) and how far the release is ahead, so the pane has them at start. */
-	commits?: { sha: string; title: string }[];
+	commits?: Array<{ sha: string; title: string }>;
 	ahead?: number;
 	/** The tag the check offered, so a hold on a release whose file changed holds again at the next start. */
 	tag?: string;
@@ -839,11 +1028,15 @@ export type KnownRow = {
 
 /** The cached commit list, only entries with a sha and a title, at most 30; an empty list reads as none. */
 function commitsOf(v: unknown): KnownRow["commits"] {
-	if (!Array.isArray(v)) return undefined;
+	if (!Array.isArray(v)) {
+		return undefined;
+	}
+
 	const out = v
 		.filter((c): c is { sha: string; title: string } => typeof c?.sha === "string" && typeof c?.title === "string")
 		.slice(0, 30)
 		.map((c) => ({ sha: c.sha, title: c.title }));
+
 	return out.length > 0 ? out : undefined;
 }
 
@@ -864,10 +1057,15 @@ export function loadRows(paths: Paths): Record<string, KnownRow> {
 	try {
 		const raw = obj<unknown>(JSON.parse(readFileSync(rowsFile(paths), "utf8")));
 		const out: Record<string, KnownRow> = {};
+
 		for (const [key, v] of Object.entries(raw)) {
 			const r = obj<unknown>(v);
 			const status = r.status;
-			if (status !== "fresh" && status !== "ready" && status !== "problem") continue;
+
+			if (status !== "fresh" && status !== "ready" && status !== "problem") {
+				continue;
+			}
+
 			out[key] = {
 				installed: str(r.installed) ?? null,
 				latest: str(r.latest) ?? null,
@@ -881,10 +1079,20 @@ export function loadRows(paths: Paths): Record<string, KnownRow> {
 				checkedAt: str(r.checkedAt) ?? "",
 			};
 			const commits = commitsOf(r.commits);
-			if (commits) out[key].commits = commits;
-			if (typeof r.ahead === "number") out[key].ahead = r.ahead;
-			if (typeof r.tag === "string") out[key].tag = r.tag;
+
+			if (commits) {
+				out[key].commits = commits;
+			}
+
+			if (typeof r.ahead === "number") {
+				out[key].ahead = r.ahead;
+			}
+
+			if (typeof r.tag === "string") {
+				out[key].tag = r.tag;
+			}
 		}
+
 		return out;
 	} catch {
 		return {};

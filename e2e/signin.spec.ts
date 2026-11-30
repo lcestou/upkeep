@@ -1,6 +1,6 @@
 import { expect, test } from "./helpers";
 
-const PAGES: [string, string, string][] = [
+const PAGES: Array<[string, string, string]> = [
 	[
 		"no-link",
 		"Sign in to Upkeep",

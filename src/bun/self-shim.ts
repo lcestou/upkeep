@@ -154,11 +154,15 @@ exec "$app/bin/launcher" "$@" </dev/null >/dev/null 2>&1
  */
 export function installShim(root: string): void {
 	const file = join(root, SELF_FILES.shim);
+
 	try {
-		if (readFileSync(file, "utf8") === START_SH) return;
+		if (readFileSync(file, "utf8") === START_SH) {
+			return;
+		}
 	} catch {
 		// Not there yet, or unreadable: write it.
 	}
+
 	const tmp = `${file}.tmp`;
 	writeFileSync(tmp, START_SH, { mode: 0o700 });
 	chmodSync(tmp, 0o700);
@@ -174,30 +178,42 @@ const PLAIN_PATH = /^\/[A-Za-z0-9._/+@-]+$/;
  * the script as is, so the Exec line holds no escaped quote or $: dex, which i3 and other minimal sessions use for
  * autostart, refuses those. Any other root travels as the script's $0, which keeps spaces or quotes whole.
  */
-export function entryArgv(root: string): string[] {
+export function entryArgv(root: string): Array<string> {
 	const shim = SELF_FILES.shim;
+
 	const script = PLAIN_PATH.test(root)
 		? `[ -f ${root}/${shim} ] && exec sh ${root}/${shim} ${root}; exec ${root}/app/bin/launcher`
 		: `[ -f "$0/${shim}" ] && exec sh "$0/${shim}" "$0"; exec "$0/app/bin/launcher"`;
+
 	return ["sh", "-c", script, root];
 }
 
 /** Every file and link under dir as "relative path -> what it is": a size for a file, a target for a link. */
 function listTree(dir: string, under = ""): Map<string, string> {
 	const out = new Map<string, string>();
+
 	for (const name of readdirSync(join(dir, under))) {
 		const rel = under ? `${under}/${name}` : name;
 		const stat = lstatSync(join(dir, rel));
-		if (stat.isSymbolicLink()) out.set(rel, `link ${readlinkSync(join(dir, rel))}`);
-		else if (stat.isDirectory()) for (const [k, v] of listTree(dir, rel)) out.set(k, v);
-		else out.set(rel, `file ${stat.size} ${stat.mode & 0o111 ? "x" : "-"}`);
+
+		if (stat.isSymbolicLink()) {
+			out.set(rel, `link ${readlinkSync(join(dir, rel))}`);
+		} else if (stat.isDirectory()) {
+			for (const [k, v] of listTree(dir, rel)) {
+				out.set(k, v);
+			}
+		} else {
+			out.set(rel, `file ${stat.size} ${stat.mode & 0o111 ? "x" : "-"}`);
+		}
 	}
+
 	return out;
 }
 
 /** The bytes of every file under dir, links not followed; 0 for a folder that is not there. */
 export function treeBytes(dir: string): number {
 	let total = 0;
+
 	try {
 		for (const name of readdirSync(dir)) {
 			const stat = lstatSync(join(dir, name));
@@ -206,6 +222,7 @@ export function treeBytes(dir: string): number {
 	} catch {
 		// gone or unreadable: counts as nothing
 	}
+
 	return total;
 }
 
@@ -225,6 +242,7 @@ export function keepCopy(
 	const want = listTree(from);
 	const got = listTree(to);
 	const same = want.size === got.size && [...want].every(([k, v]) => got.get(k) === v);
+
 	if (!same) {
 		rmSync(to, { recursive: true, force: true });
 		throw new Error(`the kept copy of ${from} does not match it`);
@@ -236,17 +254,22 @@ export function keepCopy(
  * which the start script reads on a rollback. A file that does not exist yet is left out. A path holding a tab or a
  * line break cannot be listed and is left out too.
  */
-export function keepConfig(root: string, files: string[]): void {
+export function keepConfig(root: string, files: Array<string>): void {
 	const dir = join(root, SELF_FILES.configKeep);
 	rmSync(dir, { recursive: true, force: true });
 	mkdirSync(dir, { recursive: true });
-	const where: string[] = [];
+	const where: Array<string> = [];
+
 	for (const [i, file] of files.entries()) {
-		if (!isAbsolute(file) || /[\t\n]/.test(file) || !existsSync(file)) continue;
+		if (!isAbsolute(file) || /[\t\n]/.test(file) || !existsSync(file)) {
+			continue;
+		}
+
 		const name = `file${i}`;
 		copyFileSync(file, join(dir, name));
 		where.push(`${name}\t${file}`);
 	}
+
 	writeFileSync(join(dir, "where"), where.map((l) => `${l}\n`).join(""));
 }
 
@@ -255,13 +278,22 @@ export function keepConfig(root: string, files: string[]): void {
  * set aside. After a rollback the tree that would not start is left for a bug report, until the next attempt.
  */
 export function clearKept(root: string, failedToo: boolean): void {
-	if (!isAbsolute(root)) return;
+	if (!isAbsolute(root)) {
+		return;
+	}
+
 	rmSync(join(root, SELF_FILES.keep), { recursive: true, force: true });
 	rmSync(join(root, SELF_FILES.configKeep), { recursive: true, force: true });
-	if (!failedToo) return;
-	for (const name of readdirSync(root))
-		if (name === SELF_FILES.failed || name.startsWith(`${SELF_FILES.failed}.`))
+
+	if (!failedToo) {
+		return;
+	}
+
+	for (const name of readdirSync(root)) {
+		if (name === SELF_FILES.failed || name.startsWith(`${SELF_FILES.failed}.`)) {
 			rmSync(join(root, name), { recursive: true, force: true });
+		}
+	}
 }
 
 /** Writes the attempt with one key per line, the shape the start script reads. */
@@ -277,14 +309,17 @@ export function writeAttempt(root: string, attempt: Attempt): void {
  */
 export function readAttempt(root: string): Attempt | null {
 	let text = "";
+
 	try {
 		text = readFileSync(join(root, SELF_FILES.attempt), "utf8");
 	} catch {
 		return null;
 	}
+
 	/** The quoted value of one key, or undefined. */
 	const field = (key: string) => new RegExp(`"${key}"\\s*:\\s*"([^"\\\\]*)"`).exec(text)?.[1];
 	const window = /"window"\s*:\s*(true|false)/.exec(text)?.[1];
+
 	const [fromVersion, fromHash, toVersion, toHash, startedAt] = [
 		field("fromVersion"),
 		field("fromHash"),
@@ -292,6 +327,10 @@ export function readAttempt(root: string): Attempt | null {
 		field("toHash"),
 		field("startedAt"),
 	];
-	if (!fromVersion || !fromHash || !toVersion || !toHash || !startedAt || !window) return null;
+
+	if (!fromVersion || !fromHash || !toVersion || !toHash || !startedAt || !window) {
+		return null;
+	}
+
 	return { fromVersion, fromHash, toVersion, toHash, window: window === "true", startedAt };
 }

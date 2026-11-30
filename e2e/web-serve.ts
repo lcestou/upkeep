@@ -16,16 +16,18 @@ import type { RequestHandlers, Requests } from "../src/shared/types";
 
 const home = mkdtempSync(join(tmpdir(), "upkeep-web-"));
 const fx = createFixture({ speed: 20 });
+
 // SAFETY: every request name in REQUEST_PLACE is answered by the fixture's bridge under the same name.
 const handlers = Object.fromEntries(
-	(Object.keys(REQUEST_PLACE) as (keyof Requests)[]).map((name) => [
+	(Object.keys(REQUEST_PLACE) as Array<keyof Requests>).map((name) => [
 		name,
-		(params: Requests[keyof Requests]["params"]) => fx.request(name, params as never),
+		(params: Requests[keyof Requests]["params"]) => fx.request(name, params),
 	]),
 ) as unknown as RequestHandlers;
 
 const probe = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => new Response("") });
 const port = probe.port ?? 0;
+
 probe.stop(true);
 
 const access = createBrowserAccess({
@@ -41,21 +43,29 @@ const access = createBrowserAccess({
 	log: () => {},
 	retry: { tries: 3, ms: 100 },
 });
+
 fx.onEvent((e) => access.broadcast(e));
+
 const link = access.set({ on: true, port }).link ?? "";
 
-const seen: Record<string, string>[] = [];
+const seen: Array<Record<string, string>> = [];
+
 const other = Bun.serve({
 	hostname: "127.0.0.1",
 	port: 0,
 	fetch: (req) => {
-		if (new URL(req.url).pathname === "/seen") return Response.json(seen);
+		if (new URL(req.url).pathname === "/seen") {
+			return Response.json(seen);
+		}
+
 		seen.push(Object.fromEntries(req.headers));
+
 		return new Response("<!doctype html><title>other</title><p>another service</p>", {
 			headers: { "content-type": "text/html" },
 		});
 	},
 });
+
 const lure = Bun.serve({
 	hostname: "127.0.0.1",
 	port: 0,
@@ -66,7 +76,9 @@ const lure = Bun.serve({
 });
 
 console.log(JSON.stringify({ port, link, lure: lure.port, other: other.port }));
+
 process.stdin.resume();
+
 process.stdin.on("end", () => {
 	access.set({ on: false });
 	other.stop(true);

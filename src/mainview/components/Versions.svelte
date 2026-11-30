@@ -15,6 +15,7 @@
 	const before = $derived(done ? (from ?? app.installed) : app.installed);
 	const after = $derived(done ? app.installed : app.latest);
 	const pending = $derived(!isQuiet(app) && after !== null && after !== before);
+
 	// One axis for every row: with nothing installed the installed slot stays empty, then the arrow.
 	const absent = $derived(pending && before === null);
 </script>

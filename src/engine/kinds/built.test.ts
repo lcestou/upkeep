@@ -3,14 +3,17 @@ import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node
 import { dirname, join } from "node:path";
 import type { AppSpec } from "../../shared/types";
 import type { RunOpts, ProcessResult } from "../run";
-import { DEFAULT_SETTINGS, type Inflight, readInflight } from "../store";
+import { DEFAULT_SETTINGS, readInflight } from "../store";
+import type { Inflight } from "../store";
 import { ok, strictRun, tempHome } from "../testkit";
-import { type Built, prepareBuilt, rootArgvs, SUDO_REFUSED } from "./built";
+import { prepareBuilt, rootArgvs, SUDO_REFUSED } from "./built";
+import type { Built } from "./built";
 import type { KindCtx } from "./context";
 
 let t: ReturnType<typeof tempHome>;
 let srv = "";
 let proc = "";
+
 beforeEach(() => {
 	t = tempHome("built");
 	srv = join(t.paths.home, "srv");
@@ -18,6 +21,7 @@ beforeEach(() => {
 	mkdirSync(proc);
 	put(join(srv, "bin/srv"), "srv 1");
 });
+
 afterEach(() => t.cleanup());
 
 function put(file: string, text: string): void {
@@ -40,6 +44,7 @@ const SERVE = {
 	since: ["since", "srv"],
 	health: "http://127.0.0.1:1/health",
 };
+
 const PAUSE = {
 	name: "api",
 	active: ["is-active", "api"],
@@ -64,41 +69,74 @@ const spec = (extra: Partial<AppSpec> = {}): AppSpec => ({
 	serve: [SERVE],
 	...extra,
 });
+
 const target = { from: "1.0", version: "1.1", tag: "v1.1" };
 
-type Answer = ProcessResult | undefined | ((argv: string[], opts: RunOpts) => ProcessResult | undefined);
+type Answer = ProcessResult | undefined | ((argv: Array<string>, opts: RunOpts) => ProcessResult | undefined);
 
 /** A box where everything succeeds unless a test overrides a command by its joined argv. */
 function box(over: Record<string, Answer> = {}) {
 	const pids: Record<string, number> = { git: 101, freeze: 102, bash: 103 };
-	const markers: { argv: string; marker: Inflight | null }[] = [];
+	const markers: Array<{ argv: string; marker: Inflight | null }> = [];
+
 	const rec = strictRun((argv, opts) => {
 		const key = argv.join(" ");
 		markers.push({ argv: key, marker: readInflight(t.paths) });
 		const o = over[key];
-		if (o !== undefined) return typeof o === "function" ? o(argv, opts) : o;
+
+		if (o !== undefined) {
+			return typeof o === "function" ? o(argv, opts) : o;
+		}
+
 		const [cmd, ...rest] = argv;
-		if (cmd === "sudo" && rest[1] === "-l") return ok();
-		if (cmd === "queue-busy") return fail();
-		if (cmd === "is-active") return ok();
-		if (cmd === "stop" || cmd === "start" || (cmd === "sudo" && rest[1] !== "-l")) return ok();
-		if (cmd === "since") return ok("100\n");
+
+		if (cmd === "sudo" && rest[1] === "-l") {
+			return ok();
+		}
+
+		if (cmd === "queue-busy") {
+			return fail();
+		}
+
+		if (cmd === "is-active") {
+			return ok();
+		}
+
+		if (cmd === "stop" || cmd === "start" || (cmd === "sudo" && rest[1] !== "-l")) {
+			return ok();
+		}
+
+		if (cmd === "since") {
+			return ok("100\n");
+		}
+
 		if (cmd === "cp") {
 			cpSync(rest[1] ?? "", rest[2] ?? "", {
 				recursive: true,
 				verbatimSymlinks: true,
 			});
+
 			return ok();
 		}
-		if (cmd === "git" && rest[2] === "rev-parse") return ok("c0ffee\n");
-		if (cmd === "git" && rest[2] === "status") return ok("");
+
+		if (cmd === "git" && rest[2] === "rev-parse") {
+			return ok("c0ffee\n");
+		}
+
+		if (cmd === "git" && rest[2] === "status") {
+			return ok("");
+		}
+
 		if (cmd === "git" || cmd === "freeze" || cmd === "bash") {
 			opts.onStart?.(pids[cmd] ?? 1);
 			markers.push({ argv: `${key} (started)`, marker: readInflight(t.paths) });
+
 			return ok(cmd === "freeze" ? "pkg==1\n" : "");
 		}
+
 		return undefined;
 	});
+
 	return { ...rec, markers };
 }
 
@@ -114,6 +152,7 @@ function ctx(run: KindCtx["run"]): KindCtx {
 		procRoot: proc,
 	};
 }
+
 const clock = { start: () => {} };
 
 /** A process in the fake /proc with the start tick recovery compares. */
@@ -121,7 +160,8 @@ function liveProc(pid: number, started: number): void {
 	mkdirSync(join(proc, String(pid)), { recursive: true });
 	writeFileSync(join(proc, String(pid), "stat"), `${pid} (x) S 1 1 1 0 -1 0 0 0 0 0 0 0 0 0 20 0 1 0 ${started} 0 0`);
 }
-const argvs = (calls: { argv: string[] }[]) => calls.map((c) => c.argv.join(" "));
+
+const argvs = (calls: Array<{ argv: Array<string> }>) => calls.map((c) => c.argv.join(" "));
 
 test("a build that fails its check stops nothing in serve, puts the files back and starts what it paused", async () => {
 	const b = box({ "bash -c test -x out": fail("missing") });
@@ -137,15 +177,21 @@ test("a build that fails its check stops nothing in serve, puts the files back a
 test("a failed check names the last line it printed, in the order the lines came, else its own text", async () => {
 	/** A failing check that hands its lines to onLine one by one, the order the real runner keeps across stdout and stderr. */
 	const printing =
-		(lines: string[], timedOut = false): Answer =>
+		(lines: Array<string>, timedOut = false): Answer =>
 		(_argv, opts) => {
-			for (const l of lines) opts.onLine?.(l);
+			for (const l of lines) {
+				opts.onLine?.(l);
+			}
+
 			return { code: 1, stdout: "", stderr: "", timedOut };
 		};
+
 	const reason = async (a: Answer) => {
 		const r = await prepareBuilt(spec(), target, ctx(box({ "bash -c test -x out": a }).run), clock);
+
 		return "failed" in r ? r.failed : "";
 	};
+
 	const said = "The build did not pass its check: %. Nothing was changed.";
 	// The check's own reason, echoed last.
 	expect(
@@ -209,11 +255,16 @@ test("the marker exists with step pause and names the unit before the first paus
 });
 
 test("the fetch, a record step and a build step each put their pid in the marker while they run", async () => {
-	for (const pid of [101, 102, 103]) liveProc(pid, 500 + pid);
+	for (const pid of [101, 102, 103]) {
+		liveProc(pid, 500 + pid);
+	}
+
 	const b = box();
 	const r = (await prepareBuilt(spec(), target, ctx(b.run), clock)) as Built;
+
 	const seen = (prefix: string) =>
 		b.markers.find((m) => m.argv.startsWith(prefix) && m.argv.endsWith("(started)"))?.marker?.tree?.build?.pid;
+
 	expect(seen("git -C")).toBe(101);
 	expect(seen("freeze")).toBe(102);
 	expect(seen("bash -c make all")).toBe(103);
@@ -238,10 +289,12 @@ test("local changes, commits off the remote and a failed fetch each refuse with 
 	).toEqual({
 		failed: "~/srv has local changes. Nothing was changed.",
 	});
+
 	const unpushed = box({
 		[`git -C ${srv} merge-base --is-ancestor HEAD v1.1`]: fail(""),
 		[`git -C ${srv} branch -r --contains HEAD`]: ok(""),
 	});
+
 	expect(await prepareBuilt(spec({ move: "reset" }), target, ctx(unpushed.run), clock)).toEqual({
 		failed: "~/srv has commits that are not on GitHub. Nothing was changed.",
 	});
@@ -262,6 +315,7 @@ test("reset: HEAD on an older tag goes through when origin/<branch> is stale, ch
 		[`git -C ${srv} merge-base --is-ancestor HEAD v1.1`]: ok(),
 		[`git -C ${srv} branch -r --contains HEAD`]: ok(""),
 	});
+
 	const r = await prepareBuilt(spec({ move: "reset" }), target, ctx(b.run), clock);
 	expect("failed" in r).toBe(false);
 	const all = argvs(b.calls);
@@ -277,13 +331,15 @@ test("reset: HEAD outside the tag but on a remote branch still goes through", as
 		[`git -C ${srv} merge-base --is-ancestor HEAD v1.1`]: fail(""),
 		[`git -C ${srv} branch -r --contains HEAD`]: ok("  origin/master\n"),
 	});
+
 	expect("failed" in (await prepareBuilt(spec({ move: "reset" }), target, ctx(b.run), clock))).toBe(false);
 });
 
 test("a hold that is not there is skipped; the one that is gets moved aside", async () => {
 	put(join(srv, "engine/x"), "engine 1");
-	const logs: string[] = [];
+	const logs: Array<string> = [];
 	const b = box();
+
 	const r = await prepareBuilt(
 		spec({
 			hold: ["engine", "terminal/engine"],
@@ -293,6 +349,7 @@ test("a hold that is not there is skipped; the one that is gets moved aside", as
 		{ ...ctx(b.run), log: (l) => logs.push(l) },
 		clock,
 	);
+
 	expect("failed" in r).toBe(false);
 	expect(existsSync(join(srv, "engine.upkeep-live/x"))).toBe(true);
 	expect(existsSync(join(srv, "terminal"))).toBe(false);
@@ -302,6 +359,7 @@ test("a hold that is not there is skipped; the one that is gets moved aside", as
 test("a config pattern that names no file fails the check, writes nothing and stops nothing", async () => {
 	put(join(srv, "terminal/strata-a.json"), '{"port":1}');
 	const b = box();
+
 	const r = await prepareBuilt(
 		spec({
 			keep: ["bin"],
@@ -314,6 +372,7 @@ test("a config pattern that names no file fails the check, writes nothing and st
 		ctx(b.run),
 		clock,
 	);
+
 	expect(r).toEqual({ failed: "The build did not pass its check: config. Nothing was changed." });
 	expect(readFileSync(join(srv, "terminal/strata-a.json"), "utf8")).toBe('{"port":1}');
 	expect(argvs(b.calls).some((a) => a.startsWith("sudo -n stop"))).toBe(false);
@@ -321,9 +380,11 @@ test("a config pattern that names no file fails the check, writes nothing and st
 
 test("a build step that fails is named, and a hold tree goes back to the running copy", async () => {
 	put(join(srv, "engine/x"), "engine 1");
+
 	const b = box({
 		"bash -c make all": () => (put(join(srv, "engine/x"), "half built"), fail("boom")),
 	});
+
 	const r = await prepareBuilt(spec({ hold: ["engine"], keep: ["bin", "engine"] }), target, ctx(b.run), clock);
 	expect(r).toEqual({
 		failed: "Build step failed: make all. Nothing was changed.",
@@ -338,9 +399,11 @@ test("every sudo a table writes runs with -n: in active, in since and inside a b
 		"sudo -n since srv": ok("7\n"),
 		"bash -c sudo -n make install": (_argv, opts) => {
 			opts.onStart?.(1);
+
 			return ok();
 		},
 	});
+
 	const s = spec({
 		build: ["sudo make install"],
 		check_built: [],
@@ -352,6 +415,7 @@ test("every sudo a table writes runs with -n: in active, in since and inside a b
 			},
 		],
 	});
+
 	const r = await prepareBuilt(s, target, ctx(b.run), clock);
 	expect("failed" in r).toBe(false);
 	const all = argvs(b.calls);
@@ -386,6 +450,7 @@ test("the sudo preflight covers every argv field of the table, not only the serv
 			},
 		],
 	};
+
 	expect(rootArgvs(s).map((a) => a.slice(1).join(" "))).toEqual([
 		"busy",
 		"stop p",
@@ -405,8 +470,10 @@ test("a step that already exited records no pid, and the hold copy and the git m
 	const s = spec({ hold: ["bin"], record: [] });
 	const r = await prepareBuilt(s, target, ctx(b.run), clock);
 	expect("failed" in r).toBe(false);
+
 	const during = (prefix: string) =>
 		b.markers.find((m) => m.argv.startsWith(prefix) && m.argv.endsWith("(started)"))?.marker?.tree?.build;
+
 	// git has a live /proc entry; the build step (pid 103) has none, so nothing is recorded for it.
 	expect(during(`git -C ${srv} merge`)).toEqual({ pid: 101, started: 601 });
 	expect(during("bash -c make all")).toBeNull();

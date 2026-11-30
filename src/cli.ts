@@ -12,8 +12,10 @@ import type {
 } from "./shared/types";
 import { SNAPSHOT_HISTORY_KEY } from "./shared/types";
 import { listBackups } from "./engine/backup";
-import { COUNTDOWN_MS, type PowerAction, powerBlocker, powerNow } from "./engine/power";
-import { createEngine, type Engine, type EngineDeps } from "./engine/engine";
+import { COUNTDOWN_MS, powerBlocker, powerNow } from "./engine/power";
+import type { PowerAction } from "./engine/power";
+import { createEngine } from "./engine/engine";
+import type { Engine, EngineDeps } from "./engine/engine";
 import { ensureManifest, loadManifest } from "./engine/manifest";
 import { realDeps } from "./engine/real";
 import { CATALOGUE_URL } from "./bun/about";
@@ -53,7 +55,10 @@ export function checkLine(a: AppState): string {
 		case "ready":
 		case "manual":
 			// Claude Code's plugins have no one version; their detail names the plugins that wait.
-			if (a.versionless) return `  UPDATE: ${a.name}${a.detail ? ` ${a.detail}` : ""}`;
+			if (a.versionless) {
+				return `  UPDATE: ${a.name}${a.detail ? ` ${a.detail}` : ""}`;
+			}
+
 			return `  UPDATE: ${a.name} ${a.installed ?? "unknown"} -> ${a.latest ?? "unknown"}${securityNote(a)}`;
 		// install --all passes these by, so they are not offered as updates.
 		case "held":
@@ -61,8 +66,15 @@ export function checkLine(a: AppState): string {
 		default: {
 			const detail = a.detail ?? "";
 			const broken = `${a.name} will not start`;
-			if (detail.startsWith(broken)) return `  BROKEN: ${a.name} ${detail.slice(a.name.length + 1)}`;
-			if (detail.startsWith("will not start")) return `  BROKEN: ${a.name} ${detail}`;
+
+			if (detail.startsWith(broken)) {
+				return `  BROKEN: ${a.name} ${detail.slice(a.name.length + 1)}`;
+			}
+
+			if (detail.startsWith("will not start")) {
+				return `  BROKEN: ${a.name} ${detail}`;
+			}
+
 			return `  SKIP:   ${a.name} ${detail}`;
 		}
 	}
@@ -70,13 +82,21 @@ export function checkLine(a: AppState): string {
 
 /** The line `install` prints for an event, or null for events a person has no use for (a working app, for instance). */
 function eventLine(e: EngineEvent): string | null {
-	if (e.type === "log") return formatLogLine(e.line);
+	if (e.type === "log") {
+		return formatLogLine(e.line);
+	}
+
 	if (e.type === "app" && ["queued", "working", "done", "failed", "rolled_back", "stopped"].includes(e.app.status)) {
 		// A waiting app whose file came early already has its log line ("Downloaded ahead of its turn").
-		if (e.app.status === "working" || (e.app.status === "queued" && e.app.downloaded)) return null;
+		if (e.app.status === "working" || (e.app.status === "queued" && e.app.downloaded)) {
+			return null;
+		}
+
 		const to = e.app.status === "done" ? ` ${e.app.installed ?? ""}` : "";
+
 		return `[${e.app.key}] ${e.app.status}${to}${e.app.detail ? ` ${e.app.detail}` : ""}`;
 	}
+
 	return null;
 }
 
@@ -86,17 +106,27 @@ function eventLine(e: EngineEvent): string | null {
  */
 async function check(engine: Engine, json: boolean, out: Out): Promise<number> {
 	const printed = new Set<string>();
+
 	const off = engine.subscribe((e) => {
-		if (e.type !== "app" || e.app.status === "checking" || printed.has(e.app.key)) return;
+		if (e.type !== "app" || e.app.status === "checking" || printed.has(e.app.key)) {
+			return;
+		}
+
 		printed.add(e.app.key);
 		out(json ? JSON.stringify(e.app) : checkLine(e.app));
 	});
+
 	await engine.check();
 	await engine.idle();
 	off();
+
 	// After every row: the look at apps on probation runs once the rows are in.
-	for (const a of engine.snapshot().apps)
-		if (a.watch) out(json ? JSON.stringify({ key: a.key, watch: a.watch }) : watchLine({ ...a, watch: a.watch }));
+	for (const a of engine.snapshot().apps) {
+		if (a.watch) {
+			out(json ? JSON.stringify({ key: a.key, watch: a.watch }) : watchLine({ ...a, watch: a.watch }));
+		}
+	}
+
 	return 0;
 }
 
@@ -131,22 +161,34 @@ export function stopOnSignal(
 	gate: Starting,
 ): () => void {
 	let quitting = false;
+
 	const onSignal = () => {
 		const run = engine.snapshot().run;
 		const name = engine.snapshot().apps.find((a) => a.key === run.currentKey)?.name ?? "the current app";
+
 		if (gate.starting && run.phase !== "installing") {
 			if (gate.pending) {
 				out("Quit while an earlier interrupted update was being finished or undone. Run upkeep recover.");
+
 				return signals.exit(130);
 			}
+
 			gate.pending = true;
 			out("Stopping: no app will be installed. Press Ctrl-C again to quit at once.");
+
 			return;
 		}
-		if (run.phase !== "installing") return signals.exit(130);
+
+		if (run.phase !== "installing") {
+			return signals.exit(130);
+		}
+
 		if (run.stoppingNow) {
 			// Children run in their own process groups, so the terminal's Ctrl-C never reached the step: end it here.
-			if (quitting) return;
+			if (quitting) {
+				return;
+			}
+
 			quitting = true;
 			void engine.endStep().then((left) => {
 				// With no step left to end, the put-back may already have finished: say so rather than assume it did not.
@@ -159,15 +201,24 @@ export function stopOnSignal(
 				);
 				signals.exit(130);
 			});
+
 			return;
 		}
+
 		out(`Stopping: putting ${name} back. Press Ctrl-C again to quit at once, which can leave ${name} half-installed.`);
 		engine.stopNow();
 	};
-	const names: StopSignal[] = ["SIGINT", "SIGTERM", "SIGHUP"];
-	for (const n of names) signals.on(n, onSignal);
+
+	const names: Array<StopSignal> = ["SIGINT", "SIGTERM", "SIGHUP"];
+
+	for (const n of names) {
+		signals.on(n, onSignal);
+	}
+
 	return () => {
-		for (const n of names) signals.off(n, onSignal);
+		for (const n of names) {
+			signals.off(n, onSignal);
+		}
 	};
 }
 
@@ -175,14 +226,25 @@ export function stopOnSignal(
  * `--then <action>` taken out of install's arguments. Only suspend and poweroff are taken; any other value, or none,
  * is an error, so a typo never runs the install without the action asked for.
  */
-export function thenOf(args: string[]): { action: PowerAction | null; rest: string[] } | { error: string } {
+export function thenOf(args: Array<string>): { action: PowerAction | null; rest: Array<string> } | { error: string } {
 	const at = args.indexOf("--then");
-	if (at === -1) return { action: null, rest: args };
+
+	if (at === -1) {
+		return { action: null, rest: args };
+	}
+
 	const value = args[at + 1];
-	if (value !== "suspend" && value !== "poweroff")
+
+	if (value !== "suspend" && value !== "poweroff") {
 		return { error: `--then takes suspend or poweroff, not ${value ?? "nothing"}.` };
+	}
+
 	const rest = args.filter((_, i) => i !== at && i !== at + 1);
-	if (rest.includes("--then")) return { error: "--then is given once." };
+
+	if (rest.includes("--then")) {
+		return { error: "--then is given once." };
+	}
+
 	return { action: value, rest };
 }
 
@@ -200,28 +262,45 @@ export async function powerAfter(
 	wait: (ms: number) => Promise<void> = (ms) => Bun.sleep(ms),
 ): Promise<number> {
 	const seconds = COUNTDOWN_MS / 1000;
+
 	const say = (text: string, value: { in?: number; cancelled?: boolean; refused?: string }) =>
 		out(json ? JSON.stringify({ after: action, ...value }) : text);
+
 	say(`${action === "suspend" ? "Suspending" : "Shutting down"} in ${seconds} s. Press Ctrl-C to cancel.`, {
 		in: seconds,
 	});
 	const { promise: cancelled, resolve } = Promise.withResolvers<boolean>();
 	const cancel = () => resolve(true);
-	const names: StopSignal[] = ["SIGINT", "SIGTERM", "SIGHUP"];
-	for (const n of names) signals.on(n, cancel);
+	const names: Array<StopSignal> = ["SIGINT", "SIGTERM", "SIGHUP"];
+
+	for (const n of names) {
+		signals.on(n, cancel);
+	}
+
 	let stop: boolean;
+
 	try {
 		stop = await Promise.race([wait(COUNTDOWN_MS).then(() => false), cancelled]);
 	} finally {
-		for (const n of names) signals.off(n, cancel);
+		for (const n of names) {
+			signals.off(n, cancel);
+		}
 	}
+
 	if (stop) {
 		say("Cancelled. The PC stays on.", { cancelled: true });
+
 		return 0;
 	}
+
 	const refused = await powerNow(run, action);
-	if (refused === null) return 0;
+
+	if (refused === null) {
+		return 0;
+	}
+
 	say(`The system refused to ${action === "suspend" ? "suspend" : "shut down"}: ${refused}`, { refused });
+
 	return 1;
 }
 
@@ -234,7 +313,7 @@ export async function powerAfter(
 async function install(
 	engine: Engine,
 	deps: EngineDeps,
-	args: string[],
+	args: Array<string>,
 	json: boolean,
 	out: Out,
 	signals: Signals,
@@ -243,58 +322,89 @@ async function install(
 	const gate: Starting = { starting: false, pending: false };
 	const unlisten = stopOnSignal(engine, signals, out, gate);
 	let code: number;
+
 	try {
 		code = await installRun(engine, args, json, out, gate);
 	} finally {
 		unlisten();
 	}
-	if (!after) return code;
+
+	if (!after) {
+		return code;
+	}
+
 	// Ctrl-C during the run was Stop now; from here on it cancels the countdown instead.
-	if (code === 0 && powerBlocker(engine.snapshot().run, false) === null)
+	if (code === 0 && powerBlocker(engine.snapshot().run, false) === null) {
 		return powerAfter(after, deps.run, json, out, signals);
+	}
+
 	const not = after === "suspend" ? "suspending" : "shutting down";
 	out(json ? JSON.stringify({ after, cancelled: true }) : `Not ${not}: not every app updated.`);
+
 	return code;
 }
 
 /** install's body, with Ctrl-C already turned into Stop now; a press while the install starts stops it once started. */
-async function installRun(engine: Engine, args: string[], json: boolean, out: Out, gate: Starting): Promise<number> {
+async function installRun(
+	engine: Engine,
+	args: Array<string>,
+	json: boolean,
+	out: Out,
+	gate: Starting,
+): Promise<number> {
 	await engine.check();
 	await engine.idle();
 	const auto = args.includes("--auto");
 	// An app named by key skips the release wait; --all and --auto keep it.
 	const named = !args.includes("--all") && !auto;
 	const keys = args.includes("--all") ? engine.readyKeys(false) : args;
+
 	const off = engine.subscribe((e) => {
-		if (json) out(JSON.stringify(e));
-		else {
+		if (json) {
+			out(JSON.stringify(e));
+		} else {
 			const line = eventLine(e);
-			if (line) out(line);
+
+			if (line) {
+				out(line);
+			}
 		}
 	});
+
 	gate.starting = true;
+
 	const r: Awaited<ReturnType<Engine["installAuto"]>> = auto
 		? await engine.installAuto()
 		: await engine.install(keys, named);
+
 	gate.starting = false;
+
 	// Waiting for an unmetered connection or mains power is the setting working, not a failure.
 	if (r.wait) {
 		off();
 		const reason = `Automatic updates wait: ${r.wait === "metered" ? "the connection is metered" : "on battery"}.`;
 		out(json ? JSON.stringify({ started: false, wait: r.wait, reason }) : reason);
+
 		return 0;
 	}
+
 	// Pressed during the recovery or setup: the run stops before its first app.
-	if (r.started && gate.pending) engine.stopNow();
+	if (r.started && gate.pending) {
+		engine.stopNow();
+	}
+
 	if (!r.started) {
 		off();
 		const reason = r.reason ?? "Nothing to install.";
 		out(json ? JSON.stringify({ started: false, reason }) : reason);
+
 		return 1;
 	}
+
 	await engine.idle();
 	off();
 	const results = engine.snapshot().run.results;
+
 	return results.length > 0 && results.every((x) => x.result === "updated") ? 0 : 1;
 }
 
@@ -308,17 +418,25 @@ async function restore(
 	out: Out,
 ): Promise<number> {
 	const v = version ?? listBackups(deps.paths, key)[0]?.version;
+
 	if (!v) {
 		out(
 			json
 				? JSON.stringify({ key, ok: false, detail: `No restore point for ${key}.` })
 				: `No restore point for ${key}.`,
 		);
+
 		return 1;
 	}
+
 	const r = await engine.restore(key, v);
-	if (json) out(JSON.stringify({ key, version: v, ...r }));
-	else out(r.ok ? `Restored ${v}.` : (r.detail ?? "Restore failed."));
+
+	if (json) {
+		out(JSON.stringify({ key, version: v, ...r }));
+	} else {
+		out(r.ok ? `Restored ${v}.` : (r.detail ?? "Restore failed."));
+	}
+
 	return r.ok ? 0 : 1;
 }
 
@@ -338,19 +456,29 @@ const RESULT_TEXT = {
  */
 async function recover(engine: Engine, paths: EngineDeps["paths"], json: boolean, out: Out): Promise<number> {
 	const done = await engine.recover();
+
 	if (json) {
 		const busy = done.length === 0 && readInflight(paths)?.tree;
 		out(JSON.stringify({ busy: Boolean(busy), apps: done }));
+
 		return busy || !done.every((r) => r.ok) ? 1 : 0;
 	}
+
 	// recover() answers nothing both when there is nothing to do and when another process's run holds the lock.
 	if (done.length === 0 && readInflight(paths)?.tree) {
 		out("Another Upkeep run is in progress. Try again when it ends.");
+
 		return 1;
 	}
-	if (done.length === 0) out("Nothing to recover.");
-	for (const r of done)
+
+	if (done.length === 0) {
+		out("Nothing to recover.");
+	}
+
+	for (const r of done) {
 		out(r.ok ? `${r.name}: put back ${r.version ?? ""}` : `${r.name}: could not be put back. See the log.`);
+	}
+
 	return done.every((r) => r.ok) ? 0 : 1;
 }
 
@@ -369,28 +497,46 @@ function status(
 	out: Out,
 ): number {
 	const s = statusOf(engine.snapshot(), lockHeld(paths), loadManifest(ensureManifest(paths, seed)).apps);
+
 	if (metrics) {
 		out(metricsText(s).trimEnd());
+
 		return 0;
 	}
-	if (json) out(JSON.stringify(s));
-	else for (const line of statusLines(s)) out(line);
+
+	if (json) {
+		out(JSON.stringify(s));
+	} else {
+		for (const line of statusLines(s)) {
+			out(line);
+		}
+	}
+
 	return s.checkedAt === null ? 1 : 0;
 }
 
 /** Prints the last 200 runs, in the order the engine returns them. Always exits 0. */
 function history(engine: Engine, json: boolean, out: Out): number {
 	const rows = engine.history(200);
+
 	if (json) {
-		for (const r of rows) out(JSON.stringify(r));
+		for (const r of rows) {
+			out(JSON.stringify(r));
+		}
+
 		return 0;
 	}
-	if (rows.length === 0) out("No runs yet.");
+
+	if (rows.length === 0) {
+		out("No runs yet.");
+	}
+
 	for (const r of rows) {
 		// A Cleanup row has no versions: what it freed stands in their place, and nothing when that went unmeasured
 		// (apt does not say what autoremove freed). The snapshot before a System install has none either, and one
 		// taken reads as Taken.
 		const snapshot = r.key === SNAPSHOT_HISTORY_KEY;
+
 		const what =
 			r.freed !== undefined
 				? r.freed > 0
@@ -399,18 +545,27 @@ function history(engine: Engine, json: boolean, out: Out): number {
 				: snapshot
 					? ""
 					: ` ${r.from ?? "?"} to ${r.to ?? "?"}`;
+
 		const result = snapshot && r.result === "updated" ? "Taken" : RESULT_TEXT[r.result];
 		const checked = r.checked ? ` (${CHECKED_TEXT[r.checked]})` : "";
 		out(`${r.at} ${r.name}${what} ${result}${r.detail ? ` ${r.detail}` : ""}${checked}`);
 	}
+
 	return 0;
 }
 
 /** The apps in apps.toml, read without a check: one line each, or one JSON object each. Problems in the file are named. */
 function list(deps: EngineDeps, json: boolean, out: Out): number {
 	const { apps, errors } = loadManifest(ensureManifest(deps.paths, deps.seedManifest));
-	for (const a of apps) out(json ? JSON.stringify(a) : `${a.key}  ${a.name}  ${a.kind}${a.repo ? `  ${a.repo}` : ""}`);
-	for (const e of errors) out(json ? JSON.stringify({ problem: e }) : `apps.toml: ${e}`);
+
+	for (const a of apps) {
+		out(json ? JSON.stringify(a) : `${a.key}  ${a.name}  ${a.kind}${a.repo ? `  ${a.repo}` : ""}`);
+	}
+
+	for (const e of errors) {
+		out(json ? JSON.stringify({ problem: e }) : `apps.toml: ${e}`);
+	}
+
 	return errors.length > 0 ? 1 : 0;
 }
 
@@ -418,8 +573,9 @@ function list(deps: EngineDeps, json: boolean, out: Out): number {
  * The suggestion `add` may write without asking: suggest() answers at most one, and it counts when it is sure (a
  * repo, a link, a file that names its source) or comes from the catalogue. A repo guessed from a file's name is not.
  */
-export function pickSure(suggestions: Suggestion[]): Suggestion | null {
+export function pickSure(suggestions: Array<Suggestion>): Suggestion | null {
 	const [found] = suggestions;
+
 	return found && (found.confidence === "sure" || found.source === "catalogue") ? found : null;
 }
 
@@ -431,8 +587,10 @@ export function pickSure(suggestions: Suggestion[]): Suggestion | null {
 async function add(engine: Engine, input: string, json: boolean, out: Out): Promise<number> {
 	const { suggestions, problem } = await engine.suggest(input);
 	const pick = pickSure(suggestions);
+
 	if (!pick) {
 		const [found] = suggestions;
+
 		const reason =
 			problem ??
 			(found?.spec.kind === "source"
@@ -440,24 +598,46 @@ async function add(engine: Engine, input: string, json: boolean, out: Out): Prom
 				: found
 					? `${input} looks like ${found.spec.repo ?? found.spec.name}, but that is a guess; add the repo by name.`
 					: `Nothing found for ${input}.`);
-		if (json) out(JSON.stringify({ added: [], problem: reason, candidate: found?.spec ?? null }));
-		else out(reason);
+
+		if (json) {
+			out(JSON.stringify({ added: [], problem: reason, candidate: found?.spec ?? null }));
+		} else {
+			out(reason);
+		}
+
 		return 1;
 	}
+
 	// A sure match Add app refuses (a script or another tool at its install path, already in the list) is refused here too.
 	if (pick.problem) {
-		if (json) out(JSON.stringify({ added: [], problem: pick.problem, candidate: pick.spec }));
-		else out(pick.problem);
+		if (json) {
+			out(JSON.stringify({ added: [], problem: pick.problem, candidate: pick.spec }));
+		} else {
+			out(pick.problem);
+		}
+
 		return 1;
 	}
+
 	const r = await engine.addApps([pick.spec]);
+
 	// What else already keeps the app up to date, as Add app's card says it: a note, never a refusal.
-	if (json) out(JSON.stringify(pick.also ? { ...r, also: pick.also } : r));
-	else {
-		for (const k of r.added) out(`Added ${k}.`);
-		for (const line of pick.also ?? []) out(`Note: ${line}`);
-		for (const p of r.problems) out(`${p.key}: ${p.detail}`);
+	if (json) {
+		out(JSON.stringify(pick.also ? { ...r, also: pick.also } : r));
+	} else {
+		for (const k of r.added) {
+			out(`Added ${k}.`);
+		}
+
+		for (const line of pick.also ?? []) {
+			out(`Note: ${line}`);
+		}
+
+		for (const p of r.problems) {
+			out(`${p.key}: ${p.detail}`);
+		}
 	}
+
 	return r.added.length > 0 ? 0 : 1;
 }
 
@@ -472,8 +652,13 @@ const CHECKED_TEXT = {
 /** Holds an app's updates or releases its hold, as the window's button does; on or off is required, and an unknown key fails. */
 function hold(engine: Engine, key: string, to: string, json: boolean, out: Out): number {
 	const ok = engine.setHold(key, to === "on");
-	if (json) out(JSON.stringify({ key, held: to === "on", ok }));
-	else out(ok ? (to === "on" ? `Holding ${key}.` : `Released the hold on ${key}.`) : MESSAGES.noAppInList(key));
+
+	if (json) {
+		out(JSON.stringify({ key, held: to === "on", ok }));
+	} else {
+		out(ok ? (to === "on" ? `Holding ${key}.` : `Released the hold on ${key}.`) : MESSAGES.noAppInList(key));
+	}
+
 	return ok ? 0 : 1;
 }
 
@@ -484,24 +669,37 @@ function hold(engine: Engine, key: string, to: string, json: boolean, out: Out):
  */
 function pause(engine: Engine, paths: EngineDeps["paths"], key: string, to: string, json: boolean, out: Out): number {
 	const days = to === "off" ? null : /^\d+$/.test(to) ? Number(to) : Number.NaN;
+
 	if (days !== null && !(days >= 1 && days <= 365)) {
 		out(json ? JSON.stringify({ key, ok: false }) : "pause takes a number of days from 1 to 365, or off.");
+
 		return 2;
 	}
+
 	const ok = engine.setPause(key, days);
 	const until = ok && days !== null ? (loadState(paths).pause[key] ?? null) : null;
-	if (json) out(JSON.stringify({ key, until, ok }));
-	else if (!ok)
+
+	if (json) {
+		out(JSON.stringify({ key, until, ok }));
+	} else if (!ok) {
 		out(engine.isHeld(key) ? `${key} is held. Release the hold first, then pause it.` : MESSAGES.noAppInList(key));
-	else out(until ? `Paused ${key} until ${localDay(until)}.` : `Resumed ${key}.`);
+	} else {
+		out(until ? `Paused ${key} until ${localDay(until)}.` : `Resumed ${key}.`);
+	}
+
 	return ok ? 0 : 1;
 }
 
 /** Takes an app off the list. The app itself, its files and its restore points stay. */
 async function remove(engine: Engine, key: string, json: boolean, out: Out): Promise<number> {
 	const r = await engine.removeApp(key);
-	if (json) out(JSON.stringify({ key, ...r }));
-	else out(r.ok ? `Removed ${key}.` : (r.detail ?? `Could not remove ${key}.`));
+
+	if (json) {
+		out(JSON.stringify({ key, ...r }));
+	} else {
+		out(r.ok ? `Removed ${key}.` : (r.detail ?? `Could not remove ${key}.`));
+	}
+
 	return r.ok ? 0 : 1;
 }
 
@@ -511,24 +709,31 @@ async function remove(engine: Engine, key: string, json: boolean, out: Out): Pro
  */
 function exportTo(deps: EngineDeps, file: string | undefined, json: boolean, out: Out): number {
 	const setup = exportSetup(deps.paths, deps.seedManifest, deps.now());
+
 	if (file === undefined) {
 		out(json ? JSON.stringify(setup) : JSON.stringify(setup, null, "\t"));
+
 		return 0;
 	}
+
 	try {
 		writeFileSync(file, `${JSON.stringify(setup, null, "\t")}\n`);
-	} catch (err) {
-		const problem = `Could not write ${file}: ${err instanceof Error ? err.message : String(err)}`;
+	} catch (error) {
+		const problem = `Could not write ${file}: ${error instanceof Error ? error.message : String(error)}`;
 		out(json ? JSON.stringify({ ok: false, problem }) : problem);
+
 		return 1;
 	}
+
 	out(json ? JSON.stringify({ ok: true, file }) : `Exported to ${file}.`);
+
 	return 0;
 }
 
 /** Says why a command did nothing, as text or as {"ok": false, "problems"} under --json. Always exit code 1. */
 function refuse(problem: string, json: boolean, out: Out): number {
 	out(json ? JSON.stringify({ ok: false, problems: [problem] }) : problem);
+
 	return 1;
 }
 
@@ -555,26 +760,57 @@ const PROTECTION_NAME = {
  * each setting the file turns on that is off here, a release wait it shortens, and a notice address it sets. A file that only turns settings on prints no app header.
  */
 function printAsk(file: string, ask: ImportAsk, out: Out): void {
-	if (ask.apps.length > 0) out(`${file} has apps that run these commands on this computer:`);
+	if (ask.apps.length > 0) {
+		out(`${file} has apps that run these commands on this computer:`);
+	}
+
 	for (const a of ask.apps) {
 		out(`  ${a.name} (${a.key})`);
-		for (const c of a.commands) out(`    ${c}`);
+
+		for (const c of a.commands) {
+			out(`    ${c}`);
+		}
 	}
-	if (ask.apps.length > 0 && ask.plain > 0)
+
+	if (ask.apps.length > 0 && ask.plain > 0) {
 		out(
 			ask.plain === 1
 				? "and 1 app that only installs its release files, without root."
 				: `and ${ask.plain} apps that only install their release files, without root.`,
 		);
-	if (ask.turnsOn.length > 0) out(`${file} turns on these settings on this computer:`);
-	for (const k of ask.turnsOn) out(`  ${SWITCH_NAME[k]}`);
-	if (ask.turnsOff.length > 0) out(`${file} turns off these settings on this computer:`);
-	for (const k of ask.turnsOff) out(`  ${PROTECTION_NAME[k]}`);
-	if (ask.waitDays) out(`${file} shortens this setting on this computer:`);
-	if (ask.waitDays)
+	}
+
+	if (ask.turnsOn.length > 0) {
+		out(`${file} turns on these settings on this computer:`);
+	}
+
+	for (const k of ask.turnsOn) {
+		out(`  ${SWITCH_NAME[k]}`);
+	}
+
+	if (ask.turnsOff.length > 0) {
+		out(`${file} turns off these settings on this computer:`);
+	}
+
+	for (const k of ask.turnsOff) {
+		out(`  ${PROTECTION_NAME[k]}`);
+	}
+
+	if (ask.waitDays) {
+		out(`${file} shortens this setting on this computer:`);
+	}
+
+	if (ask.waitDays) {
 		out(`  Wait before offering a new release: ${waitWords(ask.waitDays.from)} -> ${waitWords(ask.waitDays.to)}`);
-	if (ask.webhook) out(`${file} sends Upkeep's notices, with the app list, to this address:`);
-	if (ask.webhook) out(`  ${ask.webhook}`);
+	}
+
+	if (ask.webhook) {
+		out(`${file} sends Upkeep's notices, with the app list, to this address:`);
+	}
+
+	if (ask.webhook) {
+		out(`  ${ask.webhook}`);
+	}
 }
 
 /** A release wait as Settings words it, in English: "Off", "1 day", "3 days". */
@@ -589,36 +825,56 @@ const waitWords = (d: number) => (d === 0 ? "Off" : d === 1 ? "1 day" : `${d} da
  */
 function importFrom(deps: EngineDeps, file: string, sure: boolean, json: boolean, out: Out): number {
 	let text: string;
+
 	try {
 		text = readFileSync(file, "utf8");
-	} catch (err) {
-		return refuse(`Could not read ${file}: ${err instanceof Error ? err.message : String(err)}`, json, out);
+	} catch (error) {
+		return refuse(`Could not read ${file}: ${error instanceof Error ? error.message : String(error)}`, json, out);
 	}
+
 	let mine: boolean;
+
 	try {
 		mine = claimLock(deps.paths);
-	} catch (err) {
-		return refuse(`Could not take the run lock: ${err instanceof Error ? err.message : String(err)}`, json, out);
+	} catch (error) {
+		return refuse(`Could not take the run lock: ${error instanceof Error ? error.message : String(error)}`, json, out);
 	}
-	if (!mine) return refuse(MESSAGES.importDuringRun(), json, out);
+
+	if (!mine) {
+		return refuse(MESSAGES.importDuringRun(), json, out);
+	}
+
 	try {
 		let r = importSetup(deps.paths, deps.seedManifest, text, deps.now());
+
 		if ("ask" in r && sure) {
-			if (!json) printAsk(file, r.ask, out);
+			if (!json) {
+				printAsk(file, r.ask, out);
+			}
+
 			r = importSetup(deps.paths, deps.seedManifest, text, deps.now(), true);
 		}
-		if (json) out(JSON.stringify(r));
-		else if (r.ok) {
+
+		if (json) {
+			out(JSON.stringify(r));
+		} else if (r.ok) {
 			out(`Imported ${r.apps} apps. The files it replaced are kept beside them as .pre-import-<time>.`);
-			if (r.autoOff.length > 0)
+
+			if (r.autoOff.length > 0) {
 				out(
 					`Automatic installs came in off for ${r.autoOff.join(", ")}: new here or changed from this computer's table.`,
 				);
+			}
 		} else if ("ask" in r) {
 			printAsk(file, r.ask, out);
 			out("Nothing was changed. Read the list, then run it again with --yes to import.");
 			out("Automatic installs come in off for every app that is new here or differs from this computer's table.");
-		} else for (const p of r.problems) out(p);
+		} else {
+			for (const p of r.problems) {
+				out(p);
+			}
+		}
+
 		return r.ok ? 0 : 1;
 	} finally {
 		releaseLock(deps.paths);
@@ -627,7 +883,7 @@ function importFrom(deps: EngineDeps, file: string, sure: boolean, json: boolean
 
 /** Runs one command line. Returns the exit code. */
 export async function main(
-	argv: string[],
+	argv: Array<string>,
 	deps: EngineDeps,
 	out: Out = (l) => console.log(l),
 	signals: Signals = process,
@@ -635,39 +891,80 @@ export async function main(
 	const [cmd, ...rest] = argv;
 	const json = rest.includes("--json");
 	const args = rest.filter((a) => a !== "--json");
-	if (cmd === "check" && args.length === 0) return check(createEngine(deps), json, out);
+
+	if (cmd === "check" && args.length === 0) {
+		return check(createEngine(deps), json, out);
+	}
+
 	if (cmd === "install") {
 		const t = thenOf(args);
+
 		if ("error" in t) {
 			out(t.error);
 			out(USAGE);
+
 			return 2;
 		}
-		if (t.rest.length > 0) return install(createEngine(deps), deps, t.rest, json, out, signals, t.action);
+
+		if (t.rest.length > 0) {
+			return install(createEngine(deps), deps, t.rest, json, out, signals, t.action);
+		}
 	}
-	if (cmd === "restore" && (args.length === 1 || args.length === 2) && args[0])
+
+	if (cmd === "restore" && (args.length === 1 || args.length === 2) && args[0]) {
 		return restore(createEngine(deps), deps, args[0], args[1], json, out);
-	if (cmd === "status" && args.filter((a) => a !== "--metrics").length === 0)
+	}
+
+	if (cmd === "status" && args.filter((a) => a !== "--metrics").length === 0) {
 		return status(createEngine(deps), deps.paths, deps.seedManifest, json, args.includes("--metrics"), out);
-	if (cmd === "history" && args.length === 0) return history(createEngine(deps), json, out);
-	if (cmd === "recover" && args.length === 0) return recover(createEngine(deps), deps.paths, json, out);
-	if (cmd === "list" && args.length === 0) return list(deps, json, out);
-	if (cmd === "add" && args.length === 1 && args[0]) return add(createEngine(deps), args[0], json, out);
-	if (cmd === "remove" && args.length === 1 && args[0]) return remove(createEngine(deps), args[0], json, out);
-	if (cmd === "hold" && args.length === 2 && args[0] && (args[1] === "on" || args[1] === "off"))
+	}
+
+	if (cmd === "history" && args.length === 0) {
+		return history(createEngine(deps), json, out);
+	}
+
+	if (cmd === "recover" && args.length === 0) {
+		return recover(createEngine(deps), deps.paths, json, out);
+	}
+
+	if (cmd === "list" && args.length === 0) {
+		return list(deps, json, out);
+	}
+
+	if (cmd === "add" && args.length === 1 && args[0]) {
+		return add(createEngine(deps), args[0], json, out);
+	}
+
+	if (cmd === "remove" && args.length === 1 && args[0]) {
+		return remove(createEngine(deps), args[0], json, out);
+	}
+
+	if (cmd === "hold" && args.length === 2 && args[0] && (args[1] === "on" || args[1] === "off")) {
 		return hold(createEngine(deps), args[0], args[1], json, out);
-	if (cmd === "pause" && args.length === 2 && args[0] && args[1])
+	}
+
+	if (cmd === "pause" && args.length === 2 && args[0] && args[1]) {
 		return pause(createEngine(deps), deps.paths, args[0], args[1], json, out);
-	if (cmd === "export" && args.length <= 1) return exportTo(deps, args[0], json, out);
+	}
+
+	if (cmd === "export" && args.length <= 1) {
+		return exportTo(deps, args[0], json, out);
+	}
+
 	if (cmd === "import") {
 		const files = args.filter((a) => a !== "--yes");
-		if (files.length === 1 && files[0]) return importFrom(deps, files[0], args.includes("--yes"), json, out);
+
+		if (files.length === 1 && files[0]) {
+			return importFrom(deps, files[0], args.includes("--yes"), json, out);
+		}
 	}
+
 	out(USAGE);
+
 	return 2;
 }
 
-if (import.meta.main)
+if (import.meta.main) {
 	process.exit(
 		await main(process.argv.slice(2), {
 			...realDeps(
@@ -679,3 +976,4 @@ if (import.meta.main)
 			version: pkg.version,
 		}),
 	);
+}

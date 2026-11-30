@@ -24,6 +24,7 @@ import type { KindCtx } from "./context";
 let t: ReturnType<typeof tempHome>;
 let dir = "";
 let proc = "";
+
 beforeEach(() => {
 	t = tempHome("built-install");
 	dir = join(t.paths.home, "srv");
@@ -32,12 +33,14 @@ beforeEach(() => {
 	put(join(dir, "bin/srv"), "version f2918cabb");
 	put(join(dir, "lib/core.so"), "core 1");
 });
+
 afterEach(() => t.cleanup());
 
 function put(file: string, text: string): void {
 	mkdirSync(dirname(file), { recursive: true });
 	writeFileSync(file, text);
 }
+
 const fail = (stderr = "no"): ProcessResult => ({
 	code: 1,
 	stdout: "",
@@ -48,14 +51,21 @@ const fail = (stderr = "no"): ProcessResult => ({
 /** Every file under root with its content, so a tree can be compared byte for byte. */
 function hashTree(root: string): Record<string, string> {
 	const out: Record<string, string> = {};
+
 	const walk = (d: string) => {
 		for (const e of readdirSync(d, { withFileTypes: true })) {
 			const p = join(d, e.name);
-			if (e.isDirectory()) walk(p);
-			else out[p.slice(root.length)] = new Bun.CryptoHasher("sha256").update(readFileSync(p)).digest("hex");
+
+			if (e.isDirectory()) {
+				walk(p);
+			} else {
+				out[p.slice(root.length)] = new Bun.CryptoHasher("sha256").update(readFileSync(p)).digest("hex");
+			}
 		}
 	};
+
 	walk(root);
+
 	return out;
 }
 
@@ -81,71 +91,137 @@ function fakeBox(
 	let startCalls = 0;
 	let stopCalls = 0;
 	const newVersion = o.newVersion ?? "a1b2c3d4e";
-	const rec = strictRun((argv: string[], opts: RunOpts) => {
+
+	const rec = strictRun((argv: Array<string>, opts: RunOpts) => {
 		const key = argv.join(" ");
 		const [cmd, ...rest] = argv;
-		if (cmd === "sudo" && rest[0] === "-n" && rest[1] === "-l") return ok();
+
+		if (cmd === "sudo" && rest[0] === "-n" && rest[1] === "-l") {
+			return ok();
+		}
+
 		const crashing = o.crashes !== undefined && svc.running && svc.servedVersion === newVersion;
-		if (key === "is-active srv") return svc.running && !crashing ? ok() : fail();
+
+		if (key === "is-active srv") {
+			return svc.running && !crashing ? ok() : fail();
+		}
+
 		if (key === "sudo -n stop srv") {
 			stopCalls += 1;
-			if (o.stopFailsAfter !== undefined && stopCalls > o.stopFailsAfter) return fail("refused");
+
+			if (o.stopFailsAfter !== undefined && stopCalls > o.stopFailsAfter) {
+				return fail("refused");
+			}
+
 			svc.running = false;
+
 			return ok();
 		}
+
 		if (key === "sudo -n start srv") {
 			startCalls += 1;
-			if (o.startFails && startCalls <= o.startFails) return fail("unit failed");
+
+			if (o.startFails && startCalls <= o.startFails) {
+				return fail("unit failed");
+			}
+
 			svc.running = true;
-			if (!o.sinceStuck) svc.starts += 1;
+
+			if (!o.sinceStuck) {
+				svc.starts += 1;
+			}
+
 			svc.servedVersion = readFileSync(join(dir, "bin/srv"), "utf8").replace("version ", "");
+
 			return ok();
 		}
+
 		if (key === "since srv") {
-			if (crashing && o.crashes === "restart") svc.starts += 1;
+			if (crashing && o.crashes === "restart") {
+				svc.starts += 1;
+			}
+
 			return ok(`${svc.starts}\n`);
 		}
-		if (key === "print-version") return ok(`${readFileSync(join(dir, "bin/srv"), "utf8").replace("version ", "")}\n`);
+
+		if (key === "print-version") {
+			return ok(`${readFileSync(join(dir, "bin/srv"), "utf8").replace("version ", "")}\n`);
+		}
+
 		if (cmd === "cp") {
 			cpSync(rest[1] ?? "", rest[2] ?? "", {
 				recursive: true,
 				verbatimSymlinks: true,
 			});
+
 			return ok();
 		}
+
 		if (cmd === "install") {
 			cpSync(rest[2] ?? "", rest[3] ?? "");
+
 			return ok();
 		}
+
 		if (cmd === "mv") {
 			renameSync(rest[1] ?? "", rest[2] ?? "");
+
 			return ok();
 		}
-		if (cmd === "rm") return ok();
+
+		if (cmd === "rm") {
+			return ok();
+		}
+
 		if (cmd === "ln" && rest[0] === "-sfn") {
 			rmSync(rest[2] ?? "", { force: true });
 			symlinkSync(rest[1] ?? "", rest[2] ?? "");
+
 			return ok();
 		}
-		if (cmd === "git" && rest[2] === "rev-parse") return ok("c0ffee\n");
-		if (cmd === "git" && rest[2] === "status") return ok("");
-		if (cmd === "git" && rest[2] === "branch") return ok("origin/main\n");
-		if (cmd === "git") return ok();
-		if (cmd === "needs") return ok("");
+
+		if (cmd === "git" && rest[2] === "rev-parse") {
+			return ok("c0ffee\n");
+		}
+
+		if (cmd === "git" && rest[2] === "status") {
+			return ok("");
+		}
+
+		if (cmd === "git" && rest[2] === "branch") {
+			return ok("origin/main\n");
+		}
+
+		if (cmd === "git") {
+			return ok();
+		}
+
+		if (cmd === "needs") {
+			return ok("");
+		}
+
 		if (key === "bash -c make all") {
 			opts.onStart?.(4242);
-			if (o.buildFails) return fail("compile error");
+
+			if (o.buildFails) {
+				return fail("compile error");
+			}
+
 			o.onBuild?.();
 			put(join(dir, "bin/srv"), `version ${newVersion}`);
 			put(join(dir, "lib/core.so"), "core 2");
+
 			return ok();
 		}
+
 		return undefined;
 	});
+
 	const fetch: FetchLike = async () =>
 		svc.running && !o.healthFails && !(o.crashes && svc.servedVersion === newVersion)
 			? new Response('{"status":"ok"}')
 			: new Response("down", { status: 503 });
+
 	return { ...rec, svc, fetch };
 }
 
@@ -158,6 +234,7 @@ const SERVE: Serve = {
 	health: "http://127.0.0.1:1/health",
 	wait_s: 0,
 };
+
 const spec = (extra: Partial<AppSpec> = {}): AppSpec => ({
 	key: "srv",
 	name: "Server",
@@ -172,6 +249,7 @@ const spec = (extra: Partial<AppSpec> = {}): AppSpec => ({
 	serve: [SERVE],
 	...extra,
 });
+
 const target = { from: "f2918cabb", version: "0.9.0", tag: "v0.9.0" };
 
 function ctx(box: ReturnType<typeof fakeBox>): KindCtx {
@@ -186,7 +264,8 @@ function ctx(box: ReturnType<typeof fakeBox>): KindCtx {
 		procRoot: proc,
 	};
 }
-const argvs = (calls: { argv: string[] }[]) => calls.map((c) => c.argv.join(" "));
+
+const argvs = (calls: Array<{ argv: Array<string> }>) => calls.map((c) => c.argv.join(" "));
 
 test("end to end: a good update stops, swaps, starts, proves the restart, and reads the new commit as written", async () => {
 	const box = fakeBox();
@@ -255,12 +334,14 @@ test("a failed health check rolls back and starts the old unit", async () => {
 
 test("a unit that restarts on its own while starting rolls back at once, not after wait_s", async () => {
 	const box = fakeBox({ crashes: "restart" });
-	const logs: string[] = [];
+	const logs: Array<string> = [];
 	const at = Date.now();
+
 	const o = await installBuilt(spec({ serve: [{ ...SERVE, wait_s: 300 }] }), target, {
 		...ctx(box),
 		log: (l) => logs.push(l),
 	});
+
 	expect(Date.now() - at).toBeLessThan(1500);
 	expect(o).toMatchObject({
 		result: "rolled_back",
@@ -274,12 +355,14 @@ test("a unit that restarts on its own while starting rolls back at once, not aft
 
 test("a unit that died after its start rolls back after two looks, not after wait_s", async () => {
 	const box = fakeBox({ crashes: "dead" });
-	const logs: string[] = [];
+	const logs: Array<string> = [];
 	const at = Date.now();
+
 	const o = await installBuilt(spec({ serve: [{ ...SERVE, since: undefined, wait_s: 300 }] }), target, {
 		...ctx(box),
 		log: (l) => logs.push(l),
 	});
+
 	expect(Date.now() - at).toBeLessThan(4000);
 	expect(o).toMatchObject({
 		result: "rolled_back",
@@ -296,17 +379,24 @@ test("a restore point taken before setup moved its files into terminal/ puts the
 	put(join(dir, "engine/strata"), "engine 1");
 	put(join(dir, "strata-swift.json"), '{"port":8092}');
 	symlinkSync("strata-swift.json", join(dir, "strata-active.json"));
+
 	const box = fakeBox({
 		startFails: 1,
 		onBuild: () => {
 			mkdirSync(join(dir, "terminal"));
-			for (const n of [".venv", "engine", "strata-swift.json"]) renameSync(join(dir, n), join(dir, "terminal", n));
+
+			for (const n of [".venv", "engine", "strata-swift.json"]) {
+				renameSync(join(dir, n), join(dir, "terminal", n));
+			}
+
 			rmSync(join(dir, "strata-active.json"));
 			put(join(dir, "terminal/engine/strata"), "engine 2");
 			symlinkSync("strata-swift.json", join(dir, "terminal/strata-active.json"));
 		},
 	});
+
 	const keep = [".venv", "engine", "strata-*.json", "terminal/.venv", "terminal/engine", "terminal/strata-*.json"];
+
 	const o = await installBuilt(
 		spec({
 			keep: ["bin", "lib", ...keep],
@@ -315,6 +405,7 @@ test("a restore point taken before setup moved its files into terminal/ puts the
 		target,
 		ctx(box),
 	);
+
 	expect(o).toMatchObject({ result: "rolled_back", installed: "f2918cabb" });
 	expect(readFileSync(join(dir, ".venv/bin/python"), "utf8")).toBe("python 1");
 	expect(readFileSync(join(dir, "engine/strata"), "utf8")).toBe("engine 1");
@@ -358,6 +449,7 @@ test("prune is skipped when needs prints nothing, and url tests are skipped when
 	put(join(t.paths.home, "builds/old-1/x"), "x");
 	const box = fakeBox();
 	box.svc.running = false;
+
 	const s = spec({
 		needs: ["needs"],
 		prune: ["~/builds/old-*"],
@@ -371,12 +463,18 @@ test("prune is skipped when needs prints nothing, and url tests are skipped when
 			{ name: "runs", run: ["print-version"] },
 		],
 	});
+
 	// needs prints nothing: the restore point refuses, so give it one line for takeTree, then nothing after.
 	let n = 0;
+
 	const run: KindCtx["run"] = async (argv, opts) => {
-		if (argv[0] === "needs") return ++n === 1 ? ok(`${join(t.paths.home, "builds/live")}\n`) : ok("");
+		if (argv[0] === "needs") {
+			return ++n === 1 ? ok(`${join(t.paths.home, "builds/live")}\n`) : ok("");
+		}
+
 		return box.run(argv, opts);
 	};
+
 	const o = await installBuilt(s, target, { ...ctx(box), run });
 	expect(o).toMatchObject({ result: "done" });
 	expect(existsSync(join(t.paths.home, "builds/old-1"))).toBe(true);
@@ -387,28 +485,37 @@ test("a kill between the two place renames still puts the old directory back", a
 	const pkg = join(t.paths.home, "share/pkg");
 	put(join(pkg, "index.js"), "pkg 1");
 	const box = fakeBox();
+
 	const s = spec({
 		stage: "~/stage-{tag}",
 		build: ["make all", "make pkg {stage}"],
 		place: [{ from: "{stage}", to: "~/share/pkg" }],
 	});
+
 	const run: KindCtx["run"] = async (argv, opts) => {
 		const step = argv[2] ?? "";
+
 		if (argv[0] === "bash" && step.startsWith("make pkg ")) {
 			put(join(step.slice("make pkg ".length), "index.js"), "pkg 2");
+
 			return ok();
 		}
+
 		return box.run(argv, opts);
 	};
+
 	let cut = false;
+
 	// The first move of the live directory happens, then the process dies before anything else runs.
 	const rename = (a: string, b: string) => {
 		renameSync(a, b);
+
 		if (!cut && a === pkg) {
 			cut = true;
 			throw new Error("killed");
 		}
 	};
+
 	const o = await installBuilt(s, target, { ...ctx(box), run, rename });
 	expect(cut).toBe(true);
 	expect(o.result).toBe("rolled_back");
@@ -444,10 +551,12 @@ test("prune never deletes a directory outside dir, whatever its pattern names", 
 	const live = join(dir, "build-live");
 	put(join(live, "x"), "x");
 	const run: KindCtx["run"] = async (argv, opts) => (argv[0] === "needs" ? ok(`${live}\n`) : box.run(argv, opts));
+
 	const o = await installBuilt(spec({ needs: ["needs"], prune: ["~/*", "~/srv/build-*"] }), target, {
 		...ctx(box),
 		run,
 	});
+
 	expect(o.result).toBe("done");
 	expect(existsSync(join(t.paths.home, "outside/x"))).toBe(true);
 	expect(existsSync(dir)).toBe(true);
@@ -470,11 +579,13 @@ test("a rollback whose stop fails puts nothing back, keeps the marker and says s
 test("a held directory is still there to roll back to when a test fails after the start", async () => {
 	const box = fakeBox();
 	const run: KindCtx["run"] = async (argv, opts) => (argv[0] === "a-test" ? fail("no") : box.run(argv, opts));
+
 	const s = spec({
 		keep: ["lib"],
 		hold: ["bin"],
 		test: [{ name: "a test", run: ["a-test"] }],
 	});
+
 	const o = await installBuilt(s, target, { ...ctx(box), run });
 	expect(o).toMatchObject({
 		result: "rolled_back",
@@ -496,6 +607,7 @@ test("after a verified update the held copy is gone", async () => {
 
 test("config values are written into the app's JSON files: a key, and the value after a flag in an array", async () => {
 	put(join(dir, "app.json"), JSON.stringify({ keep: true, flags: ["--port", "1", "--v"] }));
+
 	const s = spec({
 		config: [
 			{ file: "~/srv/app.json", key: "mode", value: "fast" },
@@ -503,6 +615,7 @@ test("config values are written into the app's JSON files: a key, and the value 
 			{ file: "~/srv/app.json", array: "flags", flag: "--host", value: "lan" },
 		],
 	});
+
 	expect(await installBuilt(s, target, ctx(fakeBox()))).toMatchObject({
 		result: "done",
 	});
@@ -515,9 +628,11 @@ test("config values are written into the app's JSON files: a key, and the value 
 
 test("a config file that holds a list, not an object, stops the update and is left as it was", async () => {
 	put(join(dir, "app.json"), "[1, 2]");
+
 	const s = spec({
 		config: [{ file: "~/srv/app.json", key: "mode", value: "fast" }],
 	});
+
 	const o = await installBuilt(s, target, ctx(fakeBox()));
 	expect(o.result).not.toBe("done");
 	expect(o.detail).toBe("The build did not pass its check: config. Nothing was changed.");
@@ -536,6 +651,7 @@ test("a url test passes on a matching answer and rolls back on a fail_on match o
 				},
 			],
 		});
+
 	expect(await installBuilt(named({ expect: "ok" }), target, ctx(fakeBox()))).toMatchObject({ result: "done" });
 	t.cleanup();
 	t = tempHome("built-install");
@@ -548,10 +664,15 @@ test("a url test passes on a matching answer and rolls back on a fail_on match o
 		detail: "Failed its test after the update: the answer. Restored f2918cabb.",
 	});
 	const box = fakeBox();
+
 	const unreachable: KindCtx["fetch"] = async (url, init) => {
-		if (String(url).endsWith("/c")) throw new Error("connection refused");
+		if (String(url).endsWith("/c")) {
+			throw new Error("connection refused");
+		}
+
 		return box.fetch(url, init);
 	};
+
 	expect(
 		await installBuilt(named({ timeout_s: 0 }), target, {
 			...ctx(box),
@@ -575,6 +696,7 @@ async function moveCommand(move: "reset" | "detach" | "ff"): Promise<string> {
 		result: "done",
 	});
 	const argv = argvs(box.calls).find((a) => /^git -C \S+ (reset|checkout|merge) /.test(a)) ?? "";
+
 	return argv.replace(/^git -C \S+ /, "");
 }
 
@@ -587,8 +709,10 @@ test("move picks the git command: reset or detach for those tables, a fast-forwa
 test("a tree that cannot move to the tag without a merge changes nothing and starts nothing", async () => {
 	const before = hashTree(dir);
 	const box = fakeBox();
+
 	const run: KindCtx["run"] = async (argv, opts) =>
 		argv[0] === "git" && argv.includes("merge") ? fail("not possible to fast-forward") : box.run(argv, opts);
+
 	const o = await installBuilt(spec(), target, { ...ctx(box), run });
 	expect(o).toMatchObject({
 		result: "failed",
@@ -614,11 +738,13 @@ test("Stop now during a build step puts the files back and never stops the servi
 	const stop = new AbortController();
 	// The press lands while make runs; the fake step then ends as a cut one would.
 	const box = fakeBox({ onBuild: () => stop.abort() });
+
 	const o = await installBuilt(spec(), target, {
 		...ctx(box),
 		run: withCancel(box.run, stop.signal),
 		cancel: stop.signal,
 	});
+
 	expect(o).toMatchObject({
 		result: "stopped",
 		installed: "f2918cabb",
@@ -634,19 +760,24 @@ test("Stop now during the health check after the start rolls the old version bac
 	const before = hashTree(dir);
 	const stop = new AbortController();
 	const box = fakeBox();
+
 	const fetch: FetchLike = async (url, init) => {
 		if (box.svc.servedVersion !== "f2918cabb" && !stop.signal.aborted) {
 			stop.abort();
+
 			return new Response("down", { status: 503 });
 		}
+
 		return box.fetch(url, init);
 	};
+
 	const o = await installBuilt(spec({ serve: [{ ...SERVE, wait_s: 30 }] }), target, {
 		...ctx(box),
 		fetch,
 		run: withCancel(box.run, stop.signal),
 		cancel: stop.signal,
 	});
+
 	expect(o).toMatchObject({
 		result: "stopped",
 		installed: "f2918cabb",
@@ -660,14 +791,21 @@ test("Stop now during the health check after the start rolls the old version bac
 
 test("Stop now may cut a built app's fetch, build, check and verify read; root stops and starts and undos never", async () => {
 	const box = fakeBox();
+
 	// check_built runs as the build does; the fake box answers it like the build step.
 	const run: Run = (argv, opts) =>
 		argv.join(" ") === "bash -c make check" ? box.run(["bash", "-c", "make all"], opts) : box.run(argv, opts);
-	const checks: RunOpts[] = [];
+
+	const checks: Array<RunOpts> = [];
+
 	const watched: Run = (argv, opts = {}) => {
-		if (argv.join(" ") === "bash -c make check") checks.push(opts);
+		if (argv.join(" ") === "bash -c make check") {
+			checks.push(opts);
+		}
+
 		return run(argv, opts);
 	};
+
 	expect(
 		await installBuilt(spec({ check_built: ["make check"] }), target, { ...ctx(box), run: watched }),
 	).toMatchObject({
@@ -686,7 +824,7 @@ test("Stop now may cut a built app's fetch, build, check and verify read; root s
 test("a fetched tag that points elsewhere than the check saw fails before the backup, with both commits logged", async () => {
 	const before = hashTree(dir);
 	const box = fakeBox();
-	const logged: string[] = [];
+	const logged: Array<string> = [];
 	const o = await installBuilt(spec(), { ...target, commit: "beef" }, { ...ctx(box), log: (l) => logged.push(l) });
 	expect(o).toMatchObject({
 		result: "failed",
@@ -705,17 +843,21 @@ test("a fetched tag that points elsewhere than the check saw fails before the ba
 });
 
 test("a unit's stop or start is cuttable on the way forward only when it does not run as root", async () => {
-	const seen: [string, boolean][] = [];
+	const seen: Array<[string, boolean]> = [];
+
 	const run: Run = async (argv, opts = {}) => {
 		seen.push([argv.join(" "), opts.cuttable === true]);
+
 		return ok();
 	};
+
 	const user = {
 		name: "u",
 		active: ["is-active"],
 		stop: ["systemctl", "--user", "stop", "u"],
 		start: ["systemctl", "--user", "start", "u"],
 	};
+
 	const root = { ...user, stop: ["sudo", "systemctl", "stop", "u"], start: ["sudo", "systemctl", "start", "u"] };
 	await stopService(run, user, true);
 	await startService(run, user, true);
@@ -733,13 +875,20 @@ test("a unit's stop or start is cuttable on the way forward only when it does no
 
 test("Stop now never cuts a built app's step that runs as root: a sudo table, or sudo in the step's own text", async () => {
 	const box = fakeBox();
+
 	const run: Run = (argv, opts) =>
 		argv[0] === "bash" && argv[2]?.includes("sudo") ? box.run(["bash", "-c", "make all"], opts) : box.run(argv, opts);
-	const seen: [string, boolean][] = [];
+
+	const seen: Array<[string, boolean]> = [];
+
 	const watched: Run = (argv, opts = {}) => {
-		if (argv[0] === "bash") seen.push([argv[2] ?? "", opts.cuttable === true]);
+		if (argv[0] === "bash") {
+			seen.push([argv[2] ?? "", opts.cuttable === true]);
+		}
+
 		return run(argv, opts);
 	};
+
 	expect(await installBuilt(spec({ build: ["sudo make all"] }), target, { ...ctx(box), run: watched })).toMatchObject({
 		result: "done",
 	});
@@ -752,16 +901,22 @@ test("Stop now never cuts a built app's step that runs as root: a sudo table, or
 test("Stop now pressed after verify passed keeps the update: the run just ends", async () => {
 	const stop = new AbortController();
 	const box = fakeBox();
+
 	// The last version read, after the new unit answered, is where the press lands; that read still passes.
 	const run: Run = (argv, opts) => {
-		if (argv[0] === "print-version" && box.svc.servedVersion === "a1b2c3d4e") stop.abort();
+		if (argv[0] === "print-version" && box.svc.servedVersion === "a1b2c3d4e") {
+			stop.abort();
+		}
+
 		return box.run(argv, opts);
 	};
+
 	const o = await installBuilt(spec(), target, {
 		...ctx(box),
 		run: withCancel(run, stop.signal),
 		cancel: stop.signal,
 	});
+
 	expect(stop.signal.aborted).toBe(true);
 	expect(o).toMatchObject({ result: "done", installed: "a1b2c3d4e" });
 	expect(box.svc).toMatchObject({ running: true, servedVersion: "a1b2c3d4e" });
@@ -772,21 +927,31 @@ test("Stop now pressed before the health check starts ends it without a poll, an
 	const stop = new AbortController();
 	const box = fakeBox();
 	let polls = 0;
+
 	// The press lands on the new unit's since read, just before health would poll.
 	const run: Run = (argv, opts) => {
-		if (argv.join(" ") === "since srv" && box.svc.servedVersion === "a1b2c3d4e" && !stop.signal.aborted) stop.abort();
+		if (argv.join(" ") === "since srv" && box.svc.servedVersion === "a1b2c3d4e" && !stop.signal.aborted) {
+			stop.abort();
+		}
+
 		return box.run(argv, opts);
 	};
+
 	const fetch: FetchLike = async (url, init) => {
-		if (box.svc.servedVersion === "a1b2c3d4e") polls += 1;
+		if (box.svc.servedVersion === "a1b2c3d4e") {
+			polls += 1;
+		}
+
 		return box.fetch(url, init);
 	};
+
 	const o = await installBuilt(spec({ serve: [{ ...SERVE, wait_s: 30 }] }), target, {
 		...ctx(box),
 		fetch,
 		run: withCancel(run, stop.signal),
 		cancel: stop.signal,
 	});
+
 	expect(o).toMatchObject({ result: "stopped", installed: "f2918cabb" });
 	expect(polls).toBe(0);
 	expect(box.svc).toMatchObject({ running: true, servedVersion: "f2918cabb" });

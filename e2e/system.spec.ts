@@ -1,11 +1,16 @@
 import type { Page } from "playwright/test";
 import { expect, load, sentence, test } from "./helpers";
 
-const sysOps = (page: Page) => page.evaluate(() => (globalThis as { upkeepSysOps?: string[] }).upkeepSysOps ?? []);
+const sysOps = (page: Page) => page.evaluate(() => (globalThis as { upkeepSysOps?: Array<string> }).upkeepSysOps ?? []);
+
 /** Opens the group; the fold is remembered for the session, so a reload may find it open already. */
 async function openGroup(page: Page) {
 	const toggle = page.getByTestId("group-system-toggle");
-	if ((await toggle.getAttribute("aria-expanded")) === "false") await toggle.click();
+
+	if ((await toggle.getAttribute("aria-expanded")) === "false") {
+		await toggle.click();
+	}
+
 	await expect(toggle).toHaveAttribute("aria-expanded", "true");
 }
 
@@ -168,14 +173,18 @@ test("system rows share the app rows' column edges", async ({ page }) => {
 		await page.setViewportSize({ width, height: 900 });
 		await load(page, "fixture&system=show");
 		await openGroup(page);
+
 		const edges = await page.evaluate(() => {
 			const box = (el: Element | null) => (el ? Math.round(el.getBoundingClientRect().left * 2) / 2 : null);
 			const app = document.querySelector('[data-testid="row-fd"]');
 			const sys = document.querySelector('[data-testid="sys-row-apt:perl"]');
+
 			const centre = (el: Element | null | undefined) => {
 				const r = el?.getBoundingClientRect();
+
 				return r ? Math.round((r.left + r.width / 2) * 2) / 2 : null;
 			};
+
 			return [
 				...["mark", "name", "ver"].map((c) => [
 					box(app?.querySelector(`.cell.${c}`) ?? null),
@@ -184,7 +193,10 @@ test("system rows share the app rows' column edges", async ({ page }) => {
 				[centre(app?.querySelector(".arrow")), centre(sys?.querySelector(".arrow"))],
 			];
 		});
-		for (const [a, s] of edges) expect(s, `width ${width}`).toBe(a);
+
+		for (const [a, s] of edges) {
+			expect(s, `width ${width}`).toBe(a);
+		}
 	}
 });
 
@@ -230,8 +242,15 @@ test("kernel and driver rows have no tick; the rows Upkeep installs do", async (
 		"Needs a restart after it installs.",
 	);
 	await expect(page.locator('[data-testid^="sys-tick-"]')).toHaveCount(9);
-	for (const id of ["apt:perl", "flatpak:com.discordapp.Discord", "cinnamon:extension:CinnamonBurnMyWindows@klangman"])
+
+	for (const id of [
+		"apt:perl",
+		"flatpak:com.discordapp.Discord",
+		"cinnamon:extension:CinnamonBurnMyWindows@klangman",
+	]) {
 		await expect(page.getByTestId(`sys-tick-${id}`)).not.toBeChecked();
+	}
+
 	await expect(
 		page.getByTestId("sys-row-cinnamon:extension:CinnamonBurnMyWindows@klangman").getByTestId("sys-note"),
 	).toHaveText("Installs with every Cinnamon extension that has an update.");
@@ -243,8 +262,11 @@ test("kernel and driver rows have no tick; the rows Upkeep installs do", async (
 test("the footer's Install shows the System commands first, runs them, then the ticked apps", async ({ page }) => {
 	await load(page, "fixture&system=install");
 	await openGroup(page);
-	for (const id of ["apt:perl", "apt:libsoup3", "flatpak:com.discordapp.Discord"])
+
+	for (const id of ["apt:perl", "apt:libsoup3", "flatpak:com.discordapp.Discord"]) {
 		await page.getByTestId(`sys-tick-${id}`).check();
+	}
+
 	// The four ready apps are ticked on first load; the three System rows join them.
 	await expect(page.getByTestId("install")).toHaveText("Install 7 updates");
 	await expect(page.getByTestId("selection")).toHaveText("7 selected · at least 110 MB");
@@ -313,10 +335,15 @@ test("a Shift-click ticks or unticks every row since the last one clicked", asyn
 	await expect(ticks).toHaveCount(9);
 	await ticks.nth(1).click();
 	await ticks.nth(5).click({ modifiers: ["Shift"] });
+
 	for (let i = 0; i < 9; i++) {
-		if (i >= 1 && i <= 5) await expect(ticks.nth(i)).toBeChecked();
-		else await expect(ticks.nth(i)).not.toBeChecked();
+		if (i >= 1 && i <= 5) {
+			await expect(ticks.nth(i)).toBeChecked();
+		} else {
+			await expect(ticks.nth(i)).not.toBeChecked();
+		}
 	}
+
 	await expect(page.getByTestId("install")).toHaveText("Install 9 updates");
 	// Unticking reaches back the same way, upward too, and drags no text selection across the rows.
 	await ticks.nth(4).click();

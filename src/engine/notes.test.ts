@@ -36,12 +36,14 @@ test("a list that never reaches the installed version says older ones may be mis
 
 test("notes past the size budget are counted, never cut, and the newest always shows", () => {
 	const big = "x".repeat(NOTES_BUDGET);
+
 	const span = notesSpan(
 		[rel("4.0.0", big), rel("3.0.0", "small"), rel("2.0.0"), rel("1.0.0")],
 		"1.0.0",
 		"4.0.0",
 		false,
 	);
+
 	expect(span.releases.map((r) => r.version)).toEqual(["4.0.0"]);
 	expect(span.older).toBe(2);
 });
@@ -61,6 +63,7 @@ test("breaking lines are matched by the marker list, trimmed, deduplicated and c
 		},
 		{ version: "1.9.0", tag: "v1.9.0", publishedAt: "", notes: "## BREAKING CHANGE\nRequires manual steps." },
 	]);
+
 	// The heading is not quoted: the line under it is.
 	expect(lines).toEqual([
 		{ version: "2.0.0", line: "Removed the old flag (deprecated in 1.4, now removed)." },
@@ -113,13 +116,16 @@ test("a quoted line loses its markdown marks and stays plain text", () => {
 test("numbers, issue refs and a bold start survive the marks being dropped, and #42 is not a heading", () => {
 	const notes =
 		"2.0 is breaking for old configs\n#123 requires manual steps\n**Breaking:** removes X\n#42 breaking: drops Y\nUnrelated fix line";
+
 	expect(breakingLines([{ version: "1.0.0", tag: "", publishedAt: "", notes }]).map((l) => l.line)).toEqual([
 		"2.0 is breaking for old configs",
 		"#123 requires manual steps",
 		"Breaking: removes X",
 	]);
+
 	const issue = breakingLines([
 		{ version: "1.0.0", tag: "", publishedAt: "", notes: "#42 breaking: drops Y\nUnrelated fix line" },
 	]);
+
 	expect(issue.map((l) => l.line)).toEqual(["#42 breaking: drops Y"]);
 });

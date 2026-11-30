@@ -2,7 +2,8 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { backupDir, packOlder } from "./backup";
-import { createEngine, type EngineDeps } from "./engine";
+import { createEngine } from "./engine";
+import type { EngineDeps } from "./engine";
 import { REASON_UNRECOVERED } from "./kinds/context";
 import type { FetchLike } from "./github";
 import { installBuilt, restoreBuilt, SUDO_REFUSED } from "./kinds/built";
@@ -14,6 +15,7 @@ import { ok, realRun, strictRun, tempHome } from "./testkit";
 let t: ReturnType<typeof tempHome>;
 let dir = "";
 let proc = "";
+
 beforeEach(() => {
 	t = tempHome("recover");
 	dir = join(t.paths.home, "srv");
@@ -23,24 +25,33 @@ beforeEach(() => {
 	put(join(dir, "lib/core.so"), "core 1");
 	writeFileSync(join(t.dir, "seed.toml"), SEED);
 });
+
 afterEach(() => t.cleanup());
 
 function put(file: string, text: string): void {
 	mkdirSync(dirname(file), { recursive: true });
 	writeFileSync(file, text);
 }
+
 const fail = (stderr = "no"): ProcessResult => ({ code: 1, stdout: "", stderr, timedOut: false });
 
 function hashTree(root: string): Record<string, string> {
 	const out: Record<string, string> = {};
+
 	const walk = (d: string) => {
 		for (const e of readdirSync(d, { withFileTypes: true })) {
 			const p = join(d, e.name);
-			if (e.isDirectory()) walk(p);
-			else out[p.slice(root.length)] = new Bun.CryptoHasher("sha256").update(readFileSync(p)).digest("hex");
+
+			if (e.isDirectory()) {
+				walk(p);
+			} else {
+				out[p.slice(root.length)] = new Bun.CryptoHasher("sha256").update(readFileSync(p)).digest("hex");
+			}
 		}
 	};
+
 	walk(root);
+
 	return out;
 }
 
@@ -71,63 +82,121 @@ function fakeBox(kill?: string, o: { stopFails?: boolean; sinceStuck?: boolean }
 		srv: { running: true, starts: 1 },
 		api: { running: true, starts: 1 },
 	};
-	const killed: number[] = [];
-	const rec = strictRun((argv: string[], opts: RunOpts) => {
+
+	const killed: Array<number> = [];
+
+	const rec = strictRun((argv: Array<string>, opts: RunOpts) => {
 		const key = argv.join(" ");
-		if (kill && key === kill) throw new Error("killed");
+
+		if (kill && key === kill) {
+			throw new Error("killed");
+		}
+
 		const [cmd, ...rest] = argv;
-		if (cmd === "sudo" && rest[1] === "-l") return ok();
-		if (cmd === "gh") return fail("not logged in");
-		const unit = units[argv.at(-1) ?? ""];
-		if (cmd === "is-active" && unit) return unit.running ? ok() : fail();
-		if ((cmd === "stop" || (cmd === "sudo" && rest[1] === "stop")) && unit) {
-			if (o.stopFails && unit === units.srv) return fail("refused");
-			unit.running = false;
+
+		if (cmd === "sudo" && rest[1] === "-l") {
 			return ok();
 		}
+
+		if (cmd === "gh") {
+			return fail("not logged in");
+		}
+
+		const unit = units[argv.at(-1) ?? ""];
+
+		if (cmd === "is-active" && unit) {
+			return unit.running ? ok() : fail();
+		}
+
+		if ((cmd === "stop" || (cmd === "sudo" && rest[1] === "stop")) && unit) {
+			if (o.stopFails && unit === units.srv) {
+				return fail("refused");
+			}
+
+			unit.running = false;
+
+			return ok();
+		}
+
 		if ((cmd === "start" || (cmd === "sudo" && rest[1] === "start")) && unit) {
 			unit.running = true;
-			if (!o.sinceStuck) unit.starts += 1;
+
+			if (!o.sinceStuck) {
+				unit.starts += 1;
+			}
+
 			return ok();
 		}
-		if (cmd === "since" && unit) return ok(`${unit.starts}\n`);
-		if (key === "print-version") return ok(`${readFileSync(join(dir, "bin/srv"), "utf8").replace("version ", "")}\n`);
+
+		if (cmd === "since" && unit) {
+			return ok(`${unit.starts}\n`);
+		}
+
+		if (key === "print-version") {
+			return ok(`${readFileSync(join(dir, "bin/srv"), "utf8").replace("version ", "")}\n`);
+		}
+
 		if (cmd === "cp") {
 			cpSync(rest[1] ?? "", rest[2] ?? "", { recursive: true, verbatimSymlinks: true });
+
 			return ok();
 		}
+
 		if (cmd === "install") {
 			cpSync(rest[2] ?? "", rest[3] ?? "");
+
 			return ok();
 		}
+
 		if (cmd === "mv") {
 			renameSync(rest[1] ?? "", rest[2] ?? "");
+
 			return ok();
 		}
-		if (cmd === "rm") return ok();
-		if (cmd === "git" && rest[2] === "rev-parse") return ok("c0ffee\n");
-		if (cmd === "git" && rest[2] === "status") return ok("");
+
+		if (cmd === "rm") {
+			return ok();
+		}
+
+		if (cmd === "git" && rest[2] === "rev-parse") {
+			return ok("c0ffee\n");
+		}
+
+		if (cmd === "git" && rest[2] === "status") {
+			return ok("");
+		}
+
 		if (cmd === "git") {
 			opts.onStart?.(4100);
+
 			return ok();
 		}
+
 		if (key === "bash -c make all") {
 			opts.onStart?.(4242);
 			put(join(dir, "bin/srv"), "version a1b2c3d4e");
 			put(join(dir, "lib/core.so"), "core 2");
+
 			return ok();
 		}
+
 		return undefined;
 	});
+
 	const fetch: FetchLike = async (url) => {
-		if (url.endsWith("/releases/latest")) return Response.json({ tag_name: "v0.9.0" });
+		if (url.endsWith("/releases/latest")) {
+			return Response.json({ tag_name: "v0.9.0" });
+		}
+
 		return units.srv?.running ? new Response("ok") : new Response("down", { status: 503 });
 	};
+
 	return { ...rec, units, fetch, killed };
 }
 
 function deps(box: ReturnType<typeof fakeBox>): EngineDeps {
 	writeFileSync(join(t.dir, "seed.toml"), SEED);
+
 	return {
 		paths: t.paths,
 		seedManifest: join(t.dir, "seed.toml"),
@@ -142,10 +211,16 @@ function deps(box: ReturnType<typeof fakeBox>): EngineDeps {
 
 const spec = () => {
 	const s = loadManifest(join(t.dir, "seed.toml")).apps[0];
-	if (!s) throw new Error("no seed");
+
+	if (!s) {
+		throw new Error("no seed");
+	}
+
 	return s;
 };
+
 const target = { from: "f2918cabb", version: "0.9.0", tag: "v0.9.0" };
+
 const kindCtx = (box: ReturnType<typeof fakeBox>) => ({
 	paths: t.paths,
 	run: box.run,
@@ -160,12 +235,14 @@ const kindCtx = (box: ReturnType<typeof fakeBox>) => ({
 test("check with a built update's marker in place runs only probes and leaves the marker", async () => {
 	const box = fakeBox();
 	const d = deps(box);
+
 	const marker = {
 		key: "srv",
 		dest: dir,
 		backupVersion: "f2918cabb",
 		tree: { step: "placing" as const, build: null, active: ["srv"], paused: ["api"] },
 	};
+
 	writeInflight(t.paths, marker);
 	const engine = createEngine(d);
 	await engine.check();
@@ -199,7 +276,11 @@ test("recover ends a live build step first, restores, and starts every unit that
 	await expect(installBuilt(spec(), target, kindCtx(fakeBox("sudo -n stop srv")) as never)).rejects.toThrow("killed");
 	// The build step's pid is still alive with the same start time.
 	const m = readInflight(t.paths);
-	if (!m?.tree) throw new Error("no marker");
+
+	if (!m?.tree) {
+		throw new Error("no marker");
+	}
+
 	mkdirSync(join(proc, "4242"));
 	writeFileSync(join(proc, "4242/stat"), "4242 (bash) S 1 1 1 0 -1 0 0 0 0 0 0 0 0 0 20 0 1 0 777 0 0");
 	writeInflight(t.paths, { ...m, tree: { ...m.tree, build: { pid: 4242, started: 777 } } });
@@ -272,6 +353,7 @@ test("an update never writes over another app's kept marker", async () => {
 		backupVersion: null,
 		tree: { step: "stopping" as const, build: null, active: [], paused: [] },
 	};
+
 	writeInflight(t.paths, other);
 	const file = join(t.paths.state, "inflight.json");
 	const before = readFileSync(file);
@@ -283,12 +365,14 @@ test("a restore over a failed recovery's marker keeps it when a stop fails, and 
 	const box = fakeBox(undefined, { stopFails: true });
 	expect(await installBuilt(spec(), target, kindCtx(fakeBox()) as never)).toMatchObject({ result: "done" });
 	box.units.api = { running: false, starts: 1 };
+
 	const kept = {
 		key: "srv",
 		dest: dir,
 		backupVersion: "gone",
 		tree: { step: "placing" as const, build: null, active: [], paused: ["api"] },
 	};
+
 	writeInflight(t.paths, kept);
 	const file = join(t.paths.state, "inflight.json");
 	const before = readFileSync(file);
@@ -442,18 +526,22 @@ test("a built restore from a packed point unpacks it before anything stops, then
 	expect(readdirSync(point).toSorted()).toEqual([".upkeep-packed.tar.zst", "meta.json"]);
 	// tar failing leaves the point packed and stops nothing.
 	const refused = fakeBox();
-	const broken = async (argv: string[], opts?: RunOpts) =>
+
+	const broken = async (argv: Array<string>, opts?: RunOpts) =>
 		argv[0] === "tar" ? fail("zstd: not found") : refused.run(argv, opts);
-	expect(await restoreBuilt(spec(), "f2918cabb", { ...kindCtx(refused), run: broken } as never)).toEqual({
+
+	expect(await restoreBuilt(spec(), "f2918cabb", { ...kindCtx(refused), run: broken })).toEqual({
 		ok: false,
 		detail: "Could not unpack the f2918cabb restore point: zstd: not found",
 	});
 	expect([refused.units.srv?.running, refused.units.api?.running]).toEqual([true, true]);
 	expect(existsSync(join(point, ".upkeep-packed.tar.zst"))).toBe(true);
 	const box = fakeBox();
-	const run = async (argv: string[], opts?: RunOpts) =>
+
+	const run = async (argv: Array<string>, opts?: RunOpts) =>
 		argv[0] === "tar" ? realRun(t.paths)(argv, opts) : box.run(argv, opts);
-	expect(await restoreBuilt(spec(), "f2918cabb", { ...kindCtx(box), run } as never)).toEqual({ ok: true });
+
+	expect(await restoreBuilt(spec(), "f2918cabb", { ...kindCtx(box), run })).toEqual({ ok: true });
 	expect(readFileSync(join(dir, "bin/srv"), "utf8")).toBe("version f2918cabb");
 	expect(readFileSync(join(dir, "lib/core.so"), "utf8")).toBe("core 1");
 	expect(readFileSync(join(dir, "lib/data"), "utf8")).toBe("kept data ".repeat(50_000));
@@ -462,9 +550,11 @@ test("a built restore from a packed point unpacks it before anything stops, then
 test("a built restore checks sudo -n -l before it stops anything", async () => {
 	expect(await installBuilt(spec(), target, kindCtx(fakeBox()) as never)).toMatchObject({ result: "done" });
 	const box = fakeBox();
-	const run = async (argv: string[], opts?: RunOpts) =>
+
+	const run = async (argv: Array<string>, opts?: RunOpts) =>
 		argv[0] === "sudo" && argv[2] === "-l" ? fail("a password is required") : box.run(argv, opts);
-	expect(await restoreBuilt(spec(), "f2918cabb", { ...kindCtx(box), run } as never)).toEqual({
+
+	expect(await restoreBuilt(spec(), "f2918cabb", { ...kindCtx(box), run })).toEqual({
 		ok: false,
 		detail: SUDO_REFUSED,
 	});

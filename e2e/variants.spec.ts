@@ -9,8 +9,11 @@ test("?fixture=empty shows Everything is fresh", async ({ page }) => {
 	await expect(page.getByTestId("all-fresh-line")).toHaveText("All 32 apps are up to date.");
 	await expect(block.getByTestId("add-app")).toHaveText("Add app");
 	await expect(page.getByTestId("all-fresh-check")).toHaveCount(0);
-	for (const gone of ["install", "tick-all", "selection", "select-all", "filter"])
+
+	for (const gone of ["install", "tick-all", "selection", "select-all", "filter"]) {
 		await expect(page.getByTestId(gone)).toHaveCount(0);
+	}
+
 	await expect(page.getByTestId("log-toggle")).toHaveText("Show log");
 	await expect(page.getByTestId("group-fresh-toggle")).toHaveAttribute("aria-expanded", "false");
 });

@@ -7,12 +7,15 @@ const SYSTEM_RG =
 /** The canned ripgrep card. An asset name containing musl picks that build, anything else the gnu one; the other is listed as an alternative. */
 function ripgrep(asset?: string): Suggestion {
 	const musl = asset?.includes("musl") ?? false;
+
 	const name = musl
 		? "ripgrep-15.2.0-x86_64-unknown-linux-musl.tar.gz"
 		: "ripgrep-15.2.0-x86_64-unknown-linux-gnu.tar.gz";
+
 	const other = musl
 		? "ripgrep-15.2.0-x86_64-unknown-linux-gnu.tar.gz"
 		: "ripgrep-15.2.0-x86_64-unknown-linux-musl.tar.gz";
+
 	return {
 		spec: {
 			key: "ripgrep",
@@ -20,8 +23,8 @@ function ripgrep(asset?: string): Suggestion {
 			kind: "archive",
 			repo: "BurntSushi/ripgrep",
 			asset: musl
-				? "^ripgrep-.*-x86_64-unknown-linux-musl\\.tar\\.gz$"
-				: "^ripgrep-.*-x86_64-unknown-linux-gnu\\.tar\\.gz$",
+				? String.raw`^ripgrep-.*-x86_64-unknown-linux-musl\.tar\.gz$`
+				: String.raw`^ripgrep-.*-x86_64-unknown-linux-gnu\.tar\.gz$`,
 			dest: "~/.local/bin/rg",
 			bins: ["rg"],
 			install_if_missing: true,
@@ -40,13 +43,14 @@ function ripgrep(asset?: string): Suggestion {
 function obsidian(asset?: string): Suggestion {
 	const deb = asset?.endsWith(".deb") ?? false;
 	const name = deb ? "obsidian_1.9.4_amd64.deb" : "Obsidian-1.9.4.AppImage";
+
 	return {
 		spec: {
 			key: "obsidian",
 			name: "Obsidian",
 			kind: deb ? "deb" : "appimage",
 			repo: "obsidianmd/obsidian-releases",
-			asset: deb ? "^obsidian_.*_amd64\\.deb$" : "^Obsidian-.*\\.AppImage$",
+			asset: deb ? String.raw`^obsidian_.*_amd64\.deb$` : String.raw`^Obsidian-.*\.AppImage$`,
 			dest: deb ? "/usr/bin/obsidian" : "~/.local/bin/obsidian.AppImage",
 			sudo: deb ? true : undefined,
 			install_if_missing: true,
@@ -68,9 +72,10 @@ function fromFile(path: string): Suggestion {
 		name: "Obsidian",
 		kind: "appimage",
 		repo: "obsidianmd/obsidian-releases",
-		asset: "^Obsidian-.*\\.AppImage$",
+		asset: String.raw`^Obsidian-.*\.AppImage$`,
 		dest: path,
 	};
+
 	return {
 		spec,
 		installed: "1.9.4",
@@ -87,8 +92,9 @@ function fromFile(path: string): Suggestion {
 /** The card for a file the fixture has no recipe for: kind file, nothing installed, nothing to compare. */
 const unknown = (path: string): Suggestion => {
 	const base = path.split("/").pop() ?? path;
+
 	return {
-		spec: { key: base.toLowerCase().replace(/[^a-z0-9-]/g, "-"), name: base, kind: "file", dest: path },
+		spec: { key: base.toLowerCase().replaceAll(/[^a-z0-9-]/g, "-"), name: base, kind: "file", dest: path },
 		installed: null,
 		latest: null,
 		asset: null,
@@ -107,13 +113,14 @@ const BTOP_PATH = "/home/owner/.local/bin/btop";
 function btop(asset?: string): Suggestion {
 	const gnu = asset?.includes("gnu") ?? false;
 	const name = gnu ? "btop-x86_64-linux-gnu.tar.gz" : "btop-x86_64-linux-musl.tar.gz";
+
 	return {
 		spec: {
 			key: "btop",
 			name: "btop",
 			kind: "archive",
 			repo: "aristocratic/btop",
-			asset: gnu ? "^btop-x86_64-linux-gnu\\.tar\\.gz$" : "^btop-x86_64-linux-musl\\.tar\\.gz$",
+			asset: gnu ? String.raw`^btop-x86_64-linux-gnu\.tar\.gz$` : String.raw`^btop-x86_64-linux-musl\.tar\.gz$`,
 			dest: "~/.local/bin/btop",
 			bins: ["btop"],
 		},
@@ -136,7 +143,7 @@ function glow(): Suggestion {
 			name: "Glow",
 			kind: "archive",
 			repo: "charmbracelet/glow",
-			asset: "Linux_x86_64\\.tar\\.gz$",
+			asset: String.raw`Linux_x86_64\.tar\.gz$`,
 			dest: "~/.local/bin/glow",
 			bins: ["glow"],
 		},
@@ -158,10 +165,13 @@ export function suggestFor(input: string, asset: string | undefined, has: (key: 
 		.trim()
 		.replace(/^https?:\/\/github\.com\//, "")
 		.replace(/\/+$/, "");
+
 	// A repo already in the list answers with a card of its own name, not another app's assets.
 	const name = text.split("/")[1] ?? "";
+
 	if (name && has(name.toLowerCase())) {
 		const key = name.toLowerCase();
+
 		return {
 			suggestions: [
 				{
@@ -178,18 +188,41 @@ export function suggestFor(input: string, asset: string | undefined, has: (key: 
 			],
 		};
 	}
-	if (text === "example/mac-only")
+
+	if (text === "example/mac-only") {
 		return { suggestions: [], problem: "No asset of example/mac-only's latest release runs on this machine." };
-	if (/^burntsushi\/ripgrep/i.test(text)) return { suggestions: [ripgrep(asset)] };
-	if (/^obsidianmd\/obsidian-releases/i.test(text)) return { suggestions: [obsidian(asset)] };
+	}
+
+	if (/^burntsushi\/ripgrep/i.test(text)) {
+		return { suggestions: [ripgrep(asset)] };
+	}
+
+	if (/^obsidianmd\/obsidian-releases/i.test(text)) {
+		return { suggestions: [obsidian(asset)] };
+	}
+
 	// Obsidian with its Flatpak installed too: the card warns and Add stays available.
-	if (text === "obsidian") return { suggestions: [{ ...obsidian(asset), also: [OBSIDIAN_ALSO] }] };
-	if (text === BTOP_PATH) return { suggestions: [btop(asset)] };
-	if (text === "nobody/nothing") return { suggestions: [], problem: "nobody/nothing has no published release." };
-	if (/\.AppImage$/i.test(text) && (text.startsWith("/") || text.startsWith("~/") || text.startsWith("file://")))
+	if (text === "obsidian") {
+		return { suggestions: [{ ...obsidian(asset), also: [OBSIDIAN_ALSO] }] };
+	}
+
+	if (text === BTOP_PATH) {
+		return { suggestions: [btop(asset)] };
+	}
+
+	if (text === "nobody/nothing") {
+		return { suggestions: [], problem: "nobody/nothing has no published release." };
+	}
+
+	if (/\.AppImage$/i.test(text) && (text.startsWith("/") || text.startsWith("~/") || text.startsWith("file://"))) {
 		return { suggestions: [fromFile(text.replace(/^file:\/\//, ""))] };
-	if (/^(glow|charmbracelet\/glow)$/i.test(text)) return { suggestions: [glow()] };
-	if (/^gh$/i.test(text))
+	}
+
+	if (/^(glow|charmbracelet\/glow)$/i.test(text)) {
+		return { suggestions: [glow()] };
+	}
+
+	if (/^gh$/i.test(text)) {
 		return {
 			suggestions: [
 				{
@@ -211,6 +244,8 @@ export function suggestFor(input: string, asset: string | undefined, has: (key: 
 				} satisfies Suggestion,
 			],
 		};
+	}
+
 	return {
 		suggestions: [],
 		problem:
@@ -223,15 +258,20 @@ const OBSIDIAN_ALSO =
 	"Obsidian is also installed as a Flatpak (md.obsidian.Obsidian), which updates on its own: two copies, each with its own menu entry.";
 
 /** Four files with no source found (the common case on a real box) and two sure ones. */
-export function scanResults(onlyUnknown = false, also = false): Suggestion[] {
-	if (onlyUnknown) return [unknown("/home/owner/.local/bin/mytool"), unknown("/home/owner/bin/backup-sync")];
+export function scanResults(onlyUnknown = false, also = false): Array<Suggestion> {
+	if (onlyUnknown) {
+		return [unknown("/home/owner/.local/bin/mytool"), unknown("/home/owner/bin/backup-sync")];
+	}
+
 	// Obsidian is also a Flatpak here: its row says so and starts unticked. Three tickable rows, for a Shift-click range.
-	if (also)
+	if (also) {
 		return [
 			{ ...fromFile("/home/owner/Applications/Obsidian-1.9.4.AppImage"), source: "scan", also: [OBSIDIAN_ALSO] },
 			btop(),
 			{ ...glow(), source: "scan", path: "/home/owner/.local/bin/glow" },
 		];
+	}
+
 	return [
 		{ ...fromFile("/home/owner/Applications/Obsidian-1.9.4.AppImage"), source: "scan" },
 		btop(),

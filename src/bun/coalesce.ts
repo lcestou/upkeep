@@ -1,6 +1,7 @@
 import type { EngineEvent } from "../shared/types";
 
 type TimerHandle = ReturnType<typeof setTimeout>;
+
 type Timers = { set: (fn: () => void, ms: number) => TimerHandle; clear: (handle: TimerHandle) => void };
 
 const realTimers: Timers = {
@@ -19,9 +20,16 @@ export function createCoalescer(send: (event: EngineEvent) => void, windowMs = 5
 	let handle: TimerHandle | null = null;
 
 	function flush(): void {
-		if (handle !== null) timers.clear(handle);
+		if (handle !== null) {
+			timers.clear(handle);
+		}
+
 		handle = null;
-		for (const event of pending.values()) send(event);
+
+		for (const event of pending.values()) {
+			send(event);
+		}
+
 		pending.clear();
 	}
 
@@ -29,10 +37,15 @@ export function createCoalescer(send: (event: EngineEvent) => void, windowMs = 5
 		if (event.type !== "app") {
 			flush();
 			send(event);
+
 			return;
 		}
+
 		pending.set(event.app.key, event);
-		if (handle === null) handle = timers.set(flush, windowMs);
+
+		if (handle === null) {
+			handle = timers.set(flush, windowMs);
+		}
 	}
 
 	return { push, flush };

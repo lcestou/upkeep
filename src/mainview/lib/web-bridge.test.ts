@@ -1,15 +1,16 @@
 import { expect, test } from "bun:test";
 import type { Bridge, EngineEvent, Requests } from "../../shared/types";
 import { helloHeaders, isSigninReason } from "./signin";
-import { openWeb, type WebPage } from "./web-bridge";
+import { openWeb } from "./web-bridge";
+import type { WebPage } from "./web-bridge";
 
 /** A socket the test drives: it records what is sent and fires what the test says the server did. */
 class FakeSocket {
-	sent: string[] = [];
+	sent: Array<string> = [];
 	url: string;
-	protocols: string[];
-	handlers: Record<string, ((e: { data?: string; code?: number }) => void)[]> = {};
-	constructor(url: string, protocols: string[]) {
+	protocols: Array<string>;
+	handlers: Record<string, Array<(e: { data?: string; code?: number }) => void>> = {};
+	constructor(url: string, protocols: Array<string>) {
 		this.url = url;
 		this.protocols = protocols;
 	}
@@ -20,7 +21,9 @@ class FakeSocket {
 		this.sent.push(frame);
 	}
 	fire(type: string, e: { data?: string; code?: number } = {}) {
-		for (const fn of this.handlers[type] ?? []) fn(e);
+		for (const fn of this.handlers[type] ?? []) {
+			fn(e);
+		}
 	}
 	reply(id: number, value: Requests[keyof Requests]["response"]) {
 		this.fire("message", { data: JSON.stringify({ id, ok: true, value }) });
@@ -29,18 +32,24 @@ class FakeSocket {
 
 /** A page with a stored sign-in, a /hello answer and a fake socket; what it did is in `did`. */
 function page(over: { hello?: Response | "throw"; stored?: string | null; hash?: string; copied?: boolean } = {}) {
-	const did: string[] = [];
-	const sockets: FakeSocket[] = [];
+	const did: Array<string> = [];
+	const sockets: Array<FakeSocket> = [];
 	const tab = { opener: {}, location: { href: "" }, closed: false, close: () => void did.push("tab closed") };
+
 	const p: WebPage = {
 		fetch: async (url, init) => {
 			did.push(`fetch ${url} ${JSON.stringify(init.headers)}`);
-			if (over.hello === "throw") throw new Error("offline");
+
+			if (over.hello === "throw") {
+				throw new Error("offline");
+			}
+
 			return over.hello ?? Response.json({ signedIn: true, stale: false });
 		},
 		socket: (url, protocols) => {
 			const s = new FakeSocket(url, protocols);
 			sockets.push(s);
+
 			// SAFETY: the bridge uses only addEventListener and send, which the fake has.
 			return s as unknown as WebSocket;
 		},
@@ -56,6 +65,7 @@ function page(over: { hello?: Response | "throw"; stored?: string | null; hash?:
 		},
 		clearHash: () => void did.push("hash cleared"),
 	};
+
 	return { p, did, sockets, tab };
 }
 
@@ -64,7 +74,11 @@ const limit = () => 50;
 /** The bridge openWeb answered, failing the test when it answered a reason. */
 async function bridgeOf(p: WebPage): Promise<Bridge> {
 	const b = await openWeb(p, limit);
-	if (typeof b === "string") throw new Error(`signed out: ${b}`);
+
+	if (typeof b === "string") {
+		throw new Error(`signed out: ${b}`);
+	}
+
 	return b;
 }
 
@@ -121,7 +135,7 @@ test("requests wait for the socket, go out in order, and each reply resolves its
 test("events reach every listener until it unsubscribes", async () => {
 	const { p, sockets } = page();
 	const b = await bridgeOf(p);
-	const got: EngineEvent[] = [];
+	const got: Array<EngineEvent> = [];
 	const off = b.onEvent((e) => void got.push(e));
 	const s = sockets[0] as FakeSocket;
 	s.fire("message", { data: JSON.stringify({ event: { type: "removed", key: "a" } }) });
@@ -165,7 +179,7 @@ test("a web link opens its tab before the reply, then goes to the reply's page, 
 test("a close says signed out for 4401 and lost for anything else, once, and ends what was waiting", async () => {
 	const out = page();
 	const b = await bridgeOf(out.p);
-	const why: string[] = [];
+	const why: Array<string> = [];
 	b.onClosed?.((w) => void why.push(w));
 	const waiting = b.request("check", {});
 	out.sockets[0]?.fire("close", { code: 4401 });
@@ -174,7 +188,7 @@ test("a close says signed out for 4401 and lost for anything else, once, and end
 	await expect(waiting).rejects.toThrow("connection closed");
 	const lost = page();
 	const b2 = await bridgeOf(lost.p);
-	const why2: string[] = [];
+	const why2: Array<string> = [];
 	b2.onClosed?.((w) => void why2.push(w));
 	lost.sockets[0]?.fire("close", { code: 1006 });
 	expect(why2).toEqual(["lost"]);

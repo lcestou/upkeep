@@ -2,11 +2,13 @@
 	import { LOCKUP_SVG } from "../lib/brand";
 	import { SIGNIN, WIN } from "../lib/copy";
 	import { SIGNIN_KEY } from "../../shared/browser";
-	import { helloHeaders, type SigninReason } from "../lib/signin";
+	import { helloHeaders } from '../lib/signin';
+import type { SigninReason } from '../lib/signin';
 
 	let { reason }: { reason: SigninReason } = $props();
 
 	const lockup = LOCKUP_SVG.replace("<svg ", '<svg aria-hidden="true" focusable="false" ');
+
 	const text = $derived(
 		{
 			"no-link": SIGNIN.noLink,
@@ -20,21 +22,25 @@
 
 	// Not answering: ask again every 3 s, and open Upkeep once it answers with this browser signed in.
 	$effect(() => {
-		if (reason !== "lost") return;
+		if (reason !== "lost") {return;}
+
 		const timer = setInterval(() => {
 			let value: string | null = null;
+
 			try {
 				value = localStorage.getItem(SIGNIN_KEY);
 			} catch {
 				value = null;
 			}
+
 			void fetch("/hello", { cache: "no-store", headers: helloHeaders(value, location.origin) })
 				.then((r) => r.json())
 				.then((h: { signedIn?: boolean }) => {
-					if (h.signedIn === true) location.reload();
+					if (h.signedIn === true) {location.reload();}
 				})
 				.catch(() => {});
 		}, 3000);
+
 		return () => clearInterval(timer);
 	});
 </script>

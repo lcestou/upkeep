@@ -24,18 +24,22 @@ export type CEnvAccess = {
  */
 export function applyAcceleration(useGpu: () => boolean, env: CEnvAccess): boolean {
 	let gpu = false;
+
 	try {
 		gpu = useGpu();
 	} catch {
 		gpu = false;
 	}
+
 	if (env.get(SET_BY_UPKEEP) !== null) {
 		env.unset(NO_COMPOSITING);
 		env.unset(SET_BY_UPKEEP);
 	}
+
 	if (!gpu && !OWN_CHOICES.some((name) => env.get(name) !== null)) {
 		env.set(NO_COMPOSITING, "1");
 		env.set(SET_BY_UPKEEP, "1");
 	}
+
 	return gpu;
 }
