@@ -10,6 +10,7 @@ focus returns to the button. Each language is named in itself and marked with it
 	import { LANGUAGES } from '../../shared/languages';
 import type { LanguageSetting } from '../../shared/languages';
 	import { TEXT } from "../lib/copy";
+	import { isNode } from "../lib/dom";
 
 	let {
 		value,
@@ -120,7 +121,7 @@ import type { LanguageSetting } from '../../shared/languages';
 
 	/** A press anywhere outside the button and the list closes it, as a menu does. */
 	function outside(e: PointerEvent) {
-		if (!open || !(e.target instanceof Node)) {
+		if (!open || !isNode(e.target)) {
 			return;
 		}
 

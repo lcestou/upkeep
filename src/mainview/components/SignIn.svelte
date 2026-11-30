@@ -27,7 +27,7 @@ import type { SigninReason } from '../lib/signin';
 		}
 
 		const timer = setInterval(() => {
-			let value: string | null = null;
+			let value: string | null;
 
 			try {
 				value = localStorage.getItem(SIGNIN_KEY);
@@ -37,11 +37,7 @@ import type { SigninReason } from '../lib/signin';
 
 			void fetch("/hello", { cache: "no-store", headers: helloHeaders(value, location.origin) })
 				.then((r) => r.json())
-				.then((h: { signedIn?: boolean }) => {
-					if (h.signedIn === true) {
-						location.reload();
-					}
-				})
+				.then((h: { signedIn?: boolean }) => h.signedIn === true && location.reload())
 				.catch(() => {});
 		}, 3000);
 

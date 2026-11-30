@@ -30,6 +30,7 @@
 	import { followSetting } from "../lib/language.svelte";
 	import type { Model } from "../lib/model.svelte";
 	import LanguagePicker from "./LanguagePicker.svelte";
+	import { isHtmlElement } from "../lib/dom";
 	import { tick } from "svelte";
 	import type { Attachment } from "svelte/attachments";
 
@@ -90,14 +91,15 @@
 
 	/** One tab stop per group, on the checked option; the arrows move and select, Home and End go to the ends. */
 	function onseg(e: KeyboardEvent) {
-		const group = e.currentTarget instanceof HTMLElement ? e.currentTarget.closest('[role="radiogroup"]') : null;
+		const current = e.currentTarget;
+		const group = isHtmlElement(current) ? current.closest('[role="radiogroup"]') : null;
 
-		if (!group) {
+		if (!group || !isHtmlElement(current)) {
 			return;
 		}
 
-		const radios = [...group.querySelectorAll<HTMLButtonElement>('[role="radio"]')];
-		const i = radios.findIndex((r) => r === e.currentTarget);
+		const radios = [...group.querySelectorAll<HTMLElement>('[role="radio"]')];
+		const i = radios.indexOf(current);
 		const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
 
 		const to =
@@ -173,15 +175,20 @@
 	/** The last check found GitHub refusing the kept token: "gh" when gh's sign-in stood in. */
 	let tokenFallback = $state<"gh" | "none" | null>(null);
 
-	$effect(() => {
-		void model.send("token", {}).then((r) => {
-			if (!r) {
-				return;
-			}
+	/** Reads the kept token's hint and whether GitHub refused it; no answer leaves both as they were. */
+	async function loadToken() {
+		const r = await model.send("token", {});
 
-			tokenHint = r.hint;
-			tokenFallback = r.refused;
-		});
+		if (!r) {
+			return;
+		}
+
+		tokenHint = r.hint;
+		tokenFallback = r.refused;
+	}
+
+	$effect(() => {
+		void loadToken();
 	});
 
 	/** Saves the pasted token, or forgets the kept one with null. A refused paste stays in the field with the reason under it. */
@@ -208,12 +215,17 @@
 	/** Why the last address was not kept: not a web address, or plain http off the home network. */
 	let webhookProblem = $state<"address" | "plain" | null>(null);
 
+	/** Reads the kept address, masked; no answer leaves it as it was. */
+	async function loadWebhook() {
+		const r = await model.send("webhook", {});
+
+		if (r) {
+			webhookMasked = r.masked;
+		}
+	}
+
 	$effect(() => {
-		void model.send("webhook", {}).then((r) => {
-			if (r) {
-				webhookMasked = r.masked;
-			}
-		});
+		void loadWebhook();
 	});
 
 	/** Keeps the typed address, or forgets the kept one with null. A refused address stays in the field with the reason under it. */
@@ -250,17 +262,22 @@
 		return names[k];
 	}
 
+	/** Asks for browser access as it stands; no answer leaves model.browserAccess as it was. */
+	async function loadBrowserAccess() {
+		const r = await model.send("browserAccess", {});
+
+		if (r) {
+			model.browserAccess = r;
+		}
+	}
+
 	// Browser access: the window asks for it once, then browser events keep model.browserAccess current.
 	$effect(() => {
 		if (model.inBrowser) {
 			return;
 		}
 
-		void model.send("browserAccess", {}).then((r) => {
-			if (r) {
-				model.browserAccess = r;
-			}
-		});
+		void loadBrowserAccess();
 	});
 
 	const access = $derived(model.browserAccess);
@@ -284,12 +301,17 @@
 			return;
 		}
 
-		void import("../lib/qr").then(({ qrPath }) => {
-			if (showQr && access?.link === link) {
-				qr = qrPath(link);
-			}
-		});
+		void drawQr(link);
 	});
+
+	/** Draws the link's code once the drawing loads, unless the code was hidden or the link changed meanwhile. */
+	async function drawQr(link: string) {
+		const { qrPath } = await import("../lib/qr");
+
+		if (showQr && access?.link === link) {
+			qr = qrPath(link);
+		}
+	}
 
 	let addressDraft = $state<string | null>(null);
 
