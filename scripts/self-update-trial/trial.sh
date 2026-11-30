@@ -155,6 +155,29 @@ TOML
 		# An update in the tray must not pop a window open.
 		refute window_shown
 		;;
+	T14) # Desktop shortcut: the installer writes one; the person deletes it; Upkeep's own update must not put it back.
+		mkdir -p "$HOME/Desktop"
+		serve B && seed true && install A
+		expect test -e "$HOME/Desktop/Upkeep.desktop"
+		rm -f "$HOME/Desktop/Upkeep.desktop"
+		wait_for 90 is_ver 0.1.1
+		sleep 6
+		healthy 0.1.1
+		refute test -e "$HOME/Desktop/Upkeep.desktop"
+		expect logged "removed the desktop shortcut the update put back"
+		;;
+	T15) # Desktop shortcut kept: it stays through the update and starts Upkeep through the start script, as the menu does.
+		mkdir -p "$HOME/Desktop"
+		serve B && seed true && install A
+		expect test -e "$HOME/Desktop/Upkeep.desktop"
+		wait_for 90 is_ver 0.1.1
+		sleep 6
+		healthy 0.1.1
+		expect test -e "$HOME/Desktop/Upkeep.desktop"
+		expect grep -q "upkeep-start.sh" "$HOME/Desktop/Upkeep.desktop"
+		expect test "$(entry_exec "$HOME/Desktop/Upkeep.desktop")" = "$(entry_exec "$MENU")"
+		refute logged "removed the desktop shortcut"
+		;;
 	T2 | T3) # A new version that exits at once (T2) or hangs (T3) fails its start test; the running one is never touched.
 		variant=$([ "$CASE" = T2 ] && echo Bexit || echo Bhang)
 		serve "$variant" && seed true && install A
@@ -359,7 +382,7 @@ fi
 # ---------------------------------------------------------------------------------------------------------------
 # The runner
 # ---------------------------------------------------------------------------------------------------------------
-CASES=${*:-T1 T2 T3 T4 T5 T6 T7 T8 T9 T10 T11 T13}
+CASES=${*:-T1 T2 T3 T4 T5 T6 T7 T8 T9 T10 T11 T13 T14 T15}
 for tool in Xvfb dbus-run-session xdotool python3 unshare bun; do
 	command -v "$tool" >/dev/null || {
 		echo "needs $tool"
