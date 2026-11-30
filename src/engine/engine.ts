@@ -268,7 +268,9 @@ function limiter(n: number): <T>(fn: () => Promise<T>) => Promise<T> {
 
 	return async (fn) => {
 		if (active >= n) {
-			await new Promise<void>((r) => waiting.push(r));
+			await new Promise<void>((r) => {
+				waiting.push(r);
+			});
 		}
 
 		active++;
@@ -635,7 +637,7 @@ export function createEngine(deps: EngineDeps): Engine {
 	/** The order the view shows: a retry's first pass as it was, then what this pass adds, in the order it runs. */
 	const shownOrder = (queue: Array<AppSpec>) => [
 		...runBase,
-		...queue.map((s) => s.key).filter((k) => !runBase.includes(k)),
+		...queue.flatMap((s) => (runBase.includes(s.key) ? [] : [s.key])),
 	];
 
 	/**
@@ -1174,7 +1176,7 @@ export function createEngine(deps: EngineDeps): Engine {
 			return p ? [{ spec: s, p }] : [];
 		});
 
-		const over = on.filter(({ p }) => expired(p, now)).map(({ spec }) => spec.key);
+		const over = on.flatMap(({ spec, p }) => (expired(p, now) ? [spec.key] : []));
 
 		if (over.length > 0) {
 			updateState(paths, (s) => {
@@ -1419,9 +1421,9 @@ export function createEngine(deps: EngineDeps): Engine {
 
 		// A failed row goes back through the release wait; its retry still takes it, as Install now anyway did.
 		const failed = new Set(
-			[...apps.values()]
-				.filter((a) => a.status === "failed" || a.status === "rolled_back" || a.status === "stopped")
-				.map((a) => a.key),
+			[...apps.values()].flatMap((a) =>
+				a.status === "failed" || a.status === "rolled_back" || a.status === "stopped" ? [a.key] : [],
+			),
 		);
 
 		if (run.phase === "summary") {
@@ -1517,7 +1519,7 @@ export function createEngine(deps: EngineDeps): Engine {
 		ahead = early;
 
 		// The lock is taken inside the run, so busy covers it, and let go however the run ends: done, stopped or thrown.
-		const p = (async () => {
+		const attempt = (async () => {
 			const release = await sleepHeld();
 
 			try {
@@ -1525,36 +1527,39 @@ export function createEngine(deps: EngineDeps): Engine {
 			} finally {
 				await release?.().catch(() => undefined);
 			}
-		})()
-			.catch((error: Error) => {
-				const reason = error instanceof Error ? error.message : String(error);
-				say(null, `Run failed: ${reason}`);
+		})().catch((cause: unknown) => {
+			const reason = cause instanceof Error ? cause.message : String(cause);
+			say(null, `Run failed: ${reason}`);
 
-				try {
-					log?.close();
-				} catch {
-					// the log is already broken
+			try {
+				log?.close();
+			} catch {
+				// the log is already broken
+			}
+
+			log = null;
+
+			for (const s of queue) {
+				const a = apps.get(s.key);
+
+				if (a && (a.status === "queued" || a.status === "working")) {
+					finishApp(a, {
+						result: "failed",
+						installed: a.installed,
+						detail: MESSAGES.runStopped(reason),
+						restartToApply: false,
+					});
 				}
+			}
 
-				log = null;
+			run = { ...run, phase: "summary", currentKey: null, stopping: false, stoppingNow: false };
+			emitRun();
+		});
 
-				for (const s of queue) {
-					const a = apps.get(s.key);
-
-					if (a && (a.status === "queued" || a.status === "working")) {
-						finishApp(a, {
-							result: "failed",
-							installed: a.installed,
-							detail: MESSAGES.runStopped(reason),
-							restartToApply: false,
-						});
-					}
-				}
-
-				run = { ...run, phase: "summary", currentKey: null, stopping: false, stoppingNow: false };
-				emitRun();
-			})
-			.finally(async () => {
+		const p = (async () => {
+			try {
+				await attempt;
+			} finally {
 				// What came down ahead and was never used goes before the lock does; the lock goes even if that fails.
 				try {
 					await early.cancel();
@@ -1566,7 +1571,8 @@ export function createEngine(deps: EngineDeps): Engine {
 					runQueue = null;
 					releaseLock(paths);
 				}
-			});
+			}
+		})();
 
 		busy = p;
 
@@ -1797,8 +1803,8 @@ export function createEngine(deps: EngineDeps): Engine {
 			}
 
 			const p = doCheck(keys, opts?.quietOffline)
-				.catch((error: Error) => {
-					say(null, `Check failed: ${error instanceof Error ? error.message : String(error)}`);
+				.catch((cause: unknown) => {
+					say(null, `Check failed: ${cause instanceof Error ? cause.message : String(cause)}`);
 					run = { ...run, phase: "idle", currentKey: null };
 					emitRun();
 				})
