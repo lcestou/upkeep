@@ -316,8 +316,9 @@ input[type="checkbox"]:disabled {
 
 /*
  * The narrow layout: a browser on a phone, through browser access. 759 px is one under the window's minimum
- * (src/bun/window-size.ts), so the window never sees these rules, and no viewport falls between the window's layout,
- * designed down to 760, and this one. Type steps up so body text is 15 px, and every control is a 44 px touch target.
+ * (src/bun/window-size.ts), so no viewport falls between the window's layout, designed down to 760, and this one. The
+ * minimum is applied when the window opens, not while it is dragged, so a window dragged narrower takes these rules
+ * too, its own title bar and buttons included, until its next start. Type steps up so body text is 15 px, and every control is a 44 px touch target.
  */
 @media (max-width: 759px) {
 	:root {

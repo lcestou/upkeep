@@ -599,7 +599,7 @@
 		color: var(--text-3);
 	}
 	/* Narrow (a phone's browser): each row is a card. The name and its chips on top, the versions and the status word
-	   under them; kind, size and restore point live in the pane. The window never reaches this width (app.css). */
+	   under them; kind, size and restore point live in the pane. A window dragged under 760 px gets it too (app.css). */
 	@media (max-width: 759px) {
 		.row,
 		.row.said,

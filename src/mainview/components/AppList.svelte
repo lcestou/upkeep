@@ -566,7 +566,7 @@
 		color: var(--text-2);
 	}
 	/* Narrow (a phone's browser): the head row is Select all, the filter and Add app; the column names go, since each
-	   row is a card that labels itself. The window never reaches this width (app.css). */
+	   row is a card that labels itself. A window dragged under 760 px gets it too (app.css). */
 	@media (max-width: 759px) {
 		.list {
 			scroll-padding-top: 60px;

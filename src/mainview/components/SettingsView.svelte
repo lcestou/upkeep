@@ -1234,7 +1234,7 @@
 		font-variant-numeric: tabular-nums;
 	}
 	/* Narrow (a phone's browser): a switch stays beside its words; a choice, a field or a set of buttons goes under
-	   its label at full width. Every control is a 44 px target. The window never reaches this width (app.css). */
+	   its label at full width. Every control is a 44 px target. A window dragged under 760 px gets it too (app.css). */
 	@media (max-width: 759px) {
 		.settings {
 			padding: var(--s5) var(--s4);

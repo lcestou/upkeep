@@ -520,7 +520,7 @@
 		color: var(--text-2);
 	}
 	/* Narrow (a phone's browser): a line's chips wrap under its name, sizes never break, and each tick's line is a
-	   44 px target. The window never reaches this width (app.css). */
+	   44 px target. A window dragged under 760 px gets it too (app.css). */
 	@media (max-width: 759px) {
 		.cleanup {
 			padding: var(--s5) var(--s4);

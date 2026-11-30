@@ -239,7 +239,7 @@ The footer holds the selection ("4 selected · 112 MB" with Select all and Selec
 
 ### The narrow layout
 
-Sources: `app.css` and the `@media (max-width: 759px)` block at the end of each component's style. It serves browser access on a phone. 759 px is one under the window's minimum, so the window never shows it and no viewport falls between the two layouts.
+Sources: `app.css` and the `@media (max-width: 759px)` block at the end of each component's style. It serves browser access on a phone. 759 px is one under the window's minimum, so no viewport falls between the two layouts. The minimum is applied when the window opens, not while it is dragged, so a window dragged narrower uses this layout too, with its own title bar and buttons, until it opens again at 760.
 
 - Type steps up one notch through the tokens: `--fs-11` to `--fs-19` become 13, 14, 15, 16, 17 and 20 px, so body text is 15 px. Fields are 16 px at least, or iOS zooms in on focus.
 - Every button, tab, select and tick is a 44 px target. A tick keeps its 20 px drawn box inside a clear 12 px border, with a negative margin so the target overlaps its neighbours instead of pushing them apart.

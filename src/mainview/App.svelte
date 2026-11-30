@@ -390,7 +390,7 @@
 			box-shadow: var(--shadow-pop);
 		}
 	}
-	/* Narrow (a phone's browser): the header and footer take the rows they wrap to. The window never reaches this width (app.css). */
+	/* Narrow (a phone's browser): the header and footer take the rows they wrap to. A window dragged under 760 px gets it too (app.css). */
 	@media (max-width: 759px) {
 		.shell {
 			grid-template-rows: auto minmax(0, 1fr) auto;

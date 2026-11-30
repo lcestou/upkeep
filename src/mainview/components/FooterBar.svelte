@@ -82,7 +82,7 @@
 		flex: none;
 	}
 	/* Narrow (a phone's browser): the selection or the run bar on top, then Show log and a full-width Install, Stop
-	   or Done within the thumb's reach, clear of the home indicator. The window never reaches this width (app.css). */
+	   or Done within the thumb's reach, clear of the home indicator. A window dragged under 760 px gets it too (app.css). */
 	@media (max-width: 759px) {
 		.bar {
 			height: auto;

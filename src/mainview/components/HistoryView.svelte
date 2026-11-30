@@ -235,7 +235,7 @@
 		color: var(--text-3);
 	}
 	/* Narrow (a phone's browser): each run row stacks the name and versions over the result, with the time at the
-	   right. The window never reaches this width (app.css). */
+	   right. A window dragged under 760 px gets it too (app.css). */
 	@media (max-width: 759px) {
 		.history {
 			padding: var(--s4) var(--s4) var(--s6);

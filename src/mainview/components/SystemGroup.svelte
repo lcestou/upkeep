@@ -345,7 +345,7 @@
 		flex: none;
 	}
 	/* Narrow (a phone's browser): the heading wraps, its fold is a 44 px target, and the line under it takes the
-	   full width. The window never reaches this width (app.css). */
+	   full width. A window dragged under 760 px gets it too (app.css). */
 	@media (max-width: 759px) {
 		.ghead {
 			flex-wrap: wrap;

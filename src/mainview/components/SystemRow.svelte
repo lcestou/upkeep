@@ -268,7 +268,7 @@
 		background: var(--text-2);
 	}
 	/* Narrow (a phone's browser): a card like an app's row. The name on top, the change under it, and a long version
-	   wraps instead of being cut. The window never reaches this width (app.css). */
+	   wraps instead of being cut. A window dragged under 760 px gets it too (app.css). */
 	@media (max-width: 759px) {
 		.row {
 			grid-template-columns: [tick] 44px [rest] minmax(0, 1fr);

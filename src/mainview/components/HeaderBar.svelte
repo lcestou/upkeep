@@ -194,7 +194,7 @@
 		}
 	}
 	/* Narrow (a phone's browser): the mark, the sentence and Check again on one row, the tabs across the full width
-	   under them, each tab a 44 px target. The window never reaches this width (app.css). */
+	   under them, each tab a 44 px target. A window dragged under 760 px gets it too (app.css). */
 	@media (max-width: 759px) {
 		.bar {
 			height: auto;
@@ -217,7 +217,8 @@
 			flex: 1 0 100%;
 		}
 		.tab {
-			flex: 1 1 0;
+			/* Sized by its label, so a long one (German "Aktualisierungen") takes the room a short one leaves. */
+			flex: 1 1 auto;
 			min-width: 0;
 			height: 44px;
 			padding: 0 var(--s1);

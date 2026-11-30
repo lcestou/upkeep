@@ -110,3 +110,17 @@ for (const phone of PHONES) {
 		});
 	});
 }
+
+// The longest tab labels among the ten languages fit a 320 px phone in full, never cut with an ellipsis.
+for (const locale of ["de-DE", "pl-PL", "ru-RU"])
+	test.describe(`${locale} on a 320 px phone`, () => {
+		test.use({ locale, viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true });
+
+		test("every tab shows its whole label", async ({ page }) => {
+			await load(page, BROWSER);
+			const cut = await page
+				.getByRole("tab")
+				.evaluateAll((tabs) => tabs.filter((t) => t.scrollWidth > t.clientWidth).map((t) => t.textContent?.trim()));
+			expect(cut).toEqual([]);
+		});
+	});
