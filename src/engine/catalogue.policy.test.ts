@@ -143,3 +143,9 @@ test("catalogue/index.txt lists every table's key, sorted, so Add app can match 
 
 	expect(listed).toEqual(apps.map((a) => a.key).toSorted());
 });
+
+test("Cursor's table carries its new name, Grok Build, and keeps the key cursor, so Add app finds it by either", () => {
+	const { apps } = loadCatalogue(join(import.meta.dir, "../../catalogue"));
+
+	expect(apps.find((a) => a.key === "cursor")?.name).toBe("Grok Build");
+});

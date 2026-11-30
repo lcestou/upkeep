@@ -1,5 +1,7 @@
 [apps.cursor]
-name = "Cursor"
+# Cursor calls itself Grok Build from 3.32.24 (its menu name); the download, package, folder and process are still
+# "cursor". Add app finds this table by its key, cursor, and by this name, so either word works.
+name = "Grok Build"
 kind = "appimage"
 # Cursor ships only through its own update API, which names the version and the download but no size or checksum.
 latest = "json:https://api2.cursor.sh/updates/api/download/stable/linux-x64/cursor"
