@@ -204,14 +204,15 @@ export class Model {
 	refusal = $state<string | null>(null);
 
 	groups: Array<Group> = $derived(
-		GROUP_ORDER.map((id) => ({
-			id,
-			label: id === "run" ? runLabel(this.run.phase) : GROUP_LABEL[id],
-			apps: this.#ordered(
+		GROUP_ORDER.flatMap((id) => {
+			const apps = this.#ordered(
 				id,
 				this.shown.filter((a) => groupOf(a, this.prior[a.key]) === id),
-			),
-		})).filter((g) => g.apps.length > 0),
+			);
+
+			// An empty group is not drawn.
+			return apps.length > 0 ? [{ id, label: id === "run" ? runLabel(this.run.phase) : GROUP_LABEL[id], apps }] : [];
+		}),
 	);
 	/**
 	 * The run's group lists its apps in the order they run, which the engine gives. Every other group is alphabetical
