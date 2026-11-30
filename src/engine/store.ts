@@ -17,6 +17,7 @@ import { join } from "node:path";
 import { isLanguage } from "../shared/languages";
 import type { AppKind, HistoryRow, LogLine, SecurityFix, Settings, Stage } from "../shared/types";
 import type { RepoId } from "./github";
+import { isRecord } from "./manifest";
 import type { Paths } from "./paths";
 import type { Probation } from "./probation";
 
@@ -68,8 +69,8 @@ const SIGNS = new Set(["crash", "service", "health"] as const);
 function probationsOf(v: unknown): Record<string, Probation> {
 	const out: Record<string, Probation> = {};
 
-	for (const [key, p] of Object.entries(obj<unknown>(v))) {
-		const r = obj<unknown>(p);
+	for (const [key, p] of Object.entries(obj(v))) {
+		const r = obj(p);
 
 		if (typeof r.at !== "string" || Number.isNaN(Date.parse(r.at)) || !isVersion(r.from) || !isVersion(r.to)) {
 			continue;
@@ -77,7 +78,7 @@ function probationsOf(v: unknown): Record<string, Probation> {
 
 		const restarts: Record<string, number> = {};
 
-		for (const [u, n] of Object.entries(obj<unknown>(r.restarts))) {
+		for (const [u, n] of Object.entries(obj(r.restarts))) {
 			if (typeof n === "number") {
 				restarts[u] = n;
 			}
@@ -121,14 +122,14 @@ export type SecurityLook = { latest: string; fix: SecurityFix | null; complete: 
 function looksOf(v: unknown): Record<string, SecurityLook> {
 	const out: Record<string, SecurityLook> = {};
 
-	for (const [key, l] of Object.entries(obj<unknown>(v))) {
-		const r = obj<unknown>(l);
+	for (const [key, l] of Object.entries(obj(v))) {
+		const r = obj(l);
 
 		if (typeof r.latest !== "string" || typeof r.complete !== "boolean") {
 			continue;
 		}
 
-		const ids = r.fix === null ? null : obj<unknown>(r.fix).ids;
+		const ids = r.fix === null ? null : obj(r.fix).ids;
 
 		if (ids !== null && !Array.isArray(ids)) {
 			continue;
@@ -139,7 +140,7 @@ function looksOf(v: unknown): Record<string, SecurityLook> {
 				? null
 				: {
 						ids: ids
-							.map((a) => obj<unknown>(a))
+							.map((a) => obj(a))
 							.filter((a) => typeof a.id === "string" && typeof a.url === "string" && a.url.startsWith("https://"))
 							.map((a) => ({ id: String(a.id), url: String(a.url) })),
 					};
@@ -160,8 +161,8 @@ export type Origin = RepoId & { repo: string };
 function originsOf(v: unknown): Record<string, Origin> {
 	const out: Record<string, Origin> = {};
 
-	for (const [key, o] of Object.entries(obj<unknown>(v))) {
-		const r = obj<unknown>(o);
+	for (const [key, o] of Object.entries(obj(v))) {
+		const r = obj(o);
 
 		if (
 			typeof r.repo === "string" &&
@@ -183,8 +184,8 @@ export type Seen = { tag: string; file: string; hash: string };
 function seenOf(v: unknown): Record<string, Seen> {
 	const out: Record<string, Seen> = {};
 
-	for (const [key, s] of Object.entries(obj<unknown>(v))) {
-		const r = obj<unknown>(s);
+	for (const [key, s] of Object.entries(obj(v))) {
+		const r = obj(s);
 
 		if (typeof r.tag === "string" && typeof r.file === "string" && typeof r.hash === "string") {
 			out[key] = { tag: r.tag, file: r.file, hash: r.hash };
@@ -205,8 +206,8 @@ export type Stamp = { version: string; size: number; mtimeMs: number; ino: numbe
 function stampsOf(v: unknown): Record<string, Stamp> {
 	const out: Record<string, Stamp> = {};
 
-	for (const [key, s] of Object.entries(obj<unknown>(v))) {
-		const r = obj<unknown>(s);
+	for (const [key, s] of Object.entries(obj(v))) {
+		const r = obj(s);
 
 		if (
 			typeof r.version === "string" &&
@@ -245,7 +246,7 @@ export const DEFAULT_SETTINGS: Settings = {
 const WAITS = [0, 1, 3, 7] as const;
 
 /** Any missing or out-of-range field takes its default; keepBackups is rounded into 1 to 5. */
-export function clampSettings(s: Partial<Settings>): Settings {
+export function clampSettings(s: { [K in keyof Settings]?: unknown }): Settings {
 	const keep = Number(s.keepBackups ?? DEFAULT_SETTINGS.keepBackups);
 
 	return {
@@ -260,7 +261,10 @@ export function clampSettings(s: Partial<Settings>): Settings {
 		buttons:
 			s.buttons === "left" || s.buttons === "right" || s.buttons === "auto" ? s.buttons : DEFAULT_SETTINGS.buttons,
 		corners: s.corners === "square" || s.corners === "rounded" ? s.corners : DEFAULT_SETTINGS.corners,
-		language: s.language === "system" || isLanguage(s.language) ? s.language : DEFAULT_SETTINGS.language,
+		language:
+			s.language === "system" || (typeof s.language === "string" && isLanguage(s.language))
+				? s.language
+				: DEFAULT_SETTINGS.language,
 		selfAuto: typeof s.selfAuto === "boolean" ? s.selfAuto : DEFAULT_SETTINGS.selfAuto,
 		upkeepCommand: typeof s.upkeepCommand === "boolean" ? s.upkeepCommand : DEFAULT_SETTINGS.upkeepCommand,
 		waitDays: WAITS.find((w) => w === s.waitDays) ?? DEFAULT_SETTINGS.waitDays,
@@ -275,17 +279,43 @@ export function clampSettings(s: Partial<Settings>): Settings {
 	};
 }
 
-/** An array, null or a scalar reads as an empty table. The values are not checked against T. */
-function obj<T>(v: unknown): Record<string, T> {
-	// SAFETY: v is a non-array object; T is the caller's claim about its values, true for the files writeAtomic wrote, unchecked for a hand edit.
-	return typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Record<string, T>) : {};
+/** An array, null or a scalar reads as an empty table. The values are left unchecked, for the caller to read. */
+function obj(v: unknown): Record<string, unknown> {
+	return isRecord(v) ? v : {};
+}
+
+/**
+ * Only the entries whose value passes keep. writeAtomic writes every table with the right types, so what is dropped is a
+ * hand edit's value that no reader would have taken as meaningful.
+ */
+function only<T>(v: unknown, keep: (x: unknown) => x is T): Record<string, T> {
+	const out: Record<string, T> = {};
+
+	for (const [k, x] of Object.entries(obj(v))) {
+		if (keep(x)) {
+			out[k] = x;
+		}
+	}
+
+	return out;
+}
+
+/** The guard only needs for a table of strings. */
+const isString = (x: unknown): x is string => typeof x === "string";
+
+/** The guard only needs for a table of flags. */
+const isBoolean = (x: unknown): x is boolean => typeof x === "boolean";
+
+/** The code a Node file call throws with (ENOENT, EEXIST), or undefined for an error that carries none, such as a SyntaxError. */
+function errnoCode(error: unknown): unknown {
+	return isRecord(error) ? error.code : undefined;
 }
 
 /** The entries that hold a list of strings; any other value a hand edit left is dropped. */
 function filesOf(v: unknown): Record<string, Array<string>> {
 	const out: Record<string, Array<string>> = {};
 
-	for (const [key, files] of Object.entries(obj<unknown>(v))) {
+	for (const [key, files] of Object.entries(obj(v))) {
 		if (Array.isArray(files) && files.every((f) => typeof f === "string")) {
 			out[key] = files;
 		}
@@ -310,8 +340,8 @@ export function loadState(paths: Paths): State {
 		raw = obj(JSON.parse(readFileSync(file, "utf8")));
 	} catch (error) {
 		// Absent: defaults. Unreadable: defaults too, but the next write would replace the file, so keep what was there beside it.
-		// SAFETY: readFileSync throws an ErrnoException; JSON.parse's SyntaxError has no code, which reads as not ENOENT.
-		if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+		// JSON.parse's SyntaxError has no code, which reads as not ENOENT.
+		if (errnoCode(error) !== "ENOENT") {
 			try {
 				// One read, so the copy holds the very bytes its name was made from, even if the file changes meanwhile.
 				const bytes = readFileSync(file);
@@ -327,22 +357,22 @@ export function loadState(paths: Paths): State {
 	}
 
 	return {
-		skip: obj<string>(raw.skip),
-		hold: obj<true>(raw.hold),
-		pause: obj<string>(raw.pause),
-		auto: obj<boolean>(raw.auto),
-		prerelease: obj<boolean>(raw.prerelease),
+		skip: only(raw.skip, isString),
+		hold: only(raw.hold, (x): x is true => x === true),
+		pause: only(raw.pause, isString),
+		auto: only(raw.auto, isBoolean),
+		prerelease: only(raw.prerelease, isBoolean),
 		settings: clampSettings(obj(raw.settings)),
 		notified: typeof raw.notified === "string" ? raw.notified : "",
-		restart: obj<string>(raw.restart),
+		restart: only(raw.restart, isString),
 		selfFailed: typeof raw.selfFailed === "string" ? raw.selfFailed : "",
 		selfNotified: typeof raw.selfNotified === "string" ? raw.selfNotified : "",
 		installed: stampsOf(raw.installed),
 		menu: filesOf(raw.menu),
 		seen: seenOf(raw.seen),
-		changed: obj<string>(raw.changed),
+		changed: only(raw.changed, isString),
 		origin: originsOf(raw.origin),
-		swapped: obj<string>(raw.swapped),
+		swapped: only(raw.swapped, isString),
 		probation: probationsOf(raw.probation),
 		security: looksOf(raw.security),
 	};
@@ -407,8 +437,7 @@ export function withStateLock<T>(paths: Paths, fn: () => T): T {
 			held = true;
 			break;
 		} catch (error) {
-			// SAFETY: writeFileSync throws an ErrnoException, which carries the code.
-			if ((error as NodeJS.ErrnoException).code !== "EEXIST" || Date.now() > until) {
+			if (errnoCode(error) !== "EEXIST" || Date.now() > until) {
 				break;
 			}
 
@@ -606,8 +635,7 @@ function createExclusive(file: string, text: string): boolean {
 
 		return true;
 	} catch (error) {
-		// SAFETY: openSync and writeFileSync throw ErrnoException, which carries the code.
-		if ((error as NodeJS.ErrnoException).code === "EEXIST") {
+		if (errnoCode(error) === "EEXIST") {
 			return false;
 		}
 
@@ -662,7 +690,7 @@ export function claimLock(paths: Paths, pid = process.pid, procRoot = "/proc", o
  * under way somewhere. Reads only; a stale lock (its pid gone or started at another time) reads as not held.
  */
 export function lockHeld(paths: Paths, procRoot = "/proc"): boolean {
-	let held = "";
+	let held: string;
 
 	try {
 		held = readFileSync(lockFile(paths), "utf8").trim();
@@ -700,7 +728,7 @@ export type Inflight = {
 	/** Every file the install writes beside (an archive's bins), so recovery finds each temp copy even after the app left the list. */
 	files?: Array<string>;
 	tree?: {
-		step: "pause" | "build" | "stopping" | "placing" | "starting" | "verify";
+		step: (typeof TREE_STEPS)[number];
 		/** The build step running now, so recovery can end its tree first. */
 		build: { pid: number; started: number } | null;
 		/** serve entries that were active when the run began, and pause entries that were held. */
@@ -709,23 +737,26 @@ export type Inflight = {
 	};
 };
 
-const TREE_STEPS = new Set(["pause", "build", "stopping", "placing", "starting", "verify"]);
+const TREE_STEPS = ["pause", "build", "stopping", "placing", "starting", "verify"] as const;
+
+/** One of the step names a marker's tree may hold. */
+const isTreeStep = (v: unknown): v is (typeof TREE_STEPS)[number] => TREE_STEPS.some((step) => step === v);
 
 /** An empty array counts. */
 const strings = (v: unknown): v is Array<string> => Array.isArray(v) && v.every((x) => typeof x === "string");
 
 /** A marker's tree, only when every field has the right type. */
 function treeOf(v: unknown): Inflight["tree"] | undefined {
-	const t = obj<unknown>(v);
+	const t = obj(v);
 
-	if (typeof t.step !== "string" || !TREE_STEPS.has(t.step) || !strings(t.active) || !strings(t.paused)) {
+	if (!isTreeStep(t.step) || !strings(t.active) || !strings(t.paused)) {
 		return undefined;
 	}
 
 	let build: { pid: number; started: number } | null = null;
 
 	if (t.build !== null) {
-		const b = obj<unknown>(t.build);
+		const b = obj(t.build);
 
 		if (typeof b.pid !== "number" || typeof b.started !== "number") {
 			return undefined;
@@ -734,8 +765,7 @@ function treeOf(v: unknown): Inflight["tree"] | undefined {
 		build = { pid: b.pid, started: b.started };
 	}
 
-	// SAFETY: TREE_STEPS holds exactly the names of the step union, and t.step is in it.
-	return { step: t.step as NonNullable<Inflight["tree"]>["step"], build, active: t.active, paused: t.paused };
+	return { step: t.step, build, active: t.active, paused: t.paused };
 }
 
 /** The marker of an install in progress; recover reads it after a crash. */
@@ -750,7 +780,7 @@ export function writeInflight(paths: Paths, inflight: Inflight): void {
 /** Null when there is no marker or it lacks a string key and dest. A malformed tree is dropped, not the marker. */
 export function readInflight(paths: Paths): Inflight | null {
 	try {
-		const v = obj<unknown>(JSON.parse(readFileSync(inflightFile(paths), "utf8")));
+		const v = obj(JSON.parse(readFileSync(inflightFile(paths), "utf8")));
 
 		if (typeof v.key !== "string" || typeof v.dest !== "string") {
 			return null;
@@ -813,9 +843,24 @@ export function appendHistory(paths: Paths, rows: Array<HistoryRow>): void {
 	appendFileSync(file, lead + rows.map((r) => `${JSON.stringify(r)}\n`).join(""));
 }
 
-/** The last limit rows, newest first. */
+/**
+ * A parsed history line is a row when it carries the fields every writer has written since the first build: the run, the
+ * time, the app's key and the result. appendHistory is the only writer, so the rest (name, versions, stages, detail) is
+ * taken as written; checking it would drop a row a hand edit had touched, which the old reader kept.
+ */
+function isHistoryRow(v: unknown): v is HistoryRow {
+	return (
+		isRecord(v) &&
+		typeof v.runId === "string" &&
+		typeof v.at === "string" &&
+		typeof v.key === "string" &&
+		typeof v.result === "string"
+	);
+}
+
+/** The last limit rows, newest first. A line that is not a row (torn by a crash, or not an object) is skipped. */
 export function readHistory(paths: Paths, limit: number): Array<HistoryRow> {
-	let text = "";
+	let text: string;
 
 	try {
 		text = readFileSync(historyFile(paths), "utf8");
@@ -831,8 +876,11 @@ export function readHistory(paths: Paths, limit: number): Array<HistoryRow> {
 		}
 
 		try {
-			// SAFETY: appendHistory is the only writer, one HistoryRow per line; a hand-edited row is not checked.
-			rows.push(JSON.parse(line) as HistoryRow);
+			const row: unknown = JSON.parse(line);
+
+			if (isHistoryRow(row)) {
+				rows.push(row);
+			}
 		} catch {
 			// a torn last line from a crash
 		}
@@ -888,7 +936,7 @@ export function readRunLog(paths: Paths, runId: string): Array<LogLine> {
 		return [];
 	}
 
-	let text = "";
+	let text: string;
 
 	try {
 		text = readFileSync(join(logsDir(paths), `${runId}.log`), "utf8");
@@ -1033,7 +1081,10 @@ function commitsOf(v: unknown): KnownRow["commits"] {
 	}
 
 	const out = v
-		.filter((c): c is { sha: string; title: string } => typeof c?.sha === "string" && typeof c?.title === "string")
+		.filter(
+			(c): c is { sha: string; title: string } =>
+				isRecord(c) && typeof c.sha === "string" && typeof c.title === "string",
+		)
 		.slice(0, 30)
 		.map((c) => ({ sha: c.sha, title: c.title }));
 
@@ -1055,11 +1106,11 @@ export function saveRows(paths: Paths, rows: Record<string, KnownRow>): void {
 /** The rows of the last check. A missing or unreadable file is no rows. */
 export function loadRows(paths: Paths): Record<string, KnownRow> {
 	try {
-		const raw = obj<unknown>(JSON.parse(readFileSync(rowsFile(paths), "utf8")));
+		const raw = obj(JSON.parse(readFileSync(rowsFile(paths), "utf8")));
 		const out: Record<string, KnownRow> = {};
 
 		for (const [key, v] of Object.entries(raw)) {
-			const r = obj<unknown>(v);
+			const r = obj(v);
 			const status = r.status;
 
 			if (status !== "fresh" && status !== "ready" && status !== "problem") {
