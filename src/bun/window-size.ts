@@ -1,5 +1,6 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
+import { isRecord } from "../engine/manifest";
 
 export type WindowSize = { width: number; height: number };
 
@@ -20,12 +21,12 @@ export function loadWindowSize(file: string): WindowSize {
 	try {
 		const raw: unknown = JSON.parse(readFileSync(file, "utf8"));
 
-		if (typeof raw !== "object" || raw === null) {
+		// A list has no width or height either, so it falls to the default as before.
+		if (!isRecord(raw)) {
 			return DEFAULT_SIZE;
 		}
 
-		// SAFETY: raw is a non-null object, checked on the line above; its fields are checked as numbers next.
-		const { width, height } = raw as Record<string, unknown>;
+		const { width, height } = raw;
 
 		if (typeof width !== "number" || typeof height !== "number") {
 			return DEFAULT_SIZE;

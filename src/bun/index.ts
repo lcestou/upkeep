@@ -41,6 +41,8 @@ import { createBrowserAccess } from "./web-server";
 import type { BrowserAccess } from "./web-server";
 import { createWhenDone, WHEN_DONE } from "./when-done";
 import { loadWindowSize, saveWindowSize } from "./window-size";
+import { refuse, trayAction } from "./framework-event";
+import { logError, logLine } from "./log";
 import {
 	createSettleWatch,
 	readyFingerprint,
@@ -165,8 +167,7 @@ function openWindow(tab = ""): void {
 			return quit();
 		}
 
-		// SAFETY: the framework passes a plain event object whose `response` field it reads back after the handlers run; the type does not declare it.
-		(event as { response?: { allow: boolean } }).response = { allow: false };
+		refuse(event);
 
 		if (tray.visible) {
 			win?.hide();
@@ -297,7 +298,9 @@ function quit(): void {
 if (!selftest && (await claimInstance(deps.paths.socket, openWindow)) === "secondary") {
 	// Another Upkeep is running and has been asked to show its window. The framework's process.exit starts a
 	// graceful quit and returns; the promise never settles, so no second engine, tray or window is built.
-	await new Promise<never>(() => process.exit(0));
+	await new Promise<never>(() => {
+		process.exit(0);
+	});
 }
 
 // SIGTERM at logout and the framework's own quit paths skip quit(): let the window close and free the socket. A
@@ -307,8 +310,7 @@ Electrobun.events.on("before-quit", (event) => {
 	// a press made meanwhile is served right after it). The install wins: the restart is refused, self-update hears
 	// that as "staying up" and takes its attempt back. Nothing else is ever refused here, logout least of all.
 	if (selfApi.snapshot().phase === "restarting" && installing()) {
-		// SAFETY: the framework passes a plain event object whose `response` field it reads back after the handlers run; the type does not declare it.
-		(event as { response?: { allow: boolean } }).response = { allow: false };
+		refuse(event);
 
 		return;
 	}
@@ -352,7 +354,7 @@ const whenDone = createWhenDone({
 		toView.offer({ type: "whenDone", whenDone: state });
 		refreshTray();
 	},
-	log: (line) => console.log(line),
+	log: logLine,
 });
 
 // The launcher and icon of this very install, so a login entry always points at the copy that wrote it.
@@ -383,7 +385,7 @@ function applyLoginSetting(): void {
 	try {
 		syncCommand(deps.paths.home, engine.snapshot().settings.upkeepCommand, root);
 	} catch (error) {
-		console.error("upkeep command:", error);
+		logError("upkeep command", error);
 	}
 }
 
@@ -596,8 +598,7 @@ function refreshTray(): void {
 }
 
 tray.on("tray-clicked", (event) => {
-	// SAFETY: the framework gives the clicked menu item's `action` string in `data`; the type does not declare it and a click with no data leaves it undefined.
-	const action = (event as { data?: { action?: string } }).data?.action;
+	const action = trayAction(event);
 
 	if (action === "open") {
 		openWindow();
@@ -647,7 +648,7 @@ const listedApps = () => loadManifest(ensureManifest(deps.paths, deps.seedManife
 const notices = createNoticeSender({
 	paths: deps.paths,
 	fetch: deps.fetch,
-	log: (line) => console.error("notice:", line),
+	log: (line) => logError("notice", line),
 });
 
 // While a login start, or a scheduled check that retries waiting automatic apps, checks and starts its automatic
@@ -763,7 +764,7 @@ try {
 		handlersFor: () => browserRequests((d) => upkeepRequests(engine, deps, windowHooks(), d), osRelease),
 		network: networkFacts,
 		now: Date.now,
-		log: (line) => console.log(line),
+		log: logLine,
 		retry: { tries: 10, ms: 1000 },
 	});
 	browserAccess.subscribe((browser) => {
@@ -772,7 +773,7 @@ try {
 		}
 	});
 } catch (error) {
-	console.error("browser access:", error);
+	logError("browser access", error);
 }
 
 /** After a check of the apps: looks for a new Upkeep too, says so once, and installs it when that is switched on. */
@@ -791,7 +792,7 @@ async function selfLook(): Promise<void> {
 		await self.auto();
 	} catch (error) {
 		// Upkeep's own update must never take the app list's check down with it.
-		console.error("self-update:", error);
+		logError("self-update", error);
 	}
 }
 
@@ -870,7 +871,7 @@ try {
 	applyLoginSetting();
 } catch (error) {
 	// An autostart folder that cannot be written must not leave the app half started.
-	console.error("login entry:", error);
+	logError("login entry", error);
 }
 
 // What the last self-update attempt came to. After one, the window comes back as it was, whatever started this process.
@@ -880,7 +881,7 @@ try {
 	wasOpen = (await self?.settle()) ?? null;
 } catch (error) {
 	// Settling writes beside the app folder; a failure there must not stop Upkeep from starting.
-	console.error("self-update:", error);
+	logError("self-update", error);
 }
 
 const startHidden = wasOpen === null ? background : !wasOpen;
@@ -908,7 +909,7 @@ if (startHidden && tray.visible) {
 		await playDevScript(
 			script,
 			(js) => win?.webview.executeJavascript(js),
-			(index) => console.log(`[dev-script] step ${index} settled`),
+			(index) => logLine(`[dev-script] step ${index} settled`),
 		);
 	}
 }

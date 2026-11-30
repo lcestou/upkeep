@@ -110,11 +110,7 @@ export function applyAndWait(
 		});
 
 		apply().then(
-			() => {
-				if (!leaving) {
-					stay();
-				}
-			},
+			() => (leaving ? undefined : stay()),
 			() => stay(),
 		);
 	});

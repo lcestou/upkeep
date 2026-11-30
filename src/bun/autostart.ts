@@ -74,7 +74,7 @@ function upkeepsExec(line: string, launcher: string, script: string): boolean {
  * something else is left. Returns true when the file was removed.
  */
 export function removeMenuEntry(file: string, launcher: string, script: string): boolean {
-	let text = "";
+	let text: string;
 
 	try {
 		text = readFileSync(file, "utf8");
@@ -101,7 +101,7 @@ export function removeMenuEntry(file: string, launcher: string, script: string):
  * are kept as they were. Returns true when the file was written.
  */
 export function syncMenuExec(file: string, command: Array<string>, launcher: string, script: string): boolean {
-	let text = "";
+	let text: string;
 
 	try {
 		text = readFileSync(file, "utf8");

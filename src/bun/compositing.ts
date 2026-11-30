@@ -22,11 +22,11 @@ export type CEnvAccess = {
  * environment) is cleared first, so the new copy follows the setting as it is now. Returns the setting as read, which
  * the window reports as gpuAtStart.
  */
-export function applyAcceleration(useGpu: () => boolean, env: CEnvAccess): boolean {
-	let gpu = false;
+export function applyAcceleration(readGpu: () => boolean, env: CEnvAccess): boolean {
+	let gpu: boolean;
 
 	try {
-		gpu = useGpu();
+		gpu = readGpu();
 	} catch {
 		gpu = false;
 	}

@@ -184,11 +184,11 @@ export function runNotices(
 	results: Array<Pick<RunResult, "name" | "result">>,
 	code: LanguageCode = "en",
 ): Array<string> {
-	const updated = results.filter((r) => r.result === "updated").map((r) => r.name);
+	const updated = results.flatMap((r) => (r.result === "updated" ? [r.name] : []));
 
 	return [
 		...(updated.length > 0 ? [updatedNotice(updated, code)] : []),
-		...results.filter(failedResult).map((r) => failedNotice(r.name, code)),
+		...results.flatMap((r) => (failedResult(r) ? [failedNotice(r.name, code)] : [])),
 	];
 }
 

@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { isRecord } from "../engine/manifest";
 import type { Paths } from "../engine/paths";
 import { readBrowserToken, writeBrowserToken } from "../engine/store";
 import {
@@ -57,8 +58,11 @@ export type BrowserAccess = {
 	subscribe(fn: (v: BrowserAccessView) => void): void;
 };
 
-/** Any request's params, as a frame carries them. */
-type AnyParams = Requests[keyof Requests]["params"];
+/**
+ * A handler as the socket calls it, with the params as the browser sent them; the handler reads them as it reads the
+ * window's. Method syntax compares params both ways, so every request's handler fits.
+ */
+type FrameHandler = { answer(params: Record<string, unknown>): unknown };
 
 /** What each connection keeps: its own handlers, so one browser's import ask is never another's. */
 type Conn = { handlers: RequestHandlers };
@@ -114,8 +118,13 @@ function codeOf(err: unknown): string {
 	return err instanceof Error ? err.message : String(err);
 }
 
+/** True when name is one of the handlers' own requests; a name the object only inherits, such as toString, is not. */
+function isRequestName(handlers: RequestHandlers, name: string): name is keyof Requests {
+	return Object.hasOwn(handlers, name);
+}
+
 /** A frame a browser sent, read as a request, or null when it is not one. Params are the browser's claim, as the window's are. */
-function readFrame(raw: string | Buffer): { id: number; name: string; params: object } | null {
+function readFrame(raw: string | Buffer): { id: number; name: string; params: Record<string, unknown> } | null {
 	if (typeof raw !== "string") {
 		return null;
 	}
@@ -139,7 +148,7 @@ function readFrame(raw: string | Buffer): { id: number; name: string; params: ob
 		return null;
 	}
 
-	if (typeof f.params !== "object" || f.params === null || Array.isArray(f.params)) {
+	if (!isRecord(f.params)) {
 		return null;
 	}
 
@@ -210,7 +219,7 @@ export function createBrowserAccess(deps: BrowserAccessDeps): BrowserAccess {
 
 	/** Stops listening. The settings keep the port; Bun reports 0 after a stop. */
 	function stopServer(): void {
-		server?.stop(true);
+		void server?.stop(true);
 		server = null;
 	}
 
@@ -373,18 +382,16 @@ export function createBrowserAccess(deps: BrowserAccessDeps): BrowserAccess {
 
 		const { handlers } = ws.data;
 
-		if (!Object.hasOwn(handlers, frame.name)) {
+		if (!isRequestName(handlers, frame.name)) {
 			ws.send(JSON.stringify({ id: frame.id, ok: false, error: "unknown request" }));
 
 			return;
 		}
 
-		// SAFETY: hasOwn just checked the name is a request; its params are the browser's claim, read by the handler as the window's are.
-		const handler = handlers[frame.name as keyof Requests] as (p: AnyParams) => unknown;
-
 		try {
-			// SAFETY: as above, the params are the browser's claim; a wrong shape fails inside the handler and is answered as an error.
-			const value = await handler(frame.params);
+			// A wrong shape fails inside the handler and is answered as an error.
+			const handler: FrameHandler = { answer: handlers[frame.name] };
+			const value = await handler.answer(frame.params);
 			ws.send(JSON.stringify({ id: frame.id, ok: true, value }));
 		} catch (error) {
 			ws.send(JSON.stringify({ id: frame.id, ok: false, error: codeOf(error) }));

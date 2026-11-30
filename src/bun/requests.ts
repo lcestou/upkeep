@@ -9,6 +9,7 @@ import { MESSAGES } from "../shared/messages";
 import { aboutUrl, releasePage } from "./about";
 import type { Self } from "./self-update";
 import type { WhenDoneControl } from "./when-done";
+import { logError } from "./log";
 import type {
 	BrowserAccessSettings,
 	BrowserAccessView,
@@ -167,7 +168,7 @@ export function upkeepRequests(
 				hooks.onSettings();
 			} catch (error) {
 				// The setting is saved; a login entry that cannot be written is reported, not fatal.
-				console.error("login entry:", error);
+				logError("login entry", error);
 			}
 
 			return settings;
@@ -345,7 +346,7 @@ export function upkeepRequests(
 			try {
 				hooks.applyEntries();
 			} catch (error) {
-				console.error("login entry:", error);
+				logError("login entry", error);
 			}
 
 			void engine.check();

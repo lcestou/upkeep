@@ -110,9 +110,9 @@ function browserPart<T extends object>(
 ): Partial<T> {
 	const out: Partial<T> = {};
 
-	// SAFETY: Object.keys of a Partial<T> lists keys of T or strays; a stray reads place as undefined and is dropped.
-	for (const key of Object.keys(patch) as Array<keyof T>) {
-		if (place[key] === "browser") {
+	// Walking place's keys leaves out a stray the patch carries.
+	for (const key in place) {
+		if (place[key] === "browser" && Object.hasOwn(patch, key)) {
 			out[key] = patch[key];
 		}
 	}
