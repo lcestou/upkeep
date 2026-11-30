@@ -92,11 +92,9 @@ export default defineConfig({
 				"anti-slop/require-doc-comment": "off",
 				"anti-slop/no-unknown-parameters": "off",
 				"anti-slop/no-runtime-typeof": "off",
-				"anti-slop/no-module-mocking": "off",
 				"quality/no-chained-type-assertions": "off",
 				"quality/no-known-value-widening": "off",
 				"quality/no-unsafe-dictionary-type": "off",
-				"quality/no-conditional-empty-object-spread": "off",
 				"no-shadow": "off",
 				"unicorn/consistent-function-scoping": "off",
 			},
@@ -106,22 +104,19 @@ export default defineConfig({
 			files: ["e2e/**"],
 			rules: {
 				"no-await-in-loop": "off",
-				"no-underscore-dangle": "off",
 			},
 		},
 		// I/O boundaries: files that read data Upkeep does not own and check it into typed values
 		// (tools/oxlint/README.md says what each one reads). Code anywhere else gets typed values from
-		// them. List each new one here when it is written.
+		// them. Each rule is off only in the files that need it; list a new file under each rule it trips.
+		// anti-slop/no-runtime-typeof: they check a value's runtime type before trusting it.
 		{
 			files: [
 				"src/engine/manifest.ts",
 				"src/engine/github.ts",
-				"src/engine/forge.ts",
 				"src/engine/managers.ts",
-				"src/engine/security.ts",
 				"src/engine/store.ts",
 				"src/engine/transfer.ts",
-				"src/engine/extras/state.ts",
 				"src/engine/extras/system.ts",
 				"src/engine/extras/firmware.ts",
 				"src/engine/extras/snapshot.ts",
@@ -134,15 +129,78 @@ export default defineConfig({
 				"src/bun/web-server.ts",
 				"src/bun/framework-event.ts",
 				"src/mainview/lib/web-bridge.ts",
-				// Rule options arrive from the lint config as untyped JSON.
 				"tools/oxlint/anti-slop/rules/no-runtime-typeof.ts",
 				"tools/oxlint/anti-slop/rules/require-safety-comment-for-type-assertion.ts",
 			],
 			rules: {
 				"anti-slop/no-runtime-typeof": "off",
+			},
+		},
+		// anti-slop/no-unknown-parameters: their decoders take the raw value as unknown.
+		{
+			files: [
+				"src/engine/manifest.ts",
+				"src/engine/github.ts",
+				"src/engine/forge.ts",
+				"src/engine/managers.ts",
+				"src/engine/security.ts",
+				"src/engine/store.ts",
+				"src/engine/transfer.ts",
+				"src/engine/extras/state.ts",
+				"src/engine/extras/firmware.ts",
+				"src/bun/web-access.ts",
+				"src/bun/web-server.ts",
+				"src/bun/framework-event.ts",
+				"tools/oxlint/anti-slop/rules/require-safety-comment-for-type-assertion.ts",
+			],
+			rules: {
 				"anti-slop/no-unknown-parameters": "off",
+			},
+		},
+		// quality/no-unknown-returns: their parsers hand the raw JSON back as unknown for a decoder to check.
+		{
+			files: [
+				"src/engine/github.ts",
+				"src/engine/forge.ts",
+				"src/engine/security.ts",
+				"src/engine/store.ts",
+				"src/engine/kinds/plugins.ts",
+				"src/bun/web-server.ts",
+			],
+			rules: {
 				"quality/no-unknown-returns": "off",
+			},
+		},
+		// quality/no-unsafe-dictionary-type: the data they read is keyed by names Upkeep does not choose.
+		{
+			files: [
+				"src/engine/manifest.ts",
+				"src/engine/github.ts",
+				"src/engine/store.ts",
+				"src/engine/transfer.ts",
+				"src/engine/kinds/plugins.ts",
+				"src/bun/web-server.ts",
+				"src/mainview/lib/web-bridge.ts",
+			],
+			rules: {
 				"quality/no-unsafe-dictionary-type": "off",
+			},
+		},
+		// quality/no-known-value-widening: they widen a parsed literal to the type the data may really hold.
+		{
+			files: [
+				"src/engine/manifest.ts",
+				"src/engine/github.ts",
+				"src/engine/forge.ts",
+				"src/engine/security.ts",
+				"src/engine/store.ts",
+				"src/engine/transfer.ts",
+				"src/engine/extras/system.ts",
+				"src/engine/backup.ts",
+				"src/engine/kinds/plugins.ts",
+				"src/engine/probation.ts",
+			],
+			rules: {
 				"quality/no-known-value-widening": "off",
 			},
 		},
