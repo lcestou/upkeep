@@ -38,16 +38,19 @@ import type { SigninReason } from './lib/signin';
 	$effect(() => {
 		const key = model?.openKey ?? (model?.adding ? "+add" : null);
 
-		if (key === lastKey) {return;}
+		if (key === lastKey) {
+			return;
+		}
 
 		const opened = lastKey === null && key !== null;
 		lastKey = key;
 
-		if (sheet && opened && key !== "+add")
+		if (sheet && opened && key !== "+add") {
 			// preventScroll: focusing inside the overflow-hidden bench would otherwise scroll it sideways.
-			{void tick().then(() =>
+			void tick().then(() =>
 				document.querySelector<HTMLElement>('[data-testid="inspector-close"]')?.focus({ preventScroll: true }),
-			);}
+			);
+		}
 	});
 
 	let logOpen = $state(false);
@@ -62,7 +65,9 @@ import type { SigninReason } from './lib/signin';
 	$effect(() => {
 		const at = rateOut?.resetAt;
 
-		if (!at) {return;}
+		if (!at) {
+			return;
+		}
 
 		const t = setTimeout(() => (rateDismissed = at), Math.max(0, Date.parse(at) - Date.now()));
 
@@ -72,7 +77,9 @@ import type { SigninReason } from './lib/signin';
 	const rateOut = $derived.by(() => {
 		const r = model?.rate;
 
-		if (!r || r.remaining > 0 || !r.resetAt || r.resetAt === rateDismissed) {return null;}
+		if (!r || r.remaining > 0 || !r.resetAt || r.resetAt === rateDismissed) {
+			return null;
+		}
 
 		return Date.parse(r.resetAt) > Date.now() ? r : null;
 	});
@@ -93,7 +100,9 @@ import type { SigninReason } from './lib/signin';
 
 	/** Focuses a list row by its app key; does nothing when the key is null or the row is not drawn. */
 	function focusRow(key: string | null) {
-		if (key) {document.querySelector<HTMLElement>(`[data-row="${CSS.escape(key)}"]`)?.focus();}
+		if (key) {
+			document.querySelector<HTMLElement>(`[data-row="${CSS.escape(key)}"]`)?.focus();
+		}
 	}
 
 	/** Closes the pane or sheet and returns focus to where it came from: the row that was open, or the add button. */
@@ -103,8 +112,11 @@ import type { SigninReason } from './lib/signin';
 		model?.close();
 		// After the list wakes from inert, or focus has nowhere to land.
 		void tick().then(() => {
-			if (wasAdding) {document.querySelector<HTMLElement>('[data-testid="add-app"]')?.focus();}
-			else {focusRow(key);}
+			if (wasAdding) {
+				document.querySelector<HTMLElement>('[data-testid="add-app"]')?.focus();
+			} else {
+				focusRow(key);
+			}
 		});
 	}
 
@@ -125,7 +137,9 @@ import type { SigninReason } from './lib/signin';
 	 */
 	function linkIn(html: string | undefined): string | undefined {
 		// shortcut: a large HTML drop (a long selection) is not parsed; WebKitGTK's file drop is one short <a>.
-		if (!html || html.length > 65_536) {return undefined;}
+		if (!html || html.length > 65_536) {
+			return undefined;
+		}
 
 		const a = new DOMParser().parseFromString(html, "text/html").querySelector("a");
 
@@ -134,7 +148,9 @@ import type { SigninReason } from './lib/signin';
 
 	/** Shows the drop veil on the first enter; `depth` counts nested enters so child elements do not flicker it off. */
 	function ondragenter(e: DragEvent) {
-		if (!carries(e)) {return;}
+		if (!carries(e)) {
+			return;
+		}
 
 		e.preventDefault();
 		depth++;
@@ -143,19 +159,25 @@ import type { SigninReason } from './lib/signin';
 
 	/** Cancels the browser default for a drag that carries something, which is what makes the window a drop target. */
 	function ondragover(e: DragEvent) {
-		if (carries(e)) {e.preventDefault();}
+		if (carries(e)) {
+			e.preventDefault();
+		}
 	}
 
 	/** Hides the veil only once every nested enter has been matched by a leave. */
 	function ondragleave() {
 		depth = Math.max(0, depth - 1);
 
-		if (depth === 0) {veil = false;}
+		if (depth === 0) {
+			veil = false;
+		}
 	}
 
 	/** Opens the add pane with the dropped path or link. A dropped file the webview cannot read a path for opens the pane with an "unreadable" problem instead. */
 	function ondrop(e: DragEvent) {
-		if (!carries(e)) {return;}
+		if (!carries(e)) {
+			return;
+		}
 
 		e.preventDefault();
 		depth = 0;
@@ -171,7 +193,9 @@ import type { SigninReason } from './lib/signin';
 		} else if (data?.files[0]?.name) {
 			model?.openAdd();
 
-			if (model) {model.dropProblem = ADD.unreadable;}
+			if (model) {
+				model.dropProblem = ADD.unreadable;
+			}
 		}
 	}
 
@@ -219,7 +243,9 @@ import type { SigninReason } from './lib/signin';
 			return;
 		}
 
-		if (e.key !== "Escape") {return;}
+		if (e.key !== "Escape") {
+			return;
+		}
 
 		if (logOpen) {
 			logOpen = false;
@@ -239,7 +265,9 @@ import type { SigninReason } from './lib/signin';
 	let focused = false;
 
 	$effect(() => {
-		if (focused || !model?.loaded) {return;}
+		if (focused || !model?.loaded) {
+			return;
+		}
 
 		focused = true;
 		// SAFETY: `focusVisible` is a real option in current WebKit and Chromium, but the DOM typings do not list it yet.
@@ -251,7 +279,9 @@ import type { SigninReason } from './lib/signin';
 		// Past runs load during a run too, and again whenever the run's phase changes, so a finished run appears.
 		const phase = model?.run.phase;
 
-		if (model?.view === "history" && phase) {void model.loadHistory();}
+		if (model?.view === "history" && phase) {
+			void model.loadHistory();
+		}
 	});
 </script>
 

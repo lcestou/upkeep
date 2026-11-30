@@ -63,7 +63,9 @@ import type { Inline } from '../lib/notes';
 	$effect(() => {
 		const el = logEl;
 
-		if (!el) {return;}
+		if (!el) {
+			return;
+		}
 
 		const onScroll = () => (pinned = el.scrollHeight - el.scrollTop - el.clientHeight < 24);
 		el.addEventListener("scroll", onScroll, { passive: true });
@@ -75,7 +77,9 @@ import type { Inline } from '../lib/notes';
 		void lines.length;
 		const el = logEl;
 
-		if (el && pinned) {el.scrollTop = el.scrollHeight;}
+		if (el && pinned) {
+			el.scrollTop = el.scrollHeight;
+		}
 	});
 
 	const care = $derived(CARE[app.status]);
@@ -84,7 +88,9 @@ import type { Inline } from '../lib/notes';
 	let now = $state(Date.now());
 
 	$effect(() => {
-		if (app.status !== "working") {return;}
+		if (app.status !== "working") {
+			return;
+		}
 
 		now = Date.now();
 		const id = setInterval(() => (now = Date.now()), 15_000);
@@ -119,13 +125,17 @@ import type { Inline } from '../lib/notes';
 	$effect(() => {
 		span = null;
 
-		if (spanOf === null) {return;}
+		if (spanOf === null) {
+			return;
+		}
 
 		const key = untrack(() => app.key);
 		let live = true;
 		void model.send("releaseNotes", { key }).then((res) => {
 			// A forge that cannot be read, or a request that ran out of time, keeps the latest release's notes.
-			if (live && res && !res.problem) {span = res;}
+			if (live && res && !res.problem) {
+				span = res;
+			}
 		});
 
 		return () => (live = false);
@@ -151,7 +161,9 @@ import type { Inline } from '../lib/notes';
 		const res = await model.send("setMenu", { key: app.key, menu: box.checked });
 		menuBusy = false;
 
-		if (res?.ok) {return;}
+		if (res?.ok) {
+			return;
+		}
 
 		box.checked = app.menu === "on";
 		menuNote = res?.detail ?? null;
@@ -173,7 +185,9 @@ import type { Inline } from '../lib/notes';
 
 	/** Escape in the question is Keep, and goes no further, so the pane stays open. */
 	function escKeep(e: KeyboardEvent) {
-		if (e.key !== "Escape") {return;}
+		if (e.key !== "Escape") {
+			return;
+		}
 
 		e.preventDefault();
 		e.stopPropagation();
@@ -213,7 +227,9 @@ import type { Inline } from '../lib/notes';
 	async function copyCommand(text: string) {
 		const res = await model.send("copy", { text });
 
-		if (!res?.ok) {return;}
+		if (!res?.ok) {
+			return;
+		}
 
 		copied = true;
 		setTimeout(() => (copied = false), 2000);
@@ -226,7 +242,9 @@ import type { Inline } from '../lib/notes';
 
 	/** Restart now: a desktop app that would close asks first, with focus on Not now. */
 	async function askRestart() {
-		if (!app.closes) {return restartNow();}
+		if (!app.closes) {
+			return restartNow();
+		}
 
 		askingRestart = true;
 		await tick();
@@ -243,8 +261,11 @@ import type { Inline } from '../lib/notes';
 		try {
 			const res = await model.send("restartApp", { key: app.key });
 
-			if (res?.ok) {model.flash("notice", restartedNote([name]));}
-			else {restartNote = res?.detail ?? null;}
+			if (res?.ok) {
+				model.flash("notice", restartedNote([name]));
+			} else {
+				restartNote = res?.detail ?? null;
+			}
 		} finally {
 			restarting = false;
 		}
@@ -252,7 +273,9 @@ import type { Inline } from '../lib/notes';
 		// The button leaves with the reminder; keep focus inside the pane.
 		await tick();
 
-		if (!restartNote) {document.querySelector<HTMLElement>('[data-testid="inspector-close"]')?.focus();}
+		if (!restartNote) {
+			document.querySelector<HTMLElement>('[data-testid="inspector-close"]')?.focus();
+		}
 	}
 
 	/** Restores a saved version of this app. The result line is kept (failure text included) and takes focus, and the row is scrolled into view because it moves to Held back. */

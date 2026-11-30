@@ -33,7 +33,9 @@
 
 	// The first look at the tab measures; after that only Measure again does.
 	$effect(() => {
-		if (cl?.phase === "idle" && cl.measuredAt === null) {void model.send("cleanupMeasure", {});}
+		if (cl?.phase === "idle" && cl.measuredAt === null) {
+			void model.send("cleanupMeasure", {});
+		}
 	});
 
 	// The person's own ticks over each part's default, for the measure they were made on: a new measure starts fresh.
@@ -50,7 +52,9 @@
 	function setKeys(keys: Array<string>, on: boolean) {
 		const next = new Map(own);
 
-		for (const k of keys) {next.set(k, on);}
+		for (const k of keys) {
+			next.set(k, on);
+		}
 
 		ticks = { at: cl?.measuredAt ?? null, on: next };
 	}
@@ -114,11 +118,15 @@
 		const s = sheet;
 		sheet = null;
 
-		if (!s) {return;}
+		if (!s) {
+			return;
+		}
 
 		const answer = await model.send("cleanupRun", { picks: s.picks, commands: s.commands, typed });
 
-		if (!answer?.started) {reason = answer?.reason ?? null;}
+		if (!answer?.started) {
+			reason = answer?.reason ?? null;
+		}
 	}
 
 	// A result shows until Done, by the time it started; a new run shows its own.
@@ -135,13 +143,21 @@
 	function infoLine(it: CleanupItem): string | null {
 		const i = it.info;
 
-		if (!i) {return null;}
+		if (!i) {
+			return null;
+		}
 
-		if (it.id === "kernels" && i.running && i.newest) {return kernelsLine(i.running, i.newest);}
+		if (it.id === "kernels" && i.running && i.newest) {
+			return kernelsLine(i.running, i.newest);
+		}
 
-		if (it.id === "timeshift" && i.count !== undefined && i.newest) {return snapshotsLine(i.count, i.newest);}
+		if (it.id === "timeshift" && i.count !== undefined && i.newest) {
+			return snapshotsLine(i.count, i.newest);
+		}
 
-		if (i.count !== undefined) {return copiesLine(i.count);}
+		if (i.count !== undefined) {
+			return copiesLine(i.count);
+		}
 
 		return null;
 	}

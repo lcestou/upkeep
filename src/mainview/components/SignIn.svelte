@@ -22,7 +22,9 @@ import type { SigninReason } from '../lib/signin';
 
 	// Not answering: ask again every 3 s, and open Upkeep once it answers with this browser signed in.
 	$effect(() => {
-		if (reason !== "lost") {return;}
+		if (reason !== "lost") {
+			return;
+		}
 
 		const timer = setInterval(() => {
 			let value: string | null = null;
@@ -36,7 +38,9 @@ import type { SigninReason } from '../lib/signin';
 			void fetch("/hello", { cache: "no-store", headers: helloHeaders(value, location.origin) })
 				.then((r) => r.json())
 				.then((h: { signedIn?: boolean }) => {
-					if (h.signedIn === true) {location.reload();}
+					if (h.signedIn === true) {
+						location.reload();
+					}
 				})
 				.catch(() => {});
 		}, 3000);

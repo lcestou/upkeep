@@ -21,7 +21,9 @@
 			const res = await model.send("versions", { key: app.key });
 
 			// A request that ran out of time leaves the button to press again.
-			if (res === null) {return;}
+			if (res === null) {
+				return;
+			}
 
 			list = res.versions;
 			note = res.problem ?? null;
@@ -34,9 +36,13 @@
 	async function install(tag: string) {
 		const res = await model.send("installVersion", { key: app.key, tag });
 
-		if (res === null) {return;}
+		if (res === null) {
+			return;
+		}
 
-		if (res.started) {list = null;}
+		if (res.started) {
+			list = null;
+		}
 
 		note = res.started ? null : (res.reason ?? null);
 	}

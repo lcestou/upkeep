@@ -39,14 +39,21 @@ once as a test beside this one; only then does Restart now appear, and only the 
 	// What the main button does in this phase, or nothing while Upkeep is at work on it.
 	const action = $derived.by(() => {
 		// A browser cannot update Upkeep itself; the window does.
-		if (model.inBrowser) {return null;}
+		if (model.inBrowser) {
+			return null;
+		}
 
-		if (self.phase === "available") {return { id: "self-update", label: SELF.update, request: "selfUpdate" } as const;}
+		if (self.phase === "available") {
+			return { id: "self-update", label: SELF.update, request: "selfUpdate" } as const;
+		}
 
-		if (self.phase === "failed" || self.phase === "rolled-back")
-			{return { id: "self-update", label: SELF.again, request: "selfUpdate" } as const;}
+		if (self.phase === "failed" || self.phase === "rolled-back") {
+			return { id: "self-update", label: SELF.again, request: "selfUpdate" } as const;
+		}
 
-		if (self.phase === "ready") {return { id: "self-restart", label: SELF.restart, request: "selfRestart" } as const;}
+		if (self.phase === "ready") {
+			return { id: "self-restart", label: SELF.restart, request: "selfRestart" } as const;
+		}
 
 		return null;
 	});

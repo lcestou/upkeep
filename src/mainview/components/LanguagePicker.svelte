@@ -43,7 +43,9 @@ import type { LanguageSetting } from '../../shared/languages';
 
 	/** Opens the list on the chosen language and places it where it fits. */
 	function show() {
-		if (!button) {return;}
+		if (!button) {
+			return;
+		}
 
 		const r = button.getBoundingClientRect();
 		const height = Math.min(options.length, MAX) * ROW + 8;
@@ -70,7 +72,9 @@ import type { LanguageSetting } from '../../shared/languages';
 	function pick(v: LanguageSetting) {
 		hide();
 
-		if (v !== value) {onpick(v);}
+		if (v !== value) {
+			onpick(v);
+		}
 	}
 
 	/**
@@ -103,7 +107,9 @@ import type { LanguageSetting } from '../../shared/languages';
 			e.preventDefault();
 			const o = options[active];
 
-			if (o) {pick(o.v);}
+			if (o) {
+				pick(o.v);
+			}
 		} else if (e.key === "Escape" || e.key === "Tab") {
 			// Tab too: the list leaves the page before the browser would move focus, so focus goes back to the button,
 			// as a native select keeps it.
@@ -114,9 +120,13 @@ import type { LanguageSetting } from '../../shared/languages';
 
 	/** A press anywhere outside the button and the list closes it, as a menu does. */
 	function outside(e: PointerEvent) {
-		if (!open || !(e.target instanceof Node)) {return;}
+		if (!open || !(e.target instanceof Node)) {
+			return;
+		}
 
-		if (button?.contains(e.target) || list?.contains(e.target)) {return;}
+		if (button?.contains(e.target) || list?.contains(e.target)) {
+			return;
+		}
 
 		open = false;
 	}

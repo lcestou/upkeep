@@ -47,7 +47,9 @@ import type { CleanupId, HistoryRow } from '../../shared/types';
 		const out = new Set<string>();
 
 		for (const row of model.history) {
-			if (row.result !== "updated" || !waiting.has(row.key)) {continue;}
+			if (row.result !== "updated" || !waiting.has(row.key)) {
+				continue;
+			}
 
 			out.add(`${row.runId}:${row.key}`);
 			waiting.delete(row.key);
@@ -59,7 +61,9 @@ import type { CleanupId, HistoryRow } from '../../shared/types';
 	const runs = $derived.by(() => {
 		const byRun = new Map<string, Array<HistoryRow>>();
 
-		for (const row of model.history) {byRun.set(row.runId, [...(byRun.get(row.runId) ?? []), row]);}
+		for (const row of model.history) {
+			byRun.set(row.runId, [...(byRun.get(row.runId) ?? []), row]);
+		}
 
 		return [...byRun.entries()].map(([id, rows]) => ({ id, at: rows[0]?.at ?? "", rows }));
 	});

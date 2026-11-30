@@ -52,8 +52,11 @@
 		uninstallSaid = null;
 		const res = await model.send("uninstall", { purge });
 
-		if (res?.ok) {closing = true;}
-		else {uninstallSaid = res?.problem ?? null;}
+		if (res?.ok) {
+			closing = true;
+		} else {
+			uninstallSaid = res?.problem ?? null;
+		}
 	}
 
 	// The span carries the name; the drawing inside is hidden from assistive tech.
@@ -89,7 +92,9 @@
 	function onseg(e: KeyboardEvent) {
 		const group = e.currentTarget instanceof HTMLElement ? e.currentTarget.closest('[role="radiogroup"]') : null;
 
-		if (!group) {return;}
+		if (!group) {
+			return;
+		}
 
 		const radios = [...group.querySelectorAll<HTMLButtonElement>('[role="radio"]')];
 		const i = radios.findIndex((r) => r === e.currentTarget);
@@ -106,7 +111,9 @@
 
 		const next = radios[to];
 
-		if (!next) {return;}
+		if (!next) {
+			return;
+		}
 
 		e.preventDefault();
 		next.focus();
@@ -120,8 +127,11 @@
 	async function exportSetup() {
 		const r = await model.send("exportSetup", {});
 
-		if (r?.file) {note = exportedNote(r.file);}
-		else if (r?.problem) {note = setupFailed(say(r.problem));}
+		if (r?.file) {
+			note = exportedNote(r.file);
+		} else if (r?.problem) {
+			note = setupFailed(say(r.problem));
+		}
 	}
 
 	/** What the picked file's apps would run, while Import waits on the person; null when nothing is asked. */
@@ -136,7 +146,9 @@
 		importAsk = null;
 		const r = await model.send("importSetup", sure ? { sure } : {});
 
-		if (r?.ask) {importAsk = r.ask;}
+		if (r?.ask) {
+			importAsk = r.ask;
+		}
 		else if (r?.ok) {
 			const off = r.autoOff ?? 0;
 			note = off > 0 ? `${importedNote(r.apps ?? 0)} ${importAutoOffNote(off)}` : importedNote(r.apps ?? 0);
@@ -145,7 +157,9 @@
 			note = setupFailed(r.problems.map((p) => say(p)).join(" "));
 
 			// A refused Import (a run started) keeps the ask open, so the press can be made again once the run ends.
-			if (sure) {importAsk = shown;}
+			if (sure) {
+				importAsk = shown;
+			}
 		}
 	}
 
@@ -161,7 +175,9 @@
 
 	$effect(() => {
 		void model.send("token", {}).then((r) => {
-			if (!r) {return;}
+			if (!r) {
+				return;
+			}
 
 			tokenHint = r.hint;
 			tokenFallback = r.refused;
@@ -172,13 +188,17 @@
 	async function setToken(token: string | null) {
 		const r = await model.send("setToken", { token });
 
-		if (!r) {return;}
+		if (!r) {
+			return;
+		}
 
 		tokenProblem = r.ok ? null : (r.problem ?? "shape");
 		tokenHint = r.hint;
 		tokenFallback = r.refused;
 
-		if (r.ok) {tokenDraft = "";}
+		if (r.ok) {
+			tokenDraft = "";
+		}
 	}
 
 	/** The kept notice address, masked past its host, or null; the address itself never reaches the window. */
@@ -190,7 +210,9 @@
 
 	$effect(() => {
 		void model.send("webhook", {}).then((r) => {
-			if (r) {webhookMasked = r.masked;}
+			if (r) {
+				webhookMasked = r.masked;
+			}
 		});
 	});
 
@@ -198,12 +220,16 @@
 	async function setWebhook(address: string | null) {
 		const r = await model.send("setWebhook", { address });
 
-		if (!r) {return;}
+		if (!r) {
+			return;
+		}
 
 		webhookProblem = r.ok ? null : (r.problem ?? "address");
 		webhookMasked = r.masked;
 
-		if (r.ok) {webhookDraft = "";}
+		if (r.ok) {
+			webhookDraft = "";
+		}
 	}
 
 	/** The Settings label of what an import would turn on, the same words the person finds the switch under. */
@@ -226,10 +252,14 @@
 
 	// Browser access: the window asks for it once, then browser events keep model.browserAccess current.
 	$effect(() => {
-		if (model.inBrowser) {return;}
+		if (model.inBrowser) {
+			return;
+		}
 
 		void model.send("browserAccess", {}).then((r) => {
-			if (r) {model.browserAccess = r;}
+			if (r) {
+				model.browserAccess = r;
+			}
 		});
 	});
 
@@ -255,7 +285,9 @@
 		}
 
 		void import("../lib/qr").then(({ qrPath }) => {
-			if (showQr && access?.link === link) {qr = qrPath(link);}
+			if (showQr && access?.link === link) {
+				qr = qrPath(link);
+			}
 		});
 	});
 
@@ -265,28 +297,38 @@
 	async function setAccess(patch: Partial<BrowserAccessSettings>) {
 		const r = await model.send("setBrowserAccess", patch);
 
-		if (!r) {return;}
+		if (!r) {
+			return;
+		}
 
 		accessProblem = r.problem ?? null;
 		model.browserAccess = r;
 
-		if (!r.problem && "address" in patch) {addressDraft = null;}
+		if (!r.problem && "address" in patch) {
+			addressDraft = null;
+		}
 
-		if ("on" in patch) {showQr = false;}
+		if ("on" in patch) {
+			showQr = false;
+		}
 	}
 
 	/** The link as the main process has it now: an address that came after Settings opened is in it. */
 	async function freshLink(): Promise<string | null> {
 		const r = await model.send("browserAccess", {});
 
-		if (r) {model.browserAccess = r;}
+		if (r) {
+			model.browserAccess = r;
+		}
 
 		return model.browserAccess?.link ?? null;
 	}
 
 	/** Shows or hides the QR code, drawing the current link. */
 	async function toggleQr() {
-		if (!showQr) {await freshLink();}
+		if (!showQr) {
+			await freshLink();
+		}
 
 		showQr = !showQr;
 	}
@@ -295,7 +337,9 @@
 	async function copyLink() {
 		const link = await freshLink();
 
-		if (!link) {return;}
+		if (!link) {
+			return;
+		}
 
 		const r = await model.send("copy", { text: link });
 		linkCopied = r?.ok === true;
@@ -305,7 +349,9 @@
 	async function newLink() {
 		const r = await model.send("newBrowserLink", {});
 
-		if (r) {model.browserAccess = r;}
+		if (r) {
+			model.browserAccess = r;
+		}
 
 		newLinkFailed = r?.problem === "write";
 		linkCopied = false;
@@ -331,7 +377,9 @@
 	async function set(patch: Partial<Settings>) {
 		const next = await model.send("setSettings", patch);
 
-		if (!next) {return;}
+		if (!next) {
+			return;
+		}
 
 		model.settings = next;
 		followSetting(next.language, model.desktopLanguages);

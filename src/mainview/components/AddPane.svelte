@@ -35,7 +35,9 @@
 	$effect(() => {
 		const seq = model.findSeq;
 
-		if (seq === seen) {return;}
+		if (seq === seen) {
+			return;
+		}
 
 		seen = seq;
 		input = model.addInput;
@@ -70,7 +72,9 @@
 	async function pickScanAsset(s: Suggestion, asset: string) {
 		const from = s.path ?? s.spec.repo;
 
-		if (!from) {return;}
+		if (!from) {
+			return;
+		}
 
 		const key = s.spec.key;
 		const list = scanned;
@@ -79,13 +83,18 @@
 		error = null;
 		const res = await model.send("suggest", { input: from, asset });
 
-		if (picks.get(key) !== seq || scanned !== list || !list) {return;}
+		if (picks.get(key) !== seq || scanned !== list || !list) {
+			return;
+		}
 
 		const next = res?.suggestions[0];
 
 		// The card would otherwise show the picked asset over a row that still holds the old one.
-		if (!next) {error = res?.problem ?? ADD.slow;}
-		else {scanned = list.map((x) => (x.spec.key === key ? next : x));}
+		if (!next) {
+			error = res?.problem ?? ADD.slow;
+		} else {
+			scanned = list.map((x) => (x.spec.key === key ? next : x));
+		}
 	}
 
 	/** Asks the engine what the field holds, naming `asset` when the owner picked another download. Empty text clears the last answer and asks nothing; a repo pasted for a scanned file keeps that file as dest. */
@@ -106,7 +115,9 @@
 		model.dropProblem = null;
 		const res = await guard("find", () => model.request("suggest", { input: text, asset }));
 
-		if (!res) {return;}
+		if (!res) {
+			return;
+		}
 
 		problem = res.problem ?? null;
 		const path = pendingPath;
@@ -121,7 +132,9 @@
 	async function pick() {
 		const res = await guard("pick", () => model.request("pickFile", {}));
 
-		if (!res?.path) {return;}
+		if (!res?.path) {
+			return;
+		}
 
 		input = res.path;
 		pendingPath = null;
@@ -135,7 +148,9 @@
 		scanNote = null;
 		const res = await guard("scan", () => model.request("scan", {}));
 
-		if (!res) {return;}
+		if (!res) {
+			return;
+		}
 
 		scanned = res.suggestions;
 		// Something else already keeping an app up to date is a reason to look first: such a row starts unticked.
@@ -148,7 +163,9 @@
 	async function addOne(spec: AppSpec) {
 		const res = await guard("add", () => model.request("addApps", { specs: [spec] }));
 
-		if (!res) {return;}
+		if (!res) {
+			return;
+		}
 
 		const fail = res.problems.find((p) => p.key === spec.key);
 
@@ -169,7 +186,9 @@
 		const specs = tickedSpecs.map((s) => s.spec);
 		const res = await guard("add", () => model.request("addApps", { specs }));
 
-		if (!res || !scanned) {return;}
+		if (!res || !scanned) {
+			return;
+		}
 
 		const added = new Set(res.added);
 		const fails = Object.fromEntries(res.problems.map((p) => [p.key, p.detail]));
@@ -179,7 +198,9 @@
 		scanNote = res.added.length > 0 ? addedMany(res.added.length) : null;
 		model.reveal++;
 
-		if (res.added[0]) {await focusRow(res.added[0]);}
+		if (res.added[0]) {
+			await focusRow(res.added[0]);
+		}
 	}
 
 	/** Focus goes to the new app's row once it is drawn; under 900 px the sheet keeps it instead, and the list is inert. */
@@ -189,7 +210,9 @@
 		const row = document.querySelector<HTMLElement>(`[data-row="${CSS.escape(key)}"]`);
 		row?.scrollIntoView({ block: "nearest" });
 
-		if (row && !row.closest("[inert]")) {row.focus({ preventScroll: true });}
+		if (row && !row.closest("[inert]")) {
+			row.focus({ preventScroll: true });
+		}
 	}
 
 	/** Shortens a home-folder path to `~` for display only. shortcut: assumes the Linux /home/<user> layout; upgrade when the bridge reports the home dir. */
@@ -207,8 +230,11 @@
 		const next = new Set(scanTicks);
 
 		for (const one of span(ids, key, range)) {
-			if (on) {next.add(one);}
-			else {next.delete(one);}
+			if (on) {
+				next.add(one);
+			} else {
+				next.delete(one);
+			}
 		}
 
 		scanTicks = next;

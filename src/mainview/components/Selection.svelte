@@ -19,8 +19,11 @@
 
 	/** Selects all or none, then moves focus to the other button: the pressed one disables itself and focus would fall to the page. */
 	async function pick(all: boolean) {
-		if (all) {model.selectAll();}
-		else {model.selectNone();}
+		if (all) {
+			model.selectAll();
+		} else {
+			model.selectNone();
+		}
 
 		await tick();
 		(all ? noneBtn : allBtn)?.focus();

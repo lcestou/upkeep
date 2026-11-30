@@ -45,11 +45,15 @@
 	let revealed = model.reveal;
 
 	$effect(() => {
-		if (model.reveal === revealed) {return;}
+		if (model.reveal === revealed) {
+			return;
+		}
 
 		revealed = model.reveal;
 
-		if (model.apps.some((a) => a.status === "fresh")) {freshOpen = true;}
+		if (model.apps.some((a) => a.status === "fresh")) {
+			freshOpen = true;
+		}
 	});
 
 	const filtering = $derived(model.filter.trim() !== "");
@@ -61,9 +65,13 @@
 		for (const group of model.groups) {
 			out.push({ id: `g:${group.id}`, group });
 
-			if (group.id === "fresh" && !freshShown) {continue;}
+			if (group.id === "fresh" && !freshShown) {
+				continue;
+			}
 
-			for (const app of group.apps) {out.push({ id: app.key, group, app });}
+			for (const app of group.apps) {
+				out.push({ id: app.key, group, app });
+			}
 		}
 
 		return out;
@@ -114,12 +122,16 @@
 			next?.focus({ preventScroll: true });
 			next?.scrollIntoView({ block: "nearest" });
 
-			if (model.openKey && next?.dataset.row) {model.select(next.dataset.row);}
+			if (model.openKey && next?.dataset.row) {
+				model.select(next.dataset.row);
+			}
 
 			return;
 		}
 
-		if (!(target instanceof HTMLElement) || !target.dataset.row) {return;}
+		if (!(target instanceof HTMLElement) || !target.dataset.row) {
+			return;
+		}
 
 		const key = target.dataset.row;
 
@@ -128,7 +140,9 @@
 			e.preventDefault();
 
 			// During a run the tick joins the run, as a click does; toggle decides.
-			if (model.run.phase !== "checking") {model.toggle(key);}
+			if (model.run.phase !== "checking") {
+				model.toggle(key);
+			}
 
 			return;
 		}
@@ -165,25 +179,33 @@
 		const i = rows.indexOf(target);
 		const to = new Map([["ArrowDown", i + 1], ["ArrowUp", i - 1], ["Home", 0], ["End", rows.length - 1]]).get(e.key);
 
-		if (to === undefined) {return;}
+		if (to === undefined) {
+			return;
+		}
 
 		e.preventDefault();
 		const next = rows[Math.max(0, Math.min(rows.length - 1, to))];
 		const nextKey = next?.dataset.row;
 
-		if (!next || !nextKey) {return;}
+		if (!next || !nextKey) {
+			return;
+		}
 
 		next.focus({ preventScroll: true });
 		next.scrollIntoView({ block: "nearest" });
 
-		if (model.openKey) {model.select(nextKey);}
+		if (model.openKey) {
+			model.select(nextKey);
+		}
 	}
 
 	/** Remembers the last focused row, so the list keeps one tab stop there. */
 	function onfocusin(e: FocusEvent) {
 		const key = e.target instanceof HTMLElement ? e.target.dataset.row : undefined;
 
-		if (key) {focusKey = key;}
+		if (key) {
+			focusKey = key;
+		}
 	}
 
 	/** Filter field keys: Down enters the list, Enter opens the first match, Escape clears the text first. */
@@ -205,7 +227,9 @@
 			return;
 		}
 
-		if (e.key !== "Escape" || !model.filter) {return;}
+		if (e.key !== "Escape" || !model.filter) {
+			return;
+		}
 
 		// Escape in the field clears it and goes no further, so an open pane stays open.
 		e.preventDefault();
@@ -224,7 +248,9 @@
 			for (const row of node.querySelectorAll<HTMLElement>(".row, .ghead")) {
 				const r = row.getBoundingClientRect();
 
-				if (r.top < bottom && r.bottom > bottom + 0.5) {cut = bottom - r.top;}
+				if (r.top < bottom && r.bottom > bottom + 0.5) {
+					cut = bottom - r.top;
+				}
 			}
 
 			wrap?.style.setProperty("--cut", `${Math.max(0, Math.round(cut))}px`);

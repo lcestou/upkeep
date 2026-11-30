@@ -11,9 +11,13 @@
 
 	/** Where stage i stands: a finished app shows every stage done; outside a live run all are pending. */
 	function phase(i: number): "done" | "active" | "pending" {
-		if (app.status === "done") {return "done";}
+		if (app.status === "done") {
+			return "done";
+		}
 
-		if (!live || i > active) {return "pending";}
+		if (!live || i > active) {
+			return "pending";
+		}
 
 		return i < active ? "done" : "active";
 	}
@@ -22,9 +26,13 @@
 	function fill(i: number): number {
 		const p = phase(i);
 
-		if (p === "done") {return 1;}
+		if (p === "done") {
+			return 1;
+		}
 
-		if (p === "pending") {return 0;}
+		if (p === "pending") {
+			return 0;
+		}
 
 		return (app.stagePct ?? 0) / 100;
 	}

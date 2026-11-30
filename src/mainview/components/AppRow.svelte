@@ -47,7 +47,9 @@ import type { Model } from '../lib/model.svelte';
 	let now = $state(Date.now());
 
 	$effect(() => {
-		if (app.status !== "working") {return;}
+		if (app.status !== "working") {
+			return;
+		}
 
 		now = Date.now();
 		const id = setInterval(() => (now = Date.now()), 15_000);

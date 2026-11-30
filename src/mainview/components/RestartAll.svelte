@@ -16,7 +16,9 @@
 
 	/** Asks first when a desktop app would close, else restarts straight away. */
 	async function start() {
-		if (closing.length === 0) {return restart();}
+		if (closing.length === 0) {
+			return restart();
+		}
 
 		asking = true;
 		await tick();
@@ -49,7 +51,9 @@
 			busy = false;
 		}
 
-		if (done.length > 0) {model.flash("notice", restartedNote(done));}
+		if (done.length > 0) {
+			model.flash("notice", restartedNote(done));
+		}
 	}
 </script>
 

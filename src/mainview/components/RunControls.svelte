@@ -39,12 +39,17 @@
 		const was = document.activeElement;
 		const lost = was === document.body || was === null || (root?.contains(was) === true && !node.contains(was));
 
-		if (!lost) {return;}
+		if (!lost) {
+			return;
+		}
 
 		const target = [...node.querySelectorAll<HTMLButtonElement>("button")].find((b) => !b.disabled);
 
-		if (target) {target.focus();}
-		else {document.querySelector<HTMLElement>('[data-testid="state-sentence"]')?.focus();}
+		if (target) {
+			target.focus();
+		} else {
+			document.querySelector<HTMLElement>('[data-testid="state-sentence"]')?.focus();
+		}
 	};
 </script>
 

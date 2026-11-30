@@ -25,14 +25,18 @@
 		const was = el.scrollTop;
 		el.scrollTop = el.scrollHeight;
 
-		if (el.scrollTop !== was) {ours = el.scrollTop;}
+		if (el.scrollTop !== was) {
+			ours = el.scrollTop;
+		}
 	}
 
 	$effect(() => {
 		void model.log.length;
 		const el = scroller;
 
-		if (el && following) {toBottom(el);}
+		if (el && following) {
+			toBottom(el);
+		}
 	});
 
 	/**
@@ -44,12 +48,16 @@
 	function scrolled(): void {
 		const el = scroller;
 
-		if (!el) {return;}
+		if (!el) {
+			return;
+		}
 
 		const mine = ours !== null && el.scrollTop === ours;
 		ours = null;
 
-		if (!mine) {following = el.scrollHeight - el.scrollTop - el.clientHeight < 40;}
+		if (!mine) {
+			following = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+		}
 	}
 
 	/** Pauses following where the reader is, or follows again from the newest line. */
@@ -57,7 +65,9 @@
 		following = !following;
 		const el = scroller;
 
-		if (following && el) {toBottom(el);}
+		if (following && el) {
+			toBottom(el);
+		}
 	}
 </script>
 

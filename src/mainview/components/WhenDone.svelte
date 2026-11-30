@@ -26,7 +26,9 @@
 	let now = $state(Date.now());
 
 	$effect(() => {
-		if (!wd.countdown) {return;}
+		if (!wd.countdown) {
+			return;
+		}
 
 		now = Date.now();
 		const timer = setInterval(() => (now = Date.now()), 250);
@@ -39,7 +41,9 @@
 	const note = $derived.by(() => {
 		const c = wd.cancelled;
 
-		if (!c || installing) {return null;}
+		if (!c || installing) {
+			return null;
+		}
 
 		const lead = c.action === "suspend" ? WHEN.notSuspended : WHEN.notShutDown;
 		const why = c.why === "refused" ? refusedText(c.detail ?? "") : WHEN[c.why];
