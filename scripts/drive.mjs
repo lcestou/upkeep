@@ -21,7 +21,10 @@ const SIZES = [
 const BIG = [1400, 900];
 
 /** Resolves after ms milliseconds. */
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const sleep = (ms) =>
+	new Promise((r) => {
+		setTimeout(r, ms);
+	});
 
 /** A fresh worst-case record for `measure`; 99 and 999 are the "nothing seen yet" starts for the two minimum figures. */
 const blank = () => ({ a: 0, b: 0, c: 0, d: 0, e: 99, f: 0, g: 999, h: 0, i: 0 });
@@ -976,7 +979,9 @@ async function main() {
 	}
 }
 
-main().catch((error) => {
+try {
+	await main();
+} catch (error) {
 	console.error(`drive failed: ${error instanceof Error ? error.message : String(error)}`);
 	process.exit(1);
-});
+}

@@ -56,9 +56,9 @@ await hub.directVisit(true, false, false);
 const catalogs = [...written].filter(([file]) => file.endsWith(".po"));
 const onDiskNow = await Promise.all(catalogs.map(([file]) => onDisk(file)));
 
-const changed: Array<[string, string]> = catalogs
-	.filter(([, content], i) => content !== onDiskNow[i])
-	.map(([file, content]) => [relative(process.cwd(), file), content]);
+const changed: Array<[string, string]> = catalogs.flatMap(([file, content], i) =>
+	content === onDiskNow[i] ? [] : [[relative(process.cwd(), file), content]],
+);
 
 const seconds = ((performance.now() - started) / 1000).toFixed(1);
 
