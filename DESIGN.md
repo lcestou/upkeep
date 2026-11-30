@@ -237,6 +237,18 @@ The sentence gives way first; the tabs and Check again keep their size. Only the
 
 The footer holds the selection ("4 selected · 112 MB" with Select all and Select none) or, during a run, the run bar at left, and Show log plus the run controls at right, 24 px apart.
 
+### The narrow layout
+
+Sources: `app.css` and the `@media (max-width: 759px)` block at the end of each component's style. It serves browser access on a phone. 759 px is one under the window's minimum, so the window never shows it and no viewport falls between the two layouts.
+
+- Type steps up one notch through the tokens: `--fs-11` to `--fs-19` become 13, 14, 15, 16, 17 and 20 px, so body text is 15 px. Fields are 16 px at least, or iOS zooms in on focus.
+- Every button, tab, select and tick is a 44 px target. A tick keeps its 20 px drawn box inside a clear 12 px border, with a negative margin so the target overlaps its neighbours instead of pushing them apart.
+- The header wraps to two rows: the mark, the state sentence with its note under it, and Check again; then the tabs at full width, sharing it equally.
+- A ledger row is a card: the tick in a 44 px column, the name and its chips on the first line, the versions and the status word on the second. Kind, size, restore point and the repo leave the row for the pane. The column head keeps Select all, the filter and Add app. System rows follow the same card, and a long version wraps instead of being cut.
+- The footer wraps: the selection count or the run bar on top, then Show log with a full-width Install, Stop or Done. During a run Show log and When done share a row and Stop takes the next. Its bottom padding clears `env(safe-area-inset-bottom)`; the page sets `viewport-fit=cover`. Select all and none leave the footer; the head's tick does both.
+- History rows stack the name and versions over the result, the time at the right. Settings keeps a switch beside its words and puts a choice, a field or a segmented control under its label at full width. Cleanup puts its chips under the name and wraps a long path whole.
+- `e2e/phone.spec.ts` checks every view at 390 and 360 px in both engines: no sideways scroll, every target 44 px square, body text 14 px at least, the pane at full width, Install in view.
+
 ### The ledger
 
 The list is a size container named `list`, so the columns follow the list's own width, not the window's. The ledger is capped at 1280 px and centred. Column gap is 10 px, right padding 16 px. One definition in `.ledger-cols` drives rows, the row button and the column heads, so they cannot disagree:
@@ -429,7 +441,7 @@ Every string is in `src/mainview/lib/copy.ts`, and each has a `data-testid` the 
 - `scripts/drive.mjs` (run against the dev build, not part of `bun run validate`) measures the contrast of every visible text node and glyph, blended through opacity onto the real background: text needs 4.5:1, or 3:1 at 24 px and up or 18.66 px bold; glyphs need 3:1.
 - The figures written in `app.css`: each care colour is at least 4.6:1 on the shell and 5.9:1 on the ground; `text-3` is tuned to hold 4.5:1 on the shell; `fail` is 6.3:1 on the ground and 5.8:1 on surface; the checking dot still measures 3:1 on its row at its 0.85 pulse floor.
 - `e2e/round2.spec.ts` pins the pulse keyframe at 0.85 and a failed row's height at 44 px. `e2e/round3.spec.ts` blends the dot at its low point over the row's real background and requires 3:1, and requires 4.5:1 for the close button's hover cross.
-- Targets: the row tick 28 by 28, window buttons 28, tabs 28 high, close and back 28, buttons 26 to 36.
+- Targets: the row tick 28 by 28, window buttons 28, tabs 28 high, close and back 28, buttons 26 to 36. In the narrow layout every one is 44 by 44 at least.
 - `e2e/small.spec.ts`: at 760 by 520 no horizontal scroll and no clipped button label in any state. `e2e/a11y.spec.ts`: every control has a name, every SVG is hidden or labelled, no duplicate ids, tab order follows reading order.
 - Live regions: the state sentence and selection count are polite; the run announces once per stage, not per percent.
 
