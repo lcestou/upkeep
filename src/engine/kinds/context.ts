@@ -25,7 +25,7 @@ export type KindCtx = {
 	token: string | null;
 	settings: Settings;
 	/** A log line for the app being worked on. */
-	log(text: string): void;
+	log: (text: string) => void;
 	/** The stage in progress and its percent, or null when it cannot be measured. */
 	stage(stage: Stage, pct: number | null): void;
 	onRate?: (rate: Rate) => void;
