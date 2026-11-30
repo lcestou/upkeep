@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add app's catalogue lists Cursor under its new name, Grok Build. Typing either name finds it, and an app list that already has it keeps its name.
 - In a browser, Upkeep's tab shows its icon, and a phone that adds the page to its home screen uses the app icon.
 - A tap or a click no longer leaves a blue focus ring behind. On a phone, opening an app's details lit up Back to list, and going back lit up the app's card; now the ring shows only after a key press, as with Tab, Enter or Escape.
 - Upkeep's own update no longer puts back a desktop shortcut you deleted, and a kept one starts Upkeep the same way the menu entry does.
