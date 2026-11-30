@@ -4,7 +4,9 @@ import type { MessageId } from "../../shared/messages";
 import { isStopNote, match, say, sentencesOf } from "./engine-say";
 import { ENGINE_COPY } from "./engine-text";
 
-const ids = Object.keys(MESSAGES) as Array<MessageId>;
+/** True for a template's id: a key of MESSAGES, which holds every id and no other key. */
+const isMessageId = (key: string): key is MessageId => Object.hasOwn(MESSAGES, key);
+const ids = Object.keys(MESSAGES).filter(isMessageId);
 
 /** Distinct values that read like real ones and could not be mistaken for a template's fixed words. */
 const sample = (n: number) => Array.from({ length: n }, (_, i) => `v${i}-q${i}x`);

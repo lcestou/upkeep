@@ -3,7 +3,7 @@ import type { Bridge, EngineEvent, Requests } from "../../shared/types";
 import { helloHeaders, isSigninReason } from "./signin";
 import { openWeb } from "./web-bridge";
 import type { WebPage } from "./web-bridge";
-import { failure } from "../../engine/testkit";
+import { failure, nth } from "../../engine/testkit";
 
 /** A socket the test drives: it records what is sent and fires what the test says the server did. */
 class FakeSocket {
@@ -52,9 +52,11 @@ function page(over: { hello?: Response | "throw"; stored?: string | null; hash?:
 			sockets.push(s);
 
 			// SAFETY: the bridge uses only addEventListener and send, which the fake has.
+			// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- WebPage asks for a whole WebSocket, and the fake has the two calls the bridge makes
 			return s as unknown as WebSocket;
 		},
 		storage: () => (over.stored === undefined ? "SIGNIN" : over.stored),
+		// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- WebPage asks for a whole Window, and the fake tab has the fields the bridge reads
 		open: () => (did.push("tab opened"), tab as unknown as Window),
 		copy: async (text) => (did.push(`copy ${text}`), over.copied ?? true),
 		languages: () => ["pl-PL", "en"],
@@ -112,7 +114,7 @@ test("the stored sign-in goes out as a header to /hello and as the subprotocol b
 test("requests wait for the socket, go out in order, and each reply resolves its own request", async () => {
 	const { p, sockets } = page();
 	const b = await bridgeOf(p);
-	const s = sockets[0] as FakeSocket;
+	const s = nth(sockets, 0);
 	const check = b.request("check", {});
 	const snap = b.request("history", { limit: 5 });
 	expect(s.sent).toEqual([]);
@@ -138,7 +140,7 @@ test("events reach every listener until it unsubscribes", async () => {
 	const b = await bridgeOf(p);
 	const got: Array<EngineEvent> = [];
 	const off = b.onEvent((e) => void got.push(e));
-	const s = sockets[0] as FakeSocket;
+	const s = nth(sockets, 0);
 	s.fire("message", { data: JSON.stringify({ event: { type: "removed", key: "a" } }) });
 	off();
 	s.fire("message", { data: JSON.stringify({ event: { type: "removed", key: "b" } }) });
@@ -148,7 +150,7 @@ test("events reach every listener until it unsubscribes", async () => {
 test("copy, languages and the window buttons are answered in the page and never sent", async () => {
 	const { p, did, sockets } = page({ copied: false });
 	const b = await bridgeOf(p);
-	const s = sockets[0] as FakeSocket;
+	const s = nth(sockets, 0);
 	s.fire("open");
 	expect(await b.request("copy", { text: "link" })).toEqual({ ok: false });
 	expect(await b.request("languages", {})).toEqual(["pl-PL", "en"]);
@@ -160,7 +162,7 @@ test("copy, languages and the window buttons are answered in the page and never 
 test("a web link opens its tab before the reply, then goes to the reply's page, or closes without one", async () => {
 	const { p, did, sockets, tab } = page();
 	const b = await bridgeOf(p);
-	const s = sockets[0] as FakeSocket;
+	const s = nth(sockets, 0);
 	s.fire("open");
 	const opening = b.request("open", { what: "release", key: "fd" });
 	expect(did.at(-1)).toBe("tab opened");

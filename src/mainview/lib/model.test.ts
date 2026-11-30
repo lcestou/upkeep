@@ -1,4 +1,3 @@
-import "./runes-plugin";
 import { describe, expect, jest, test } from "bun:test";
 import type { AppState, Snapshot } from "../../shared/types";
 import { createFixture } from "./fixture";

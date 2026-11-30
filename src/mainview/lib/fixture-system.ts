@@ -159,6 +159,12 @@ export function systemFor(variant: SystemVariant, checkedAt: string): SystemStat
 		case "firmware":
 		case "snapshot-fail":
 			return { ...base, rows: [...base.rows, ...FIRMWARE_ROWS], snapshotSetup: { tool: "timeshift", btrfs: false } };
+		default: {
+			// Every variant has its case above; a new one fails to type-check here.
+			const missing: never = variant;
+
+			return missing;
+		}
 	}
 }
 

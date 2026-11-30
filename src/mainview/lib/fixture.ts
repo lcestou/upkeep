@@ -689,7 +689,7 @@ function seedsFor(variant: FixtureVariant): Array<AppState> {
 
 	if (variant === "built") {
 		const built = new Map(BUILT_SEEDS.map((s) => [s.key, toApp(s)]));
-		const added = BUILT_SEEDS.filter((s) => !SEEDS.some((d) => d.key === s.key)).map(toApp);
+		const added = BUILT_SEEDS.flatMap((s) => (SEEDS.some((d) => d.key === s.key) ? [] : [toApp(s)]));
 
 		return [
 			...apps.map(
@@ -1104,9 +1104,11 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 			if (opts.system === "snapshot-fail") {
 				const reason = MESSAGES.snapshotFailed("E: Not enough disk space on the backup device");
 				setExtras({ ...extras.system, install: { ...queued, snapshot: { phase: "asking", reason } } });
+
 				const go = await new Promise<boolean>((resolve) => {
 					snapshotAnswer = resolve;
 				});
+
 				snapshotAnswer = null;
 
 				if (!go) {
@@ -1219,7 +1221,7 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 			return void globalThis.upkeepOps?.push("quit");
 		}
 
-		const done = new Set(results.filter((r) => r.result === "updated").map((r) => r.key));
+		const done = new Set(results.flatMap((r) => (r.result === "updated" ? [r.key] : [])));
 
 		const why = results.some((r) => r.result === "failed" || r.result === "rolled_back")
 			? "failed"
@@ -2599,6 +2601,12 @@ function stageLog(app: AppState, stage: Stage): string {
 			return `Installing ${app.latest ?? ""}.`;
 		case "verify":
 			return "Probing the new version.";
+		default: {
+			// Every stage has its case above; a new one fails to type-check here.
+			const missing: never = stage;
+
+			return missing;
+		}
 	}
 }
 
