@@ -180,7 +180,7 @@ async function askOsv(
 	pkg: { ecosystem: string; name: string },
 	installed: string,
 	fetch: FetchLike,
-): Promise<unknown | null> {
+): Promise<unknown> {
 	try {
 		const res = await fetch(OSV_QUERY, {
 			method: "POST",

@@ -74,31 +74,22 @@ const MOVES = ["ff", "reset", "detach"] as const;
 type Field = keyof AppSpec;
 
 /** The fields a kind refuses to load without, beyond name. */
-function required(kind: AppKind): Array<Field> {
-	switch (kind) {
-		case "appimage":
-			// repo, or a latest that carries its own download: lift checks that one of the two is there.
-			return ["asset", "dest"];
-		case "file":
-		case "deb":
-		case "rpm":
-			// repo, or a links: latest: lift checks that one of the two is there.
-			return ["asset", "dest"];
-		case "archive":
-			return ["asset", "dest", "bins"];
-		case "source":
-			// A checkout row reads its version with check; a clone row probes dest, as tmux and cava do.
-			return ["build"];
-		case "command":
-			return ["check", "latest", "update"];
-		case "claude-plugins":
-			// Everything it needs is Claude Code's own registry.
-			return [];
-		case "manual":
-			// Tracked only: Upkeep checks it and the owner runs the update.
-			return ["check", "latest", "run"];
-	}
-}
+const REQUIRED: Record<AppKind, Array<Field>> = {
+	// repo, or a latest that carries its own download: lift checks that one of the two is there.
+	appimage: ["asset", "dest"],
+	// repo, or a links: latest: lift checks that one of the two is there.
+	file: ["asset", "dest"],
+	deb: ["asset", "dest"],
+	rpm: ["asset", "dest"],
+	archive: ["asset", "dest", "bins"],
+	// A checkout row reads its version with check; a clone row probes dest, as tmux and cava do.
+	source: ["build"],
+	command: ["check", "latest", "update"],
+	// Everything it needs is Claude Code's own registry.
+	"claude-plugins": [],
+	// Tracked only: Upkeep checks it and the owner runs the update.
+	manual: ["check", "latest", "run"],
+};
 
 /** Arrays do not count, though typeof calls them objects: a TOML array is never a table. */
 export function isRecord(v: unknown): v is Record<string, unknown> {
@@ -173,7 +164,7 @@ export function lift(key: string, table: Record<string, unknown>): AppSpec | str
 		spec[f] = v;
 	}
 
-	const needed: Array<Field> = ["name", ...required(spec.kind)];
+	const needed: Array<Field> = ["name", ...REQUIRED[spec.kind]];
 
 	for (const f of needed) {
 		// A pattern for either architecture is enough: the other one's machines are told so at check.
@@ -852,8 +843,8 @@ function liftSource(key: string, table: Record<string, unknown>, spec: AppSpec):
 			return "pattern";
 		}
 
-		// SAFETY: liftService with needStart returned missing unless start is a non-empty list of strings.
-		const sv: Serve = { ...svc, start: svc.start as Array<string> };
+		// liftService with needStart returned missing unless start is a non-empty list of strings, so the [] never applies.
+		const sv: Serve = { ...svc, start: svc.start ?? [] };
 
 		if (str(e.health)) {
 			sv.health = e.health;
@@ -1087,12 +1078,13 @@ export function tomlTable(spec: AppSpec): string {
 		if (typeof v === "boolean") {
 			text = String(v);
 		} else if (Array.isArray(v)) {
-			// SAFETY: ORDER holds only string, list-of-string and boolean fields, so an array here is a list of strings.
-			text = `[${(v as Array<string>).map(basic).join(", ")}]`;
+			// ORDER holds only string, list-of-string and boolean fields, so an array here is a list of strings.
+			const items: Array<unknown> = v;
+			text = `[${items.flatMap((x) => (typeof x === "string" ? [basic(x)] : [])).join(", ")}]`;
 		} else if ((f === "asset" || f === "asset_aarch64") && !v.includes("'") && !v.includes("\n")) {
 			text = `'${v}'`;
 		} else {
-			text = basic(String(v));
+			text = basic(v);
 		}
 
 		lines.push(`${f} = ${text}`);
