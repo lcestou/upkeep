@@ -1,5 +1,4 @@
 import { dlopen, FFIType, toArrayBuffer } from "bun:ffi";
-import type { Library } from "bun:ffi";
 
 const X11_SYMBOLS = {
 	// The display is kept as its address, a u64, so 0n is "none".
@@ -28,8 +27,32 @@ const X11_SYMBOLS = {
 	XFlush: { args: [FFIType.u64], returns: FFIType.i32 },
 } as const;
 
-/** The few Xlib calls a raise needs, as bun:ffi types them. Tests hand in a fake with the same shape. */
-export type X11 = Library<typeof X11_SYMBOLS>["symbols"];
+/**
+ * The few Xlib calls a raise needs, as plain functions over the values this file passes, so a test's fake needs no
+ * FFI types. The symbols dlopen gives for X11_SYMBOLS must be assignable to it (openX11), so the two lists cannot drift.
+ */
+export type X11 = {
+	XOpenDisplay: (name: null) => bigint;
+	XDefaultRootWindow: (display: bigint) => bigint;
+	XInternAtom: (display: bigint, name: Buffer, onlyIfExists: number) => bigint;
+	XGetWindowProperty: (
+		display: bigint,
+		win: bigint,
+		prop: bigint,
+		offset: number,
+		length: number,
+		remove: number,
+		type: bigint,
+		typeOut: BigUint64Array,
+		formatOut: Int32Array,
+		countOut: BigUint64Array,
+		afterOut: BigUint64Array,
+		dataOut: BigUint64Array,
+	) => number;
+	XFree: (data: bigint) => number;
+	XSendEvent: (display: bigint, win: bigint, propagate: number, mask: number, event: BigUint64Array) => number;
+	XFlush: (display: bigint) => number;
+};
 
 /** libX11's calls; null where the library is missing (no X at all), and then the framework's own raise is all there is. */
 export function openX11(): X11 | null {

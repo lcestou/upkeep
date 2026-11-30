@@ -16,8 +16,6 @@ const ATOMS = new Map([
 const ROOT = 1n;
 
 /** Xlib's calls as plain functions: X11 without the brand dlopen puts on each symbol. */
-type XCalls = { [K in keyof X11]: (...a: Parameters<X11[K]>) => ReturnType<X11[K]> };
-
 /**
  * The memory behind a pointer argument raise.ts hands Xlib, which is always a typed array; the fake reads and writes
  * through it as Xlib would write through the pointer.
@@ -39,7 +37,7 @@ function fakeX(props: Map<string, Array<bigint>>, display = true) {
 	const sent: Array<{ win: bigint; mask: number; ev: BigUint64Array }> = [];
 	const freed: Array<bigint> = [];
 
-	const x: XCalls = {
+	const x: X11 = {
 		XOpenDisplay: () => (display ? 7n : 0n),
 		XDefaultRootWindow: () => ROOT,
 		XInternAtom: (_d, name) =>
@@ -61,16 +59,12 @@ function fakeX(props: Map<string, Array<bigint>>, display = true) {
 
 			return 0;
 		},
-		XFree: (p) => (freed.push(BigInt(p)), 1),
-		XSendEvent: (_d, win, _p, mask, ev) => (
-			sent.push({ win: BigInt(win), mask: Number(mask), ev: longs(ev, memory(ev).byteLength / 8) }),
-			1
-		),
+		XFree: (p) => (freed.push(p), 1),
+		XSendEvent: (_d, win, _p, mask, ev) => (sent.push({ win, mask, ev: longs(ev, memory(ev).byteLength / 8) }), 1),
 		XFlush: () => 1,
 	};
 
-	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- an FFI symbol's type carries a brand only dlopen can give
-	return { x: x as unknown as X11, sent, freed };
+	return { x, sent, freed };
 }
 
 const props = (pids: Array<[bigint, number]>) =>

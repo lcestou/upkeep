@@ -10,12 +10,12 @@ class FakeSocket {
 	sent: Array<string> = [];
 	url: string;
 	protocols: Array<string>;
-	handlers: Record<string, Array<(e: { data?: string; code?: number }) => void>> = {};
+	handlers: Record<string, Array<(e: { data: unknown; code: number }) => void>> = {};
 	constructor(url: string, protocols: Array<string>) {
 		this.url = url;
 		this.protocols = protocols;
 	}
-	addEventListener(type: string, fn: (e: { data?: string; code?: number }) => void) {
+	addEventListener(type: string, fn: (e: { data: unknown; code: number }) => void) {
 		(this.handlers[type] ??= []).push(fn);
 	}
 	send(frame: string) {
@@ -23,7 +23,7 @@ class FakeSocket {
 	}
 	fire(type: string, e: { data?: string; code?: number } = {}) {
 		for (const fn of this.handlers[type] ?? []) {
-			fn(e);
+			fn({ data: e.data, code: e.code ?? 1000 });
 		}
 	}
 	reply(id: number, value: Requests[keyof Requests]["response"]) {
@@ -51,13 +51,10 @@ function page(over: { hello?: Response | "throw"; stored?: string | null; hash?:
 			const s = new FakeSocket(url, protocols);
 			sockets.push(s);
 
-			// SAFETY: the bridge uses only addEventListener and send, which the fake has.
-			// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- WebPage asks for a whole WebSocket, and the fake has the two calls the bridge makes
-			return s as unknown as WebSocket;
+			return s;
 		},
 		storage: () => (over.stored === undefined ? "SIGNIN" : over.stored),
-		// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- WebPage asks for a whole Window, and the fake tab has the fields the bridge reads
-		open: () => (did.push("tab opened"), tab as unknown as Window),
+		open: () => (did.push("tab opened"), tab),
 		copy: async (text) => (did.push(`copy ${text}`), over.copied ?? true),
 		languages: () => ["pl-PL", "en"],
 		location: {

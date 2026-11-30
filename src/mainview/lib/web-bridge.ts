@@ -3,14 +3,25 @@ import type { Bridge, EngineEvent, Requests } from "../../shared/types";
 import { helloHeaders } from "./signin";
 import type { SigninReason } from "./signin";
 
+/** The part of a WebSocket the bridge uses: the three events it listens for, and send. */
+type PageSocket = {
+	addEventListener(type: "open", fn: () => void): void;
+	addEventListener(type: "message", fn: (e: { data: unknown }) => void): void;
+	addEventListener(type: "close", fn: (e: { code: number }) => void): void;
+	send(frame: string): void;
+};
+
+/** The part of a new tab the bridge uses: cut its opener, send it to the link, or close it. */
+type PageTab = { opener: unknown; location: { href: string }; close: () => void };
+
 /** What the adapter needs from the page, so tests pass fakes: fetch, the socket, storage, a new tab and the clipboard. */
 export type WebPage = {
 	fetch: (url: string, init: RequestInit) => Promise<Response>;
-	socket: (url: string, protocols: Array<string>) => WebSocket;
+	socket: (url: string, protocols: Array<string>) => PageSocket;
 	/** The sign-in this browser keeps, or null. */
 	storage: () => string | null;
 	/** A new tab, opened inside the click that asked for it. */
-	open: () => Window | null;
+	open: () => PageTab | null;
 	copy: (text: string) => Promise<boolean>;
 	languages: () => ReadonlyArray<string>;
 	location: { hash: string; host: string; protocol: string; origin: string };
