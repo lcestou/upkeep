@@ -147,7 +147,17 @@ export function nth<T>(list: ReadonlyArray<T>, i: number): T {
 
 /** A run with nothing in it, in the phase `over` names or idle. */
 export function runState(over: Partial<RunState> = {}): RunState {
-	return { id: null, phase: "idle", index: 0, total: 0, currentKey: null, stopping: false, results: [], retry: false, ...over };
+	return {
+		id: null,
+		phase: "idle",
+		index: 0,
+		total: 0,
+		currentKey: null,
+		stopping: false,
+		results: [],
+		retry: false,
+		...over,
+	};
 }
 
 /** A snapshot of `apps` under the default settings, with an idle run unless `over` gives one. */

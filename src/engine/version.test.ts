@@ -2,7 +2,15 @@ import { expect, test } from "bun:test";
 import table from "./version.fixture.json";
 import { extractVersion, isNewer, tagVersion } from "./version";
 
-const rows = table as Array<[string, string, boolean]>;
+const rows = table.map(([installed, latest, expected]): [string, string, boolean] => {
+	if (typeof installed !== "string" || typeof latest !== "string" || typeof expected !== "boolean") {
+		throw new Error(
+			`a fixture row is not [installed, latest, expected]: ${JSON.stringify([installed, latest, expected])}`,
+		);
+	}
+
+	return [installed, latest, expected];
+});
 
 test.each(rows)("isNewer(%p, %p) is %p, as the bash version_compare says", (installed, latest, expected) => {
 	expect(isNewer(installed, latest)).toBe(expected);

@@ -1,10 +1,12 @@
 import { expect, test } from "bun:test";
-import { lift } from "./manifest";
+import { isRecord, lift } from "./manifest";
 
 const table = (toml: string, key: string) => {
-	const doc = Bun.TOML.parse(toml) as { apps: Record<string, Record<string, unknown>> };
+	const doc: unknown = Bun.TOML.parse(toml);
+	const apps = isRecord(doc) ? doc["apps"] : undefined;
+	const app = isRecord(apps) ? apps[key] : undefined;
 
-	return lift(key, doc.apps[key] ?? {});
+	return lift(key, isRecord(app) ? app : {});
 };
 
 const base = { name: "X", kind: "source", build: ["make"], check: ["x", "--version"], repo: "o/x" };

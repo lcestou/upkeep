@@ -274,9 +274,7 @@ test("recover after a stop in the pause step starts the paused units and clears 
 test("recover ends a live build step first, restores, and starts every unit that was active, even one down now", async () => {
 	const box = fakeBox();
 	const d = deps(box);
-	expect(await failure(installBuilt(spec(), target, kindCtx(fakeBox("sudo -n stop srv"))))).toContain(
-		"killed",
-	);
+	expect(await failure(installBuilt(spec(), target, kindCtx(fakeBox("sudo -n stop srv"))))).toContain("killed");
 	// The build step's pid is still alive with the same start time.
 	const m = readInflight(t.paths);
 
