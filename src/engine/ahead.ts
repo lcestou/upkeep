@@ -157,13 +157,13 @@ export function createAhead(o: AheadOpts): Ahead {
 
 				return { ...got, ms: Date.now() - began };
 			})
-			.catch((error: Error) => {
+			.catch((cause: unknown) => {
 				rmSync(item.file, { force: true });
 
 				if (!ctl.signal.aborted) {
 					o.log(
 						item.key,
-						`Early download failed, so it downloads at its turn: ${error instanceof Error ? error.message : String(error)}`,
+						`Early download failed, so it downloads at its turn: ${cause instanceof Error ? cause.message : String(cause)}`,
 					);
 				}
 

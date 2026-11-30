@@ -550,7 +550,7 @@ export async function prepareBuilt(
 	clock.start("build");
 
 	for (const h of spec.hold ?? []) {
-		let p = "";
+		let p: string;
 
 		// The running process keeps its open files under the .upkeep-live name; the build writes a copy.
 		try {

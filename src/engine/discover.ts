@@ -1077,7 +1077,7 @@ export function readUpdateInfo(text: string, hosts: ReadonlyMap<string, ForgeKin
  * does not read (a stray "zsync|" in the runtime's own text) is passed over for the next.
  */
 export function updateInfo(file: string, hosts: ReadonlyMap<string, ForgeKind> = new Map()): UpdateInfo | null {
-	let size = 0;
+	let size: number;
 
 	try {
 		size = statSync(file).size;

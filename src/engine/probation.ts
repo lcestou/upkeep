@@ -138,7 +138,7 @@ export type Crash = { exe: string; at: number };
  * crashes, never an error. A field the journal stores as bytes (not UTF-8) is skipped with its entry.
  */
 export async function readCrashes(run: Run, sinceMs: number): Promise<Array<Crash>> {
-	let stdout = "";
+	let stdout: string;
 
 	try {
 		const r = await run(

@@ -182,7 +182,7 @@ export function statusOf(
 ): Status {
 	const of = (b: ReturnType<typeof bucket>) => snapshot.apps.filter((a) => bucket(a) === b);
 	const known = new Set(snapshot.apps.map((a) => a.key));
-	const unchecked = listed.filter((a) => !known.has(a.key)).map((a) => ({ key: a.key, name: a.name }));
+	const unchecked = listed.flatMap((a) => (known.has(a.key) ? [] : [{ key: a.key, name: a.name }]));
 
 	return {
 		version: snapshot.version,

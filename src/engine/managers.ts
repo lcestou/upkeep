@@ -107,7 +107,8 @@ export function parseUvReceipt(text: string, name: string): Pick<Tool, "extras" 
 		return null;
 	}
 
-	const req = tool.requirements.find((r) => isRecord(r) && typeof r.name === "string" && norm(r.name) === norm(name));
+	const requirements: Array<unknown> = tool.requirements;
+	const req = requirements.find((r) => isRecord(r) && typeof r.name === "string" && norm(r.name) === norm(name));
 
 	if (!isRecord(req)) {
 		return null;

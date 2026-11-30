@@ -22,6 +22,7 @@ import type { AppSpec, RestorePoint } from "../shared/types";
 import { dropTree } from "./drop";
 import { isPackage, PACKAGE_TOOL, packageInstall } from "./kinds/package";
 import type { PackageKind } from "./kinds/package";
+import { isRecord } from "./manifest";
 import { expandHome } from "./paths";
 import type { Paths } from "./paths";
 import { stampInstalled } from "./store";
@@ -178,13 +179,20 @@ export function takeBackup(
 	return { version, at };
 }
 
+/**
+ * takeBackup wrote meta.json as a BackupMeta. Version, at and files are checked; the rest is trusted as written, so a
+ * point an older Upkeep took, without the newer fields, still reads.
+ */
+function isBackupMeta(m: unknown): m is BackupMeta {
+	return isRecord(m) && typeof m.version === "string" && typeof m.at === "string" && Array.isArray(m.files);
+}
+
 /** Null for a missing or malformed meta.json, which listBackups then leaves out. File entries are not checked. */
 export function readMeta(dir: string): BackupMeta | null {
 	try {
-		// SAFETY: takeBackup wrote this file as a BackupMeta; the next line checks version, at and files, and the rest is trusted as written.
-		const m = JSON.parse(readFileSync(join(dir, "meta.json"), "utf8")) as BackupMeta;
+		const m: unknown = JSON.parse(readFileSync(join(dir, "meta.json"), "utf8"));
 
-		return typeof m.version === "string" && typeof m.at === "string" && Array.isArray(m.files) ? m : null;
+		return isBackupMeta(m) ? m : null;
 	} catch {
 		return null;
 	}
