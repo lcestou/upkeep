@@ -41,7 +41,10 @@ test("the link signs in, leaves the address bar without the token, and shows the
 	await expect(page.getByTestId("window-buttons")).toHaveCount(0);
 
 	// The tab's icon and a phone's home-screen icon are the app icon, served from the built view.
-	for (const [rel, type] of [["icon", "image/svg+xml"], ["apple-touch-icon", "image/png"]]) {
+	for (const [rel, type] of [
+		["icon", "image/svg+xml"],
+		["apple-touch-icon", "image/png"],
+	]) {
 		const href = await page.locator(`link[rel="${rel}"]`).getAttribute("href");
 		const answer = await page.request.get(new URL(href ?? "", page.url()).href);
 		expect(answer.status(), rel).toBe(200);
