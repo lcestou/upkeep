@@ -167,6 +167,7 @@ export function selfPorts(host: SelfHost): SelfPorts {
 			join(paths.state, "extras.json"),
 		],
 		shortcuts: () => desktopShortcuts(paths.home, dirname(paths.config)),
+		/** Removes the shortcuts the update put back where none was before, and points the rest through the start script. */
 		tidyShortcuts(root, absent) {
 			const files = desktopShortcuts(paths.home, dirname(paths.config));
 			const launcher = join(root, "app", "bin", "launcher");
