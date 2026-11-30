@@ -519,4 +519,35 @@
 		font-size: var(--fs-12);
 		color: var(--text-2);
 	}
+	/* Narrow (a phone's browser): a line's chips wrap under its name, sizes never break, and each tick's line is a
+	   44 px target. The window never reaches this width (app.css). */
+	@media (max-width: 759px) {
+		.cleanup {
+			padding: var(--s5) var(--s4);
+		}
+		.head {
+			flex-wrap: wrap;
+			row-gap: var(--s1);
+		}
+		.size,
+		.psize {
+			flex: none;
+			white-space: nowrap;
+		}
+		/* The size stays on the name's line; the chips take the next one. */
+		.head .chip {
+			order: 1;
+		}
+		.parts li {
+			min-width: 0;
+		}
+		/* A path wraps whole rather than losing its file name to an ellipsis. */
+		.plabel {
+			white-space: normal;
+			overflow-wrap: anywhere;
+		}
+		.parts label {
+			min-height: 44px;
+		}
+	}
 </style>

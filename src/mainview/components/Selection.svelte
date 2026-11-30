@@ -68,4 +68,10 @@
 		display: flex;
 		gap: var(--s2);
 	}
+	/* Narrow (a phone's browser): the count alone; Select all and none are the tick at the head of the list. */
+	@media (max-width: 759px) {
+		.links {
+			display: none;
+		}
+	}
 </style>

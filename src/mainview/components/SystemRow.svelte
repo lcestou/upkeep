@@ -267,4 +267,54 @@
 		border-radius: 50%;
 		background: var(--text-2);
 	}
+	/* Narrow (a phone's browser): a card like an app's row. The name on top, the change under it, and a long version
+	   wraps instead of being cut. The window never reaches this width (app.css). */
+	@media (max-width: 759px) {
+		.row {
+			grid-template-columns: [tick] 44px [rest] minmax(0, 1fr);
+			column-gap: 0;
+			min-height: 56px;
+			padding-right: var(--s4);
+		}
+		.tick {
+			justify-content: center;
+		}
+		.tickhit {
+			margin: 0;
+		}
+		.hit {
+			grid-column: rest;
+			grid-template-columns: [mark] 20px [main] minmax(0, 1fr);
+			column-gap: var(--s2);
+			row-gap: var(--s1);
+			align-content: center;
+			padding: var(--s2) 0;
+		}
+		.name {
+			grid-column: main;
+		}
+		.ver {
+			grid-row: 2;
+			grid-column: main;
+			display: flex;
+			flex-wrap: wrap;
+			align-items: baseline;
+			column-gap: var(--s1);
+			padding: 0;
+		}
+		.old {
+			overflow-wrap: anywhere;
+			white-space: normal;
+		}
+		.arrow {
+			align-self: center;
+		}
+		.after {
+			flex: 1 1 auto;
+		}
+		.new {
+			overflow-wrap: anywhere;
+			white-space: normal;
+		}
+	}
 </style>

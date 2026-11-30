@@ -193,6 +193,38 @@
 			padding: 0 6px;
 		}
 	}
+	/* Narrow (a phone's browser): the mark, the sentence and Check again on one row, the tabs across the full width
+	   under them, each tab a 44 px target. The window never reaches this width (app.css). */
+	@media (max-width: 759px) {
+		.bar {
+			height: auto;
+			padding-top: env(safe-area-inset-top);
+		}
+		.inner {
+			flex-wrap: wrap;
+			row-gap: var(--s2);
+			column-gap: var(--s3);
+			padding: var(--s2) var(--s3) var(--s3) var(--s4);
+		}
+		.lead {
+			flex: 1 1 0;
+		}
+		.side {
+			display: contents;
+		}
+		.tabs {
+			order: 1;
+			flex: 1 0 100%;
+		}
+		.tab {
+			flex: 1 1 0;
+			min-width: 0;
+			height: 44px;
+			padding: 0 var(--s1);
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+	}
 	.btn svg {
 		fill: none;
 		stroke: currentColor;

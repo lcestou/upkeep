@@ -565,4 +565,66 @@
 		margin: 0 0 var(--s2);
 		color: var(--text-2);
 	}
+	/* Narrow (a phone's browser): the head row is Select all, the filter and Add app; the column names go, since each
+	   row is a card that labels itself. The window never reaches this width (app.css). */
+	@media (max-width: 759px) {
+		.list {
+			scroll-padding-top: 60px;
+		}
+		.heads {
+			display: flex;
+			flex-wrap: wrap;
+			column-gap: var(--s2);
+			height: auto;
+			padding: var(--s2) var(--s4) var(--s2) 0;
+			white-space: normal;
+		}
+		.h-tick {
+			flex: none;
+			width: 44px;
+			height: 44px;
+			margin: 0;
+		}
+		.filter {
+			flex: 1;
+			height: 44px;
+			max-width: none;
+			margin: 0;
+		}
+		.h-kind,
+		.h-ver,
+		.h-size,
+		.h-restore,
+		.h-status {
+			display: none;
+		}
+		.heads .add-elsewhere {
+			flex: 1 0 100%;
+			padding: var(--s1) 0 var(--s1) 52px;
+		}
+		.add {
+			height: 44px;
+		}
+		.ghead,
+		.ghead.first {
+			align-items: center;
+			height: auto;
+			min-height: 44px;
+			padding: var(--s3) var(--s4) var(--s1);
+			scroll-margin-top: 60px;
+		}
+		.fold {
+			align-items: center;
+			min-height: 44px;
+			margin-left: -8px;
+			padding: 0 var(--s3) 0 var(--s2);
+		}
+		.nomatch {
+			flex-wrap: wrap;
+			margin: var(--s5) var(--s4);
+		}
+		.morning {
+			padding: var(--s6) var(--s4) var(--s4);
+		}
+	}
 </style>

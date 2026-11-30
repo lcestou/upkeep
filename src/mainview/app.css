@@ -314,6 +314,70 @@ input[type="checkbox"]:disabled {
 	}
 }
 
+/*
+ * The narrow layout: a browser on a phone, through browser access. 759 px is one under the window's minimum
+ * (src/bun/window-size.ts), so the window never sees these rules, and no viewport falls between the window's layout,
+ * designed down to 760, and this one. Type steps up so body text is 15 px, and every control is a 44 px touch target.
+ */
+@media (max-width: 759px) {
+	:root {
+		--fs-11: 0.8125rem;
+		--fs-12: 0.875rem;
+		--fs-13: 0.9375rem;
+		--fs-14: 1rem;
+		--fs-16: 1.0625rem;
+		--fs-19: 1.25rem;
+	}
+	/* A notch or rounded corner beside the page in landscape: the page keeps clear of it. */
+	body {
+		padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
+	}
+	.btn,
+	.btn.small,
+	.btn.primary {
+		min-height: 44px;
+		min-width: 44px;
+	}
+	/* 16 px at least, or iOS zooms the page in when a field takes focus. */
+	input,
+	select,
+	textarea {
+		font-size: max(1rem, 1em);
+	}
+	select,
+	input:not([type="checkbox"], [type="radio"]) {
+		min-height: 44px;
+	}
+	/* The box stays a 20 px square; a clear 12 px border around it makes the 44 px target, and the negative
+	   margin keeps it from pushing its neighbours apart. */
+	input[type="checkbox"] {
+		width: 44px;
+		height: 44px;
+		margin: 0 -12px;
+		border: 12px solid transparent;
+		border-radius: 16px;
+		background-clip: padding-box;
+		background-size: 14px 14px;
+		box-shadow: inset 0 0 0 1.5px var(--text-3);
+	}
+	input[type="checkbox"]:hover:not(:disabled) {
+		border-color: transparent;
+		box-shadow: inset 0 0 0 1.5px var(--text);
+	}
+	input[type="checkbox"]:checked {
+		border-color: transparent;
+		box-shadow: none;
+	}
+	input[type="checkbox"]:focus-visible {
+		outline-offset: -10px;
+	}
+	.chip {
+		height: 22px;
+		padding: 0 8px;
+		border-radius: 11px;
+	}
+}
+
 .sr-only {
 	position: absolute;
 	width: 1px;

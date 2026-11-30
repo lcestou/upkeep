@@ -1233,4 +1233,28 @@
 		color: var(--text-3);
 		font-variant-numeric: tabular-nums;
 	}
+	/* Narrow (a phone's browser): a switch stays beside its words; a choice, a field or a set of buttons goes under
+	   its label at full width. Every control is a 44 px target. The window never reaches this width (app.css). */
+	@media (max-width: 759px) {
+		.settings {
+			padding: var(--s5) var(--s4);
+		}
+		.row {
+			flex-wrap: wrap;
+			row-gap: var(--s2);
+			padding-block: var(--s2);
+		}
+		.row > .text {
+			flex: 1 1 0;
+			min-width: 0;
+		}
+		.row > select,
+		.row > :global(.pick),
+		.row > input:not([type="checkbox"]) {
+			flex: 1 0 100%;
+		}
+		.seg button {
+			height: 44px;
+		}
+	}
 </style>

@@ -234,4 +234,28 @@
 		max-width: 820px;
 		color: var(--text-3);
 	}
+	/* Narrow (a phone's browser): each run row stacks the name and versions over the result, with the time at the
+	   right. The window never reaches this width (app.css). */
+	@media (max-width: 759px) {
+		.history {
+			padding: var(--s4) var(--s4) var(--s6);
+		}
+		li {
+			grid-template-columns: 16px minmax(0, 1fr) auto;
+			row-gap: var(--s1);
+			padding: var(--s2) var(--s3) var(--s2) 18px;
+		}
+		.line {
+			flex-wrap: wrap;
+			column-gap: var(--s2);
+		}
+		.result {
+			grid-row: 2;
+			grid-column: 2;
+		}
+		.dur {
+			grid-row: 1;
+			grid-column: 3;
+		}
+	}
 </style>
