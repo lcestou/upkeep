@@ -22,7 +22,10 @@ test.beforeAll(async () => {
 		throw new Error("no stdout from the harness");
 	}
 
-	const first = await new Promise<string>((resolve) => createInterface({ input: out }).once("line", resolve));
+	const first = await new Promise<string>((resolve) => {
+		createInterface({ input: out }).once("line", resolve);
+	});
+
 	served = JSON.parse(first);
 });
 

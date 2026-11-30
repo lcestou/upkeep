@@ -139,7 +139,9 @@ async function ready(box: ReturnType<typeof machine>) {
 function watch(x: Awaited<ReturnType<typeof ready>>) {
 	const phases: Array<string> = [];
 	let asked: () => void = () => undefined;
-	const asking = new Promise<void>((r) => (asked = r));
+	const asking = new Promise<void>((r) => {
+		asked = r;
+	});
 	x.subscribe((e: EngineEvent) => {
 		if (e.type !== "extras") {
 			return;
@@ -256,7 +258,11 @@ test("Stop after a failed snapshot installs nothing; a quit answers Stop too", a
 
 test("a quit while the snapshot is being taken never asks: the snapshot it ended counts as Stop", async () => {
 	let finish: (r: ProcessResult) => void = () => undefined;
-	const box = machine(new Promise<ProcessResult>((r) => (finish = r)));
+	const box = machine(
+		new Promise<ProcessResult>((r) => {
+			finish = r;
+		}),
+	);
 	const x = await ready(box);
 	const seen = watch(x);
 	x.installSystem([DISCORD], x.planSystem([DISCORD]).commands);
@@ -301,7 +307,9 @@ test("a quit while a snapshot that then succeeds is taken runs no step, still pa
 		if (k === key(SNAPPER_PRE)) {
 			opts.onStart?.(NO_PID);
 
-			return new Promise<ProcessResult>((r) => (finish = r));
+			return new Promise<ProcessResult>((r) => {
+				finish = r;
+			});
 		}
 
 		if (k === key(snapperPost(41))) {

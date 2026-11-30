@@ -42,7 +42,10 @@ function freePort(): number {
 }
 
 /** Waits ms. */
-const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const wait = (ms: number) =>
+	new Promise((r) => {
+		setTimeout(r, ms);
+	});
 
 /** One IPv4 entry as networkInterfaces() gives it. */
 function v4(address: string): NetworkInterfaceInfo {
@@ -428,7 +431,9 @@ test("a port change moves the server; a browser that stops reading is closed onc
 		`GET /rpc HTTP/1.1\r\nHost: 127.0.0.1:${port}\r\nOrigin: ${base}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n` +
 			`Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Protocol: upkeep, s.${signin}\r\n\r\n`,
 	);
-	await new Promise((r) => raw.once("data", r));
+	await new Promise((r) => {
+		raw.once("data", r);
+	});
 	raw.pause();
 	await wait(30);
 	expect(a.view().browsers).toBe(1);

@@ -182,7 +182,9 @@ test("a receiver that never answers is given up after the timeout, never retried
 		fetch: (_url, init) => {
 			calls += 1;
 
-			return new Promise((_, reject) => init?.signal?.addEventListener("abort", () => reject(init.signal?.reason)));
+			return new Promise((_, reject) => {
+				init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+			});
 		},
 		log: (l) => lines.push(l),
 		timeoutMs: 20,

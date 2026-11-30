@@ -805,7 +805,10 @@ function selfStart(phase: FixtureOptions["self"]): SelfState {
 }
 
 /** Resolves after ms; the fixture's stand-in for engine work taking time. */
-const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+const sleep = (ms: number) =>
+	new Promise<void>((r) => {
+		setTimeout(r, ms);
+	});
 
 /** A deep copy, so a caller changing a reply cannot reach the fixture's own state. */
 const clone = <T>(v: T): T => structuredClone(v);
@@ -959,7 +962,9 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 			}
 
 			// oxlint-disable-next-line no-await-in-loop -- one turn per batch is the point: each is drawn before the next
-			await new Promise((r) => setTimeout(r, 0));
+			await new Promise((r) => {
+				setTimeout(r, 0);
+			});
 		}
 	};
 
@@ -1099,7 +1104,9 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 			if (opts.system === "snapshot-fail") {
 				const reason = MESSAGES.snapshotFailed("E: Not enough disk space on the backup device");
 				setExtras({ ...extras.system, install: { ...queued, snapshot: { phase: "asking", reason } } });
-				const go = await new Promise<boolean>((resolve) => (snapshotAnswer = resolve));
+				const go = await new Promise<boolean>((resolve) => {
+					snapshotAnswer = resolve;
+				});
 				snapshotAnswer = null;
 
 				if (!go) {
