@@ -37,7 +37,7 @@ All exemptions are in `oxlint.config.ts` under `overrides`, each with its reason
 
   Code anywhere else gets typed values from these files. Add a new one to the override when it is written.
 
-- **Tests and browser specs** (`**/*.test.ts`, `e2e/**`) build partial fakes, so they skip the assertion, unknown, dictionary, shadowing and function-scoping rules. `no-module-mocking` stays on there: no test mocks a module. The preset relaxes some of its own `no-unsafe-*` rules for test files too. The specs also await in loops on purpose, one step of a person's input after another.
+- **Tests and browser specs** (`**/*.test.ts`, `e2e/**`) build partial fakes, so they skip the assertion, unknown, dictionary, shadowing and function-scoping rules, `no-runtime-typeof`, and `require-doc-comment`. `no-module-mocking` stays on there: no test mocks a module. The preset relaxes some of its own `no-unsafe-*` rules for test files too. The specs also await in loops on purpose, one step of a person's input after another.
 - **Command-line scripts.** Everything under `scripts/` and `tools/` reports to the terminal, so `no-console` is off there.
 - **The log module.** `src/bun/log.ts` is the one place the main process and the command line write to the console, so `no-console` is off there and nowhere else in `src/`.
 - **Svelte runes** (`$state`, `$derived`, `$effect`, `$props`, `$bindable`, `$inspect`, `$host`) are declared as globals in components and `.svelte.ts` modules.

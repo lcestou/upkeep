@@ -390,10 +390,10 @@ export function createBrowserAccess(deps: BrowserAccessDeps): BrowserAccess {
 		}
 
 		try {
-			// A wrong shape fails inside the handler and is answered as an error.
 			// SAFETY: FrameHandler's method syntax lets a handler typed for its own params stand where any record is
-			// passed (bivariance), so the compiler does not check the frame's params; each handler reads them as it
-			// reads the window's, and a wrong shape throws into the catch below.
+			// passed (bivariance), so the compiler does not check the frame's params. Each handler must take a missing
+			// or wrong field safely: most throw into the catch below and are answered as an error, the rest answer
+			// ok false (open) or never run for a browser (copy is answered in the page).
 			const handler: FrameHandler = { answer: handlers[frame.name] };
 			const value = await handler.answer(frame.params);
 			ws.send(JSON.stringify({ id: frame.id, ok: true, value }));
