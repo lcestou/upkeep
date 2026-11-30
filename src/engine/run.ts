@@ -433,9 +433,12 @@ export function createRunner(home: string, tmpDir: string, basePath: string): Ru
 
 		if (stream) {
 			// A grandchild that kept the pipe open must not hold the run: give it two seconds.
-			await Promise.race([Promise.all(readers), new Promise((r) => {
-				setTimeout(r, 2000);
-			})]);
+			await Promise.race([
+				Promise.all(readers),
+				new Promise((r) => {
+					setTimeout(r, 2000);
+				}),
+			]);
 			open = false;
 			stdout = sinks[0]?.text ?? "";
 			stderr = sinks[1]?.text ?? "";

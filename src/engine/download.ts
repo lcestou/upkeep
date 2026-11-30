@@ -181,7 +181,8 @@ export async function download(url: string, file: string, opts: DownloadOpts): P
 		return await fetchTo(url, file, opts);
 	} catch (error) {
 		const signed = opts.signedIn;
-		const isPrivate = error instanceof HttpFailedError && error.status === 404 && signed?.url.startsWith(`${GITHUB_API}/`);
+		const isPrivate =
+			error instanceof HttpFailedError && error.status === 404 && signed?.url.startsWith(`${GITHUB_API}/`);
 
 		if (!isPrivate || !signed || opts.signal?.aborted) {
 			throw error;

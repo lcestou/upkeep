@@ -176,11 +176,7 @@ export type SecurityDeps = { fetch: FetchLike; github: ReleaseOpts | null };
  * Asks OSV.dev for package at installed. Null when it could not be asked or did not answer with JSON; any answer
  * other than 2xx is read as no vulnerabilities, so a package OSV does not know is not asked again and again.
  */
-async function askOsv(
-	pkg: { ecosystem: string; name: string },
-	installed: string,
-	fetch: FetchLike,
-): Promise<unknown> {
+async function askOsv(pkg: { ecosystem: string; name: string }, installed: string, fetch: FetchLike): Promise<unknown> {
 	try {
 		const res = await fetch(OSV_QUERY, {
 			method: "POST",
