@@ -213,7 +213,9 @@ test("the check scripts print the installed version when run against fake manage
 	script(join(dir, "npm"), `echo ${root}`);
 	await Bun.write(join(root, "wrangler/package.json"), `{\n  "name": "wrangler",\n  "version": "4.1.0"\n}`);
 	const exec = realRun(t.paths, `${dir}:/usr/bin:/bin`);
-	const out = async (tool: Tool) => (await exec(toolSpec(tool, "k")?.check ?? [])).stdout.trim();
+	// The runner keeps the real HOME; the uv receipt check reads $HOME, so point it at the temp home.
+	const home = { env: { HOME: t.paths.home } };
+	const out = async (tool: Tool) => (await exec(toolSpec(tool, "k")?.check ?? [], home)).stdout.trim();
 	expect(await out({ manager: "uv", name: "yt-dlp", version: "", ...base })).toBe("2026.8.19");
 	expect(await out({ manager: "pipx", name: "black", version: "", ...base })).toBe("24.8.0");
 	expect(await out({ manager: "cargo", name: "ripgrep", version: "", ...base })).toBe("14.1.0");
@@ -223,7 +225,7 @@ test("the check scripts print the installed version when run against fake manage
 	await Bun.write(join(uvDir, "uv-receipt.toml"), fixture("uv-receipt-pr-agent.toml"));
 	const git: Tool = { manager: "uv", name: "pr-agent", version: "", ...base, repo: "The-PR-Agent/pr-agent" };
 	expect(await out(git)).toBe("0.50.0");
-	expect((await exec(toolSpec({ ...git, name: "gone" }, "k")?.check ?? [])).code).toBe(127);
+	expect((await exec(toolSpec({ ...git, name: "gone" }, "k")?.check ?? [], home)).code).toBe(127);
 });
 
 test("listTools asks each manager, reads uv receipts and cargo's file; a missing manager gives nothing, and npm's list counts even when npm ls exits 1 on a peer warning", async () => {
