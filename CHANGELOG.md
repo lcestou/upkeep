@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A source build's update is no longer rolled back by a test that was already failing before it. Upkeep tries each of the service's HTTP tests once before stopping it; one that fails then (a missing model file in the service's own config, say) is not held against the new version, and the row says the test still fails.
 - Add app's catalogue lists Cursor under its new name, Grok Build. Typing either name finds it, and an app list that already has it keeps its name.
 - In a browser, Upkeep's tab shows its icon, and a phone that adds the page to its home screen uses the app icon.
 - A tap or a click no longer leaves a blue focus ring behind. On a phone, opening an app's details lit up Back to list, and going back lit up the app's card; now the ring shows only after a key press, as with Tab, Enter or Escape.

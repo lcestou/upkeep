@@ -139,6 +139,8 @@ export const ENGINE_COPY = {
 	wouldNotStartRestored: (v0: string) => `Would not start after the update. Restored ${v0}.`,
 	failedTest: (v0: string, v1: string) => `Failed its test after the update: ${v0}. Restored ${v1}.`,
 	updatedWithoutRestart: () => `Updated without a restart: none of its services was running.`,
+	updatedTestFailedBefore: (v0: string) =>
+		`Updated, but its test still fails: ${v0}. It failed before the update too, so the new version was kept.`,
 	noAnswerAfterRestore: (v0: string) => `${v0} did not answer after the restore. See the log.`,
 	wouldNotStartPutBackFailed: (v0: string) =>
 		`Would not start after the update, and putting ${v0} back failed. See the log.`,

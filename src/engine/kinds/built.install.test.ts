@@ -659,14 +659,21 @@ test("a url test passes on a matching answer and rolls back on a fail_on match o
 	put(join(dir, "bin/srv"), "version f2918cabb");
 	put(join(dir, "lib/core.so"), "core 1");
 	mkdirSync(proc, { recursive: true });
-	expect(await installBuilt(named({ fail_on: "ok" }), target, ctx(fakeBox()))).toMatchObject({
+	const served = fakeBox();
+
+	// The answer names the version serving it, so the old one passes and the new one meets fail_on.
+	const naming: KindCtx["fetch"] = async (url, init) =>
+		url.endsWith("/c") ? new Response(`{"v":"${served.svc.servedVersion}"}`) : served.fetch(url, init);
+
+	expect(await installBuilt(named({ fail_on: "a1b2c3d4e" }), target, { ...ctx(served), fetch: naming })).toMatchObject({
 		result: "rolled_back",
 		detail: "Failed its test after the update: the answer. Restored f2918cabb.",
 	});
 	const box = fakeBox();
 
+	// Reachable before the update, refused after it.
 	const unreachable: KindCtx["fetch"] = async (url, init) => {
-		if (url.endsWith("/c")) {
+		if (url.endsWith("/c") && box.svc.servedVersion === "a1b2c3d4e") {
 			throw new Error("connection refused");
 		}
 
@@ -681,6 +688,138 @@ test("a url test passes on a matching answer and rolls back on a fail_on match o
 	).toMatchObject({
 		result: "rolled_back",
 	});
+});
+
+test("a url test that already fails before the update does not roll it back: the update stays and the row names the test", async () => {
+	const box = fakeBox();
+	let asked = 0;
+
+	// The service's own setup is broken: every answer is a 500, whichever version serves it.
+	const broken: KindCtx["fetch"] = async (url, init) => {
+		if (url.endsWith("/c")) {
+			asked += 1;
+
+			return new Response("model failed to load", { status: 500 });
+		}
+
+		return box.fetch(url, init);
+	};
+
+	const lines: Array<string> = [];
+
+	const s = spec({
+		serve: [{ ...SERVE, test: [{ name: "a short generation", url: "http://127.0.0.1:1/c", body: "{}" }] }],
+	});
+
+	const o = await installBuilt(s, target, { ...ctx(box), fetch: broken, log: (l) => lines.push(l) });
+	expect(o).toMatchObject({
+		result: "done",
+		installed: "a1b2c3d4e",
+		detail:
+			"Updated, but its test still fails: a short generation. It failed before the update too, so the new version was kept.",
+	});
+	// Once against the running version before the stop, once after the start.
+	expect(asked).toBe(2);
+	expect(readFileSync(join(dir, "bin/srv"), "utf8")).toBe("version a1b2c3d4e");
+	expect(lines).toContain("Test fails before the update, against the running version: a short generation");
+});
+
+test("the early try covers url tests only, and only while a service in serve runs", async () => {
+	const box = fakeBox();
+	const order: Array<string> = [];
+
+	const watched: KindCtx["fetch"] = async (url, init) => {
+		if (url.endsWith("/c")) {
+			order.push(`ask ${box.svc.servedVersion} running=${box.svc.running}`);
+		}
+
+		return box.fetch(url, init);
+	};
+
+	const s = spec({ test: [{ name: "the answer", url: "http://127.0.0.1:1/c", body: "{}", expect: "ok" }] });
+	expect(await installBuilt(s, target, { ...ctx(box), fetch: watched })).toMatchObject({ result: "done" });
+	expect(order).toEqual(["ask f2918cabb running=true", "ask a1b2c3d4e running=true"]);
+
+	order.length = 0;
+	const idle = fakeBox();
+	idle.svc.running = false;
+
+	const quiet: KindCtx["fetch"] = async (url, init) => {
+		if (url.endsWith("/c")) {
+			order.push("ask");
+		}
+
+		return idle.fetch(url, init);
+	};
+
+	expect(await installBuilt(s, target, { ...ctx(idle), fetch: quiet })).toMatchObject({ result: "done" });
+	expect(order).toEqual([]);
+});
+
+test("a table url test that fails before and after keeps the update; a command test is never tried early", async () => {
+	const box = fakeBox();
+	const ran: Array<string> = [];
+	let asked = 0;
+
+	const broken: KindCtx["fetch"] = async (url, init) => {
+		if (url.endsWith("/c")) {
+			asked += 1;
+
+			return new Response("down", { status: 500 });
+		}
+
+		return box.fetch(url, init);
+	};
+
+	const s = spec({
+		test: [
+			{ name: "starts", run: ["self-test"] },
+			{ name: "the answer", url: "http://127.0.0.1:1/c", body: "{}" },
+		],
+	});
+
+	const o = await installBuilt(s, target, {
+		...ctx(box),
+		fetch: broken,
+		run: async (argv, opts) => {
+			if (argv[0] === "self-test") {
+				ran.push(box.svc.servedVersion);
+
+				return { code: 0, stdout: "", stderr: "", timedOut: false };
+			}
+
+			return box.run(argv, opts);
+		},
+	});
+
+	expect(o).toMatchObject({ result: "done", installed: "a1b2c3d4e" });
+	expect(o.detail).toContain("the answer");
+	expect(asked).toBe(2);
+	// The command test ran once, after the update.
+	expect(ran).toEqual(["a1b2c3d4e"]);
+});
+
+test("a unit that went down during the build is not tested early, so a failing test after the update rolls back", async () => {
+	const box = fakeBox({ onBuild: () => (box.svc.running = false) });
+	let asked = 0;
+
+	const broken: KindCtx["fetch"] = async (url, init) => {
+		if (url.endsWith("/c")) {
+			asked += 1;
+
+			return new Response("down", { status: 500 });
+		}
+
+		return box.fetch(url, init);
+	};
+
+	const s = spec({ serve: [{ ...SERVE, test: [{ name: "the answer", url: "http://127.0.0.1:1/c", body: "{}" }] }] });
+	const o = await installBuilt(s, target, { ...ctx(box), fetch: broken });
+	expect(o).toMatchObject({
+		result: "rolled_back",
+		detail: "Failed its test after the update: the answer. Restored f2918cabb.",
+	});
+	expect(asked).toBe(1);
 });
 
 /** Resets the temp home to the starting tree, then runs one update with the given move and returns its git argv. */

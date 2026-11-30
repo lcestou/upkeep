@@ -3713,3 +3713,8 @@ msgstr "Zamknij Upkeep i otwórz go ponownie, aby to zastosować."
 #: src/mainview/lib/copy.ts
 msgid "Makes a new sign-in link and signs out every browser, yours included; this window stays. Press it when the link may have leaked, such as in a chat or on a lost phone, then open the new link on each device you still want."
 msgstr "Tworzy nowy link logowania i wylogowuje każdą przeglądarkę, także Twoje; to okno zostaje. Naciśnij, gdy link mógł wyciec, na przykład na czacie lub z zgubionym telefonem, a potem otwórz nowy link na każdym urządzeniu, którego chcesz dalej używać."
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "Updated, but its test still fails: {0}. It failed before the update too, so the new version was kept."
+msgstr "Zaktualizowano, ale test nadal nie przechodzi: {0}. Nie przechodził już przed aktualizacją, więc nowa wersja została zachowana."
