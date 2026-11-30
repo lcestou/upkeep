@@ -148,6 +148,14 @@
 			display: none;
 		}
 	}
+	/* Narrow (a phone's browser): the note goes under the title instead of beside it. */
+	@media (max-width: 759px) {
+		.lead {
+			flex-direction: column;
+			align-items: stretch;
+			gap: 0;
+		}
+	}
 	.sep {
 		margin-right: 6px;
 	}

@@ -41,6 +41,8 @@
 			);
 	});
 	let logOpen = $state(false);
+	// The footer's height: 64 in the window, taller on a phone, where it wraps. The log sheet and the refusal sit on it.
+	let footH = $state(64);
 	// The reset the rate bar was dismissed for: it stays hidden until GitHub's hour starts over.
 	let rateDismissed = $state<string | null>(null);
 	// Hides the bar when GitHub's hour starts over, even if no check has answered since.
@@ -216,6 +218,7 @@
 		class:edged={m.chrome?.own === true && !m.chrome.maximized}
 		class:rounded={m.chrome?.rounded === true && !m.chrome.maximized}
 		class:barred={rateOut !== null}
+		style:--foot="{footH}px"
 	>
 		<HeaderBar model={m} />
 		{#if rateOut?.resetAt}
@@ -260,9 +263,9 @@
 				</div>
 			{/if}
 		</main>
-		<FooterBar model={m} {logOpen} ontogglelog={() => (logOpen = !logOpen)} />
+		<FooterBar model={m} {logOpen} bind:height={footH} ontogglelog={() => (logOpen = !logOpen)} />
 		{#if logOpen}
-			<LogDrawer model={m} bottom={64} />
+			<LogDrawer model={m} bottom={footH} />
 		{/if}
 		{#if veil}
 			<div class="veil" data-testid="drop-veil" aria-hidden="true"><span>{ADD.drop}</span></div>
@@ -385,6 +388,20 @@
 			z-index: 3;
 			border-left: 1px solid var(--line);
 			box-shadow: var(--shadow-pop);
+		}
+	}
+	/* Narrow (a phone's browser): the header and footer take the rows they wrap to. A window dragged under 760 px gets it too (app.css). */
+	@media (max-width: 759px) {
+		.shell {
+			grid-template-rows: auto minmax(0, 1fr) auto;
+		}
+		.shell.barred {
+			grid-template-rows: auto auto minmax(0, 1fr) auto;
+		}
+		.refusal {
+			bottom: calc(var(--foot) + var(--s4));
+			width: max-content;
+			max-width: calc(100% - 2 * var(--s4));
 		}
 	}
 	.veil {

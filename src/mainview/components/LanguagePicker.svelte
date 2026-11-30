@@ -227,4 +227,14 @@ focus returns to the button. Each language is named in itself and marked with it
 		color: var(--text);
 		font-weight: 600;
 	}
+	/* Narrow (a phone's browser): a 44 px target, and each language in the list is one too. */
+	@media (max-width: 759px) {
+		.pick {
+			min-height: 44px;
+			font-size: 1rem;
+		}
+		.list :global(li) {
+			min-height: 44px;
+		}
+	}
 </style>

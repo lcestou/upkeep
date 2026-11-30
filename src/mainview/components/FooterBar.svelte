@@ -9,14 +9,19 @@
 	import SystemConfirm from "./SystemConfirm.svelte";
 	import WhenDone from "./WhenDone.svelte";
 
-	let { model, logOpen, ontogglelog }: { model: Model; logOpen: boolean; ontogglelog: () => void } = $props();
+	let {
+		model,
+		logOpen,
+		ontogglelog,
+		height = $bindable(64),
+	}: { model: Model; logOpen: boolean; ontogglelog: () => void; height?: number } = $props();
 
 	const running = $derived(model.run.phase === "installing" || model.run.phase === "summary");
 	// Selection controls only where something can be ticked.
 	const selectable = $derived(model.view === "updates" && (model.ready.length > 0 || model.systemCan.size > 0));
 </script>
 
-<footer class="bar">
+<footer class="bar" bind:offsetHeight={height}>
 	{#if model.systemPlan && model.view === "updates"}<SystemConfirm {model} plan={model.systemPlan} />{/if}
 	<div class="inner">
 	<div class="start">
@@ -75,5 +80,49 @@
 		align-items: center;
 		gap: var(--s6);
 		flex: none;
+	}
+	/* Narrow (a phone's browser): the selection or the run bar on top, then Show log and a full-width Install, Stop
+	   or Done within the thumb's reach, clear of the home indicator. A window dragged under 760 px gets it too (app.css). */
+	@media (max-width: 759px) {
+		.bar {
+			height: auto;
+		}
+		.inner {
+			flex-wrap: wrap;
+			row-gap: var(--s2);
+			padding: var(--s2) var(--s4) max(var(--s3), env(safe-area-inset-bottom));
+		}
+		.start {
+			flex: 1 0 100%;
+		}
+		.start:not(:has(.slot > *)) {
+			display: none;
+		}
+		.end {
+			flex: 1 0 100%;
+			flex-wrap: wrap;
+			row-gap: var(--s2);
+			column-gap: var(--s3);
+		}
+		/* Show log and When done share a row during a run; Stop takes the next one whole. */
+		.end > :global(.when) {
+			flex: 1;
+		}
+		.end > :global(.when .line) {
+			flex: 1;
+		}
+		.end > :global(.controls) {
+			flex: 1;
+			justify-items: stretch;
+		}
+		.end:has(> :global(.when)) > :global(.controls) {
+			flex-basis: 100%;
+		}
+		.end :global(.controls .set > .btn) {
+			flex: 1;
+		}
+		.end :global(.controls .set > .btn.primary) {
+			min-height: 48px;
+		}
 	}
 </style>

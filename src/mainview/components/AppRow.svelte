@@ -598,4 +598,83 @@
 		font-weight: 440;
 		color: var(--text-3);
 	}
+	/* Narrow (a phone's browser): each row is a card. The name and its chips on top, the versions and the status word
+	   under them; kind, size and restore point live in the pane. A window dragged under 760 px gets it too (app.css). */
+	@media (max-width: 759px) {
+		.row,
+		.row.said,
+		.row.said.s-failed,
+		.row.said.s-rolled_back,
+		.row.quiet {
+			grid-template-columns: [tick] 44px [rest] minmax(0, 1fr);
+			column-gap: 0;
+			height: auto;
+			min-height: 64px;
+			padding-right: var(--s4);
+			scroll-margin: 68px 0 8px;
+		}
+		.row.fresh {
+			height: auto;
+			min-height: 48px;
+		}
+		.row.quiet {
+			padding-bottom: 60px;
+		}
+		.tick {
+			justify-content: center;
+		}
+		.tickhit {
+			width: 44px;
+			height: 44px;
+			margin: 0;
+		}
+		.hit {
+			grid-column: rest;
+			grid-template-columns: [mark] 20px [ver] auto [status] minmax(0, 1fr) [end];
+			column-gap: var(--s2);
+			row-gap: var(--s1);
+			align-content: center;
+			padding: var(--s2) 0;
+		}
+		.row.quiet .hit {
+			padding-top: var(--s2);
+		}
+		.kind,
+		.size,
+		.restore,
+		.latin {
+			display: none;
+		}
+		.name {
+			grid-column: ver / end;
+		}
+		.line {
+			flex-wrap: wrap;
+			row-gap: var(--s1);
+			height: auto;
+			min-height: 22px;
+		}
+		.tag-name {
+			line-height: 22px;
+			white-space: normal;
+		}
+		.sentence {
+			line-height: 1.35;
+		}
+		.ver {
+			grid-row: 2;
+			grid-column: ver;
+		}
+		.status {
+			grid-row: 2;
+			grid-column: status;
+			align-items: flex-end;
+		}
+		.chip-use {
+			height: 22px;
+		}
+		.marker {
+			display: none;
+		}
+	}
 </style>

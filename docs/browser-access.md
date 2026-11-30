@@ -50,7 +50,7 @@ then open the sign-in link on that computer as it is, with `127.0.0.1`.
 
 **Devices on my network** listens on every IPv4 address of the PC, and the link names the address of the PC's main network connection. Phones and laptops on the same network can open it.
 
-On a phone the page shows the whole window, scaled down to fit the screen. Pinch to zoom in on what you want to read or press.
+On a phone the page is laid out for the screen: the tabs across the top, each app as a card, an app's pane over the list with **Back to list**, and Install, Stop and Done in a bar at the bottom. Any screen narrower than Upkeep's smallest window, 760 px, gets this layout, a narrow desktop browser window included.
 
 The connection is plain http. Anyone else on that network can read what passes, the sign-in link included. Use it on a network you trust, or put Upkeep behind a proxy with https.
 

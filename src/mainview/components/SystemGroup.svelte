@@ -344,4 +344,30 @@
 	.line :global(.glyph) {
 		flex: none;
 	}
+	/* Narrow (a phone's browser): the heading wraps, its fold is a 44 px target, and the line under it takes the
+	   full width. A window dragged under 760 px gets it too (app.css). */
+	@media (max-width: 759px) {
+		.ghead {
+			flex-wrap: wrap;
+			align-items: center;
+			row-gap: var(--s1);
+			height: auto;
+			min-height: 44px;
+			padding: var(--s3) var(--s4) var(--s1);
+			scroll-margin-top: 60px;
+		}
+		.fold {
+			align-items: center;
+			min-height: 44px;
+			margin-left: -8px;
+			padding: 0 var(--s3) 0 var(--s2);
+		}
+		.sub {
+			flex: 1 0 100%;
+			white-space: normal;
+		}
+		.tool {
+			height: 44px;
+		}
+	}
 </style>

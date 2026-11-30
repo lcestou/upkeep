@@ -1179,4 +1179,12 @@
 	time {
 		color: var(--text-3);
 	}
+	/* Narrow (a phone's browser): an advisory in the list is a 44 px target; a link inside a sentence stays inline. */
+	@media (max-width: 759px) {
+		li > .linkish {
+			display: inline-flex;
+			align-items: center;
+			min-height: 44px;
+		}
+	}
 </style>
