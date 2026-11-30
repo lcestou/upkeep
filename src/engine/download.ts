@@ -30,7 +30,7 @@ export type DownloadResult = { bytes: number; sha256: string; sha512?: string };
 class StalledError extends Error {}
 
 /** A download the server answered with an error status; download() reads the status to try the signed-in way. */
-class HttpFailedError extends Error {
+class HttpError extends Error {
 	/** Keeps the status beside the message the person reads. */
 	constructor(readonly status: number) {
 		super(MESSAGES.downloadHttpFailed(status));
@@ -79,7 +79,7 @@ async function attempt(
 		}
 
 		if (!res.ok || !res.body) {
-			throw new HttpFailedError(res.status);
+			throw new HttpError(res.status);
 		}
 
 		const length = Number(res.headers.get("content-length"));
@@ -181,8 +181,7 @@ export async function download(url: string, file: string, opts: DownloadOpts): P
 		return await fetchTo(url, file, opts);
 	} catch (error) {
 		const signed = opts.signedIn;
-		const isPrivate =
-			error instanceof HttpFailedError && error.status === 404 && signed?.url.startsWith(`${GITHUB_API}/`);
+		const isPrivate = error instanceof HttpError && error.status === 404 && signed?.url.startsWith(`${GITHUB_API}/`);
 
 		if (!isPrivate || !signed || opts.signal?.aborted) {
 			throw error;
