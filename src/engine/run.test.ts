@@ -5,9 +5,11 @@ import { asRoot, asRootArgv, runsAsRoot, stepName, sudoNeedsPassword } from "./r
 import { realRun, script, tempHome } from "./testkit";
 
 let t: ReturnType<typeof tempHome>;
+
 beforeEach(() => {
 	t = tempHome("run");
 });
+
 afterEach(() => t.cleanup());
 
 test("output is captured through a temp file that is removed after", async () => {
@@ -40,7 +42,7 @@ test("~/ is expanded and the owner's bin directories lead PATH", async () => {
 
 test("onLine streams lines as they arrive", async () => {
 	const s = script(join(t.dir, "l.sh"), "echo a; echo b >&2; printf c");
-	const lines: string[] = [];
+	const lines: Array<string> = [];
 	const r = await realRun(t.paths)([s], { onLine: (l) => lines.push(l) });
 	expect(lines.toSorted()).toEqual(["a", "b", "c"]);
 	expect(r.stdout).toBe("a\nc");
@@ -74,9 +76,16 @@ test("start reads a process's output while it runs, and stop kills one that igno
 	const s = script(join(t.dir, "stubborn.sh"), "trap '' TERM; echo /mnt/here; while :; do sleep 0.05; done");
 	const run = realRun(t.paths);
 	const p = run.start?.([s], { stopMs: 200 });
-	if (!p) throw new Error("no start");
-	// oxlint-disable-next-line no-await-in-loop -- polling for the first line
-	for (let i = 0; i < 40 && !p.output(); i++) await Bun.sleep(25);
+
+	if (!p) {
+		throw new Error("no start");
+	}
+
+	for (let i = 0; i < 40 && !p.output(); i++) {
+		// oxlint-disable-next-line no-await-in-loop -- polling for the first line
+		await Bun.sleep(25);
+	}
+
 	expect(p.output()).toBe("/mnt/here\n");
 	const t0 = Date.now();
 	await p.stop();
@@ -86,10 +95,12 @@ test("start reads a process's output while it runs, and stop kills one that igno
 
 test("a timeout with killTree also kills the grandchild", async () => {
 	const pidFile = join(t.dir, "gc.pid");
+
 	const r = await realRun(t.paths)(["bash", "-c", `sleep 30 & echo $! > "${pidFile}"; wait`], {
 		timeoutMs: 300,
 		killTree: true,
 	});
+
 	expect(r.timedOut).toBe(true);
 	await Bun.sleep(100);
 	const pid = Number(await Bun.file(pidFile).text());
@@ -98,11 +109,13 @@ test("a timeout with killTree also kills the grandchild", async () => {
 
 test("a timeout with group ends the whole process group, the grandchild included", async () => {
 	const pidFile = join(t.dir, "group.pid");
+
 	const r = await realRun(t.paths)(["bash", "-c", `sleep 30 & echo $! > "${pidFile}"; wait`], {
 		timeoutMs: 300,
 		group: true,
 		onLine: () => {},
 	});
+
 	expect(r.timedOut).toBe(true);
 	await Bun.sleep(300);
 	const pid = Number(await Bun.file(pidFile).text());
@@ -111,11 +124,13 @@ test("a timeout with group ends the whole process group, the grandchild included
 
 test("a grandchild that keeps the pipe open does not hold the run, and its late lines are dropped", async () => {
 	const started = Date.now();
-	const got: string[] = [];
+	const got: Array<string> = [];
+
 	const r = await realRun(t.paths)(["bash", "-c", "(sleep 2.5; echo late) & echo done"], {
 		onLine: (l) => got.push(l),
 		timeoutMs: 20_000,
 	});
+
 	expect(r.code).toBe(0);
 	expect(Date.now() - started).toBeLessThan(5000);
 	await Bun.sleep(1000);
@@ -126,7 +141,7 @@ test("a table's sudo argv always gets -n, once, and onStart sees the child's pid
 	expect(asRootArgv(["sudo", "systemctl", "stop", "x"])).toEqual(["sudo", "-n", "systemctl", "stop", "x"]);
 	expect(asRootArgv(["sudo", "-n", "systemctl", "stop", "x"])).toEqual(["sudo", "-n", "systemctl", "stop", "x"]);
 	expect(asRootArgv(["systemctl", "--user", "stop", "x"])).toEqual(["systemctl", "--user", "stop", "x"]);
-	const pids: number[] = [];
+	const pids: Array<number> = [];
 	const s = script(join(t.dir, "pid.sh"), "echo $$");
 	const r = await realRun(t.paths)([s], { onStart: (pid) => pids.push(pid) });
 	expect(pids).toEqual([Number(r.stdout.trim())]);
@@ -148,6 +163,7 @@ test("the runner gives every argv that starts with sudo -n, in run and in start"
 function groupAlive(pgid: number): boolean {
 	try {
 		process.kill(-pgid, 0);
+
 		return true;
 	} catch {
 		return false;
@@ -156,10 +172,12 @@ function groupAlive(pgid: number): boolean {
 
 test("every child leads a process group of its own, so the terminal's Ctrl-C never reaches it", async () => {
 	const r = await realRun(t.paths)(["bash", "-c", "echo $$; ps -o pgid= -p $$"]);
+
 	const [pid, pgid] = r.stdout
 		.trim()
 		.split("\n")
 		.map((s) => Number(s.trim()));
+
 	expect(pgid).toBe(pid);
 	expect(pgid).not.toBe(process.pid);
 });
@@ -167,6 +185,7 @@ test("every child leads a process group of its own, so the terminal's Ctrl-C nev
 test("Stop now cuts a cuttable step: its whole group ends within 5 s and the result says stopped", async () => {
 	const stop = new AbortController();
 	let leader = 0;
+
 	const running = realRun(t.paths)(["bash", "-c", "sleep 30 & sleep 30; wait"], {
 		cuttable: true,
 		cancel: stop.signal,
@@ -175,6 +194,7 @@ test("Stop now cuts a cuttable step: its whole group ends within 5 s and the res
 			leader = pid;
 		},
 	});
+
 	await Bun.sleep(200);
 	const at = Date.now();
 	stop.abort();
@@ -208,6 +228,7 @@ test("a cut step that ignores TERM is killed 5 s later", async () => {
 	const stop = new AbortController();
 	let leader = 0;
 	const s = script(join(t.dir, "deaf.sh"), "trap '' TERM\nwhile true; do sleep 0.1; done");
+
 	const running = realRun(t.paths)([s], {
 		cuttable: true,
 		cancel: stop.signal,
@@ -215,6 +236,7 @@ test("a cut step that ignores TERM is killed 5 s later", async () => {
 			leader = pid;
 		},
 	});
+
 	await Bun.sleep(200);
 	const at = Date.now();
 	stop.abort();
@@ -229,11 +251,13 @@ test("a cut step that ignores TERM is killed 5 s later", async () => {
 test("a cut returns only once every member of the step's group is gone, even when the leader exits first", async () => {
 	const stop = new AbortController();
 	const pidFile = join(t.dir, "member.pid");
+
 	// The member ignores TERM (and so do its sleeps); the leader dies of TERM at once.
 	const member = script(
 		join(t.dir, "member.sh"),
 		`trap '' TERM\necho $$ > "${pidFile}"\nwhile true; do sleep 0.1; done`,
 	);
+
 	const running = realRun(t.paths)(["bash", "-c", `"${member}" & wait`], { cuttable: true, cancel: stop.signal });
 	await until(() => existsSync(pidFile));
 	const at = Date.now();
@@ -289,8 +313,12 @@ test("stopping a started process ends the child it started too, as systemd-inhib
 
 /** Waits until cond holds, every 20 ms for up to 3 s. */
 async function until(cond: () => boolean, left = 150): Promise<void> {
-	if (cond() || left === 0) return;
+	if (cond() || left === 0) {
+		return;
+	}
+
 	await Bun.sleep(20);
+
 	return until(cond, left - 1);
 }
 

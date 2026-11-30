@@ -11,6 +11,7 @@ plugin({
 		build.onLoad({ filter: /\.svelte\.[jt]s$/ }, async ({ path }) => {
 			const js = ts.transformSync(await Bun.file(path).text());
 			const out = compileModule(js, { filename: path, generate: "client", dev: false });
+
 			return { contents: out.js.code, loader: "js" };
 		});
 	},

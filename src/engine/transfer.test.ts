@@ -13,7 +13,7 @@ test("commandsOf lists every command a table runs, quoted as a shell would need 
 	// version_args runs dest, so dest leads; without dest there is nothing to run.
 	expect(
 		commandsOf({ key: "x", name: "X", kind: "file", repo: "o/x", dest: "/bin/sh", version_args: ["-c", "it's"] }),
-	).toEqual(["source: o/x", "version_args: /bin/sh -c 'it'\\''s'"]);
+	).toEqual(["source: o/x", String.raw`version_args: /bin/sh -c 'it'\''s'`]);
 	// One plain token on a dest under home asks the release file its version, as the default probe does.
 	expect(commandsOf({ key: "z", name: "Z", kind: "file", dest: "~/.local/bin/7zz", version_args: ["i"] })).toEqual([]);
 	expect(commandsOf({ key: "z", name: "Z", kind: "file", dest: "~/bin/z", version_args: ["--version"] })).toEqual([]);
@@ -174,6 +174,7 @@ test("commandsOf shows an HTTP test's body, quoted, and cuts a long one", () => 
 			build: ["make"],
 			test: [{ url: "http://h/v1", body }],
 		});
+
 	expect(lines('{"a": 1}')).toContain(`test: POST http://h/v1 '{"a": 1}'`);
 	expect(lines()).toContain("test: POST http://h/v1");
 	expect(lines("x".repeat(250))).toContain(`test: POST http://h/v1 '${"x".repeat(200)}…'`);
@@ -181,6 +182,7 @@ test("commandsOf shows an HTTP test's body, quoted, and cuts a long one", () => 
 
 test("a pasted GitHub token never leaves in an export, and an import neither carries one in nor drops the kept one", () => {
 	const t = tempHome("transfer-token");
+
 	try {
 		const seed = join(t.dir, "seed.toml");
 		writeFileSync(seed, "");
@@ -199,6 +201,7 @@ test("a pasted GitHub token never leaves in an export, and an import neither car
 
 test("browser access never leaves in an export, and an import naming it does not turn it on", () => {
 	const t = tempHome("transfer-browser");
+
 	try {
 		const seed = join(t.dir, "seed.toml");
 		writeFileSync(seed, "");
@@ -234,6 +237,7 @@ test("commandsOf lists the settings paths a restore would put back, so an import
 
 test("an import that shortens the release wait asks first; one that lengthens it does not", () => {
 	const t = tempHome("transfer-wait");
+
 	try {
 		const seed = join(t.dir, "seed.toml");
 		writeFileSync(seed, "");
@@ -260,6 +264,7 @@ test("an import that shortens the release wait asks first; one that lengthens it
 
 test("an import that turns Except security fixes back on asks first, like any switch it turns on", () => {
 	const t = tempHome("transfer-security");
+
 	try {
 		const seed = join(t.dir, "seed.toml");
 		writeFileSync(seed, "");
@@ -282,6 +287,7 @@ test("an import that turns Except security fixes back on asks first, like any sw
 
 test("the notice address never goes out in an export; a file that sets or changes it asks and shows its host, the rest masked", () => {
 	const t = tempHome("transfer-webhook");
+
 	try {
 		const seed = join(t.dir, "seed.toml");
 		writeFileSync(seed, "");
@@ -308,6 +314,7 @@ test("the notice address never goes out in an export; a file that sets or change
 
 test("an export carries running pauses, and an import takes them without asking, only for its apps and sane days", () => {
 	const t = tempHome("transfer-pause");
+
 	try {
 		const seed = join(t.dir, "seed.toml");
 		writeFileSync(seed, "");
@@ -323,11 +330,13 @@ test("an export carries running pauses, and an import takes them without asking,
 		const out = exportSetup(t.paths, seed, now);
 		const until = inDays(14);
 		const doc = { ...out, apps, pause: { t: until, gone: until } };
+
 		// An unreadable end, one already past and one more than 365 days ahead are each dropped.
 		for (const end of ["soon", inDays(-2), inDays(366), 7]) {
 			expect(importSetup(t.paths, seed, JSON.stringify({ ...doc, pause: { t: end } }), now, true).ok).toBe(true);
 			expect(loadState(t.paths).pause).toEqual({});
 		}
+
 		expect(importSetup(t.paths, seed, JSON.stringify(doc), now, true).ok).toBe(true);
 		expect(loadState(t.paths).pause).toEqual({ t: until });
 		// A file written before pauses has none, and clears them as it does holds.
@@ -341,15 +350,18 @@ test("an export carries running pauses, and an import takes them without asking,
 
 test("a file whose notice address is plain http to the internet is refused whole, even when sure", () => {
 	const t = tempHome("transfer-webhook-plain");
+
 	try {
 		const seed = join(t.dir, "seed.toml");
 		writeFileSync(seed, "");
 		const out = exportSetup(t.paths, seed, new Date());
+
 		const bad = JSON.stringify({
 			...out,
 			webhook: "http://me:pw@hooks.example.com/x?token=s3cret#f",
 			settings: { ...out.settings, keepBackups: 4 },
 		});
+
 		expect(importSetup(t.paths, seed, bad, new Date(), true)).toEqual({
 			ok: false,
 			problems: [
@@ -365,11 +377,14 @@ test("a file whose notice address is plain http to the internet is refused whole
 
 test("an import drops a skip on a versionless app, which has no version to skip", () => {
 	const t = tempHome("transfer-skip-versionless");
+
 	try {
 		const seed = join(t.dir, "seed.toml");
 		writeFileSync(seed, "");
+
 		const apps =
 			'[apps.cc]\nname = "Claude Code plugins"\nkind = "claude-plugins"\nversionless = true\n\n[apps.t]\nname = "T"\nkind = "file"\nrepo = "o/t"\nasset = "t-linux"\ndest = "~/.local/bin/t"\n';
+
 		const doc = { ...exportSetup(t.paths, seed, new Date()), apps, skip: { cc: "1.0", t: "2.0" } };
 		expect(importSetup(t.paths, seed, JSON.stringify(doc), new Date(), true).ok).toBe(true);
 		expect(loadState(t.paths).skip).toEqual({ t: "2.0" });
@@ -380,13 +395,17 @@ test("an import drops a skip on a versionless app, which has no version to skip"
 
 test("an empty notice address in a file names none: the import keeps this machine's without asking", () => {
 	const t = tempHome("transfer-webhook-empty");
+
 	try {
 		const seed = join(t.dir, "seed.toml");
 		writeFileSync(seed, "");
 		writeWebhook(t.paths, "https://ntfy.sh/mine");
 		const out = exportSetup(t.paths, seed, new Date());
-		for (const webhook of ["", "   "])
+
+		for (const webhook of ["", "   "]) {
 			expect(importSetup(t.paths, seed, JSON.stringify({ ...out, webhook }), new Date()).ok).toBe(true);
+		}
+
 		expect(readWebhook(t.paths)).toBe("https://ntfy.sh/mine");
 	} finally {
 		t.cleanup();

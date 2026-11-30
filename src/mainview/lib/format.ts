@@ -6,15 +6,18 @@ const UNITS = ["B", "kB", "MB", "GB", "TB"] as const;
 export function formatBytes(bytes: number): string {
 	let value = bytes;
 	let unit = 0;
+
 	while (unit < UNITS.length - 1 && Math.round(value * 10) / 10 >= 1000) {
 		value /= 1000;
 		unit++;
 	}
+
 	const text = unit === 0 || value >= 10 ? String(Math.round(value)) : value.toFixed(1);
+
 	return `${text} ${UNITS[unit]}`;
 }
 
-const STEPS: [Intl.RelativeTimeFormatUnit, number][] = [
+const STEPS: Array<[Intl.RelativeTimeFormatUnit, number]> = [
 	["second", 60],
 	["minute", 60],
 	["hour", 24],
@@ -32,19 +35,31 @@ const rtf = () => new Intl.RelativeTimeFormat(language.locale, { numeric: "auto"
  */
 export function relativeTime(iso: string, now: number = Date.now()): string {
 	const then = Date.parse(iso);
-	if (Number.isNaN(then)) return iso;
+
+	if (Number.isNaN(then)) {
+		return iso;
+	}
+
 	let value = (then - now) / 1000;
+
 	// @wc-include
-	if (Math.abs(value) < 60) return "just now";
+	if (Math.abs(value) < 60) {
+		return "just now";
+	}
+
 	for (const [unit, size] of STEPS) {
-		if (Math.abs(value) < size) return rtf().format(Math.trunc(value), unit);
+		if (Math.abs(value) < size) {
+			return rtf().format(Math.trunc(value), unit);
+		}
+
 		value /= size;
 	}
+
 	return rtf().format(Math.trunc(value), "year");
 }
 
 /** Every plural category, in the order wuchale lists a language's forms. */
-const ORDER: Intl.LDMLPluralRule[] = ["zero", "one", "two", "few", "many", "other"];
+const ORDER: Array<Intl.LDMLPluralRule> = ["zero", "one", "two", "few", "many", "other"];
 
 /**
  * The wording a count takes: `plural(3, ["# app", "# apps"])` is "3 apps". Write the two English forms, for one and
@@ -52,54 +67,80 @@ const ORDER: Intl.LDMLPluralRule[] = ["zero", "one", "two", "few", "many", "othe
  * plural category of a language, in the order of that catalog's `X-Plurals-Order`, and passes in the language's
  * forms and its code (svelte-wlm-tools' helper). A form missing for a category falls back to the last one.
  */
-export function plural(count: number, forms: string[], locale = "en"): string {
+export function plural(count: number, forms: Array<string>, locale = "en"): string {
 	const rules = new Intl.PluralRules(locale);
 	const categories = ORDER.filter((c) => rules.resolvedOptions().pluralCategories.includes(c));
 	const form = forms[categories.indexOf(rules.select(count))] ?? forms.at(-1) ?? "";
+
 	return form.replace("#", String(count));
 }
 
 /** Seconds with one decimal under 10 s, whole seconds under a minute, whole minutes after that. */
 export function formatDuration(ms: number): string {
 	const s = ms / 1000;
-	if (s < 10) return `${s.toFixed(1)} s`;
-	if (s < 60) return `${Math.round(s)} s`;
+
+	if (s < 10) {
+		return `${s.toFixed(1)} s`;
+	}
+
+	if (s < 60) {
+		return `${Math.round(s)} s`;
+	}
+
 	return `${Math.round(s / 60)} min`;
 }
 
 /** "Mon 10 Nov, 09:41", the heading of one run in History. */
 export function formatRunTime(iso: string): string {
 	const d = new Date(iso);
-	if (Number.isNaN(d.getTime())) return iso;
+
+	if (Number.isNaN(d.getTime())) {
+		return iso;
+	}
+
 	const day = d.toLocaleDateString(language.locale, { weekday: "short", day: "numeric", month: "short" });
 	const time = d.toLocaleTimeString(language.locale, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+
 	return `${day}, ${time}`;
 }
 
 /** "Nov 27": a day and short month in the language shown, without the year. An unparseable date comes back unchanged. */
 export function shortDate(iso: string): string {
 	const d = new Date(iso);
-	if (Number.isNaN(d.getTime())) return iso;
+
+	if (Number.isNaN(d.getTime())) {
+		return iso;
+	}
+
 	return d.toLocaleDateString(language.locale, { month: "short", day: "numeric" });
 }
 
 /** Whether an ISO time falls on today's local calendar day. An unparseable date is not today. */
 export function isToday(iso: string, now: number = Date.now()): boolean {
 	const d = new Date(iso);
+
 	return !Number.isNaN(d.getTime()) && d.toDateString() === new Date(now).toDateString();
 }
 
 /** "20:00": local 24-hour hours and minutes, for a moment later today. An unparseable date comes back unchanged. */
 export function shortTime(iso: string): string {
 	const d = new Date(iso);
-	if (Number.isNaN(d.getTime())) return iso;
+
+	if (Number.isNaN(d.getTime())) {
+		return iso;
+	}
+
 	return d.toLocaleTimeString(language.locale, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 }
 
 /** Local 24-hour time with seconds, for log lines. An unparseable date comes back unchanged. */
 export function clockTime(iso: string): string {
 	const d = new Date(iso);
-	if (Number.isNaN(d.getTime())) return iso;
+
+	if (Number.isNaN(d.getTime())) {
+		return iso;
+	}
+
 	return d.toLocaleTimeString(language.locale, {
 		hour: "2-digit",
 		minute: "2-digit",

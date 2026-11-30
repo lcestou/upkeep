@@ -1,19 +1,23 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { chmodSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { createEngine, type EngineDeps } from "../engine/engine";
+import { createEngine } from "../engine/engine";
+import type { EngineDeps } from "../engine/engine";
 import { createExtras } from "../engine/extras/extras";
 import { MESSAGES } from "../shared/messages";
 import type { BrowserAccessSettings, BrowserAccessView, SelfState } from "../shared/types";
 import { claimLock, loadState, readWebhook, releaseLock, saveRows, updateState } from "../engine/store";
 import { recordingRun, tempHome } from "../engine/testkit";
 import { HOME } from "./about";
-import { type Desktop, upkeepRequests } from "./requests";
+import { upkeepRequests } from "./requests";
+import type { Desktop } from "./requests";
 
 let t: ReturnType<typeof tempHome>;
+
 beforeEach(() => {
 	t = tempHome("requests");
 });
+
 afterEach(() => t.cleanup());
 
 const MANIFEST = `[apps.tool]
@@ -37,15 +41,18 @@ const BROWSER_VIEW: BrowserAccessView = {
 
 /** A real engine on an empty temp home, a recording desktop, and hooks that note what they were asked. */
 let selfState: SelfState = { phase: "none" };
+
 // Only the test about the snapshot hook listens for it.
 let watchSnapshots = false;
+
 // What each request asked the main process to apply: the frame and entries, or the entries alone with the upkeep
 // command setting as it read then.
-let applied: string[] = [];
+let applied: Array<string> = [];
 
 function setup(over: Partial<Desktop> = {}) {
 	writeFileSync(join(t.dir, "seed.toml"), MANIFEST);
 	const { run } = recordingRun(t.paths, () => ({ code: 127, stdout: "", stderr: "", timedOut: false }));
+
 	const deps: EngineDeps = {
 		paths: t.paths,
 		seedManifest: join(t.dir, "seed.toml"),
@@ -54,8 +61,10 @@ function setup(over: Partial<Desktop> = {}) {
 		now: () => new Date("2026-11-12T08:00:00Z"),
 		procRoot: join(t.dir, "proc"),
 	};
+
 	const engine = createEngine(deps);
-	const did: string[] = [];
+	const did: Array<string> = [];
+
 	const desktop: Desktop = {
 		openPath: (p) => (did.push(`open ${p}`), true),
 		openExternal: (u) => (did.push(`url ${u}`), true),
@@ -66,6 +75,7 @@ function setup(over: Partial<Desktop> = {}) {
 		osRelease: () => 'PRETTY_NAME="Test Linux 1"\n',
 		...over,
 	};
+
 	const hooks = {
 		onSettings: () => {
 			applied.push("frame and entries");
@@ -104,10 +114,13 @@ function setup(over: Partial<Desktop> = {}) {
 			cancel: () => (did.push("cancel power"), false),
 		},
 		onSnapshot: () => {
-			if (watchSnapshots) did.push("snapshot asked");
+			if (watchSnapshots) {
+				did.push("snapshot asked");
+			}
 		},
 		uninstall: (purge: boolean) => {
 			did.push(`uninstall ${purge}`);
+
 			return { ok: true };
 		},
 		browser: {
@@ -116,6 +129,7 @@ function setup(over: Partial<Desktop> = {}) {
 			newLink: () => (did.push("browser new link"), BROWSER_VIEW),
 		},
 	};
+
 	return { r: upkeepRequests(engine, deps, hooks, desktop), did, engine };
 }
 
@@ -275,12 +289,14 @@ test("a cancelled file dialog picks nothing, and Update Manager opens detached o
 	expect(await r.pickFile({})).toEqual({ path: null });
 	expect(await r.openTool({ what: "update-manager" })).toEqual({ ok: true });
 	expect(did).toEqual(["spawn mintupdate"]);
+
 	const chosen = setup({
 		pickFile: async () => ["", "/home/x/app.AppImage"],
 		spawnDetached: () => {
 			throw new Error("not installed");
 		},
 	});
+
 	expect(await chosen.r.pickFile({})).toEqual({ path: "/home/x/app.AppImage" });
 	expect(await chosen.r.openTool({ what: "update-manager" })).toEqual({ ok: false });
 	expect(await chosen.r.suggest({ input: "" })).toMatchObject({ suggestions: [] });
@@ -437,6 +453,7 @@ test("uninstall goes to the main process's hook with the purge choice, and only 
 	const { r, did } = setup();
 	expect(await r.uninstall({ purge: false })).toEqual({ ok: true });
 	// SAFETY: a malformed request from the view; only the boolean true may purge.
+	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the test sends a purge that is not a boolean, as a broken view could
 	expect(await r.uninstall({ purge: "yes" as unknown as boolean })).toEqual({ ok: true });
 	expect(await r.uninstall({ purge: true })).toEqual({ ok: true });
 	expect(did.filter((d) => d.startsWith("uninstall"))).toEqual([

@@ -39,11 +39,13 @@ test("after an update the pane says how each download was checked", async ({ pag
 	await page.getByTestId("tick-wrangler").click();
 	await page.getByTestId("install").click();
 	await expect(sentence(page)).toHaveText("3 updated", { timeout: 20_000 });
+
 	const checked = {
 		zen: "Download checked: SHA-256 matches the forge's record.",
 		fd: "Download checked: matches the release's checksum file.",
 		cursor: "Download not checked: the release lists no size or checksum.",
 	};
+
 	for (const [key, text] of Object.entries(checked)) {
 		await page.getByTestId(`open-${key}`).click();
 		await expect(page.getByTestId(`detail-${key}`).getByTestId("pane-checked")).toHaveText(text);
@@ -65,13 +67,16 @@ test("History says how each download was checked, under its row", async ({ page 
 	await expect(sentence(page)).toHaveText("3 updated", { timeout: 20_000 });
 	await page.getByTestId("tab-history").click();
 	const lines = page.getByTestId("history-checked");
+
 	// This run's three updates, then an older run's bat, whose release listed only a size.
 	for (const text of [
 		"SHA-256 matches the forge",
 		"Matches the checksum file",
 		"Download not checked",
 		"Size checked only",
-	])
+	]) {
 		await expect(lines.filter({ hasText: new RegExp(`^${text}$`) })).toHaveCount(1);
+	}
+
 	await expect(lines).toHaveCount(4);
 });

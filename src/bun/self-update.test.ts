@@ -5,7 +5,8 @@ import { join } from "node:path";
 import { MESSAGES } from "../shared/messages";
 import type { SelfState } from "../shared/types";
 import { okMarker, readAttempt, SELF_FILES, writeAttempt } from "./self-shim";
-import { applyAndWait, createSelf, newerSelf, type SelfPorts, startTestAnswer, testEnv } from "./self-update";
+import { applyAndWait, createSelf, newerSelf, startTestAnswer, testEnv } from "./self-update";
+import type { SelfPorts } from "./self-update";
 
 const OLD = { version: "0.1.0", hash: "oldhash1" };
 const NEW = { version: "0.1.1", hash: "newhash2" };
@@ -22,14 +23,16 @@ beforeEach(() => {
 	writeFileSync(join(root, "app", "Resources", "version.json"), `{"hash":"${OLD.hash}"}`);
 	writeFileSync(join(dir, "apps.toml"), "the list");
 });
+
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 /** Ports that offer NEW to a running OLD and let everything pass; each test overrides what it is about. */
 function setup(over: Partial<SelfPorts> = {}, running = OLD) {
-	const did: string[] = [];
-	const seen: SelfState[] = [];
+	const did: Array<string> = [];
+	const seen: Array<SelfState> = [];
 	let failed = "";
 	let told = "";
+
 	const ports: SelfPorts = {
 		local: async () => ({ ...running, root }),
 		check: async () => ({ ...NEW, available: true, error: "" }),
@@ -61,8 +64,10 @@ function setup(over: Partial<SelfPorts> = {}, running = OLD) {
 		log: (line) => void did.push(`log ${line}`),
 		...over,
 	};
+
 	const self = createSelf(ports);
 	self.subscribe((s) => seen.push(s));
+
 	return { self, did, seen, phases: () => seen.map((s) => s.phase) };
 }
 
@@ -84,11 +89,13 @@ test("a version is announced once on a machine, not again after Upkeep starts an
 	const next = setup(memory);
 	expect(await next.self.check()).toBeNull();
 	expect(next.self.snapshot()).toEqual({ phase: "available", from: "0.1.0", version: "0.1.1" });
+
 	// A newer build is news again.
 	const later = setup({
 		...memory,
 		check: async () => ({ version: "0.1.2", hash: "thirdhash3", available: true, error: "" }),
 	});
+
 	expect(await later.self.check()).toBe("0.1.2");
 });
 
@@ -98,6 +105,7 @@ test("a state file that cannot be written costs a repeated notice, never the off
 			throw new Error("state.json: ENOSPC");
 		},
 	});
+
 	expect(await self.check()).toBe("0.1.1");
 	expect(self.snapshot()).toEqual({ phase: "available", from: "0.1.0", version: "0.1.1" });
 	expect(did).toEqual(["log self-update: could not record that 0.1.1 was announced: Error: state.json: ENOSPC"]);
@@ -109,13 +117,25 @@ test("a look that begins while the restart is still getting ready is waited out 
 	let release: (v: { version: string; hash: string; root: string }) => void = () => {};
 	let answer: (v: { version: string; hash: string; available: boolean; error: string }) => void = () => {};
 	let looks = 0;
+
 	const { self, did } = setup({
-		local: () => (slow ? new Promise((r) => (release = r)) : Promise.resolve({ ...OLD, root })),
+		local: () =>
+			slow
+				? new Promise((r) => {
+						release = r;
+					})
+				: Promise.resolve({ ...OLD, root }),
 		check: () => {
 			looks += 1;
-			return looks === 1 ? Promise.resolve({ ...NEW, available: true, error: "" }) : new Promise((r) => (answer = r));
+
+			return looks === 1
+				? Promise.resolve({ ...NEW, available: true, error: "" })
+				: new Promise((r) => {
+						answer = r;
+					});
 		},
 	});
+
 	await self.prepare();
 	slow = true;
 	const restarting = self.restart();
@@ -136,12 +156,17 @@ test("a look that begins while the restart is still getting ready is waited out 
 
 test("a port that throws at the restart leaves a failed row and nothing beside the app", async () => {
 	let boom = false;
+
 	const { self, did } = setup({
 		busy: () => {
-			if (boom) throw new Error("run.lock: EIO");
+			if (boom) {
+				throw new Error("run.lock: EIO");
+			}
+
 			return false;
 		},
 	});
+
 	await self.prepare();
 	boom = true;
 	await self.restart();
@@ -158,12 +183,14 @@ test("a look that cannot reach the address changes nothing: a tested build is ke
 	error = "ConnectionRefused";
 	expect(await self.check()).toBeNull();
 	expect(self.snapshot()).toEqual({ phase: "ready", from: "0.1.0", version: "0.1.1" });
+
 	// And a check that throws is logged, never passed on.
 	const thrown = setup({
 		check: async () => {
 			throw new Error("boom");
 		},
 	});
+
 	expect(await thrown.self.check()).toBeNull();
 	expect(thrown.did).toEqual(["log self-update: the check failed: Error: boom"]);
 });
@@ -179,7 +206,7 @@ test("a hash that is not the framework's shape is never offered: it names folder
 });
 
 test("an exception while preparing ends as a failed row, never a stuck one, and nothing was changed", async () => {
-	const cases: Partial<SelfPorts>[] = [
+	const cases: Array<Partial<SelfPorts>> = [
 		{
 			freeBytes: () => {
 				throw new Error("statfs: EACCES");
@@ -202,6 +229,7 @@ test("an exception while preparing ends as a failed row, never a stuck one, and 
 			startTest: async () => null,
 		},
 	];
+
 	await Promise.all(
 		cases.map(async (over) => {
 			const { self } = setup(over);
@@ -216,9 +244,16 @@ test("an exception while preparing ends as a failed row, never a stuck one, and 
 test("a restart waits for a check under way, so none of that check's statuses is taken for the restart's", async () => {
 	let release: (v: { version: string; hash: string; available: boolean; error: string }) => void = () => {};
 	let slow = false;
+
 	const { self, did } = setup({
-		check: () => (slow ? new Promise((r) => (release = r)) : Promise.resolve({ ...NEW, available: true, error: "" })),
+		check: () =>
+			slow
+				? new Promise((r) => {
+						release = r;
+					})
+				: Promise.resolve({ ...NEW, available: true, error: "" }),
 	});
+
 	await self.prepare();
 	slow = true;
 	const looking = self.check();
@@ -238,6 +273,7 @@ test("going back to normal after a refused restart cannot throw: the row is usab
 			throw new Error("socket: EADDRINUSE");
 		},
 	});
+
 	await self.prepare();
 	await self.restart();
 	expect(self.snapshot().phase).toBe("ready");
@@ -313,12 +349,13 @@ test("prepare looks for the offer itself when none is in memory, as after a rest
 });
 
 test("each pre-flight refusal says why and downloads nothing", async () => {
-	const cases: [Partial<SelfPorts>, string][] = [
+	const cases: Array<[Partial<SelfPorts>, string]> = [
 		[{ busy: () => true }, MESSAGES.selfBusy()],
 		[{ hasShell: () => false }, MESSAGES.selfNoShell()],
 		// Room for the staged copy, the kept copy and the download: three app folders.
 		[{ freeBytes: () => 2999 }, MESSAGES.selfNoSpace()],
 	];
+
 	await Promise.all(
 		cases.map(async ([over, why]) => {
 			const { self, did } = setup(over);
@@ -364,7 +401,7 @@ test("a download that fails, or stages another build, changes nothing and keeps 
 });
 
 test("a start test that answers anything but its own hash and the app count fails, and that build is not tried on its own again", async () => {
-	const answers: (string | null)[] = [
+	const answers: Array<string | null> = [
 		null, // wrote nothing in time: it hung or exited
 		"",
 		"ok otherhash 7",
@@ -372,6 +409,7 @@ test("a start test that answers anything but its own hash and the app count fail
 		`ok ${NEW.hash}`,
 		`fail ${NEW.hash} 7`,
 	];
+
 	await Promise.all(
 		answers.map(async (answer) => {
 			const { self, did } = setup({ startTest: async () => answer });
@@ -406,7 +444,8 @@ test("a staged build that failed its start test is removed, since it is a whole 
 });
 
 test("restart keeps the old version and the person's files, records the attempt, then asks for the swap", async () => {
-	let during: string[] = [];
+	let during: Array<string> = [];
+
 	const { self, did } = setup({
 		windowOpen: () => true,
 		apply: async () => {
@@ -425,9 +464,11 @@ test("restart keeps the old version and the person's files, records the attempt,
 				`file0\t${join(dir, "apps.toml")}\n`,
 			);
 			did.push("apply");
+
 			return false;
 		},
 	});
+
 	await self.prepare();
 	await self.restart();
 	expect(during).toEqual([SELF_FILES.configKeep, SELF_FILES.attempt, "app", SELF_FILES.keep].toSorted());
@@ -538,6 +579,7 @@ test("settle after the start script rolled back: says so, skips that build from 
 
 test("settle writes the marker and removes the attempt even when a later step fails", async () => {
 	writeAttempt(root, ATTEMPT);
+
 	// History cannot be written (a full disk): the attempt must still not survive, or the start script would put
 	// this healthy version back at the next click.
 	const { self, did } = setup(
@@ -548,6 +590,7 @@ test("settle writes the marker and removes the attempt even when a later step fa
 		},
 		NEW,
 	);
+
 	expect(await self.settle()).toBe(true);
 	expect(existsSync(join(root, okMarker(NEW.hash)))).toBe(true);
 	expect(existsSync(join(root, SELF_FILES.attempt))).toBe(false);
@@ -559,19 +602,26 @@ test("the rollback note stays until the failed build is on record, so it is neve
 	writeAttempt(root, ATTEMPT);
 	writeFileSync(join(root, SELF_FILES.rolledBack), `${NEW.hash}\n`);
 	let writable = false;
+
 	const { self, did } = setup({
 		setFailedHash: (hash) => {
-			if (!writable) throw new Error("state.json: ENOSPC");
+			if (!writable) {
+				throw new Error("state.json: ENOSPC");
+			}
+
 			did.push(`failed ${hash}`);
 		},
 	});
+
 	await self.settle();
 	expect(existsSync(join(root, SELF_FILES.rolledBack))).toBe(true);
 	// The next start can write again: the build is recorded then, and the note goes.
 	writable = true;
+
 	const next = setup({
 		setFailedHash: (hash) => void did.push(`failed ${hash}`),
 	});
+
 	await next.self.settle();
 	expect(did).toContain(`failed ${NEW.hash}`);
 	expect(existsSync(join(root, SELF_FILES.rolledBack))).toBe(false);
@@ -642,14 +692,17 @@ test("automatic update needs the switch on, the window hidden and nothing busy, 
 
 	// The window was opened while the test ran: the restart waits for it to be hidden again.
 	let open = false;
+
 	const opened = setup({
 		autoOn: () => true,
 		windowOpen: () => open,
 		startTest: async (_r, hash) => {
 			open = true;
+
 			return startTestAnswer(hash, 7);
 		},
 	});
+
 	await opened.self.check();
 	await opened.self.auto();
 	expect(opened.did).not.toContain("apply");
@@ -665,6 +718,7 @@ test("the automatic update never rejects, whatever a port throws", async () => {
 			throw new Error("state.json unreadable");
 		},
 	});
+
 	await self.check();
 	await self.auto();
 	expect(did).toEqual(["log self-update: the automatic update threw: Error: state.json unreadable"]);
@@ -673,12 +727,14 @@ test("the automatic update never rejects, whatever a port throws", async () => {
 test("a build that failed its test on its own is not tried again automatically, and a newer one is", async () => {
 	let offer = { ...NEW, available: true, error: "" };
 	let answer: string | null = null;
+
 	const { self, did } = setup({
 		autoOn: () => true,
 		check: async () => offer,
 		stagedHash: () => offer.hash,
 		startTest: async (_r, hash) => answer ?? startTestAnswer(hash, 7),
 	});
+
 	answer = "nothing useful";
 	await self.check();
 	await self.auto();
@@ -699,7 +755,14 @@ test("a build that failed its test on its own is not tried again automatically, 
 
 test("checks are ignored while preparing or restarting, and listeners can leave", async () => {
 	let release: (v: { ready: boolean; error: string }) => void = () => {};
-	const { self, seen } = setup({ download: () => new Promise((r) => (release = r)) });
+
+	const { self, seen } = setup({
+		download: () =>
+			new Promise((r) => {
+				release = r;
+			}),
+	});
+
 	await self.check();
 	const preparing = self.prepare();
 	await Bun.sleep(1);
@@ -710,9 +773,11 @@ test("checks are ignored while preparing or restarting, and listeners can leave"
 	await preparing;
 	expect(self.snapshot().phase).toBe("ready");
 	const count = seen.length;
+
 	const stop = self.subscribe(() => {
 		throw new Error("left already");
 	});
+
 	stop();
 	self.dismiss();
 	expect(seen).toHaveLength(count);
@@ -723,13 +788,20 @@ function fakeUpdater() {
 	let heard: (status: string) => void = () => {};
 	let stopped = false;
 	let settle: { resolve: () => void; reject: (e: Error) => void } = { resolve: () => {}, reject: () => {} };
-	const apply = () => new Promise<void>((resolve, reject) => (settle = { resolve, reject }));
+
+	const apply = () =>
+		new Promise<void>((resolve, reject) => {
+			settle = { resolve, reject };
+		});
+
 	const subscribe = (cb: (status: string) => void) => {
 		heard = cb;
+
 		return () => {
 			stopped = true;
 		};
 	};
+
 	return { apply, subscribe, say: (s: string) => heard(s), settle: () => settle, stopped: () => stopped };
 }
 
@@ -801,6 +873,7 @@ test("a test start inherits a short list and reads copies, never the launcher's 
 		"/tmp/t",
 		"/tmp/t/answer",
 	);
+
 	// The inherited names are whatever the machine has, so the result is read as a plain table here.
 	expect<Record<string, string>>(env).toEqual({
 		HOME: "/home/x",

@@ -12,8 +12,10 @@ test("one version axis: with nothing installed the installed slot is empty befor
 test("controls keep the page's word space", async ({ page }) => {
 	await load(page);
 	const body = await page.evaluate(() => getComputedStyle(document.body).wordSpacing);
-	for (const id of ["check", "filter", "log-toggle"])
+
+	for (const id of ["check", "filter", "log-toggle"]) {
 		expect(await page.getByTestId(id).evaluate((el) => getComputedStyle(el).wordSpacing), id).toBe(body);
+	}
 });
 
 test("ArrowDown keeps the focused row fully in view through 60 apps", async ({ page }) => {
@@ -21,18 +23,26 @@ test("ArrowDown keeps the focused row fully in view through 60 apps", async ({ p
 	await page.getByTestId("group-fresh-toggle").click();
 	await page.getByTestId("open-zen").focus();
 	const list = page.getByTestId("app-list");
+
 	for (let i = 0; i < 59; i++) {
 		await page.keyboard.press("ArrowDown");
+
 		const inside = await list.evaluate((el) => {
 			const row = document.activeElement?.closest(".row");
-			if (!row) return "no row";
+
+			if (!row) {
+				return "no row";
+			}
+
 			const l = el.getBoundingClientRect();
 			const r = row.getBoundingClientRect();
+
 			// The sticky column header covers the top 34 px of the list.
 			return r.top >= l.top + 34 - 0.5 && r.bottom <= l.bottom + 0.5
 				? "ok"
 				: `${r.top}-${r.bottom} in ${l.top}-${l.bottom}`;
 		});
+
 		expect(inside, `step ${i}`).toBe("ok");
 	}
 });
@@ -109,10 +119,12 @@ test("a re-check keeps the Install count and says why it waits", async ({ page }
 	await page.getByTestId("check").click();
 	await expect(sentence(page)).toHaveText(/^Checking/);
 	const install = page.getByTestId("install");
+
 	for (let i = 0; i < 6; i++) {
 		await expect(install).toHaveText("Install 4 updates");
 		await page.waitForTimeout(150);
 	}
+
 	await expect(install).toBeDisabled();
 	await expect(install).toHaveAttribute("title", "Wait for the check to finish.");
 });
@@ -162,14 +174,25 @@ test("disabled pane actions during a run say why", async ({ page }) => {
 
 test("the checking dot pulses no lower than 0.85", async ({ page }) => {
 	await load(page, "fixture=checking", { wait: "sentence" });
+
 	const low = await page.evaluate(() => {
-		for (const sheet of document.styleSheets)
-			for (const rule of sheet.cssRules)
-				if (rule instanceof CSSKeyframesRule && rule.name.includes("pulse"))
-					for (const k of rule.cssRules)
-						if (k instanceof CSSKeyframeRule && k.style.opacity) return Number(k.style.opacity);
+		for (const sheet of document.styleSheets) {
+			for (const rule of sheet.cssRules) {
+				// oxlint-disable-next-line @nkzw/no-instanceof -- a CSSOM rule's kind shows only in its class; nothing else narrows it
+				if (rule instanceof CSSKeyframesRule && rule.name.includes("pulse")) {
+					for (const k of rule.cssRules) {
+						// oxlint-disable-next-line @nkzw/no-instanceof -- a CSSOM rule's kind shows only in its class; nothing else narrows it
+						if (k instanceof CSSKeyframeRule && k.style.opacity) {
+							return Number(k.style.opacity);
+						}
+					}
+				}
+			}
+		}
+
 		return null;
 	});
+
 	expect(low).toBe(0.85);
 });
 
@@ -237,17 +260,24 @@ test("in add mode the footer's Install steps down to the secondary style", async
 
 test("the subline's dot has the same gap on both sides", async ({ page }) => {
 	await load(page);
+
 	const gaps = await page.evaluate(() => {
 		const box = (id: string) => document.querySelector(`[data-testid="${id}"]`)?.getBoundingClientRect();
 		const range = document.createRange();
 		const checked = document.querySelector('[data-testid="checked"]');
-		if (!checked) return null;
+
+		if (!checked) {
+			return null;
+		}
+
 		range.selectNodeContents(checked);
 		const a = range.getBoundingClientRect();
 		const sep = box("subline-sep");
 		const next = box("by-hand-line");
+
 		return sep && next ? [sep.left - a.right, next.left - sep.right] : null;
 	});
+
 	expect(gaps).not.toBeNull();
 	const [before = 0, after = 0] = gaps ?? [];
 	expect(Math.abs(before - after)).toBeLessThanOrEqual(1);
@@ -258,14 +288,17 @@ test("History marks a failure in the failure red, not the rust of Needs a look",
 	await load(page);
 	await page.getByTestId("tab-history").click();
 	const rolled = await page.locator("li.r-rolled_back .result").evaluate((el) => getComputedStyle(el).color);
+
 	const fail = await page.evaluate(() => {
 		const probe = document.createElement("span");
 		probe.style.color = "var(--fail)";
 		document.body.append(probe);
 		const c = getComputedStyle(probe).color;
 		probe.remove();
+
 		return c;
 	});
+
 	expect(rolled).toBe(fail);
 });
 

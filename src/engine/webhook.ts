@@ -9,13 +9,13 @@ import { readWebhook } from "./store";
 export const NOTICE_TIMEOUT_MS = 10_000;
 
 /** The IPv4 ranges a home network or this computer uses: loopback, the private ranges, link-local and CGNAT (Tailscale). */
-const LOCAL_V4: [number, number][] = [
-	[0x7f000000, 8],
-	[0x0a000000, 8],
-	[0xac100000, 12],
-	[0xc0a80000, 16],
-	[0xa9fe0000, 16],
-	[0x64400000, 10],
+const LOCAL_V4: Array<[number, number]> = [
+	[0x7f_00_00_00, 8],
+	[0x0a_00_00_00, 8],
+	[0xac_10_00_00, 12],
+	[0xc0_a8_00_00, 16],
+	[0xa9_fe_00_00, 16],
+	[0x64_40_00_00, 10],
 ];
 
 /** Name endings that only resolve inside a home network (RFC 6762, RFC 8375 and the common router suffixes). */
@@ -27,12 +27,18 @@ const LOCAL_SUFFIXES = [".localhost", ".local", ".lan", ".home", ".home.arpa", "
  * own DNS points inward reads as public: only the address itself is judged, never what it resolves to.
  */
 export function onHomeNetwork(hostname: string): boolean {
-	const host = hostname.toLowerCase().replace(/^\[|\]$/g, "");
+	const host = hostname.toLowerCase().replaceAll(/^\[|\]$/g, "");
+
 	if (isIP(host) === 4) {
 		const n = host.split(".").reduce((a, p) => a * 256 + Number(p), 0);
+
 		return LOCAL_V4.some(([base, bits]) => Math.floor(n / 2 ** (32 - bits)) === Math.floor(base / 2 ** (32 - bits)));
 	}
-	if (isIP(host) === 6) return host === "::1" || /^f[cd]/.test(host) || /^fe[89ab]/.test(host);
+
+	if (isIP(host) === 6) {
+		return host === "::1" || /^f[cd]/.test(host) || /^fe[89ab]/.test(host);
+	}
+
 	return host === "localhost" || !host.includes(".") || LOCAL_SUFFIXES.some((s) => host.endsWith(s));
 }
 
@@ -43,13 +49,17 @@ export function onHomeNetwork(hostname: string): boolean {
  */
 export function addressProblem(text: string): "address" | "plain" | null {
 	let url: URL;
+
 	try {
 		url = new URL(text.trim());
 	} catch {
 		return "address";
 	}
-	if ((url.protocol !== "https:" && url.protocol !== "http:") || !url.hostname || /\s/.test(text.trim()))
+
+	if ((url.protocol !== "https:" && url.protocol !== "http:") || !url.hostname || /\s/.test(text.trim())) {
 		return "address";
+	}
+
 	return url.protocol === "http:" && !onHomeNetwork(url.hostname) ? "plain" : null;
 }
 
@@ -65,6 +75,7 @@ export function maskAddress(text: string): string {
 		const url = new URL(text.trim());
 		const user = url.username || url.password ? "…@" : "";
 		const rest = url.pathname !== "/" || url.search !== "" || url.hash !== "";
+
 		return `${url.protocol}//${user}${url.host}${rest ? "/…" : "/"}`;
 	} catch {
 		return "…";
@@ -93,7 +104,7 @@ export type NoticeBody = {
 	host: string;
 	version: string;
 	counts: Counts;
-	apps: NoticeApp[];
+	apps: Array<NoticeApp>;
 	/** "high" on a ready notice when an update in it fixes a security problem; absent on every other notice. */
 	priority?: "high";
 };
@@ -108,12 +119,14 @@ export type NoticeSender = { send(body: NoticeBody): Promise<boolean> };
 function scrub(text: string, address: string): string {
 	const masked = maskAddress(address);
 	let spellings = [address.trim()];
+
 	try {
 		const url = new URL(address.trim());
 		spellings = [...spellings, url.href, url.href.slice(url.protocol.length + 2)];
 	} catch {
 		// not a URL: only the text as written can appear
 	}
+
 	return spellings
 		.filter((s) => s !== "")
 		.toSorted((a, b) => b.length - a.length)
@@ -134,16 +147,28 @@ export type NoticeDeps = { paths: Paths; fetch: FetchLike; log: (line: string) =
 export function createNoticeSender(deps: NoticeDeps): NoticeSender {
 	// The addresses whose last notice failed: a new address's first failure is always logged.
 	const failing = new Set<string>();
+
 	return {
 		async send(body) {
 			const address = readWebhook(deps.paths);
+
 			// A removed or replaced address leaves its streak behind, so its failures are logged again if it comes back.
-			for (const a of failing) if (a !== address) failing.delete(a);
-			if (!address || addressProblem(address)) return false;
+			for (const a of failing) {
+				if (a !== address) {
+					failing.delete(a);
+				}
+			}
+
+			if (!address || addressProblem(address)) {
+				return false;
+			}
+
 			let why: string | null = null;
+
 			try {
 				// ntfy reads its priority from this header, which the message template leaves alone; others ignore it.
 				const priority: Record<string, string> = body.priority ? { "X-Priority": body.priority } : {};
+
 				const res = await deps.fetch(address, {
 					method: "POST",
 					headers: { "Content-Type": "application/json", ...priority },
@@ -151,18 +176,27 @@ export function createNoticeSender(deps: NoticeDeps): NoticeSender {
 					redirect: "error",
 					signal: AbortSignal.timeout(deps.timeoutMs ?? NOTICE_TIMEOUT_MS),
 				});
-				if (!res.ok) why = `it answered HTTP ${res.status}`;
-			} catch (err) {
-				why = err instanceof Error ? err.message : String(err);
+
+				if (!res.ok) {
+					why = `it answered HTTP ${res.status}`;
+				}
+			} catch (error) {
+				why = error instanceof Error ? error.message : String(error);
 			}
+
 			if (why === null) {
 				failing.delete(address);
+
 				return true;
 			}
+
 			// An error that quotes the address must not put its secret in the log.
-			if (!failing.has(address))
+			if (!failing.has(address)) {
 				deps.log(`Could not send the notice to ${maskAddress(address)}: ${scrub(why, address)}`);
+			}
+
 			failing.add(address);
+
 			return false;
 		},
 	};

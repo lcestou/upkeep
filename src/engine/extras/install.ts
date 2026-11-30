@@ -11,9 +11,9 @@ import {
 	parseDnfList,
 	parseMintList,
 	parseZypperList,
-	type SystemCheck,
 	ZYPPER_LIST,
 } from "./system";
+import type { SystemCheck } from "./system";
 
 // The install half of the System group. Every command here is a literal argv; the view shows the ones that change
 // something before any of them runs, and a background run never calls this module.
@@ -30,8 +30,10 @@ export const KERNEL_AND_DRIVER_IGNORE = [
 	"linux-hwe*",
 	"nvidia-graphics-drivers-*",
 ];
+
 /** sudo without a password, or nothing that needs root runs. */
 export const SUDO_CHECK = ["sudo", "-n", "true"];
+
 /** Who holds dpkg's locks. fuser exits 1 and prints nothing when nobody does; root is needed to see root's files. */
 export const DPKG_LOCK_CHECK = ["sudo", "-n", "fuser", "/var/lib/dpkg/lock-frontend", "/var/lib/dpkg/lock"];
 
@@ -52,8 +54,10 @@ const LIST_TOOL = {
 
 /** A binary package a trial run may not touch: a kernel's image, headers, modules or meta package, or anything NVIDIA. */
 const RESTART_PACKAGE = /^(linux-(image|headers|modules|signed|meta|hwe|generic|lowlatency|oem)|.*nvidia)/;
+
 /** The same for an rpm system: every kernel* package (kernel-tools too, to be safe) and anything NVIDIA. */
 const RPM_RESTART_PACKAGE = /^(kernel|.*nvidia)/;
+
 /** dnf's own guard, on every dnf upgrade and its trial: neither can pull a kernel or NVIDIA package in as a dependency. */
 const DNF_EXCLUDES = ["--exclude=kernel*", "--exclude=*nvidia*"];
 
@@ -61,8 +65,8 @@ const DNF_EXCLUDES = ["--exclude=kernel*", "--exclude=*nvidia*"];
 export type Step = {
 	/** apt is Update Manager's mintupdate-cli; apt-get is plain apt where there is no Update Manager. */
 	kind: "apt" | "apt-get" | "dnf" | "zypper" | "flatpak" | "snap" | "cinnamon" | "firmware";
-	argv: string[];
-	ids: string[];
+	argv: Array<string>;
+	ids: Array<string>;
 	timeoutMs: number;
 };
 
@@ -82,16 +86,25 @@ export type InstallCtx = {
  * with pacman: Arch supports no partial upgrade, and a whole -Syu would bring the kernel and driver along.
  */
 export function installable(row: SystemRow, packages: SystemState["packages"]): boolean {
-	if (row.note === "update-manager-only" || row.type === "kernel" || row.type === "driver") return false;
-	if (row.source === "apt") return packages === "mint" || (packages === "apt" && !RESTART_PACKAGE.test(row.name));
-	if (row.source === "dnf" || row.source === "zypper")
+	if (row.note === "update-manager-only" || row.type === "kernel" || row.type === "driver") {
+		return false;
+	}
+
+	if (row.source === "apt") {
+		return packages === "mint" || (packages === "apt" && !RESTART_PACKAGE.test(row.name));
+	}
+
+	if (row.source === "dnf" || row.source === "zypper") {
 		return packages === row.source && !RPM_RESTART_PACKAGE.test(row.name);
+	}
+
 	return row.source === "flatpak" || row.source === "snap" || row.source === "cinnamon" || row.source === "firmware";
 }
 
 /** apt-get's name for a plain apt row: the package, with the arch its id carries unless it is "all" (libc6:i386). */
 function aptSpec(row: SystemRow): string {
 	const arch = row.id.slice(row.id.lastIndexOf(".") + 1);
+
 	return arch && arch !== "all" && row.id.includes(".") ? `${row.name}:${arch}` : row.name;
 }
 
@@ -99,7 +112,7 @@ function aptSpec(row: SystemRow): string {
  * Plain apt's root install of exactly the ticked packages: --only-upgrade never installs one that is not there, and
  * confold keeps a config file the person edited, as --keep-configuration does for mintupdate-cli.
  */
-export const aptGetArgv = (specs: string[]) => [
+export const aptGetArgv = (specs: Array<string>) => [
 	"sudo",
 	"-n",
 	"env",
@@ -116,16 +129,22 @@ export const aptGetArgv = (specs: string[]) => [
 ];
 
 /** The same install as apt-get's simulation, which needs no root and changes nothing. */
-export const aptGetTrialArgv = (specs: string[]) => ["apt-get", "install", "--only-upgrade", "--simulate", ...specs];
+export const aptGetTrialArgv = (specs: Array<string>) => [
+	"apt-get",
+	"install",
+	"--only-upgrade",
+	"--simulate",
+	...specs,
+];
 
 /** dnf's root upgrade of exactly the ticked packages (name.arch), never a kernel or NVIDIA package. */
-export const dnfArgv = (specs: string[]) => ["sudo", "-n", "dnf", "upgrade", "-y", ...DNF_EXCLUDES, ...specs];
+export const dnfArgv = (specs: Array<string>) => ["sudo", "-n", "dnf", "upgrade", "-y", ...DNF_EXCLUDES, ...specs];
 
 /**
  * The same upgrade, answered no: dnf resolves and prints the transaction, then exits 1 having changed nothing. In the C
  * locale, since its headings are read; sudo keeps the person's LANG and LC_* and dnf would print them translated.
  */
-export const dnfTrialArgv = (specs: string[]) => [
+export const dnfTrialArgv = (specs: Array<string>) => [
 	"sudo",
 	"-n",
 	"env",
@@ -141,7 +160,7 @@ export const dnfTrialArgv = (specs: string[]) => [
  * zypper's root update of exactly the ticked packages, as name.arch so another arch of the same package is not
  * updated with it, without the recommends a plain update would add.
  */
-export const zypperArgv = (names: string[]) => [
+export const zypperArgv = (names: Array<string>) => [
 	"sudo",
 	"-n",
 	"zypper",
@@ -152,7 +171,7 @@ export const zypperArgv = (names: string[]) => [
 ];
 
 /** The same update as zypper's dry run, which prints the transaction and installs nothing; in the C locale, as dnf's. */
-export const zypperTrialArgv = (names: string[]) => [
+export const zypperTrialArgv = (names: Array<string>) => [
 	"sudo",
 	"-n",
 	"env",
@@ -166,8 +185,9 @@ export const zypperTrialArgv = (names: string[]) => [
  * -i for mintupdate-cli: the kernel and driver globs, then every apt row this run does not install, by its source
  * name. A ticked kernel or driver row is not installed, so it is named here as well as matched by the globs.
  */
-export function aptIgnore(rows: SystemRow[], installing: Set<string>): string {
-	const unticked = rows.filter((r) => r.source === "apt" && !installing.has(r.id)).map((r) => r.name);
+export function aptIgnore(rows: Array<SystemRow>, installing: Set<string>): string {
+	const unticked = rows.flatMap((r) => (r.source === "apt" && !installing.has(r.id) ? [r.name] : []));
+
 	return [...KERNEL_AND_DRIVER_IGNORE, ...unticked].join(",");
 }
 
@@ -203,63 +223,85 @@ export const trialArgv = (ignore: string) => [
  * firmware last, one device per step, as fwupdmgr update takes one. Rows Upkeep does not install are dropped, ticked
  * or not. Cinnamon's updater updates a whole spice type at once, so a ticked spice brings every spice of its type along.
  */
-export function planSteps(rows: SystemRow[], ids: string[], packages: SystemState["packages"]): Step[] {
+export function planSteps(rows: Array<SystemRow>, ids: Array<string>, packages: SystemState["packages"]): Array<Step> {
 	const ticked = new Set(ids);
+
 	// mintupdate-cli adds Update Manager's own priority updates before it reads -i, so with any apt row ticked they
 	// install whatever was ticked: they are counted in, so the plan says what will really run.
-	if (rows.some((r) => ticked.has(r.id) && r.source === "apt" && installable(r, packages)))
-		for (const r of rows) if (r.source === "apt" && PRIORITY_SOURCES.has(r.name)) ticked.add(r.id);
+	if (rows.some((r) => ticked.has(r.id) && r.source === "apt" && installable(r, packages))) {
+		for (const r of rows) {
+			if (r.source === "apt" && PRIORITY_SOURCES.has(r.name)) {
+				ticked.add(r.id);
+			}
+		}
+	}
+
 	const picked = rows.filter((r) => ticked.has(r.id) && installable(r, packages));
 	const of = (source: SystemRow["source"]) => picked.filter((r) => r.source === source);
-	const steps: Step[] = [];
+	const steps: Array<Step> = [];
 	const apt = of("apt");
-	if (apt.length > 0 && packages === "apt")
+
+	if (apt.length > 0 && packages === "apt") {
 		steps.push({
 			kind: "apt-get",
 			argv: aptGetArgv(apt.map(aptSpec)),
 			ids: apt.map((r) => r.id),
 			timeoutMs: 3_600_000,
 		});
-	else if (apt.length > 0)
+	} else if (apt.length > 0) {
 		steps.push({
 			kind: "apt",
 			argv: aptArgv(aptIgnore(rows, new Set(apt.map((r) => r.id)))),
 			ids: apt.map((r) => r.id),
 			timeoutMs: 3_600_000,
 		});
+	}
+
 	const dnf = of("dnf");
-	if (dnf.length > 0)
+
+	if (dnf.length > 0) {
 		steps.push({
 			kind: "dnf",
 			argv: dnfArgv(dnf.map((r) => r.id.slice("dnf:".length))),
 			ids: dnf.map((r) => r.id),
 			timeoutMs: 3_600_000,
 		});
+	}
+
 	const zypper = of("zypper");
-	if (zypper.length > 0)
+
+	if (zypper.length > 0) {
 		steps.push({
 			kind: "zypper",
 			argv: zypperArgv(zypper.map((r) => r.id.slice("zypper:".length))),
 			ids: zypper.map((r) => r.id),
 			timeoutMs: 3_600_000,
 		});
+	}
+
 	const flatpak = of("flatpak");
-	if (flatpak.length > 0)
+
+	if (flatpak.length > 0) {
 		steps.push({
 			kind: "flatpak",
 			argv: ["flatpak", "update", "-y", "--noninteractive", ...flatpak.map((r) => r.id.slice("flatpak:".length))],
 			ids: flatpak.map((r) => r.id),
 			timeoutMs: 1_800_000,
 		});
+	}
+
 	const snap = of("snap");
-	if (snap.length > 0)
+
+	if (snap.length > 0) {
 		steps.push({
 			kind: "snap",
 			argv: ["sudo", "-n", "snap", "refresh", ...snap.map((r) => r.id.slice("snap:".length))],
 			ids: snap.map((r) => r.id),
 			timeoutMs: 1_800_000,
 		});
-	for (const type of new Set(of("cinnamon").map((r) => r.type)))
+	}
+
+	for (const type of new Set(of("cinnamon").map((r) => r.type))) {
 		steps.push({
 			kind: "cinnamon",
 			argv: ["cinnamon-spice-updater", "--update", type],
@@ -268,13 +310,17 @@ export function planSteps(rows: SystemRow[], ids: string[], packages: SystemStat
 				.map((r) => r.id),
 			timeoutMs: 600_000,
 		});
-	for (const r of of("firmware"))
+	}
+
+	for (const r of of("firmware")) {
 		steps.push({
 			kind: "firmware",
 			argv: fwupdArgv(r.id.slice("firmware:".length)),
 			ids: [r.id],
 			timeoutMs: 1_800_000,
 		});
+	}
+
 	return steps;
 }
 
@@ -284,11 +330,12 @@ const PRIORITY_SOURCES = new Set(["mintupdate", "mint-upgrade-info"]);
 /** The first non-empty line a command wrote, stderr first; its exit code when it wrote nothing. */
 function firstLine(r: ProcessResult): string {
 	const text = `${r.stderr}\n${r.stdout}`.split("\n").find((l) => l.trim() !== "");
+
 	return text?.trim() ?? String(r.code);
 }
 
 /** Packages apt-get --simulate would install or remove: its "Inst <pkg>" and "Remv <pkg>" lines. */
-export function trialPackages(stdout: string): string[] {
+export function trialPackages(stdout: string): Array<string> {
 	return stdout
 		.split("\n")
 		.map((l) => /^(?:Inst|Remv) (\S+)/.exec(l)?.[1])
@@ -296,11 +343,18 @@ export function trialPackages(stdout: string): string[] {
 }
 
 /** A ticked Flatpak row's polkit actions: updating an app and updating a runtime are separate permissions. */
-function polkitActions(rows: SystemRow[], step: Step): string[] {
-	const types = new Set(rows.filter((r) => step.ids.includes(r.id)).map((r) => r.type));
-	const actions: string[] = [];
-	if (types.has("app")) actions.push("org.freedesktop.Flatpak.app-update");
-	if (types.has("runtime")) actions.push("org.freedesktop.Flatpak.runtime-update");
+function polkitActions(rows: Array<SystemRow>, step: Step): Array<string> {
+	const types = new Set(rows.flatMap((r) => (step.ids.includes(r.id) ? [r.type] : [])));
+	const actions: Array<string> = [];
+
+	if (types.has("app")) {
+		actions.push("org.freedesktop.Flatpak.app-update");
+	}
+
+	if (types.has("runtime")) {
+		actions.push("org.freedesktop.Flatpak.runtime-update");
+	}
+
 	return actions;
 }
 
@@ -311,52 +365,109 @@ function polkitActions(rows: SystemRow[], step: Step): string[] {
  * read, and a dry run that names no kernel or NVIDIA package. The dry run matters because mintupdate-cli throws away
  * apt's exit code, so the -i globs are the only other guard. Returns the refusal, or null when all pass.
  */
-export async function preflight(steps: Step[], rows: SystemRow[], ctx: InstallCtx): Promise<string | null> {
+export async function preflight(steps: Array<Step>, rows: Array<SystemRow>, ctx: InstallCtx): Promise<string | null> {
 	const opts = { timeoutMs: 60_000 };
+
 	// A flash that loses power halfway can leave a device that does not start; fwupd checks some devices itself, not all.
-	if (steps.some((s) => s.kind === "firmware") && (await onBattery(ctx.run).catch(() => false)))
+	if (steps.some((s) => s.kind === "firmware") && (await onBattery(ctx.run).catch(() => false))) {
 		return MESSAGES.firmwareBattery();
-	if (steps.some((s) => s.argv[0] === "sudo") && bad(await ctx.run(SUDO_CHECK, opts))) return MESSAGES.systemSudo();
+	}
+
+	if (steps.some((s) => s.argv[0] === "sudo") && bad(await ctx.run(SUDO_CHECK, opts))) {
+		return MESSAGES.systemSudo();
+	}
+
 	const apt = steps.find((s) => s.kind === "apt");
 	const aptGet = steps.find((s) => s.kind === "apt-get");
+
 	if (apt || aptGet) {
 		const lock = await ctx.run(DPKG_LOCK_CHECK, opts);
+
 		// A sudoers rule can allow true and not fuser: that is sudo asking, not the package system being busy.
-		if (/password is required/i.test(lock.stderr)) return MESSAGES.systemSudo();
+		if (/password is required/i.test(lock.stderr)) {
+			return MESSAGES.systemSudo();
+		}
+
 		// No fuser (psmisc is left out of minimal installs) on plain apt: nothing to ask, and apt-get refuses a held
 		// lock itself, with an exit code, before it changes anything. mintupdate-cli throws that code away, so Mint
 		// still needs the answer.
 		const noFuser = !apt && /fuser: (command )?not found/i.test(lock.stderr);
-		if (!noFuser && (lock.code !== 1 || lock.timedOut || lock.stderr.trim() !== "")) return MESSAGES.systemAptBusy();
+
+		if (!noFuser && (lock.code !== 1 || lock.timedOut || lock.stderr.trim() !== "")) {
+			return MESSAGES.systemAptBusy();
+		}
 	}
+
 	const flatpak = steps.find((s) => s.kind === "flatpak");
+
 	for (const action of flatpak ? polkitActions(rows, flatpak) : []) {
 		// pkcheck without --allow-user-interaction never shows a dialog; it only answers.
 		// oxlint-disable-next-line no-await-in-loop -- the first refusal ends the checks
 		const r = await ctx.run(["pkcheck", "--action-id", action, "--process", String(ctx.pid)], opts);
-		if (bad(r)) return MESSAGES.systemPolkit();
+
+		if (bad(r)) {
+			return MESSAGES.systemPolkit();
+		}
 	}
+
 	const rpm = steps.find((s) => s.kind === "dnf" || s.kind === "zypper");
-	if (rpm) return rpmPreflight(rpm, rows, ctx);
-	if (aptGet) return aptGetPreflight(aptGet, rows, ctx);
-	if (!apt) return null;
+
+	if (rpm) {
+		return rpmPreflight(rpm, rows, ctx);
+	}
+
+	if (aptGet) {
+		return aptGetPreflight(aptGet, rows, ctx);
+	}
+
+	if (!apt) {
+		return null;
+	}
+
 	const list = await ctx.run(MINT_LIST, opts);
-	if (bad(list)) return MESSAGES.systemTrialFailed(firstLine(list));
+
+	if (bad(list)) {
+		return MESSAGES.systemTrialFailed(firstLine(list));
+	}
+
 	const fresh = new Set(parseMintList(list.stdout).map((u) => u.source));
-	const shown = new Set(rows.filter((r) => r.source === "apt").map((r) => r.name));
-	if (fresh.size !== shown.size || [...fresh].some((s) => !shown.has(s))) return MESSAGES.systemListChanged();
+	const shown = new Set(rows.flatMap((r) => (r.source === "apt" ? [r.name] : [])));
+
+	if (fresh.size !== shown.size || [...fresh].some((s) => !shown.has(s))) {
+		return MESSAGES.systemListChanged();
+	}
+
 	const ignore = apt.argv.at(-1) ?? "";
 	const trial = await ctx.run(trialArgv(ignore), { timeoutMs: 600_000 });
-	if (bad(trial)) return MESSAGES.systemTrialFailed(firstLine(trial));
+
+	if (bad(trial)) {
+		return MESSAGES.systemTrialFailed(firstLine(trial));
+	}
+
 	// mintupdate-cli exits 0 even when apt-get failed: an E: line, or no Inst line at all, means nothing was checked.
 	const error = `${trial.stderr}\n${trial.stdout}`.split("\n").find((l) => l.startsWith("E:"));
-	if (error) return MESSAGES.systemTrialFailed(error);
-	if (!/^Inst /m.test(trial.stdout)) return MESSAGES.systemTrialFailed(firstLine(trial));
+
+	if (error) {
+		return MESSAGES.systemTrialFailed(error);
+	}
+
+	if (!/^Inst /m.test(trial.stdout)) {
+		return MESSAGES.systemTrialFailed(firstLine(trial));
+	}
+
 	const named = trialPackages(trial.stdout).filter((p) => RESTART_PACKAGE.test(p));
-	if (named.length > 0) return MESSAGES.systemTrialNamesRestart(named.join(", "));
+
+	if (named.length > 0) {
+		return MESSAGES.systemTrialNamesRestart(named.join(", "));
+	}
+
 	// An update that makes apt remove a package is Update Manager's to confirm, not a ticked row's.
 	const removed = [...trial.stdout.matchAll(/^Remv (\S+)/gm)].map((m) => m[1] ?? "");
-	if (removed.length > 0) return MESSAGES.systemTrialRemoves(removed.join(", "));
+
+	if (removed.length > 0) {
+		return MESSAGES.systemTrialRemoves(removed.join(", "));
+	}
+
 	return null;
 }
 
@@ -364,21 +475,44 @@ export async function preflight(steps: Step[], rows: SystemRow[], ctx: InstallCt
  * Plain apt's half of the preflight, after sudo and the lock: the list read again names the same packages, and
  * apt-get's simulation of the install fails on nothing, names no kernel or NVIDIA package and removes nothing.
  */
-async function aptGetPreflight(step: Step, rows: SystemRow[], ctx: InstallCtx): Promise<string | null> {
+async function aptGetPreflight(step: Step, rows: Array<SystemRow>, ctx: InstallCtx): Promise<string | null> {
 	const list = await ctx.run(APT_LIST, { timeoutMs: 60_000 });
-	if (bad(list)) return MESSAGES.systemTrialFailed(firstLine(list));
+
+	if (bad(list)) {
+		return MESSAGES.systemTrialFailed(firstLine(list));
+	}
+
 	const fresh = new Set(parseAptList(list.stdout).map((r) => r.id));
-	const shown = new Set(rows.filter((r) => r.source === "apt").map((r) => r.id));
-	if (fresh.size !== shown.size || [...fresh].some((id) => !shown.has(id))) return MESSAGES.systemListChanged();
+	const shown = new Set(rows.flatMap((r) => (r.source === "apt" ? [r.id] : [])));
+
+	if (fresh.size !== shown.size || [...fresh].some((id) => !shown.has(id))) {
+		return MESSAGES.systemListChanged();
+	}
+
 	const specs = step.argv.slice(aptGetArgv([]).length);
 	const trial = await ctx.run(aptGetTrialArgv(specs), { timeoutMs: 600_000 });
 	const error = `${trial.stderr}\n${trial.stdout}`.split("\n").find((l) => l.startsWith("E:"));
-	if (error) return MESSAGES.systemTrialFailed(error);
-	if (bad(trial)) return MESSAGES.systemTrialFailed(firstLine(trial));
+
+	if (error) {
+		return MESSAGES.systemTrialFailed(error);
+	}
+
+	if (bad(trial)) {
+		return MESSAGES.systemTrialFailed(firstLine(trial));
+	}
+
 	const named = trialPackages(trial.stdout).filter((p) => RESTART_PACKAGE.test(p));
-	if (named.length > 0) return MESSAGES.systemTrialNamesRestart(named.join(", "));
+
+	if (named.length > 0) {
+		return MESSAGES.systemTrialNamesRestart(named.join(", "));
+	}
+
 	const removed = [...trial.stdout.matchAll(/^Remv (\S+)/gm)].map((m) => m[1] ?? "");
-	if (removed.length > 0) return MESSAGES.systemTrialRemoves(removed.join(", "));
+
+	if (removed.length > 0) {
+		return MESSAGES.systemTrialRemoves(removed.join(", "));
+	}
+
 	return null;
 }
 
@@ -386,14 +520,20 @@ async function aptGetPreflight(step: Step, rows: SystemRow[], ctx: InstallCtx): 
  * The package names under each of zypper's "The following ... going to be <what>:" headings whose heading matches
  * what, from its indented lines up to the next blank one. Reads the C locale's English, which zypperTrialArgv asks for.
  */
-export function zypperNames(stdout: string, what: RegExp): string[] {
-	const names: string[] = [];
+export function zypperNames(stdout: string, what: RegExp): Array<string> {
+	const names: Array<string> = [];
 	let inside = false;
+
 	for (const l of stdout.split("\n")) {
-		if (/^The following .* going to be /.test(l)) inside = what.test(l);
-		else if (!l.trim()) inside = false;
-		else if (inside && /^\s/.test(l)) names.push(...l.trim().split(/\s+/));
+		if (/^The following .* going to be /.test(l)) {
+			inside = what.test(l);
+		} else if (!l.trim()) {
+			inside = false;
+		} else if (inside && /^\s/.test(l)) {
+			names.push(...l.trim().split(/\s+/));
+		}
 	}
+
 	return names;
 }
 
@@ -401,15 +541,22 @@ export function zypperNames(stdout: string, what: RegExp): string[] {
  * The package names under dnf's transaction headings that match what ("Removing:"), up to the next heading. Reads
  * the C locale's English, which dnfTrialArgv asks for.
  */
-export function dnfNames(stdout: string, what: RegExp): string[] {
-	const names: string[] = [];
+export function dnfNames(stdout: string, what: RegExp): Array<string> {
+	const names: Array<string> = [];
 	let inside = false;
+
 	for (const l of stdout.split("\n")) {
-		if (/^\S.*:$/.test(l)) inside = what.test(l);
-		else if (!l.trim()) inside = false;
+		if (/^\S.*:$/.test(l)) {
+			inside = what.test(l);
+		} else if (!l.trim()) {
+			inside = false;
+		}
 		// A package line is one space in; dnf5's "replacing" lines under it are three.
-		else if (inside && /^ \S/.test(l)) names.push(l.trim().split(/\s+/)[0] ?? "");
+		else if (inside && /^ \S/.test(l)) {
+			names.push(l.trim().split(/\s+/)[0] ?? "");
+		}
 	}
+
 	return names;
 }
 
@@ -417,16 +564,25 @@ export function dnfNames(stdout: string, what: RegExp): string[] {
  * What a dnf transaction takes away besides plain removals: a "replacing" line under a package that names another
  * package is that one obsoleted, and removed. A replacing line under an upgrade names the package's own old version.
  */
-export function dnfReplaced(stdout: string): string[] {
-	const gone: string[] = [];
+export function dnfReplaced(stdout: string): Array<string> {
+	const gone: Array<string> = [];
 	let parent = "";
+
 	for (const l of stdout.split("\n")) {
 		// A name too long for its column stands alone on its line, its version on the next.
 		const pkg = /^ (\S+)(\s|$)/.exec(l);
-		if (pkg) parent = pkg[1] ?? "";
+
+		if (pkg) {
+			parent = pkg[1] ?? "";
+		}
+
 		const replaced = /^\s+replacing\s+(\S+)/.exec(l)?.[1];
-		if (replaced && replaced !== parent) gone.push(replaced);
+
+		if (replaced && replaced !== parent) {
+			gone.push(replaced);
+		}
 	}
+
 	return gone;
 }
 
@@ -435,33 +591,62 @@ export function dnfReplaced(stdout: string): string[] {
  * own trial of the install (dnf answered no, zypper's dry run) fails on nothing, names no kernel or NVIDIA package
  * and removes nothing.
  */
-async function rpmPreflight(step: Step, rows: SystemRow[], ctx: InstallCtx): Promise<string | null> {
+async function rpmPreflight(step: Step, rows: Array<SystemRow>, ctx: InstallCtx): Promise<string | null> {
 	const dnf = step.kind === "dnf";
 	const list = await ctx.run(dnf ? DNF_LIST : ZYPPER_LIST, { timeoutMs: 60_000 });
+
 	// dnf check-update exits 100 when there are updates; zypper 106 when a repository could not be read.
-	if (list.timedOut || ![0, dnf ? 100 : 106].includes(list.code)) return MESSAGES.systemTrialFailed(firstLine(list));
+	if (list.timedOut || ![0, dnf ? 100 : 106].includes(list.code)) {
+		return MESSAGES.systemTrialFailed(firstLine(list));
+	}
+
 	const fresh = new Set((dnf ? parseDnfList(list.stdout, new Map()) : parseZypperList(list.stdout)).map((r) => r.id));
-	const shown = new Set(rows.filter((r) => r.source === step.kind).map((r) => r.id));
-	if (fresh.size !== shown.size || [...fresh].some((id) => !shown.has(id))) return MESSAGES.systemListChanged();
+	const shown = new Set(rows.flatMap((r) => (r.source === step.kind ? [r.id] : [])));
+
+	if (fresh.size !== shown.size || [...fresh].some((id) => !shown.has(id))) {
+		return MESSAGES.systemListChanged();
+	}
+
 	const specs = step.argv.slice((dnf ? dnfArgv([]) : zypperArgv([])).length);
 	const trial = await ctx.run(dnf ? dnfTrialArgv(specs) : zypperTrialArgv(specs), { timeoutMs: 600_000 });
 	const text = `${trial.stdout}\n${trial.stderr}`;
 	const error = text.split("\n").find((l) => /^(Error|Problem)\b/.test(l));
-	if (error) return MESSAGES.systemTrialFailed(error);
+
+	if (error) {
+		return MESSAGES.systemTrialFailed(error);
+	}
+
 	// dnf answered no exits 1 after printing its transaction; anything else that is not 0 is a failure.
-	if (trial.timedOut || ![0, dnf ? 1 : 0].includes(trial.code)) return MESSAGES.systemTrialFailed(firstLine(trial));
-	if (dnf && !/^Upgrading:/m.test(trial.stdout)) return MESSAGES.systemTrialFailed(firstLine(trial));
+	if (trial.timedOut || ![0, dnf ? 1 : 0].includes(trial.code)) {
+		return MESSAGES.systemTrialFailed(firstLine(trial));
+	}
+
+	if (dnf && !/^Upgrading:/m.test(trial.stdout)) {
+		return MESSAGES.systemTrialFailed(firstLine(trial));
+	}
+
 	const names = (re: RegExp) => (dnf ? dnfNames(trial.stdout, re) : zypperNames(trial.stdout, re));
 	const named = names(/./).filter((p) => RPM_RESTART_PACKAGE.test(p));
-	if (named.length > 0) return MESSAGES.systemTrialNamesRestart(named.join(", "));
+
+	if (named.length > 0) {
+		return MESSAGES.systemTrialNamesRestart(named.join(", "));
+	}
+
 	const removed = [...names(dnf ? /^Removing/ : /REMOVED/), ...(dnf ? dnfReplaced(trial.stdout) : [])];
-	if (removed.length > 0) return MESSAGES.systemTrialRemoves(removed.join(", "));
+
+	if (removed.length > 0) {
+		return MESSAGES.systemTrialRemoves(removed.join(", "));
+	}
+
 	return null;
 }
 
 /** The program a step's argv runs, past sudo, its flags and env's assignments, for the log line after it ends. */
-function programOf(argv: string[]): string {
-	if (argv[0] !== "sudo") return argv[0] ?? "";
+function programOf(argv: Array<string>): string {
+	if (argv[0] !== "sudo") {
+		return argv[0] ?? "";
+	}
+
 	return argv.slice(1).find((a) => !a.startsWith("-") && a !== "env" && !a.includes("=")) ?? "sudo";
 }
 
@@ -471,15 +656,17 @@ function programOf(argv: string[]): string {
  * failure sentence for each row whose step failed.
  */
 export async function runSteps(
-	steps: Step[],
+	steps: Array<Step>,
 	ctx: InstallCtx,
 	onStep: (step: Step) => void,
 ): Promise<Map<string, string>> {
 	const failed = new Map<string, string>();
+
 	for (const step of steps) {
 		onStep(step);
 		const command = step.argv.join(" ");
 		ctx.log(`Running ${command}`);
+
 		// oxlint-disable-next-line no-await-in-loop -- apt before Flatpak is the point, and two package tools never run at once
 		const r = await ctx.run(step.argv, {
 			timeoutMs: step.timeoutMs,
@@ -487,14 +674,22 @@ export async function runSteps(
 			onLine: ctx.log,
 			onStart: ctx.onStart,
 		});
+
 		const why = r.timedOut
 			? MESSAGES.systemTimedOut(command)
 			: r.code !== 0
 				? MESSAGES.commandExited(command, r.code)
 				: null;
+
 		ctx.log(why ?? `${programOf(step.argv)} finished`);
-		if (why) for (const id of step.ids) failed.set(id, why);
+
+		if (why) {
+			for (const id of step.ids) {
+				failed.set(id, why);
+			}
+		}
 	}
+
 	return failed;
 }
 
@@ -506,22 +701,39 @@ export async function runSteps(
  * firmware row is judged by its step alone: a flash that waits for the restart can still be listed until then. One
  * that needs the restart says so.
  */
-export function outcomesAfter(picked: SystemRow[], failed: Map<string, string>, after: SystemCheck): SystemOutcome[] {
+export function outcomesAfter(
+	picked: Array<SystemRow>,
+	failed: Map<string, string>,
+	after: SystemCheck,
+): Array<SystemOutcome> {
 	const still = new Set(after.rows.map((r) => r.id));
 	const unread = after.problem?.code === "failed" ? after.problem : null;
+
 	return picked.map((row) => {
 		const base = { id: row.id, name: row.name, from: row.installed, to: row.latest };
 		const why = failed.get(row.id);
-		if (why) return { ...base, status: "failed", detail: why };
-		if (row.source === "firmware")
+
+		if (why) {
+			return { ...base, status: "failed", detail: why };
+		}
+
+		if (row.source === "firmware") {
 			return row.note === "restart-needed"
 				? { ...base, status: "done", detail: MESSAGES.firmwareRestart() }
 				: { ...base, status: "done" };
-		if (still.has(row.id)) return { ...base, status: "failed", detail: MESSAGES.systemStillPending() };
+		}
+
+		if (still.has(row.id)) {
+			return { ...base, status: "failed", detail: MESSAGES.systemStillPending() };
+		}
+
 		// Plain apt's list is "apt list", not Update Manager's.
 		const tool = row.source === "apt" && !unread?.command.startsWith(LIST_TOOL.apt) ? "apt " : LIST_TOOL[row.source];
-		if (unread && unread.command.startsWith(tool))
+
+		if (unread && unread.command.startsWith(tool)) {
 			return { ...base, status: "failed", detail: MESSAGES.systemNotRechecked(unread.detail) };
+		}
+
 		return row.running ? { ...base, status: "done", detail: MESSAGES.systemRestartApp() } : { ...base, status: "done" };
 	});
 }

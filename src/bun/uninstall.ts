@@ -42,13 +42,13 @@ export type UninstallCtx = {
 	/** The menu entry the installer wrote and Upkeep rewrote. */
 	menu: string;
 	/** Where the installer may have put its desktop shortcut; each goes only when it starts Upkeep's own launcher. */
-	shortcuts: string[];
+	shortcuts: Array<string>;
 	/** Upkeep's own process, which the finish waits out before it deletes anything. */
 	pid: number;
 	paths: Paths;
 	/** Also delete settings, the app list, history, restore points and the cache. */
 	purge: boolean;
-	spawnDetached: (argv: string[]) => void;
+	spawnDetached: (argv: Array<string>) => void;
 };
 
 /**
@@ -56,16 +56,21 @@ export type UninstallCtx = {
  * (a translated one, ~/Escritorio) and in ~/Desktop, which the installer may use whatever the system calls it. A
  * user-dirs.dirs that cannot be read, or that names a relative path, leaves ~/Desktop alone.
  */
-export function desktopShortcuts(home: string, configHome: string): string[] {
+export function desktopShortcuts(home: string, configHome: string): Array<string> {
 	const dirs = [join(home, "Desktop")];
+
 	try {
 		const named = /^XDG_DESKTOP_DIR="([^"]+)"/m.exec(readFileSync(join(configHome, "user-dirs.dirs"), "utf8"))?.[1];
 		const dir = named?.replace(/^\$HOME(?=\/|$)/, home);
+
 		// A relative path would land wherever Upkeep runs from: only an absolute one names a folder.
-		if (dir?.startsWith("/")) dirs.unshift(dir);
+		if (dir?.startsWith("/")) {
+			dirs.unshift(dir);
+		}
 	} catch {
 		// no user-dirs.dirs: ~/Desktop only
 	}
+
 	return [...new Set(dirs)].map((d) => join(d, "Upkeep.desktop"));
 }
 
@@ -80,23 +85,36 @@ const ownData = (p: string, home: string) => p.startsWith(`${home}/`) && p.endsW
  */
 export function uninstallUpkeep(c: UninstallCtx): boolean {
 	const home = c.paths.home;
+
 	// The framework installs to <XDG data>/<identifier>/<channel>: nothing else is handed to rm.
 	if (
 		!ROOT.test(c.root) ||
 		dirname(dirname(c.root)) !== dirname(c.paths.data) ||
 		!c.root.startsWith(`${home}/`) ||
 		c.launcher !== join(c.root, "app", "bin", "launcher")
-	)
+	) {
 		return false;
+	}
+
 	syncAutostart(c.paths.config, false, c.launcher, "");
 	removeMenuEntry(c.menu, c.launcher, SELF_FILES.shim);
-	for (const s of c.shortcuts) removeMenuEntry(s, c.launcher, SELF_FILES.shim);
+
+	for (const s of c.shortcuts) {
+		removeMenuEntry(s, c.launcher, SELF_FILES.shim);
+	}
+
 	syncCommand(home, false, c.root);
+
 	// The menu entries and icons Upkeep wrote for AppImages go too; the AppImages themselves stay.
-	for (const files of Object.values(loadState(c.paths).menu)) removeMenuFiles(files, c.paths);
+	for (const files of Object.values(loadState(c.paths).menu)) {
+		removeMenuFiles(files, c.paths);
+	}
+
 	const data = c.purge
 		? [c.paths.config, c.paths.state, c.paths.cache, c.paths.data].filter((p) => ownData(p, home))
 		: [];
+
 	c.spawnDetached(["sh", "-c", LAUNCH, "upkeep-uninstall", FINISH, c.root, String(c.pid), ...data]);
+
 	return true;
 }

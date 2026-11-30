@@ -1,9 +1,11 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
+import { isRecord } from "../engine/manifest";
 
 export type WindowSize = { width: number; height: number };
 
 export const DEFAULT_SIZE: WindowSize = { width: 980, height: 720 };
+
 // Below this the layout has nothing left to drop; the view is designed down to 760 by 520.
 const MIN: WindowSize = { width: 760, height: 520 };
 const MAX: WindowSize = { width: 3840, height: 2160 };
@@ -18,11 +20,22 @@ const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, M
 export function loadWindowSize(file: string): WindowSize {
 	try {
 		const raw: unknown = JSON.parse(readFileSync(file, "utf8"));
-		if (typeof raw !== "object" || raw === null) return DEFAULT_SIZE;
-		// SAFETY: raw is a non-null object, checked on the line above; its fields are checked as numbers next.
-		const { width, height } = raw as Record<string, unknown>;
-		if (typeof width !== "number" || typeof height !== "number") return DEFAULT_SIZE;
-		if (!Number.isFinite(width) || !Number.isFinite(height)) return DEFAULT_SIZE;
+
+		// A list has no width or height either, so it falls to the default as before.
+		if (!isRecord(raw)) {
+			return DEFAULT_SIZE;
+		}
+
+		const { width, height } = raw;
+
+		if (typeof width !== "number" || typeof height !== "number") {
+			return DEFAULT_SIZE;
+		}
+
+		if (!Number.isFinite(width) || !Number.isFinite(height)) {
+			return DEFAULT_SIZE;
+		}
+
 		return { width: clamp(width, MIN.width, MAX.width), height: clamp(height, MIN.height, MAX.height) };
 	} catch {
 		return DEFAULT_SIZE;

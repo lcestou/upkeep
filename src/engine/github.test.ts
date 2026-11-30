@@ -4,8 +4,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
 	compareRefs,
-	type Failure,
-	type FetchLike,
 	fetchRelease,
 	githubToken,
 	isFailure,
@@ -13,8 +11,8 @@ import {
 	latestFromSource,
 	parseRepoSearch,
 	pickAsset,
-	type Release,
 } from "./github";
+import type { Failure, FetchLike, Release } from "./github";
 import type { Run } from "./run";
 
 const RELEASE = {
@@ -43,13 +41,14 @@ const RELEASE = {
 };
 
 const loggedOut: Run = async () => ({ code: 1, stdout: "", stderr: "not logged in", timedOut: false });
+
 const down: FetchLike = async () => {
 	throw new Error("offline");
 };
 
 let dir = "";
 let server: ReturnType<typeof Bun.serve>;
-let hits: { url: string; headers: Headers }[] = [];
+let hits: Array<{ url: string; headers: Headers }> = [];
 let mode: "ok" | "rate" | "rate-body" | "notes" | "missing" = "ok";
 
 beforeAll(() => {
@@ -58,31 +57,47 @@ beforeAll(() => {
 		fetch(req) {
 			hits.push({ url: req.url, headers: req.headers });
 			const rate = { "x-ratelimit-limit": "60", "x-ratelimit-remaining": mode === "rate" ? "0" : "41" };
-			if (mode === "rate")
+
+			if (mode === "rate") {
 				return new Response('{"message":"limit"}', {
 					status: 403,
 					headers: { ...rate, "x-ratelimit-reset": "1800000000" },
 				});
-			if (mode === "rate-body")
+			}
+
+			if (mode === "rate-body") {
 				return new Response('{"message":"API rate limit exceeded for 1.2.3.4."}', { status: 403, headers: rate });
-			if (mode === "notes")
+			}
+
+			if (mode === "notes") {
 				return new Response(JSON.stringify({ ...RELEASE, body: "Handles API rate limit exceeded answers." }), {
 					headers: { ...rate, etag: '"e2"' },
 				});
-			if (mode === "missing") return new Response('{"message":"Not Found"}', { status: 404, headers: rate });
-			if (req.headers.get("if-none-match") === '"e1"') return new Response(null, { status: 304, headers: rate });
+			}
+
+			if (mode === "missing") {
+				return new Response('{"message":"Not Found"}', { status: 404, headers: rate });
+			}
+
+			if (req.headers.get("if-none-match") === '"e1"') {
+				return new Response(null, { status: 304, headers: rate });
+			}
+
 			return new Response(JSON.stringify(RELEASE), { headers: { ...rate, etag: '"e1"' } });
 		},
 	});
 });
+
 afterAll(() => {
-	server.stop(true);
+	void server.stop(true);
 });
+
 beforeEach(() => {
 	dir = mkdtempSync(join(tmpdir(), "upkeep-github-"));
 	hits = [];
 	mode = "ok";
 });
+
 afterEach(() => {
 	rmSync(dir, { recursive: true, force: true });
 });
@@ -90,10 +105,14 @@ afterEach(() => {
 const api = () => `http://127.0.0.1:${server.port}`;
 
 test("fetchRelease reads the release, caches it, and revalidates with the etag", async () => {
-	const rates: number[] = [];
+	const rates: Array<number> = [];
 	const opts = { cacheDir: dir, fetch, api: api(), onRate: (r: { remaining: number }) => rates.push(r.remaining) };
 	const first = await fetchRelease("sharkdp/fd", opts);
-	if (isFailure(first)) throw new Error(first.detail);
+
+	if (isFailure(first)) {
+		throw new Error(first.detail);
+	}
+
 	expect(first.tag).toBe("v10.5.2");
 	expect(first.version).toBe("10.5.2");
 	expect(first.publishedAt).toBe("2026-11-01T10:00:00Z");
@@ -119,7 +138,7 @@ test("a 403 with no budget left is a rate failure, never up to date", async () =
 	expect(r).toEqual({
 		failure: "rate",
 		detail: "GitHub's request limit is used up. Try again after it resets.",
-		resetAt: new Date(1800000000 * 1000).toISOString(),
+		resetAt: new Date(1_800_000_000 * 1000).toISOString(),
 	});
 });
 
@@ -152,11 +171,14 @@ test("a 404 is a failure with the status", async () => {
 test("the token goes to api.github.com and nowhere else", async () => {
 	await fetchRelease("sharkdp/fd", { cacheDir: dir, fetch, api: api(), token: "secret" });
 	expect(hits[0]?.headers.get("authorization")).toBeNull();
-	const seen: { url: string; auth: string | null }[] = [];
+	const seen: Array<{ url: string; auth: string | null }> = [];
+
 	const fake: FetchLike = async (url, init) => {
 		seen.push({ url, auth: new Headers(init?.headers).get("authorization") });
+
 		return new Response(JSON.stringify(RELEASE));
 	};
+
 	await fetchRelease("sharkdp/fd", { cacheDir: dir, fetch: fake, token: "secret" });
 	expect(seen).toEqual([{ url: "https://api.github.com/repos/sharkdp/fd/releases/latest", auth: "Bearer secret" }]);
 });
@@ -170,27 +192,33 @@ test("pickAsset skips checksum and signature files and counts matches", () => {
 		notes: "",
 		assets: RELEASE.assets.map((a) => ({ name: a.name, url: a.browser_download_url, size: a.size, digest: a.digest })),
 	};
-	expect(pickAsset(release, "x86_64-unknown-linux-gnu\\.tar\\.gz")).toEqual({
+
+	expect(pickAsset(release, String.raw`x86_64-unknown-linux-gnu\.tar\.gz`)).toEqual({
 		asset: { name: "fd-v10.5.2-x86_64-unknown-linux-gnu.tar.gz", url: "u1", size: 1000, digest: "sha256:ab" },
 		count: 1,
 		names: ["fd-v10.5.2-x86_64-unknown-linux-gnu.tar.gz"],
 	});
 	expect(pickAsset(release, "linux")?.count).toBe(2);
-	expect(pickAsset(release, "\\.zsync$")).toBeNull();
+	expect(pickAsset(release, String.raw`\.zsync$`)).toBeNull();
 	const side = (name: string) => ({ name, url: name, size: 1, digest: null });
+
 	const signed = {
 		...release,
 		assets: ["app.AppImage", "app.AppImage.minisig", "app.AppImage.sha512", "app.AppImage.SHA256SUM"].map(side),
 	};
-	expect(pickAsset(signed, "app\\.AppImage")).toMatchObject({ count: 1, names: ["app.AppImage"] });
+
+	expect(pickAsset(signed, String.raw`app\.AppImage`)).toMatchObject({ count: 1, names: ["app.AppImage"] });
 });
 
 test("githubToken trims gh's answer and is null when gh fails", async () => {
-	const calls: string[][] = [];
+	const calls: Array<Array<string>> = [];
+
 	const ok: Run = async (argv) => {
 		calls.push(argv);
+
 		return { code: 0, stdout: "gho_abc\n", stderr: "", timedOut: false };
 	};
+
 	expect(await githubToken(ok)).toBe("gho_abc");
 	expect(calls).toEqual([["gh", "auth", "token"]]);
 	expect(await githubToken(loggedOut)).toBeNull();
@@ -200,13 +228,22 @@ test("githubToken trims gh's answer and is null when gh fails", async () => {
 });
 
 test("latestFromSource reads npm, PyPI and GitHub", async () => {
-	const urls: string[] = [];
+	const urls: Array<string> = [];
+
 	const fake: FetchLike = async (url) => {
 		urls.push(url);
-		if (url.includes("npmjs")) return Response.json({ version: "2.1.400" });
-		if (url.includes("pypi")) return Response.json({ info: { version: "0.9.1" } });
+
+		if (url.includes("npmjs")) {
+			return Response.json({ version: "2.1.400" });
+		}
+
+		if (url.includes("pypi")) {
+			return Response.json({ info: { version: "0.9.1" } });
+		}
+
 		return Response.json(RELEASE);
 	};
+
 	const opts = { cacheDir: dir, fetch: fake };
 	expect(await latestFromSource("npm:@anthropic-ai/claude-code", opts)).toEqual({ version: "2.1.400" });
 	expect(await latestFromSource("pypi:headroom-ai", opts)).toEqual({ version: "0.9.1" });
@@ -222,13 +259,16 @@ test("latestFromSource reads npm, PyPI and GitHub", async () => {
 });
 
 test("latestFromSource reads a crate's newest stable version from crates.io, sending a User-Agent", async () => {
-	const seen: { url: string; headers: HeadersInit | undefined }[] = [];
+	const seen: Array<{ url: string; headers: HeadersInit | undefined }> = [];
+
 	const fake: FetchLike = async (url, init) => {
 		seen.push({ url, headers: init?.headers });
+
 		return url.endsWith("/nothing")
 			? Response.json({ crate: {} })
 			: Response.json({ crate: { max_version: "15.0.0-rc.1", max_stable_version: "14.1.1" } });
 	};
+
 	const opts = { cacheDir: dir, fetch: fake };
 	expect(await latestFromSource("crates:ripgrep", opts)).toEqual({ version: "14.1.1" });
 	expect(seen[0]?.url).toBe("https://crates.io/api/v1/crates/ripgrep");
@@ -241,18 +281,23 @@ test("latestFromSource reads a crate's newest stable version from crates.io, sen
 
 test("latestFromSource text: takes the answer's first line, and refuses a page that is not a version", async () => {
 	const URL = "https://downloads.example.com/tool/latest";
+
 	const plain =
 		(body: string, status = 200): FetchLike =>
 		async () =>
 			new Response(body, { status });
+
 	const at = (f: FetchLike) => latestFromSource(`text:${URL}`, { cacheDir: dir, fetch: f });
 	expect(await at(plain("2.1.328\n"))).toEqual({ version: "2.1.328" });
 	expect(await at(plain("  1.4.0-rc.1\nnotes\n"))).toEqual({ version: "1.4.0-rc.1" });
 	// Windows line endings and a byte-order mark, as a file saved on another system may carry.
 	expect(await at(plain("\uFEFF2.1.329\r\n"))).toEqual({ version: "2.1.329" });
 	const pages = ["<!doctype html><title>Down</title>", "", "latest is 2.1.0"];
-	for (const r of await Promise.all(pages.map((page) => at(plain(page)))))
+
+	for (const r of await Promise.all(pages.map((page) => at(plain(page))))) {
 		expect(isFailure(r) && r.detail).toBe(`${URL} sent no version.`);
+	}
+
 	const gone = await at(plain("", 404));
 	expect(isFailure(gone) && gone.failure).toBe("http");
 	const off = await at(down);
@@ -300,13 +345,14 @@ test("a version source with an unknown scheme is refused without a request", asy
 test("a search item without a string name, full name and star count is dropped", () => {
 	const body = {
 		items: [
-			{ name: "fd", full_name: "sharkdp/fd", stargazers_count: 40000 },
+			{ name: "fd", full_name: "sharkdp/fd", stargazers_count: 40_000 },
 			null,
 			{ name: "fd", full_name: "x/fd" },
 			{ name: 3, full_name: "y/fd", stargazers_count: 9 },
 		],
 	};
-	expect(parseRepoSearch(body)).toEqual([{ name: "fd", fullName: "sharkdp/fd", stars: 40000 }]);
+
+	expect(parseRepoSearch(body)).toEqual([{ name: "fd", fullName: "sharkdp/fd", stars: 40_000 }]);
 	expect(parseRepoSearch({ items: "none" })).toEqual([]);
 	expect(parseRepoSearch(null)).toEqual([]);
 });
@@ -339,6 +385,7 @@ test("a json: source gives the version and its one download; anything off is a f
 		},
 	});
 	const none: Failure = { failure: "http", detail: `${url} sent no version.` };
+
 	const bad = [
 		{ version: "3.29.15" },
 		{ downloadUrl: dl },
@@ -346,9 +393,11 @@ test("a json: source gives the version and its one download; anything off is a f
 		{ version: "1", downloadUrl: "not a url" },
 		[],
 	];
+
 	const answers = await Promise.all(
 		bad.map((body) => latestFromSource(`json:${url}`, { cacheDir: dir, fetch: answer(body) })),
 	);
+
 	expect(answers).toEqual(bad.map(() => none));
 	expect(
 		await latestFromSource(`json:${url}`, { cacheDir: dir, fetch: async () => new Response("", { status: 500 }) }),
@@ -380,5 +429,6 @@ test("pickAsset never takes a source rpm, even when a pattern matches only that"
 		notes: "",
 		assets: [{ name: "x-1.src.rpm", url: "", size: 1, digest: null }],
 	};
-	expect(pickAsset(release, "\\.rpm$")).toBeNull();
+
+	expect(pickAsset(release, String.raw`\.rpm$`)).toBeNull();
 });

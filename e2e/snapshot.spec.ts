@@ -1,11 +1,16 @@
 import type { Page } from "playwright/test";
 import { expect, load, test } from "./helpers";
 
-const sysOps = (page: Page) => page.evaluate(() => (globalThis as { upkeepSysOps?: string[] }).upkeepSysOps ?? []);
+const sysOps = (page: Page) => page.evaluate(() => (globalThis as { upkeepSysOps?: Array<string> }).upkeepSysOps ?? []);
+
 /** Opens the System group; the fold is remembered for the session, so a reload may find it open already. */
 async function openGroup(page: Page) {
 	const toggle = page.getByTestId("group-system-toggle");
-	if ((await toggle.getAttribute("aria-expanded")) === "false") await toggle.click();
+
+	if ((await toggle.getAttribute("aria-expanded")) === "false") {
+		await toggle.click();
+	}
+
 	await expect(toggle).toHaveAttribute("aria-expanded", "true");
 }
 

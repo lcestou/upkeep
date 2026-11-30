@@ -1,6 +1,7 @@
 import type { AppSpec } from "../shared/types";
 import { forgeOf } from "./forge";
-import { fetchRepoId, isFailure, type ReleaseOpts } from "./github";
+import { fetchRepoId, isFailure } from "./github";
+import type { ReleaseOpts } from "./github";
 import type { Paths } from "./paths";
 import { loadState, updateState } from "./store";
 
@@ -21,34 +22,55 @@ export async function guardRepo(
 	log: (line: string) => void,
 ): Promise<void> {
 	const f = spec.repo ? forgeOf(spec.repo, spec.forge) : null;
-	if (f?.kind !== "github") return;
+
+	if (f?.kind !== "github") {
+		return;
+	}
+
 	const repo = spec.repo ?? "";
 	const kept = loadState(paths).origin[spec.key];
 	const was = kept?.repo === repo ? kept : undefined;
-	if (was && !offered) return;
+
+	if (was && !offered) {
+		return;
+	}
+
 	// Ids and a hold about the repo the table named before go, even when the new repo's answer does not come.
-	if (kept && !was)
+	if (kept && !was) {
 		updateState(paths, (s) => {
 			delete s.origin[spec.key];
 			delete s.swapped[spec.key];
 		});
+	}
+
 	const now = await fetchRepoId(f.path, opts);
-	if (isFailure(now)) return;
+
+	if (isFailure(now)) {
+		return;
+	}
+
 	if (!was) {
 		updateState(paths, (s) => {
 			s.origin[spec.key] = { ...now, repo };
 		});
+
 		return;
 	}
+
 	if (now.id !== was.id) {
 		const where = `${f.host}/${f.path}`;
 		log(`${where} answers with repository id ${now.id}; Upkeep first saw id ${was.id}. Held.`);
 		updateState(paths, (s) => {
 			s.swapped[spec.key] = where;
 		});
+
 		return;
 	}
-	if (now.name === was.name && now.owner === was.owner) return;
+
+	if (now.name === was.name && now.owner === was.owner) {
+		return;
+	}
+
 	log(`Repo moved: ${was.name} is now ${now.name}, the same repository. Upkeep follows the move.`);
 	updateState(paths, (s) => {
 		s.origin[spec.key] = { ...now, repo };

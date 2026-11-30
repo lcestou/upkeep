@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { isStopNote, say } from "../lib/engine-say";
-	import { type CleanupId, type HistoryRow, SNAPSHOT_HISTORY_KEY } from "../../shared/types";
+	import { SNAPSHOT_HISTORY_KEY } from '../../shared/types';
+import type { CleanupId, HistoryRow } from '../../shared/types';
 	import { CHECKED_SHORT, CLEAN, RUN_TEXT, SYS, TEXT, freedShort, installedText, runSentence } from "../lib/copy";
 	import { formatBytes, formatDuration, formatRunTime } from "../lib/format";
 	import type { Model } from "../lib/model.svelte";
@@ -18,6 +19,7 @@
 		cleaned: "done",
 		skipped: "held",
 	} as const;
+
 	// $derived: the labels follow a language switch.
 	const RESULT = $derived({
 		updated: TEXT.updated,
@@ -32,6 +34,7 @@
 	/** A Cleanup row's key is cleanup:<id>; its name is the item's, in the language shown. Any other row keeps its own. */
 	function nameOf(row: HistoryRow): string {
 		const id = row.key.startsWith("cleanup:") ? row.key.slice("cleanup:".length) : "";
+
 		return isCleanupId(id) ? CLEAN.name[id] : row.name;
 	}
 
@@ -42,17 +45,26 @@
 	const pending = $derived.by(() => {
 		const waiting = new Set(model.apps.filter((a) => a.restartToApply).map((a) => a.key));
 		const out = new Set<string>();
+
 		for (const row of model.history) {
-			if (row.result !== "updated" || !waiting.has(row.key)) continue;
+			if (row.result !== "updated" || !waiting.has(row.key)) {
+				continue;
+			}
+
 			out.add(`${row.runId}:${row.key}`);
 			waiting.delete(row.key);
 		}
+
 		return out;
 	});
 
 	const runs = $derived.by(() => {
-		const byRun = new Map<string, HistoryRow[]>();
-		for (const row of model.history) byRun.set(row.runId, [...(byRun.get(row.runId) ?? []), row]);
+		const byRun = new Map<string, Array<HistoryRow>>();
+
+		for (const row of model.history) {
+			byRun.set(row.runId, [...(byRun.get(row.runId) ?? []), row]);
+		}
+
 		return [...byRun.entries()].map(([id, rows]) => ({ id, at: rows[0]?.at ?? "", rows }));
 	});
 </script>

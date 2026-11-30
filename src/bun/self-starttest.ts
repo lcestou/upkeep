@@ -6,14 +6,19 @@ import { testEnv } from "./self-update";
 /** The launcher of the build the framework staged for a hash, or null when it is not there. Its folder is named after the app. */
 export function stagedLauncher(root: string, hash: string): string | null {
 	const stage = join(root, `app.prepared-${hash}`);
+
 	try {
 		for (const name of readdirSync(stage)) {
 			const launcher = join(stage, name, "bin", "launcher");
-			if (existsSync(launcher)) return launcher;
+
+			if (existsSync(launcher)) {
+				return launcher;
+			}
 		}
 	} catch {
 		// no such stage
 	}
+
 	return null;
 }
 
@@ -42,33 +47,50 @@ export type StartTest = {
 export async function runStartTest(t: StartTest): Promise<string | null> {
 	let dir = "";
 	let child: ReturnType<typeof Bun.spawn> | null = null;
+
 	try {
 		mkdirSync(t.scratch, { recursive: true });
 		dir = mkdtempSync(join(t.scratch, "selftest-"));
 		const answer = join(dir, "answer");
 		const env = testEnv(t.env, dir, answer);
 		const to = paths(env);
-		for (const folder of [to.config, to.state, to.data, to.cache, join(dir, "run")])
+
+		for (const folder of [to.config, to.state, to.data, to.cache, join(dir, "run")]) {
 			mkdirSync(folder, { recursive: true });
+		}
+
 		for (const [from, dest, name] of [
 			[t.real.config, to.config, "apps.toml"],
 			[t.real.state, to.state, "state.json"],
 			[t.real.state, to.state, "extras.json"],
-		] as const)
-			if (existsSync(join(from, name))) copyFileSync(join(from, name), join(dest, name));
+		] as const) {
+			if (existsSync(join(from, name))) {
+				copyFileSync(join(from, name), join(dest, name));
+			}
+		}
+
 		child = Bun.spawn([t.launcher], { env, detached: true, stdin: "ignore", stdout: "ignore", stderr: "ignore" });
 		const until = Date.now() + t.timeoutMs;
+
 		while (Date.now() < until) {
 			if (existsSync(answer)) {
 				const text = readFileSync(answer, "utf8").trim();
+
 				// An empty file is one the build has opened and not yet written.
-				if (text) return text;
+				if (text) {
+					return text;
+				}
 			}
+
 			// A build that left has said all it will: one last look, then there is nothing more to wait for.
-			if (child.exitCode !== null) return existsSync(answer) ? readFileSync(answer, "utf8").trim() || null : null;
+			if (child.exitCode !== null) {
+				return existsSync(answer) ? readFileSync(answer, "utf8").trim() || null : null;
+			}
+
 			// oxlint-disable-next-line no-await-in-loop -- a poll: each look waits for the one before
 			await Bun.sleep(t.pollMs ?? 200);
 		}
+
 		return null;
 	} catch {
 		// The folders could not be made, a file could not be copied, or the launcher could not be started at all.
@@ -82,8 +104,11 @@ export async function runStartTest(t: StartTest): Promise<string | null> {
 				// already gone
 			}
 		}
+
 		try {
-			if (dir) rmSync(dir, { recursive: true, force: true });
+			if (dir) {
+				rmSync(dir, { recursive: true, force: true });
+			}
 		} catch {
 			// A process still dying can hold a file for a moment; a leftover temp folder must not change the answer.
 		}

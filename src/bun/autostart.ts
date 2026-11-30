@@ -12,17 +12,18 @@ export function autostartFile(configDir: string): string {
 const MARK = "X-Upkeep-Managed=true";
 
 /** Desktop Entry spec: escape for a quoted Exec argument, then for a string value; % starts a field code. */
-const execArg = (s: string) => `"${s.replace(/[\\"`$]/g, "\\$&")}"`.replaceAll("\\", "\\\\").replaceAll("%", "%%");
+const execArg = (s: string) =>
+	`"${s.replaceAll(/[\\"`$]/g, String.raw`\$&`)}"`.replaceAll("\\", String.raw`\\`).replaceAll("%", "%%");
 
 /** An Exec line's command from an argument list, each argument quoted for a desktop entry. */
-export const execLine = (argv: string[]) => argv.map(execArg).join(" ");
+export const execLine = (argv: Array<string>) => argv.map(execArg).join(" ");
 
 /**
  * The login entry. Background mode travels as an environment variable because the framework's
  * launcher drops command-line arguments on Linux. The Comment carries every interface language.
  * `command` is what starts Upkeep: its launcher, or the start script's argument list.
  */
-export function autostartEntry(command: string | string[], icon: string): string {
+export function autostartEntry(command: string | Array<string>, icon: string): string {
 	return [
 		"[Desktop Entry]",
 		"Type=Application",
@@ -43,11 +44,16 @@ export function autostartEntry(command: string | string[], icon: string): string
 }
 
 /** The index of the [Desktop Entry] section's Exec line among a desktop file's lines, or -1 when it has none. */
-function execLineOf(lines: string[]): number {
+function execLineOf(lines: Array<string>): number {
 	let section = "";
+
 	return lines.findIndex((raw) => {
 		const line = raw.trimEnd();
-		if (line.startsWith("[")) section = line;
+
+		if (line.startsWith("[")) {
+			section = line;
+		}
+
 		return section === "[Desktop Entry]" && line.startsWith("Exec=");
 	});
 }
@@ -59,6 +65,7 @@ function execLineOf(lines: string[]): number {
 function upkeepsExec(line: string, launcher: string, script: string): boolean {
 	const value = line.trimEnd().slice("Exec=".length);
 	const installers = value === launcher || value === `"${launcher}"` || value === execLine([launcher]);
+
 	return installers || (value.startsWith('"sh" "-c" ') && value.includes(script));
 }
 
@@ -67,15 +74,22 @@ function upkeepsExec(line: string, launcher: string, script: string): boolean {
  * something else is left. Returns true when the file was removed.
  */
 export function removeMenuEntry(file: string, launcher: string, script: string): boolean {
-	let text = "";
+	let text: string;
+
 	try {
 		text = readFileSync(file, "utf8");
 	} catch {
 		return false;
 	}
+
 	const line = text.split("\n")[execLineOf(text.split("\n"))];
-	if (line === undefined || !upkeepsExec(line, launcher, script)) return false;
+
+	if (line === undefined || !upkeepsExec(line, launcher, script)) {
+		return false;
+	}
+
 	rmSync(file);
+
 	return true;
 }
 
@@ -86,39 +100,67 @@ export function removeMenuEntry(file: string, launcher: string, script: string):
  * launcher, a file that is not there, and a file with no such line are left alone. Line endings
  * are kept as they were. Returns true when the file was written.
  */
-export function syncMenuExec(file: string, command: string[], launcher: string, script: string): boolean {
-	let text = "";
+export function syncMenuExec(file: string, command: Array<string>, launcher: string, script: string): boolean {
+	let text: string;
+
 	try {
 		text = readFileSync(file, "utf8");
 	} catch {
 		return false;
 	}
+
 	const lines = text.split("\n");
 	const at = execLineOf(lines);
 	const current = lines[at];
-	if (current === undefined) return false;
-	if (!upkeepsExec(current, launcher, script)) return false;
+
+	if (current === undefined) {
+		return false;
+	}
+
+	if (!upkeepsExec(current, launcher, script)) {
+		return false;
+	}
+
 	const wanted = `Exec=${execLine(command)}${current.endsWith("\r") ? "\r" : ""}`;
-	if (current === wanted) return false;
+
+	if (current === wanted) {
+		return false;
+	}
+
 	lines[at] = wanted;
 	writeFileSync(file, lines.join("\n"));
+
 	return true;
 }
 
 /** Makes the login entry match the setting. Returns true when the file was written or removed. */
-export function syncAutostart(configDir: string, on: boolean, launcher: string | string[], icon: string): boolean {
+export function syncAutostart(configDir: string, on: boolean, launcher: string | Array<string>, icon: string): boolean {
 	const file = autostartFile(configDir);
 	const current = existsSync(file) ? readFileSync(file, "utf8") : null;
+
 	// A file Upkeep did not write is the owner's: it is never rewritten or removed.
-	if (current !== null && !current.includes(MARK)) return false;
+	if (current !== null && !current.includes(MARK)) {
+		return false;
+	}
+
 	if (!on) {
-		if (current === null) return false;
+		if (current === null) {
+			return false;
+		}
+
 		rmSync(file);
+
 		return true;
 	}
+
 	const wanted = autostartEntry(launcher, icon);
-	if (current === wanted) return false;
+
+	if (current === wanted) {
+		return false;
+	}
+
 	mkdirSync(dirname(file), { recursive: true });
 	writeFileSync(file, wanted);
+
 	return true;
 }

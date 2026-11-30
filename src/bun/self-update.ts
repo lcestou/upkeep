@@ -45,7 +45,7 @@ export type SelfPorts = {
 	/** How many apps the running Upkeep has in its list. */
 	appCount: () => number;
 	/** The person's files a new version may rewrite: the app list, the state and the extras. */
-	configFiles: () => string[];
+	configFiles: () => Array<string>;
 	/** settings.selfAuto. */
 	autoOn: () => boolean;
 	/** The hash automatic update skips, "" for none. */
@@ -66,7 +66,11 @@ export type SelfPorts = {
 export function newerSelf(running: string, found: string): boolean {
 	// Bun's own reading is lenient ("0.1" passes), so the three numbers are required here.
 	const plain = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
-	if (!plain.test(running) || !plain.test(found)) return false;
+
+	if (!plain.test(running) || !plain.test(found)) {
+		return false;
+	}
+
 	return Bun.semver.order(found, running) === 1;
 }
 
@@ -86,20 +90,27 @@ export function applyAndWait(
 	return new Promise((resolve) => {
 		let leaving = false;
 		let done = false;
+
 		const stay = () => {
-			if (done) return;
+			if (done) {
+				return;
+			}
+
 			done = true;
 			stop();
 			resolve(false);
 		};
+
 		const stop = subscribe((status) => {
-			if (status === "launching-new-version") leaving = true;
-			else if (status === "idle" || status === "error" || status === "no-update") stay();
+			if (status === "launching-new-version") {
+				leaving = true;
+			} else if (status === "idle" || status === "error" || status === "no-update") {
+				stay();
+			}
 		});
+
 		apply().then(
-			() => {
-				if (!leaving) stay();
-			},
+			() => (leaving ? undefined : stay()),
 			() => stay(),
 		);
 	});
@@ -123,8 +134,13 @@ const TEST_ENV = new Set([
  */
 export function testEnv(env: Record<string, string | undefined>, dir: string, answer: string) {
 	const out: Record<string, string> = {};
-	for (const [name, value] of Object.entries(env))
-		if (value !== undefined && (TEST_ENV.has(name) || name.startsWith("LC_"))) out[name] = value;
+
+	for (const [name, value] of Object.entries(env)) {
+		if (value !== undefined && (TEST_ENV.has(name) || name.startsWith("LC_"))) {
+			out[name] = value;
+		}
+	}
+
 	return {
 		...out,
 		XDG_CONFIG_HOME: join(dir, "config"),
@@ -172,12 +188,19 @@ export function createSelf(p: SelfPorts): Self {
 	/** Publishes a new state. */
 	function set(next: SelfState): void {
 		state = next;
-		for (const listener of listeners) listener(state);
+
+		for (const listener of listeners) {
+			listener(state);
+		}
 	}
+
 	/** A failed state for the offered version: nothing was changed. The reason goes to the log as well as the row. */
 	function fail(why: string): void {
 		p.log(`self-update: ${why}`);
-		if (offered) set({ phase: "failed", from: offered.from, version: offered.version, why });
+
+		if (offered) {
+			set({ phase: "failed", from: offered.from, version: offered.version, why });
+		}
 	}
 
 	/** The check under way, if any: a restart waits for it, so none of its statuses is taken for the restart's own. */
@@ -191,9 +214,17 @@ export function createSelf(p: SelfPorts): Self {
 	 */
 	async function look(): Promise<string | null> {
 		const local = await p.local();
-		if (!local) return null;
+
+		if (!local) {
+			return null;
+		}
+
 		const found = await p.check();
-		if (found.error) return null;
+
+		if (found.error) {
+			return null;
+		}
+
 		// The framework would take any other hash, an older release included.
 		if (!found.available || !newerSelf(local.version, found.version) || !/^[a-z0-9]{1,13}$/.test(found.hash)) {
 			if (state.phase === "available" || state.phase === "ready" || state.phase === "failed") {
@@ -201,45 +232,69 @@ export function createSelf(p: SelfPorts): Self {
 				tested = "";
 				set({ phase: "none" });
 			}
+
 			return null;
 		}
+
 		const fresh = found.hash !== p.notifiedHash();
+
 		if (fresh) {
 			try {
 				p.setNotifiedHash(found.hash);
-			} catch (err) {
+			} catch (error) {
 				// A state file that cannot be written costs a repeated notice, never the offer itself.
-				p.log(`self-update: could not record that ${found.version} was announced: ${String(err)}`);
+				p.log(`self-update: could not record that ${found.version} was announced: ${String(error)}`);
 			}
 		}
-		if (offered?.hash === found.hash && state.phase !== "none") return null;
+
+		if (offered?.hash === found.hash && state.phase !== "none") {
+			return null;
+		}
+
 		offered = { version: found.version, hash: found.hash, from: local.version };
 		tested = "";
+
 		// The notice that this very version was rolled back stays until the person has seen it; Try again works from it.
-		if (state.phase === "rolled-back" && found.hash === p.failedHash()) return null;
+		if (state.phase === "rolled-back" && found.hash === p.failedHash()) {
+			return null;
+		}
+
 		set({ phase: "available", from: local.version, version: found.version });
+
 		return fresh ? found.version : null;
 	}
 
 	/** Resolves once no look is under way; a look that began while waiting is waited out too. */
 	async function quiet(): Promise<void> {
-		if (!looking) return;
+		if (!looking) {
+			return;
+		}
+
 		await looking;
+
 		return quiet();
 	}
 
 	/** One look at a time, and none while a version is being prepared or swapped in. Never rejects. */
 	async function check(): Promise<string | null> {
-		if (state.phase === "preparing" || state.phase === "restarting") return null;
-		if (looking) return looking;
+		if (state.phase === "preparing" || state.phase === "restarting") {
+			return null;
+		}
+
+		if (looking) {
+			return looking;
+		}
+
 		looking = (async () => {
 			try {
 				return await look();
-			} catch (err) {
-				p.log(`self-update: the check failed: ${String(err)}`);
+			} catch (error) {
+				p.log(`self-update: the check failed: ${String(error)}`);
+
 				return null;
 			}
 		})();
+
 		try {
 			return await looking;
 		} finally {
@@ -252,34 +307,60 @@ export function createSelf(p: SelfPorts): Self {
 	 * an exception here (a full disk, a folder that cannot be read) ends as a failed state, never as a stuck one.
 	 */
 	async function prepare(): Promise<void> {
-		if (state.phase === "preparing" || state.phase === "restarting" || state.phase === "ready") return;
+		if (state.phase === "preparing" || state.phase === "restarting" || state.phase === "ready") {
+			return;
+		}
+
 		// After a rollback or a restart the offer is gone from memory: look again.
-		if (!offered) await check();
+		if (!offered) {
+			await check();
+		}
+
 		const local = await p.local();
-		if (!offered || !local) return;
+
+		if (!offered || !local) {
+			return;
+		}
+
 		const want = offered;
+
 		try {
-			if (p.busy()) return fail(MESSAGES.selfBusy());
-			if (!p.hasShell()) return fail(MESSAGES.selfNoShell());
-			if (p.freeBytes(local.root) < ROOM * p.appBytes(join(local.root, "app"))) return fail(MESSAGES.selfNoSpace());
+			if (p.busy()) {
+				return fail(MESSAGES.selfBusy());
+			}
+
+			if (!p.hasShell()) {
+				return fail(MESSAGES.selfNoShell());
+			}
+
+			if (p.freeBytes(local.root) < ROOM * p.appBytes(join(local.root, "app"))) {
+				return fail(MESSAGES.selfNoSpace());
+			}
+
 			set({ phase: "preparing", from: want.from, version: want.version });
 			const got = await p.download();
+
 			if (!got.ready || p.stagedHash() !== want.hash) {
 				p.log(`self-update: download failed: ${got.error || "the staged build is not the one offered"}`);
+
 				return fail(MESSAGES.selfDownload());
 			}
+
 			const answer = await p.startTest(local.root, want.hash);
+
 			if (answer !== startTestAnswer(want.hash, p.appCount())) {
 				p.log(`self-update: start test of ${want.version} answered ${JSON.stringify(answer)}`);
 				p.setFailedHash(want.hash);
 				// A build that will not start is not kept staged: it is a whole copy of the app.
 				rmSync(join(local.root, `app.prepared-${want.hash}`), { recursive: true, force: true });
+
 				return fail(MESSAGES.selfTestFailed(want.version));
 			}
+
 			tested = want.hash;
 			set({ phase: "ready", from: want.from, version: want.version });
-		} catch (err) {
-			p.log(`self-update: preparing ${want.version} threw: ${String(err)}`);
+		} catch (error) {
+			p.log(`self-update: preparing ${want.version} threw: ${String(error)}`);
 			fail(MESSAGES.selfDownload());
 		}
 	}
@@ -292,9 +373,9 @@ export function createSelf(p: SelfPorts): Self {
 	async function restart(): Promise<void> {
 		try {
 			await swap();
-		} catch (err) {
+		} catch (error) {
 			// A port that throws before the framework was asked: nothing was swapped.
-			p.log(`self-update: the restart threw: ${String(err)}`);
+			p.log(`self-update: the restart threw: ${String(error)}`);
 			fail(MESSAGES.selfNotApplied(offered?.version ?? ""));
 		}
 	}
@@ -305,16 +386,26 @@ export function createSelf(p: SelfPorts): Self {
 	 * status slot while the swap is asked for (a look refuses once the phase is "restarting").
 	 */
 	async function swap(): Promise<void> {
-		if (state.phase !== "ready" || !offered || p.busy()) return;
+		if (state.phase !== "ready" || !offered || p.busy()) {
+			return;
+		}
+
 		const local = await p.local();
 		await quiet();
-		if (!local || state.phase !== "ready" || !offered || p.busy()) return;
+
+		if (!local || state.phase !== "ready" || !offered || p.busy()) {
+			return;
+		}
+
 		const want = offered;
+
 		// Checked again here: a later check may have staged something else since the test passed.
 		if (!newerSelf(local.version, want.version) || tested !== want.hash || p.stagedHash() !== want.hash) {
 			tested = "";
+
 			return fail(MESSAGES.selfNotApplied(want.version));
 		}
+
 		try {
 			clearKept(local.root, true);
 			keepCopy(join(local.root, "app"), join(local.root, SELF_FILES.keep));
@@ -327,20 +418,24 @@ export function createSelf(p: SelfPorts): Self {
 				window: p.windowOpen(),
 				startedAt: p.now().toISOString(),
 			});
-		} catch (err) {
-			p.log(`self-update: could not keep the running version: ${String(err)}`);
+		} catch (error) {
+			p.log(`self-update: could not keep the running version: ${String(error)}`);
 			unwind(local.root);
+
 			return fail(MESSAGES.selfNotApplied(want.version));
 		}
+
 		set({ phase: "restarting", from: want.from, version: want.version });
 		await p.apply();
+
 		// Still here: the quit did not happen. Nothing was swapped, so the attempt is taken back.
 		try {
 			unwind(local.root);
 			await p.stayUp();
-		} catch (err) {
-			p.log(`self-update: could not go back to normal after a refused restart: ${String(err)}`);
+		} catch (error) {
+			p.log(`self-update: could not go back to normal after a refused restart: ${String(error)}`);
 		}
+
 		set({ phase: "ready", from: want.from, version: want.version });
 	}
 
@@ -351,15 +446,20 @@ export function createSelf(p: SelfPorts): Self {
 	 */
 	async function settle(): Promise<boolean | null> {
 		const local = await p.local();
-		if (!local) return null;
+
+		if (!local) {
+			return null;
+		}
+
 		/** Runs one step; a failure is logged and does not stop the next. */
 		const step = (what: string, run: () => void) => {
 			try {
 				run();
-			} catch (err) {
-				p.log(`self-update: settling: ${what}: ${String(err)}`);
+			} catch (error) {
+				p.log(`self-update: settling: ${what}: ${String(error)}`);
 			}
 		};
+
 		const attempt = readAttempt(local.root);
 		const rolledFile = join(local.root, SELF_FILES.rolledBack);
 		let rolled = "";
@@ -370,6 +470,7 @@ export function createSelf(p: SelfPorts): Self {
 		step("writing the marker", () => writeFileSync(join(local.root, okMarker(local.hash)), ""));
 		step("removing the attempt", () => rmSync(join(local.root, SELF_FILES.attempt), { force: true }));
 		let window: boolean | null = null;
+
 		if (rolled) {
 			// Without the attempt the version that failed has no name; the build is still skipped from now on.
 			const to = attempt?.toHash === rolled ? attempt.toVersion : "";
@@ -381,10 +482,12 @@ export function createSelf(p: SelfPorts): Self {
 			});
 			// The tree that would not start stays for a bug report, until the next attempt.
 			step("clearing the kept copy", () => clearKept(local.root, false));
+
 			if (to) {
 				step("history", () => p.history({ from: local.version, to, result: "rolled_back" }));
 				set({ phase: "rolled-back", from: local.version, version: to });
 			}
+
 			window = attempt?.window ?? null;
 		} else if (attempt?.toHash === local.hash) {
 			step("history", () => p.history({ from: attempt.fromVersion, to: local.version, result: "updated" }));
@@ -405,12 +508,16 @@ export function createSelf(p: SelfPorts): Self {
 			// An attempt between two other versions, left behind by an install made by hand.
 			step("clearing the kept copy", () => clearKept(local.root, true));
 		}
+
 		step("removing older markers", () => {
-			for (const name of readdirSync(local.root))
-				if (name.startsWith(okMarker("")) && name !== okMarker(local.hash))
+			for (const name of readdirSync(local.root)) {
+				if (name.startsWith(okMarker("")) && name !== okMarker(local.hash)) {
 					rmSync(join(local.root, name), { force: true });
+				}
+			}
 		});
 		step("writing the start script", () => installShim(local.root));
+
 		return window;
 	}
 
@@ -420,13 +527,21 @@ export function createSelf(p: SelfPorts): Self {
 	 */
 	async function auto(): Promise<void> {
 		try {
-			if (!p.autoOn() || p.busy() || p.windowOpen()) return;
-			if (state.phase === "available" && offered && offered.hash !== p.failedHash()) await prepare();
+			if (!p.autoOn() || p.busy() || p.windowOpen()) {
+				return;
+			}
+
+			if (state.phase === "available" && offered && offered.hash !== p.failedHash()) {
+				await prepare();
+			}
+
 			// Asked again: the test takes a while, and the window may have been opened meanwhile.
-			if (state.phase === "ready" && !p.busy() && !p.windowOpen()) await restart();
-		} catch (err) {
+			if (state.phase === "ready" && !p.busy() && !p.windowOpen()) {
+				await restart();
+			}
+		} catch (error) {
 			// Called with nobody waiting on it (a window being hidden): it must never reject.
-			p.log(`self-update: the automatic update threw: ${String(err)}`);
+			p.log(`self-update: the automatic update threw: ${String(error)}`);
 		}
 	}
 
@@ -434,6 +549,7 @@ export function createSelf(p: SelfPorts): Self {
 		snapshot: () => state,
 		subscribe(listener) {
 			listeners.add(listener);
+
 			return () => listeners.delete(listener);
 		},
 		check,
@@ -442,7 +558,9 @@ export function createSelf(p: SelfPorts): Self {
 		settle,
 		auto,
 		dismiss() {
-			if (state.phase === "updated" || state.phase === "rolled-back") set({ phase: "none" });
+			if (state.phase === "updated" || state.phase === "rolled-back") {
+				set({ phase: "none" });
+			}
 		},
 	};
 }

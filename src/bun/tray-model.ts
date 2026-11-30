@@ -6,21 +6,25 @@ import { count, TRAY_TEXT } from "./tray-text";
 import { WHEN_DONE } from "./when-done";
 
 export type TrayAction = "open" | "check" | "install" | "quit" | `then-${WhenDone}` | "cancel-power";
+
 export type TrayItem =
 	| { type: "normal"; label: string; action: TrayAction; checked?: boolean }
-	| { type: "normal"; label: string; submenu: TrayItem[] }
+	| { type: "normal"; label: string; submenu: Array<TrayItem> }
 	| { type: "divider" };
 
 /** The tray's when-done choices, in the window's order; suspend and power-off only where logind allows them. */
 function whenDoneMenu(state: WhenDoneState, code: LanguageCode): TrayItem {
 	const t = TRAY_TEXT[code];
+
 	const label = {
 		nothing: t.thenNothing,
 		quit: t.thenQuit,
 		suspend: t.thenSuspend,
 		poweroff: t.thenPowerOff,
 	} satisfies Record<WhenDone, string>;
+
 	const choices = WHEN_DONE.filter((c) => (c !== "suspend" && c !== "poweroff") || state.can[c]);
+
 	return {
 		type: "normal",
 		// The current choice is in the menu's own name: not every panel draws a check mark.
@@ -35,7 +39,7 @@ function whenDoneMenu(state: WhenDoneState, code: LanguageCode): TrayItem {
 }
 
 /** Names of the apps an Install press would update right now, in list order. */
-export function readyNames(snapshot: Snapshot): string[] {
+export function readyNames(snapshot: Snapshot): Array<string> {
 	return snapshot.apps.filter((app) => app.status === "ready").map((app) => app.name);
 }
 
@@ -46,40 +50,56 @@ export function trayMenu(
 	code: LanguageCode = "en",
 	self?: SelfState,
 	whenDone?: WhenDoneState,
-): TrayItem[] {
+): Array<TrayItem> {
 	const t = TRAY_TEXT[code];
 	const ready = readyNames(snapshot).length;
 	const installing = snapshot.run.phase === "installing";
 	// During a check the engine would refuse an install, and the ready count is in flux.
 	const busy = installing || snapshot.run.phase === "checking";
-	const items: TrayItem[] = [
+
+	const items: Array<TrayItem> = [
 		{ type: "normal", label: t.open, action: "open" },
 		{ type: "normal", label: t.check, action: "check" },
 	];
-	if (ready > 0 && !busy) items.push({ type: "normal", label: count(ready, t.installReady, code), action: "install" });
+
+	if (ready > 0 && !busy) {
+		items.push({ type: "normal", label: count(ready, t.installReady, code), action: "install" });
+	}
+
 	// System updates are listed, never counted in the icon: they arrive almost daily and would drown the app count.
-	if (system && system.mode === "show" && system.rows.length > 0)
+	if (system && system.mode === "show" && system.rows.length > 0) {
 		items.push({ type: "normal", label: `${t.systemUpdates}: ${system.rows.length}`, action: "open" });
+	}
+
 	// Upkeep's own update is named, never counted: it opens the window, where the row is.
-	if (self && (self.phase === "available" || self.phase === "ready"))
+	if (self && (self.phase === "available" || self.phase === "ready")) {
 		items.push({ type: "normal", label: selfNotice(self.version, code), action: "open" });
+	}
+
 	const countdown = whenDone?.countdown;
-	if (countdown)
+
+	if (countdown) {
 		items.push({
 			type: "normal",
 			label: countdown.action === "suspend" ? t.cancelSuspend : t.cancelPowerOff,
 			action: "cancel-power",
 		});
+	}
+
 	items.push({ type: "divider" });
+
 	// During a run Quit waits for its end, as one of the when-done choices; a quit in the middle would cut an app off.
-	if (installing)
+	if (installing) {
 		items.push(
 			whenDoneMenu(
 				whenDone ?? { choice: "nothing", can: { suspend: false, poweroff: false }, countdown: null, cancelled: null },
 				code,
 			),
 		);
-	else items.push({ type: "normal", label: t.quit, action: "quit" });
+	} else {
+		items.push({ type: "normal", label: t.quit, action: "quit" });
+	}
+
 	return items;
 }
 
@@ -88,24 +108,41 @@ export function trayMenu(
  * the accessible name on Linux and is not painted beside the icon.
  */
 export function trayIcon(snapshot: Snapshot): string {
-	if (snapshot.run.phase === "installing") return "working";
+	if (snapshot.run.phase === "installing") {
+		return "working";
+	}
+
 	// A stopped app is not a failure: the run ended on the person's press.
-	if (snapshot.run.phase === "summary" && snapshot.run.results.some(failedResult)) return "failed";
+	if (snapshot.run.phase === "summary" && snapshot.run.results.some(failedResult)) {
+		return "failed";
+	}
+
 	const ready = readyNames(snapshot).length;
-	if (ready === 0) return "idle";
+
+	if (ready === 0) {
+		return "idle";
+	}
+
 	return ready > 9 ? "count-9plus" : `count-${ready}`;
 }
 
 /** The text a screen reader gets for the tray icon, in the language shown. */
 export function trayTitle(snapshot: Snapshot, code: LanguageCode = "en"): string {
 	const ready = readyNames(snapshot).length;
-	if (ready === 0) return "Upkeep";
+
+	if (ready === 0) {
+		return "Upkeep";
+	}
+
 	return count(ready, TRAY_TEXT[code].titleReady, code);
 }
 
 /** "a, b, c, d and 3 more". Four names is what fits a notification's second line. */
-export function nameList(names: string[], code: LanguageCode = "en"): string {
-	if (names.length <= 4) return names.join(", ");
+export function nameList(names: Array<string>, code: LanguageCode = "en"): string {
+	if (names.length <= 4) {
+		return names.join(", ");
+	}
+
 	return `${names.slice(0, 4).join(", ")} ${count(names.length - 4, TRAY_TEXT[code].more, code)}`;
 }
 
@@ -113,15 +150,16 @@ export function nameList(names: string[], code: LanguageCode = "en"): string {
  * The notification text for a ready set; the count takes the language's plural form ("1 update", "3 updates"). When
  * the automatic apps wait, a second line says what for, so a ready notice for them does not read as a failure.
  */
-export function readyNotice(names: string[], code: LanguageCode = "en", wait?: "metered" | "battery"): string {
+export function readyNotice(names: Array<string>, code: LanguageCode = "en", wait?: "metered" | "battery"): string {
 	const t = TRAY_TEXT[code];
 	const head = [count(names.length, t.readyCount, code), t.ready].filter(Boolean).join(" ");
 	const why = wait === "metered" ? t.waitsMetered : wait === "battery" ? t.waitsBattery : "";
+
 	return [`${head}: ${nameList(names, code)}`, why].filter(Boolean).join("\n");
 }
 
 /** The notification text after an install, naming at most four apps. */
-export function updatedNotice(names: string[], code: LanguageCode = "en"): string {
+export function updatedNotice(names: Array<string>, code: LanguageCode = "en"): string {
 	return `${TRAY_TEXT[code].updated} ${nameList(names, code)}`;
 }
 
@@ -142,11 +180,15 @@ const failedResult = (r: Pick<RunResult, "result">) => r.result !== "updated" &&
  * The notifications for a finished run with no window to read it: one for the updated apps, one per failure. A
  * stopped app gets none: it was the person's own press.
  */
-export function runNotices(results: Pick<RunResult, "name" | "result">[], code: LanguageCode = "en"): string[] {
-	const updated = results.filter((r) => r.result === "updated").map((r) => r.name);
+export function runNotices(
+	results: Array<Pick<RunResult, "name" | "result">>,
+	code: LanguageCode = "en",
+): Array<string> {
+	const updated = results.flatMap((r) => (r.result === "updated" ? [r.name] : []));
+
 	return [
 		...(updated.length > 0 ? [updatedNotice(updated, code)] : []),
-		...results.filter(failedResult).map((r) => failedNotice(r.name, code)),
+		...results.flatMap((r) => (failedResult(r) ? [failedNotice(r.name, code)] : [])),
 	];
 }
 
@@ -157,6 +199,7 @@ export function readyFingerprint(snapshot: Snapshot, wait?: "metered" | "battery
 		.map((app) => `${app.key}@${app.latest ?? ""}`)
 		.toSorted()
 		.join(",");
+
 	// The same set waiting for a reason is a new notice, so a second metered login still says why.
 	return ready && wait ? `${ready};wait=${wait}` : ready;
 }
@@ -174,20 +217,31 @@ export type SettleWatch = { row(app: AppState, quiet: boolean): boolean; idle():
 export function createSettleWatch(): SettleWatch {
 	const waiting = new Set<string>();
 	let owed = false;
+
 	return {
 		row(app, quiet) {
 			if (app.settles || app.paused) {
 				waiting.add(app.key);
+
 				return false;
 			}
-			if (!waiting.delete(app.key) || app.status !== "ready") return false;
-			if (!quiet) return true;
+
+			if (!waiting.delete(app.key) || app.status !== "ready") {
+				return false;
+			}
+
+			if (!quiet) {
+				return true;
+			}
+
 			owed = true;
+
 			return false;
 		},
 		idle() {
 			const was = owed;
 			owed = false;
+
 			return was;
 		},
 	};
@@ -204,9 +258,10 @@ export function webhookBody(
 	snapshot: Snapshot,
 	message: string,
 	host: string,
-	listed: { key: string }[],
+	listed: Array<{ key: string }>,
 ): NoticeBody {
 	const apps = event === "ready" ? snapshot.apps.filter((a) => a.status === "ready").map(readyApp) : null;
+
 	const body: NoticeBody = {
 		title: "Upkeep",
 		message,
@@ -217,21 +272,33 @@ export function webhookBody(
 		counts: countsOf(snapshot.apps, listed),
 		apps: apps ?? snapshot.run.results.map(resultApp),
 	};
+
 	// Only a ready notice with a security fix in it asks for more; every other notice is as it always was.
-	if (apps?.some((a) => a.security)) body.priority = "high";
+	if (apps?.some((a) => a.security)) {
+		body.priority = "high";
+	}
+
 	return body;
 }
 
 /** A ready app as a notice names it, with its security fix only when it has one. */
 function readyApp(a: AppState): NoticeApp {
 	const out: NoticeApp = { key: a.key, name: a.name, installed: a.installed, latest: a.latest };
-	if (a.security) out.security = a.security;
+
+	if (a.security) {
+		out.security = a.security;
+	}
+
 	return out;
 }
 
 /** A run's result as a notice names it, with its detail only where there is one. */
 function resultApp(r: RunResult): NoticeApp {
 	const out: NoticeApp = { key: r.key, name: r.name, from: r.from, to: r.to, result: r.result };
-	if (r.detail) out.detail = r.detail;
+
+	if (r.detail) {
+		out.detail = r.detail;
+	}
+
 	return out;
 }

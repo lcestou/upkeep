@@ -6,9 +6,11 @@ import { tempHome } from "./testkit";
 import { importSetup } from "./transfer";
 
 let t: ReturnType<typeof tempHome>;
+
 beforeEach(() => {
 	t = tempHome("transfer-menu");
 });
+
 afterEach(() => t.cleanup());
 
 /** An AppImage table under key with dest. */
@@ -23,10 +25,12 @@ test("import keeps the menu entry and trust state of an app it leaves as it was,
 	);
 	const share = dirname(t.paths.data);
 	const files = (k: string) => [join(share, `icons/upkeep-${k}.svg`), join(share, `applications/upkeep-${k}.desktop`)];
+
 	for (const f of ["a", "b", "c"].flatMap(files)) {
 		mkdirSync(dirname(f), { recursive: true });
 		writeFileSync(f, "x");
 	}
+
 	updateState(t.paths, (s) => {
 		s.menu = { a: files("a"), b: files("b"), c: files("c") };
 		s.changed = { a: "v1", b: "v1", c: "v1" };

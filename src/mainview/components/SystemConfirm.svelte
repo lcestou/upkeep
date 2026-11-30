@@ -3,13 +3,15 @@
 	import type { Model } from "../lib/model.svelte";
 	import type { Attachment } from "svelte/attachments";
 
-	let { model, plan }: { model: Model; plan: { ids: string[]; commands: string[][] } } = $props();
+	let { model, plan }: { model: Model; plan: { ids: Array<string>; commands: Array<Array<string>> } } = $props();
 
 	const root = $derived(plan.commands.some((argv) => argv[0] === "sudo"));
 	const firmware = $derived(plan.commands.some((argv) => argv[0] === "fwupdmgr"));
 	const apps = $derived(model.tickedApps.length);
+
 	// The snapshot is not one of the commands: it runs first, only while its setting is on and a tool is set up.
 	const setup = $derived(model.extras?.system.snapshotSetup ?? null);
+
 	const snapshot = $derived(
 		model.extras?.settings.snapshotBeforeSystem !== true || !setup
 			? null
@@ -19,6 +21,7 @@
 					? systemConfirmSnapshot("Timeshift")
 					: systemConfirmSnapshotFresh("Timeshift"),
 	);
+
 	/** Focus lands on Not now when the sheet opens, so a stray Enter cancels instead of running root commands. */
 	const focusFirst: Attachment<HTMLButtonElement> = (node) => {
 		node.focus();

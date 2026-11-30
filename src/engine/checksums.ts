@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname } from "node:path";
-import { type Asset, type FetchLike, GITHUB_API, record, type Release, str, type Sum } from "./github";
+import { GITHUB_API, record, str } from "./github";
+import type { Asset, FetchLike, Release, Sum } from "./github";
 
 /** A checksum file bigger than this is not one: it is skipped unread. */
 export const MAX_SUM_BYTES = 1024 * 1024;
@@ -21,7 +22,10 @@ function isOwn(file: string, asset: string): boolean {
 
 /** The algorithm a hex digest's length names, or null for any other length or a non-hex string. */
 function algoOf(hex: string): Sum["algo"] | null {
-	if (!/^[0-9a-f]+$/i.test(hex)) return null;
+	if (!/^[0-9a-f]+$/i.test(hex)) {
+		return null;
+	}
+
 	return hex.length === 64 ? "sha256" : hex.length === 128 ? "sha512" : null;
 }
 
@@ -30,10 +34,12 @@ function algoOf(hex: string): Sum["algo"] | null {
  * list for the whole release, then electron-builder's yml. Another asset's own file (other.AppImage.sha256sum) is
  * left out, since it cannot name this one, and so is a file listed with a size over MAX_SUM_BYTES.
  */
-export function sumFiles(release: Pick<Release, "assets">, name: string): Asset[] {
+export function sumFiles(release: Pick<Release, "assets">, name: string): Array<Asset> {
 	const others = release.assets.map((a) => a.name).filter((n) => n !== name);
+
 	const rank = (n: string) =>
 		isOwn(n, name) ? 0 : others.some((o) => isOwn(n, o)) ? -1 : LIST.test(n) ? 1 : YML.test(n) ? 2 : -1;
+
 	return release.assets
 		.filter((a) => a.name !== name && rank(a.name) >= 0 && a.size <= MAX_SUM_BYTES)
 		.toSorted((a, b) => rank(a.name) - rank(b.name));
@@ -47,21 +53,35 @@ export function sumFiles(release: Pick<Release, "assets">, name: string): Asset[
  * hash of an unknown length is passed over. Null when nothing names it.
  */
 export function sumIn(text: string, name: string, own: boolean): Omit<Sum, "file"> | null {
-	const lines: { algo: Sum["algo"]; hex: string; file: string | undefined }[] = [];
+	const lines: Array<{ algo: Sum["algo"]; hex: string; file: string | undefined }> = [];
+
 	for (const raw of text.split(/\r?\n/)) {
 		const line = raw.trim();
 		const bsd = /^SHA(?:256|512) ?\((.+)\) ?= ?(\S+)$/i.exec(line);
 		const gnu = /^(\S+)(?:\s+\*?(.+))?$/.exec(line);
 		const hex = bsd?.[2] ?? gnu?.[1] ?? "";
 		const algo = algoOf(hex);
-		if (algo) lines.push({ algo, hex: hex.toLowerCase(), file: (bsd ? bsd[1] : gnu?.[2])?.trim() });
+
+		if (algo) {
+			lines.push({ algo, hex: hex.toLowerCase(), file: (bsd ? bsd[1] : gnu?.[2])?.trim() });
+		}
 	}
+
 	const only = lines.length === 1 ? lines[0] : undefined;
-	if (own && only) return { algo: only.algo, hex: only.hex };
+
+	if (own && only) {
+		return { algo: only.algo, hex: only.hex };
+	}
+
 	const exact = lines.find((l) => l.file === name || l.file === `./${name}`);
-	if (exact) return { algo: exact.algo, hex: exact.hex };
+
+	if (exact) {
+		return { algo: exact.algo, hex: exact.hex };
+	}
+
 	const byBase = lines.filter((l) => l.file !== undefined && basename(l.file) === name);
 	const first = byBase[0];
+
 	return first && byBase.every((l) => l.hex === first.hex) ? { algo: first.algo, hex: first.hex } : null;
 }
 
@@ -71,16 +91,25 @@ export function sumIn(text: string, name: string, own: boolean): Omit<Sum, "file
  */
 export function sumInYml(text: string, name: string): Omit<Sum, "file"> | null {
 	let current = "";
+
 	for (const raw of text.split(/\r?\n/)) {
 		const m = /^\s*(?:-\s*)?(url|path|sha512):\s*['"]?([^'"\s]+)['"]?\s*$/.exec(raw);
-		if (!m) continue;
+
+		if (!m) {
+			continue;
+		}
+
 		const value = m[2] ?? "";
-		if (m[1] !== "sha512") current = basename(value);
-		else if (current === name) {
+
+		if (m[1] !== "sha512") {
+			current = basename(value);
+		} else if (current === name) {
 			const hex = Buffer.from(value, "base64").toString("hex");
+
 			return algoOf(hex) === "sha512" ? { algo: "sha512", hex } : null;
 		}
 	}
+
 	return null;
 }
 
@@ -98,31 +127,50 @@ async function readSmall(
 ): Promise<string | null> {
 	// Stop now ends the read at once, like any download of the run.
 	const limit = () => (cancel ? AbortSignal.any([cancel, AbortSignal.timeout(15_000)]) : AbortSignal.timeout(15_000));
-	if (!side.url.startsWith("https://")) return null;
+
+	if (!side.url.startsWith("https://")) {
+		return null;
+	}
+
 	try {
 		let res = await fetch(side.url, { redirect: "follow", signal: limit() });
-		if (res.status === 404 && token && side.api?.startsWith(`${GITHUB_API}/`))
+
+		if (res.status === 404 && token && side.api?.startsWith(`${GITHUB_API}/`)) {
 			res = await fetch(side.api, {
 				redirect: "follow",
 				signal: limit(),
 				headers: { Accept: "application/octet-stream", Authorization: `Bearer ${token}` },
 			});
-		if (!res.ok || !res.body || (res.redirected && !res.url.startsWith("https://"))) return null;
+		}
+
+		if (!res.ok || !res.body || (res.redirected && !res.url.startsWith("https://"))) {
+			return null;
+		}
+
 		const reader = res.body.getReader();
-		const parts: Uint8Array[] = [];
+		const parts: Array<Uint8Array> = [];
 		let bytes = 0;
+
 		for (;;) {
 			// oxlint-disable-next-line no-await-in-loop -- a stream is read one chunk at a time
 			const { done, value } = await reader.read();
-			if (done) break;
+
+			if (done) {
+				break;
+			}
+
 			bytes += value.byteLength;
+
 			if (bytes > MAX_SUM_BYTES) {
 				// oxlint-disable-next-line no-await-in-loop -- the loop ends here
 				await reader.cancel();
+
 				return null;
 			}
+
 			parts.push(value);
 		}
+
 		return Buffer.concat(parts).toString("utf8");
 	} catch {
 		return null;
@@ -141,18 +189,25 @@ async function readSums(
 	cancel: AbortSignal | undefined,
 ): Promise<Found> {
 	let whole = true;
+
 	for (const side of sumFiles(release, asset.name)) {
 		// oxlint-disable-next-line no-await-in-loop -- the best file is read first, and the rest only when it names nothing
 		const text = await readSmall(side, fetch, token, cancel);
+
 		if (text === null) {
 			whole = false;
 			continue;
 		}
+
 		const sum = YML.test(side.name)
 			? sumInYml(text, asset.name)
 			: sumIn(text, asset.name, isOwn(side.name, asset.name));
-		if (sum) return { sum: { ...sum, file: side.name }, whole };
+
+		if (sum) {
+			return { sum: { ...sum, file: side.name }, whole };
+		}
 	}
+
 	return { sum: null, whole };
 }
 
@@ -194,21 +249,30 @@ export async function cachedSum(
 	opts: SumOpts,
 ): Promise<Sum | null> {
 	const key = `${release.tag}\n${asset.url}`;
+
 	try {
 		const c = record(JSON.parse(readFileSync(cacheFile, "utf8")));
 		// A missing or odd time reads as NaN, which is never young enough.
 		const age = opts.now - Number(c.at);
+
 		// A kept miss, or a hash as cachedSum wrote it, while young enough; anything else a hand edit or a crash left is read past.
-		if (!opts.fresh && c.key === key && c.sum === null && age < MISS_KEEP_MS) return null;
+		if (!opts.fresh && c.key === key && c.sum === null && age < MISS_KEEP_MS) {
+			return null;
+		}
+
 		const r = record(c.sum);
 		const hex = str(r.hex);
 		const algo = algoOf(hex);
-		if (!opts.fresh && c.key === key && age < SUM_KEEP_MS && algo && algo === r.algo && str(r.file))
+
+		if (!opts.fresh && c.key === key && age < SUM_KEEP_MS && algo && algo === r.algo && str(r.file)) {
 			return { algo, hex: hex.toLowerCase(), file: str(r.file) };
+		}
 	} catch {
 		// no cache yet, or an unreadable one: read the files again
 	}
+
 	const found = await readSums(release, asset, fetch, opts.token, opts.cancel);
+
 	if (found.sum || found.whole) {
 		try {
 			mkdirSync(dirname(cacheFile), { recursive: true });
@@ -217,5 +281,6 @@ export async function cachedSum(
 			// a cache that cannot be written costs one more read next check
 		}
 	}
+
 	return found.sum;
 }

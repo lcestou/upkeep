@@ -10,11 +10,13 @@ import { checkRelease, isBad } from "./release";
 type Rel = { tag: string; prerelease?: boolean; file?: string };
 
 let t: ReturnType<typeof tempHome>;
-let lines: string[] = [];
+let lines: Array<string> = [];
+
 /** The release list, newest first; releases/latest answers latest, and asking for the list fails when it is null. */
-let list: Rel[] | null | "offline" = [];
+let list: Array<Rel> | null | "offline" = [];
 let latest = "v2.4.1";
-let asked: string[] = [];
+let asked: Array<string> = [];
+
 beforeEach(() => {
 	t = tempHome("release-bad");
 	lines = [];
@@ -22,6 +24,7 @@ beforeEach(() => {
 	latest = "v2.4.1";
 	list = [{ tag: "v2.4.1" }, { tag: "v2.5.0-rc.1", prerelease: true }, { tag: "v2.4.0" }, { tag: "v2.3.0" }];
 });
+
 afterEach(() => t.cleanup());
 
 /** A release body in GitHub's shape, with one file that has a digest, so no checksum file is asked for. */
@@ -44,11 +47,19 @@ const body = (r: Rel) => ({
 const fetch: FetchLike = async (url) => {
 	asked.push(url);
 	const api = "https://api.github.com/repos/o/tool/releases";
-	if (url === `${api}/latest`) return Response.json(body({ tag: latest }));
+
+	if (url === `${api}/latest`) {
+		return Response.json(body({ tag: latest }));
+	}
+
 	if (url === `${api}?per_page=10`) {
-		if (list === "offline") throw new Error("getaddrinfo ENOTFOUND api.github.com");
+		if (list === "offline") {
+			throw new Error("getaddrinfo ENOTFOUND api.github.com");
+		}
+
 		return list ? Response.json(list.map(body)) : new Response("{}", { status: 500 });
 	}
+
 	return new Response("{}", { status: 404 });
 };
 

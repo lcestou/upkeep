@@ -2,17 +2,21 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { compareRefs, type FetchLike, latestFromSource, pickDistTag } from "./github";
+import { compareRefs, latestFromSource, pickDistTag } from "./github";
+import type { FetchLike } from "./github";
 
 let dir = "";
-let seen: string[] = [];
+let seen: Array<string> = [];
+
 beforeEach(() => {
 	dir = mkdtempSync(join(tmpdir(), "upkeep-compare-"));
 	seen = [];
 });
+
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 const API = "http://gh.test";
+
 const newest = Array.from({ length: 30 }, (_, i) => ({
 	sha: `${String(i).padStart(2, "0")}${"a".repeat(38)}`,
 	commit: { message: `commit ${i}\n\nbody ${i}` },
@@ -21,14 +25,21 @@ const newest = Array.from({ length: 30 }, (_, i) => ({
 function gh(compare: { status: number; body?: unknown }): FetchLike {
 	return async (url) => {
 		seen.push(url);
-		if (url.includes("/compare/"))
+
+		if (url.includes("/compare/")) {
 			return compare.status === 200
 				? Response.json(compare.body)
 				: new Response('{"message":"Not Found"}', { status: compare.status });
-		if (url.includes("/commits?")) return Response.json(newest);
+		}
+
+		if (url.includes("/commits?")) {
+			return Response.json(newest);
+		}
+
 		return new Response("", { status: 404 });
 	};
 }
+
 const limited: FetchLike = async () => new Response('{"message":"API rate limit exceeded"}', { status: 403 });
 const opts = (fetch: FetchLike) => ({ cacheDir: dir, fetch, api: API });
 
@@ -39,8 +50,13 @@ test("a big gap counts from ahead_by and lists the 30 newest commits, newest fir
 		"v0.9.0",
 		opts(gh({ status: 200, body: { status: "ahead", ahead_by: 569 } })),
 	);
+
 	expect(r).toMatchObject({ status: "ahead", ahead: 569 });
-	if ("failure" in r) throw new Error(r.detail);
+
+	if ("failure" in r) {
+		throw new Error(r.detail);
+	}
+
 	expect(r.commits).toHaveLength(30);
 	expect(r.commits[0]).toEqual({ sha: newest[0]?.sha ?? "", title: "commit 0" });
 	expect(seen).toEqual([
@@ -51,7 +67,11 @@ test("a big gap counts from ahead_by and lists the 30 newest commits, newest fir
 
 test("a small gap lists exactly that many commits", async () => {
 	const r = await compareRefs("o/r", "abc", "v1.1", opts(gh({ status: 200, body: { status: "ahead", ahead_by: 3 } })));
-	if ("failure" in r) throw new Error(r.detail);
+
+	if ("failure" in r) {
+		throw new Error(r.detail);
+	}
+
 	expect(r.commits.map((c) => c.title)).toEqual(["commit 0", "commit 1", "commit 2"]);
 });
 
@@ -80,11 +100,14 @@ test("identical and behind need no commit list; an unknown base is named; a rate
 });
 
 test("the token goes only to the real GitHub", async () => {
-	const auth: (string | null)[] = [];
+	const auth: Array<string | null> = [];
+
 	const f: FetchLike = async (_url, init) => {
 		auth.push(new Headers(init?.headers).get("authorization"));
+
 		return Response.json({ status: "identical", ahead_by: 0 });
 	};
+
 	await compareRefs("o/r", "a", "b", { cacheDir: dir, fetch: f, api: API, token: "secret" });
 	await compareRefs("o/r", "a", "b", { cacheDir: dir, fetch: f, token: "secret" });
 	expect(auth).toEqual([null, "Bearer secret"]);
@@ -98,10 +121,13 @@ test("npm-tags picks the highest stable at or above installed, else the highest 
 	expect(pickDistTag({ ...tags, stable: "0.2.3" }, "0.2.2-rc.1")).toBe("0.2.3");
 	expect(pickDistTag({ junk: "abc", ...tags }, "0.2.2-rc.1")).toBe("0.2.2-rc.1");
 	expect(pickDistTag({ junk: "abc", latest: "1.2.0", beta: "2.0.0-rc1" })).toBe("1.2.0");
+
 	const registry: FetchLike = async (url) => {
 		seen.push(url);
+
 		return Response.json({ latest: "0.1.0" });
 	};
+
 	expect(
 		await latestFromSource("npm-tags:@deepseek-ai/dsh", { cacheDir: dir, fetch: registry, installed: "0.2.2-rc.1" }),
 	).toEqual({

@@ -9,25 +9,33 @@
 
 	// Re-read the relative time every 15 s so "Checked 2 minutes ago" does not go stale on screen.
 	let now = $state(Date.now());
+
 	$effect(() => {
 		const id = setInterval(() => (now = Date.now()), 15_000);
+
 		return () => clearInterval(id);
 	});
+
 	const checked = $derived(model.checkedAt ? checkedTitle(relativeTime(model.checkedAt, now)) : null);
+
 	// "3 updated, 1 failed": the failed part carries the failure colour.
 	// "3 updated, 1 failed, 2 not started": only the failed part carries the failure colour.
 	const parts = $derived(model.run.phase === "summary" ? model.sentence.split(", ") : null);
 	const failed = $derived(model.run.phase === "summary" ? failedPart(model.run.results) : null);
 	const restart = $derived(model.restarts.map((a) => a.name));
 	const manual = $derived(model.apps.filter((a) => a.status === "manual").length);
+
 	// Only the app's name may give way: "Installing", ", 1 of 4" and the like stay whole.
 	const name = $derived(model.current?.name ?? null);
+
 	const split = $derived.by(() => {
 		const at = name && !parts ? model.sentence.indexOf(name) : -1;
+
 		return at < 0 || !name
 			? null
 			: { pre: model.sentence.slice(0, at), name, post: model.sentence.slice(at + name.length) };
 	});
+
 	const subline = $derived(
 		model.notice ??
 			(restart.length > 0

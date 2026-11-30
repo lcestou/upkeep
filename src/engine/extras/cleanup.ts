@@ -21,23 +21,28 @@ export const APT_CACHE_SIZES = [
 	"-name",
 	"*.deb",
 	"-printf",
-	"%s\\n",
+	String.raw`%s\n`,
 ];
+
 export const APT_CLEAN = ["sudo", "-n", "apt-get", "clean"];
+
 /** A dry run of autoremove: its "Remv <pkg>" lines are what the real one would remove. No root. */
 export const AUTOREMOVE_SIM = ["apt-get", "-s", "autoremove"];
 export const AUTOREMOVE = ["sudo", "-n", "env", "DEBIAN_FRONTEND=noninteractive", "apt-get", "autoremove", "-y"];
+
 export const FLATPAK_RUNTIME_SIZES = [
 	"flatpak",
 	"list",
 	"--runtime",
 	"--columns=application,arch,branch,installation,size",
 ];
+
 export const TMP_SIZE = ["du", "-sxb", "/tmp"];
 export const JOURNAL_SIZE = ["journalctl", "--disk-usage"];
 export const RUNNING_KERNEL = ["uname", "-r"];
 export const KERNELS = ["dpkg-query", "-W", "-f", "${Package}\\n", "linux-image-[0-9]*"];
 export const TIMESHIFT_SNAPSHOTS = ["ls", "/timeshift/snapshots"];
+
 /** The word typed before packages are removed. A value in every language, never translated. */
 export const TYPE_WORD = "remove";
 
@@ -55,18 +60,26 @@ const DEV_CACHES = {
 		dir: (c: Dirs) => join(c.home, ".npm/_cacache"),
 	},
 	pip: { probe: ["pip", "--version"], clear: ["pip", "cache", "purge"], dir: (c: Dirs) => join(c.cache, "pip") },
-} satisfies Record<"uv" | "bun" | "npm" | "pip", { probe: string[]; clear: string[]; dir: (c: Dirs) => string }>;
+} satisfies Record<
+	"uv" | "bun" | "npm" | "pip",
+	{ probe: Array<string>; clear: Array<string>; dir: (c: Dirs) => string }
+>;
 
 /** Browser page caches, shown only: deleting under a running browser can break its cache or session. */
 const BROWSER_CACHES = ["google-chrome", "chromium", "mozilla", "zen", "BraveSoftware", "vivaldi"];
+
 /** Playwright's test browsers, shown only: projects pin them by version. */
 const PLAYWRIGHT = "ms-playwright";
+
 /** Thumbnail sizes the freedesktop spec names, and fail/ for files it could not preview. */
 const THUMBNAIL_DIRS = ["normal", "large", "x-large", "xx-large", "fail"];
+
 /** Upkeep's own leftovers that Upkeep itself deletes when it gets to them; never .upkeep-live, which can be the only good copy. */
 const LEFTOVER = /^(.+)\.upkeep-(new|tmp|gone)$/;
+
 /** Copies made by hand or by another tool, shown only. */
 const HAND_COPY = /\.(bak|backup|orig|old)([-._]|$)/i;
+
 /** Flatpak's GPU runtime for one NVIDIA driver version: org.freedesktop.Platform.GL.nvidia-580-159-03. */
 const NVIDIA_GL = /^org\.freedesktop\.Platform\.GL(?:32)?\.nvidia-(\d+(?:-\d+)+)$/;
 
@@ -79,7 +92,7 @@ export type CleanupCtx = {
 	procRoot: string;
 	devCaches: boolean;
 	/** The folders apps are installed into: leftovers and hand-made copies are looked for here. */
-	leftoverDirs: string[];
+	leftoverDirs: Array<string>;
 	/** One line of the run log. */
 	log: (line: string) => void;
 	/** The pid of the command now running, so a quit can end its process group. */
@@ -88,6 +101,7 @@ export type CleanupCtx = {
 
 /** The home folder and the XDG cache and data folders, taken from where Upkeep's own folders sit. */
 type Dirs = { home: string; cache: string; data: string };
+
 /** Upkeep's own folders are <xdg>/upkeep, so their parents are the XDG folders, wherever the environment put them. */
 const dirsOf = (p: Paths): Dirs => ({ home: p.home, cache: dirname(p.cache), data: dirname(p.data) });
 
@@ -100,7 +114,7 @@ type Target = {
 	measure: () => Promise<{ bytes: number; key: string }>;
 	seen: string;
 	/** The literal command it runs, shown in the review; absent for a delete in-process. */
-	argv?: string[];
+	argv?: Array<string>;
 	/** Deletes the part. Returns a failure sentence, or null when it went. */
 	remove: () => Promise<string | null>;
 	/** A polkit action that must pass before the command runs. */
@@ -108,14 +122,17 @@ type Target = {
 };
 
 /** What a measure found: the items the tab lists, and how each part is deleted. */
-export type Measured = { items: CleanupItem[]; targets: Map<string, Target> };
+export type Measured = { items: Array<CleanupItem>; targets: Map<string, Target> };
 
 /** A part's key in Measured.targets; a newline cannot occur in an item id. */
 const targetKey = (id: CleanupId, partId: string) => `${id}\n${partId}`;
+
 /** A tree's fingerprint: any file added, removed, grown or touched moves it. */
 const sigKey = (s: Sig) => `${s.bytes}:${s.newest}`;
+
 /** A command that did not exit 0 in time. */
 const bad = (r: ProcessResult) => r.code !== 0 || r.timedOut;
+
 /** A command's output as trimmed, non-empty lines. */
 const lines = (text: string) =>
 	text
@@ -126,6 +143,7 @@ const lines = (text: string) =>
 /** True when target lies strictly below root, by path alone. root itself, and anything ".." leads to, is not. */
 export function insideRoot(root: string, target: string): boolean {
 	const rel = relative(root, target);
+
 	return rel !== "" && rel !== ".." && !rel.startsWith("../") && !isAbsolute(rel);
 }
 
@@ -147,64 +165,90 @@ async function statOf(path: string) {
  */
 export async function measureTree(root: string): Promise<Sig> {
 	const top = await statOf(root);
-	if (!top) return { bytes: 0, newest: 0 };
-	if (!top.isDirectory()) return { bytes: top.isFile() && top.nlink === 1 ? top.size : 0, newest: top.mtimeMs };
+
+	if (!top) {
+		return { bytes: 0, newest: 0 };
+	}
+
+	if (!top.isDirectory()) {
+		return { bytes: top.isFile() && top.nlink === 1 ? top.size : 0, newest: top.mtimeMs };
+	}
+
 	const sig = { bytes: 0, newest: top.mtimeMs };
 	const stack = [root];
+
 	for (let dir = stack.pop(); dir !== undefined; dir = stack.pop()) {
-		let names: string[];
+		let names: Array<string>;
+
 		try {
 			// oxlint-disable-next-line no-await-in-loop -- one directory at a time is the point: it bounds memory on a tree of millions
 			names = await readdir(dir);
 		} catch {
 			continue;
 		}
+
 		for (let i = 0; i < names.length; i += 128) {
 			const from = dir;
+
 			// oxlint-disable-next-line no-await-in-loop -- one batch at a time is the point: it bounds open files on a tree of millions
 			const stats = await Promise.all(
 				names.slice(i, i + 128).map((n) => statOf(join(from, n)).then((s) => ({ n, s }))),
 			);
+
 			for (const { n, s } of stats) {
-				if (!s) continue;
-				if (s.mtimeMs > sig.newest) sig.newest = s.mtimeMs;
+				if (!s) {
+					continue;
+				}
+
+				if (s.mtimeMs > sig.newest) {
+					sig.newest = s.mtimeMs;
+				}
+
 				if (s.isDirectory()) {
-					if (s.dev === top.dev) stack.push(join(from, n));
-				} else if (s.isFile() && s.nlink === 1) sig.bytes += s.size;
+					if (s.dev === top.dev) {
+						stack.push(join(from, n));
+					}
+				} else if (s.isFile() && s.nlink === 1) {
+					sig.bytes += s.size;
+				}
 			}
 		}
 	}
+
 	return sig;
 }
 
 /** The sum of several trees, as one fingerprint. */
-async function measureAll(roots: string[]): Promise<Sig> {
+async function measureAll(roots: Array<string>): Promise<Sig> {
 	const sigs = await Promise.all(roots.map(measureTree));
+
 	return { bytes: sigs.reduce((a, s) => a + s.bytes, 0), newest: Math.max(0, ...sigs.map((s) => s.newest)) };
 }
 
 /** A path the delete would not touch: a link out, another folder, another file system. Its message is the sentence. */
-class Refused extends Error {}
+class RefusedError extends Error {}
 
 /** The fields of an lstat that say which entry a path names, and what kind it is. */
 type Seen = Awaited<ReturnType<typeof lstat>>;
 
 /**
- * Throws Refused unless path still names the entry first saw: same device and inode, still a directory or still not
+ * Throws RefusedError unless path still names the entry first saw: same device and inode, still a directory or still not
  * one, still a link or still not one, and the real folder holding it still at or below realRoot. Called right before
  * each readdir, unlink and rmdir, so a folder swapped for a link, or a parent swapped for one, is caught there.
  */
 export async function stillBelow(path: string, first: Seen, realRoot: string): Promise<void> {
 	const now = await lstat(path);
 	const parent = await realpath(dirname(path));
+
 	if (
 		now.dev !== first.dev ||
 		now.ino !== first.ino ||
 		now.isDirectory() !== first.isDirectory() ||
 		now.isSymbolicLink() !== first.isSymbolicLink() ||
 		(parent !== realRoot && !insideRoot(realRoot, parent))
-	)
-		throw new Refused(MESSAGES.cleanRefusedPath(path));
+	) {
+		throw new RefusedError(MESSAGES.cleanRefusedPath(path));
+	}
 }
 
 /**
@@ -217,12 +261,22 @@ export async function stillBelow(path: string, first: Seen, realRoot: string): P
  */
 export async function removeTree(path: string, dev: number, realRoot: string): Promise<void> {
 	const first = await lstat(path);
-	if (first.dev !== dev) throw new Refused(MESSAGES.cleanRefusedPath(path));
+
+	if (first.dev !== dev) {
+		throw new RefusedError(MESSAGES.cleanRefusedPath(path));
+	}
+
 	await stillBelow(path, first, realRoot);
-	if (!first.isDirectory()) return unlink(path);
-	for (const name of await readdir(path))
+
+	if (!first.isDirectory()) {
+		return unlink(path);
+	}
+
+	for (const name of await readdir(path)) {
 		// oxlint-disable-next-line no-await-in-loop -- one entry at a time is the point: the first failure stops the delete
 		await removeTree(join(path, name), dev, realRoot);
+	}
+
 	await stillBelow(path, first, realRoot);
 	await rmdir(path);
 }
@@ -251,45 +305,70 @@ export async function removeBelow(root: string, path: string): Promise<string | 
 		const realRoot = await realpath(root);
 		const real = join(await realpath(dirname(path)), basename(path));
 		const st = await lstat(path);
-		if (!admits({ path: root, real: realRoot, st: top }, { path, real, st })) return MESSAGES.cleanRefusedPath(path);
+
+		if (!admits({ path: root, real: realRoot, st: top }, { path, real, st })) {
+			return MESSAGES.cleanRefusedPath(path);
+		}
+
 		await removeTree(path, top.dev, realRoot);
+
 		return null;
-	} catch (err) {
-		if (err instanceof Refused) return err.message;
-		return MESSAGES.cleanCouldNotDelete(path, err instanceof Error ? err.message : String(err));
+	} catch (error) {
+		if (error instanceof RefusedError) {
+			return error.message;
+		}
+
+		return MESSAGES.cleanCouldNotDelete(path, error instanceof Error ? error.message : String(error));
 	}
 }
 
 /** Deletes what is inside each folder below root, keeping the folders themselves. A folder that is a link is passed by. */
-async function removeContents(root: string, dirs: string[]): Promise<string | null> {
+async function removeContents(root: string, dirs: Array<string>): Promise<string | null> {
 	for (const dir of dirs) {
 		// oxlint-disable-next-line no-await-in-loop -- one folder at a time is the point: the first failure stops the delete
 		const st = await statOf(dir);
-		if (!st?.isDirectory()) continue;
-		let names: string[];
+
+		if (!st?.isDirectory()) {
+			continue;
+		}
+
+		let names: Array<string>;
+
 		try {
 			// oxlint-disable-next-line no-await-in-loop -- as above
 			names = await readdir(dir);
-		} catch (err) {
-			return MESSAGES.cleanCouldNotDelete(dir, err instanceof Error ? err.message : String(err));
+		} catch (error) {
+			return MESSAGES.cleanCouldNotDelete(dir, error instanceof Error ? error.message : String(error));
 		}
+
 		for (const name of names) {
 			// oxlint-disable-next-line no-await-in-loop -- as above
 			const why = await removeBelow(root, join(dir, name));
-			if (why) return why;
+
+			if (why) {
+				return why;
+			}
 		}
 	}
+
 	return null;
 }
 
 /** A part deleted in-process: the contents of dirs, or one path, below root. */
-async function treeTarget(root: string, what: { dirs: string[] } | { path: string }): Promise<Target & { sig: Sig }> {
+async function treeTarget(
+	root: string,
+	what: { dirs: Array<string> } | { path: string },
+): Promise<Target & { sig: Sig }> {
 	const roots = "dirs" in what ? what.dirs : [what.path];
+
 	const measure = async () => {
 		const s = await measureAll(roots);
+
 		return { bytes: s.bytes, key: sigKey(s) };
 	};
+
 	const sig = await measureAll(roots);
+
 	return {
 		root: false,
 		sig,
@@ -305,7 +384,7 @@ async function treeTarget(root: string, what: { dirs: string[] } | { path: strin
  */
 function commandTarget(
 	ctx: CleanupCtx,
-	argv: string[],
+	argv: Array<string>,
 	measure: () => Promise<{ bytes: number; key: string }>,
 	seen: string,
 	pkcheck?: string,
@@ -320,7 +399,11 @@ function commandTarget(
 			const command = argv.join(" ");
 			ctx.log(`Running ${command}`);
 			const r = await ctx.run(argv, { timeoutMs: 600_000, group: true, onLine: ctx.log, onStart: ctx.onStart });
-			if (r.timedOut) return MESSAGES.systemTimedOut(command);
+
+			if (r.timedOut) {
+				return MESSAGES.systemTimedOut(command);
+			}
+
 			return r.code === 0 ? null : MESSAGES.commandExited(command, r.code);
 		},
 	};
@@ -332,9 +415,14 @@ function commandTarget(
  */
 export function parseSize(text: string, base: number): number | null {
 	const m = /([\d.]+)\s*([kKMGT]?)i?B?/.exec(text);
-	if (!m?.[1]) return null;
+
+	if (!m?.[1]) {
+		return null;
+	}
+
 	const power = ["", "K", "M", "G", "T"].indexOf((m[2] ?? "").toUpperCase());
 	const n = Number(m[1]);
+
 	// "1.2.3" matches the digits-and-dots run but is no number; NaN would pass a caller's ?? 0 into the total.
 	return Number.isFinite(n) ? Math.round(n * base ** Math.max(0, power)) : null;
 }
@@ -346,19 +434,29 @@ const dotted = (dashed: string) => dashed.replaceAll("-", ".");
 async function driverVersions(ctx: CleanupCtx): Promise<Set<string>> {
 	const out = new Set<string>();
 	const gl = await ctx.run(DRIVER_GL, { timeoutMs: 60_000 });
-	if (!bad(gl))
+
+	if (!bad(gl)) {
 		for (const l of lines(gl.stdout)) {
 			const [status, version] = l.split("\t");
 			const v = status?.trim() === "ii" ? /^(\d+(?:\.\d+)+)/.exec(version ?? "")?.[1] : undefined;
-			if (v) out.add(v);
+
+			if (v) {
+				out.add(v);
+			}
 		}
+	}
+
 	try {
 		const module = await readFile(join(ctx.procRoot, "driver/nvidia/version"), "utf8");
 		const v = /\s(\d+\.\d+(?:\.\d+)?)\s/.exec(module.split("\n")[0] ?? "")?.[1];
-		if (v) out.add(v);
+
+		if (v) {
+			out.add(v);
+		}
 	} catch {
 		// no NVIDIA module loaded
 	}
+
 	return out;
 }
 
@@ -366,7 +464,7 @@ async function driverVersions(ctx: CleanupCtx): Promise<Set<string>> {
 function item(
 	id: CleanupId,
 	group: CleanupItem["group"],
-	parts: CleanupPart[],
+	parts: Array<CleanupPart>,
 	rest: Partial<Omit<CleanupItem, "id" | "group" | "parts">> = {},
 ): CleanupItem {
 	return {
@@ -381,13 +479,17 @@ function item(
 	};
 }
 
-type Found = { item: CleanupItem; targets: [string, Target][] } | null;
+type Found = { item: CleanupItem; targets: Array<[string, Target]> } | null;
 
 /** Thumbnails: the contents of each size folder. Listed when they hold anything. Cinnamon makes them again. */
 async function thumbnails(ctx: CleanupCtx): Promise<Found> {
 	const root = join(dirsOf(ctx.paths).cache, "thumbnails");
 	const t = await treeTarget(root, { dirs: THUMBNAIL_DIRS.map((d) => join(root, d)) });
-	if (t.sig.bytes === 0) return null;
+
+	if (t.sig.bytes === 0) {
+		return null;
+	}
+
 	return {
 		item: item("thumbnails", "safe", [{ id: "all", label: root, bytes: t.sig.bytes, ticked: true }], {
 			undo: "regrows",
@@ -401,8 +503,13 @@ async function trash(ctx: CleanupCtx): Promise<Found> {
 	const root = join(dirsOf(ctx.paths).data, "Trash");
 	const files = join(root, "files");
 	const names = await readdir(files).catch(() => []);
-	if (names.length === 0) return null;
+
+	if (names.length === 0) {
+		return null;
+	}
+
 	const t = await treeTarget(root, { dirs: [files, join(root, "info")] });
+
 	return {
 		item: item("trash", "safe", [{ id: "all", label: root, bytes: t.sig.bytes, ticked: true }]),
 		targets: [[targetKey("trash", "all"), t]],
@@ -420,44 +527,71 @@ async function leftovers(ctx: CleanupCtx): Promise<Found> {
 	// Restore points under a relative data folder are not looked in: candidates skips any root that is not absolute.
 	const keys = isAbsolute(backups) ? await readdir(backups).catch(() => []) : [];
 	const dirs = [...new Set([...ctx.leftoverDirs, ...keys.map((k) => join(backups, k))])];
-	const parts: CleanupPart[] = [];
-	const targets: [string, Target][] = [];
+	const parts: Array<CleanupPart> = [];
+	const targets: Array<[string, Target]> = [];
+
 	for (const dir of dirs) {
 		// oxlint-disable-next-line no-await-in-loop -- one folder at a time keeps the part order stable
-		const names = (await readdir(dir).catch(() => [])).toSorted();
+		const names = (await readdir(dir).catch((): Array<string> => [])).toSorted();
+
 		for (const name of names) {
 			const live = LEFTOVER.exec(name)?.[1];
-			if (!live) continue;
+
+			if (!live) {
+				continue;
+			}
+
 			const path = join(dir, name);
 			// oxlint-disable-next-line no-await-in-loop -- as above
 			const [copy, installed] = await Promise.all([statOf(path), statOf(join(dir, live))]);
-			if (!copy || !installed) continue;
+
+			if (!copy || !installed) {
+				continue;
+			}
+
 			// oxlint-disable-next-line no-await-in-loop -- as above
 			const t = await treeTarget(dir, { path });
 			const newer = copy.mtimeMs > installed.mtimeMs;
 			const part: CleanupPart = { id: path, label: path, bytes: t.sig.bytes, ticked: !newer };
-			if (newer) part.note = "newer-copy";
+
+			if (newer) {
+				part.note = "newer-copy";
+			}
+
 			parts.push(part);
 			targets.push([targetKey("leftovers", path), t]);
 		}
 	}
-	if (parts.length === 0) return null;
+
+	if (parts.length === 0) {
+		return null;
+	}
+
 	return { item: item("leftovers", "safe", parts), targets };
 }
 
 /** Each restore point, <key>/<version>, unticked: deleting one means that version cannot be put back. */
 async function restorePoints(ctx: CleanupCtx): Promise<Found> {
 	const root = join(ctx.paths.data, "backups");
-	const parts: CleanupPart[] = [];
-	const targets: [string, Target][] = [];
-	for (const key of (await readdir(root).catch(() => [])).toSorted()) {
+	const parts: Array<CleanupPart> = [];
+	const targets: Array<[string, Target]> = [];
+
+	for (const key of (await readdir(root).catch((): Array<string> => [])).toSorted()) {
 		// oxlint-disable-next-line no-await-in-loop -- one app at a time keeps the part order stable
-		const versions = (await readdir(join(root, key)).catch(() => [])).toSorted();
+		const versions = (await readdir(join(root, key)).catch((): Array<string> => [])).toSorted();
+
 		for (const version of versions) {
-			if (version.includes(".upkeep-")) continue;
+			if (version.includes(".upkeep-")) {
+				continue;
+			}
+
 			const path = join(root, key, version);
+
 			// oxlint-disable-next-line no-await-in-loop -- as above
-			if (!(await statOf(path))?.isDirectory()) continue;
+			if (!(await statOf(path))?.isDirectory()) {
+				continue;
+			}
+
 			// oxlint-disable-next-line no-await-in-loop -- as above
 			const t = await treeTarget(root, { path });
 			const id = `${key}/${version}`;
@@ -465,7 +599,11 @@ async function restorePoints(ctx: CleanupCtx): Promise<Found> {
 			targets.push([targetKey("restore-points", id), t]);
 		}
 	}
-	if (parts.length === 0) return null;
+
+	if (parts.length === 0) {
+		return null;
+	}
+
 	return { item: item("restore-points", "choice", parts), targets };
 }
 
@@ -475,10 +613,16 @@ async function aptCache(ctx: CleanupCtx): Promise<Found> {
 		const r = await ctx.run(APT_CACHE_SIZES, { timeoutMs: 60_000 });
 		const sizes = bad(r) ? [] : lines(r.stdout).map(Number);
 		const bytes = sizes.reduce((a, n) => a + (Number.isFinite(n) ? n : 0), 0);
+
 		return { bytes, key: `${sizes.length}:${bytes}` };
 	};
+
 	const seen = await measure();
-	if (seen.bytes === 0) return null;
+
+	if (seen.bytes === 0) {
+		return null;
+	}
+
 	return {
 		item: item(
 			"apt-cache",
@@ -498,10 +642,16 @@ async function autoremove(ctx: CleanupCtx): Promise<Found> {
 	const measure = async () => {
 		const r = await ctx.run(AUTOREMOVE_SIM, { timeoutMs: 60_000 });
 		const names = bad(r) ? [] : r.stdout.split("\n").flatMap((l) => /^Remv (\S+)/.exec(l)?.[1] ?? []);
+
 		return { bytes: 0, key: names.toSorted().join(",") };
 	};
+
 	const seen = await measure();
-	if (seen.key === "") return null;
+
+	if (seen.key === "") {
+		return null;
+	}
+
 	return {
 		item: item(
 			"autoremove",
@@ -527,13 +677,21 @@ const glId = (g: GlRuntime) => `${g.installation}:${g.ref}`;
  * dpkg's GL libraries nor the loaded module. With no driver found at all, none is offered, since nothing says which one
  * the GPU needs. Rolling the driver back means downloading that runtime again.
  */
-async function staleGl(ctx: CleanupCtx): Promise<GlRuntime[]> {
+async function staleGl(ctx: CleanupCtx): Promise<Array<GlRuntime>> {
 	const [list, inUse] = await Promise.all([ctx.run(FLATPAK_RUNTIME_SIZES, { timeoutMs: 60_000 }), driverVersions(ctx)]);
-	if (bad(list) || inUse.size === 0) return [];
+
+	if (bad(list) || inUse.size === 0) {
+		return [];
+	}
+
 	return lines(list.stdout).flatMap((l) => {
 		const [app = "", arch = "", branch = "", installation = "", size = ""] = l.split("\t").map((c) => c.trim());
 		const dashed = NVIDIA_GL.exec(app)?.[1];
-		if (!dashed || inUse.has(dotted(dashed))) return [];
+
+		if (!dashed || inUse.has(dotted(dashed))) {
+			return [];
+		}
+
 		return [{ ref: `${app}/${arch}/${branch}`, installation, bytes: parseSize(size, 1000) ?? 0 }];
 	});
 }
@@ -541,18 +699,27 @@ async function staleGl(ctx: CleanupCtx): Promise<GlRuntime[]> {
 /** Each old NVIDIA GL runtime, uninstalled by flatpak after pkcheck says polkit lets it without a dialog. */
 async function flatpakGl(ctx: CleanupCtx): Promise<Found> {
 	const stale = await staleGl(ctx);
-	if (stale.length === 0) return null;
-	const targets: [string, Target][] = stale.map((g) => {
+
+	if (stale.length === 0) {
+		return null;
+	}
+
+	const targets: Array<[string, Target]> = stale.map((g) => {
 		const measure = async () => {
 			const now = (await staleGl(ctx)).find((x) => glId(x) === glId(g));
+
 			return { bytes: now?.bytes ?? 0, key: now ? `${glId(now)}:${now.bytes}` : "" };
 		};
+
 		const scope = g.installation === "user" ? "--user" : "--system";
 		const argv = ["flatpak", "uninstall", scope, "-y", "--noninteractive", g.ref];
 		const action = scope === "--system" ? "org.freedesktop.Flatpak.runtime-uninstall" : undefined;
+
 		return [targetKey("flatpak-gl", glId(g)), commandTarget(ctx, argv, measure, `${glId(g)}:${g.bytes}`, action)];
 	});
+
 	const parts = stale.map((g) => ({ id: glId(g), label: g.ref, bytes: g.bytes, ticked: true }));
+
 	return { item: item("flatpak-gl", "safe", parts, { undo: "redownload" }), targets };
 }
 
@@ -561,12 +728,19 @@ async function devCache(ctx: CleanupCtx, id: keyof typeof DEV_CACHES): Promise<F
 	const tool = DEV_CACHES[id];
 	const dir = tool.dir(dirsOf(ctx.paths));
 	const probe = await ctx.run(tool.probe, { timeoutMs: 60_000 });
-	if (bad(probe) || !(await statOf(dir))?.isDirectory()) return null;
+
+	if (bad(probe) || !(await statOf(dir))?.isDirectory()) {
+		return null;
+	}
+
 	const measure = async () => {
 		const s = await measureTree(dir);
+
 		return { bytes: s.bytes, key: sigKey(s) };
 	};
+
 	const seen = await measure();
+
 	return {
 		item: item(id, "choice", [{ id: "all", label: dir, bytes: seen.bytes, ticked: false }], { undo: "redownload" }),
 		targets: [[targetKey(id, "all"), commandTarget(ctx, tool.clear, measure, seen.key)]],
@@ -576,7 +750,11 @@ async function devCache(ctx: CleanupCtx, id: keyof typeof DEV_CACHES): Promise<F
 /** A shown-only item: measured, never deleted, so it has no parts. */
 function shown(id: CleanupId, bytes: number | null, info?: CleanupItem["info"]): Found {
 	const it = { ...item(id, "shown", []), bytes };
-	if (info) it.info = info;
+
+	if (info) {
+		it.info = info;
+	}
+
 	return { item: it, targets: [] };
 }
 
@@ -585,6 +763,7 @@ async function tmp(ctx: CleanupCtx): Promise<Found> {
 	const r = await ctx.run(TMP_SIZE, { timeoutMs: 60_000 });
 	// du exits 1 for a folder it cannot read and still prints the total.
 	const bytes = Number(/^(\d+)/.exec(r.stdout)?.[1] ?? Number.NaN);
+
 	return Number.isFinite(bytes) && !r.timedOut ? shown("tmp", bytes) : null;
 }
 
@@ -592,6 +771,7 @@ async function tmp(ctx: CleanupCtx): Promise<Found> {
 async function journal(ctx: CleanupCtx): Promise<Found> {
 	const r = await ctx.run(JOURNAL_SIZE, { timeoutMs: 60_000 });
 	const bytes = bad(r) ? null : parseSize(/take up (\S+)/.exec(r.stdout)?.[1] ?? "", 1024);
+
 	return bytes === null ? null : shown("journal", bytes);
 }
 
@@ -601,12 +781,21 @@ async function kernels(ctx: CleanupCtx): Promise<Found> {
 		ctx.run(RUNNING_KERNEL, { timeoutMs: 60_000 }),
 		ctx.run(KERNELS, { timeoutMs: 60_000 }),
 	]);
-	if (bad(running) || bad(list)) return null;
+
+	if (bad(running) || bad(list)) {
+		return null;
+	}
+
 	const versions = lines(list.stdout)
 		.map((p) => p.replace(/^linux-image-/, ""))
 		.toSorted((a, b) => a.localeCompare(b, "en", { numeric: true }));
+
 	const newest = versions.at(-1);
-	if (!newest || versions.length < 2) return null;
+
+	if (!newest || versions.length < 2) {
+		return null;
+	}
+
 	return shown("kernels", null, { running: running.stdout.trim(), newest, count: versions.length });
 }
 
@@ -615,15 +804,20 @@ async function timeshift(ctx: CleanupCtx): Promise<Found> {
 	const r = await ctx.run(TIMESHIFT_SNAPSHOTS, { timeoutMs: 60_000 });
 	const names = bad(r) ? [] : lines(r.stdout).toSorted();
 	const newest = names.at(-1);
+
 	return newest ? shown("timeshift", null, { count: names.length, newest }) : null;
 }
 
 /** A shown item measured as the sum of the folders that exist; left out when none does. */
-async function shownTrees(id: CleanupId, roots: string[]): Promise<Found> {
+async function shownTrees(id: CleanupId, roots: Array<string>): Promise<Found> {
 	const there = (await Promise.all(roots.map(async (r) => ((await statOf(r))?.isDirectory() ? r : null)))).filter(
 		(r): r is string => r !== null,
 	);
-	if (there.length === 0) return null;
+
+	if (there.length === 0) {
+		return null;
+	}
+
 	return shown(id, (await measureAll(there)).bytes);
 }
 
@@ -631,16 +825,21 @@ async function shownTrees(id: CleanupId, roots: string[]): Promise<Found> {
 async function handBackups(ctx: CleanupCtx): Promise<Found> {
 	let bytes = 0;
 	let count = 0;
+
 	for (const dir of ctx.leftoverDirs) {
 		// oxlint-disable-next-line no-await-in-loop -- one folder at a time is enough for a handful of folders
 		for (const name of await readdir(dir).catch(() => [])) {
-			if (!HAND_COPY.test(name)) continue;
+			if (!HAND_COPY.test(name)) {
+				continue;
+			}
+
 			// oxlint-disable-next-line no-await-in-loop -- as above
 			const s = await measureTree(join(dir, name));
 			bytes += s.bytes;
 			count += 1;
 		}
 	}
+
 	return count === 0 ? null : shown("hand-backups", bytes, { count });
 }
 
@@ -651,11 +850,13 @@ async function handBackups(ctx: CleanupCtx): Promise<Found> {
 const at = (dir: string, c: () => Promise<Found>) => (isAbsolute(dir) ? [c] : []);
 
 /** Every candidate in the order the tab lists them, leaving out any whose folder is not an absolute path. */
-function candidates(ctx: CleanupCtx): (() => Promise<Found>)[] {
+function candidates(ctx: CleanupCtx): Array<() => Promise<Found>> {
 	const d = dirsOf(ctx.paths);
+
 	const dev = ctx.devCaches
 		? (["uv", "bun", "npm", "pip"] as const).flatMap((id) => at(DEV_CACHES[id].dir(d), () => devCache(ctx, id)))
 		: [];
+
 	return [
 		...at(d.cache, () => thumbnails(ctx)),
 		...at(d.data, () => trash(ctx)),
@@ -685,32 +886,39 @@ function candidates(ctx: CleanupCtx): (() => Promise<Found>)[] {
  * Measures every candidate at once and reports each item as it lands, in the tab's order, so a slow cache does not
  * hold back the quick ones. A candidate that throws is left out. Nothing is deleted.
  */
-export async function measureCandidates(ctx: CleanupCtx, onItem?: (items: CleanupItem[]) => void): Promise<Measured> {
+export async function measureCandidates(
+	ctx: CleanupCtx,
+	onItem?: (items: Array<CleanupItem>) => void,
+): Promise<Measured> {
 	const all = candidates(ctx);
-	const found: Found[] = all.map(() => null);
+	const found: Array<Found> = all.map(() => null);
 	await Promise.all(
 		all.map(async (c, i) => {
 			try {
 				found[i] = await c();
-			} catch (err) {
-				ctx.log(`Measuring failed: ${err instanceof Error ? err.message : String(err)}`);
+			} catch (error) {
+				ctx.log(`Measuring failed: ${error instanceof Error ? error.message : String(error)}`);
 			}
+
 			onItem?.(found.flatMap((f) => (f ? [f.item] : [])));
 		}),
 	);
 	const items = found.flatMap((f) => (f ? [f.item] : []));
 	const targets = new Map(found.flatMap((f) => f?.targets ?? []));
+
 	return { items, targets };
 }
 
 /** The picked parts that a measure knows, in the tab's order, each with its target. Unknown ids are dropped. */
-function pickedParts(picks: CleanupPick[], m: Measured) {
+function pickedParts(picks: Array<CleanupPick>, m: Measured) {
 	const wanted = new Map(picks.map((p) => [p.id, new Set(p.partIds)]));
+
 	return m.items.flatMap((it) =>
 		it.group === "shown"
 			? []
 			: it.parts.flatMap((p) => {
 					const t = m.targets.get(targetKey(it.id, p.id));
+
 					return wanted.get(it.id)?.has(p.id) && t ? [{ item: it, part: p, target: t }] : [];
 				}),
 	);
@@ -720,8 +928,9 @@ function pickedParts(picks: CleanupPick[], m: Measured) {
  * What the review sheet names: the bytes the picks free and the commands they run, each as its literal argv, with how
  * many parts and which items that is. Read-only commands (sudo -n true, pkcheck, the re-measures) are not listed.
  */
-export function review(picks: CleanupPick[], m: Measured) {
+export function review(picks: Array<CleanupPick>, m: Measured) {
 	const parts = pickedParts(picks, m);
+
 	return {
 		bytes: parts.reduce((a, p) => a + p.part.bytes, 0),
 		commands: parts.flatMap((p) => (p.target.argv ? [p.target.argv] : [])),
@@ -731,7 +940,7 @@ export function review(picks: CleanupPick[], m: Measured) {
 }
 
 /** Whether a pick removes packages, which is the one that needs the word typed. */
-export const needsTyping = (picks: CleanupPick[], m: Measured) =>
+export const needsTyping = (picks: Array<CleanupPick>, m: Measured) =>
 	pickedParts(picks, m).some((p) => p.item.typeToConfirm);
 
 /**
@@ -741,48 +950,67 @@ export const needsTyping = (picks: CleanupPick[], m: Measured) =>
  * next. onItem gets each item's outcome as it changes. The caller holds the run lock.
  */
 export async function clean(
-	picks: CleanupPick[],
+	picks: Array<CleanupPick>,
 	m: Measured,
 	ctx: CleanupCtx,
 	onItem: (o: CleanupOutcome) => void,
-): Promise<CleanupOutcome[]> {
+): Promise<Array<CleanupOutcome>> {
 	const parts = pickedParts(picks, m);
 	const sudo = parts.some((p) => p.target.root) ? !bad(await ctx.run(SUDO_CHECK, { timeoutMs: 60_000 })) : false;
-	const outcomes: CleanupOutcome[] = [];
+	const outcomes: Array<CleanupOutcome> = [];
+
 	for (const it of new Set(parts.map((p) => p.item))) {
 		const o: CleanupOutcome = { id: it.id, status: "working", freed: 0 };
 		onItem({ ...o });
 		let done = 0;
 		let skip: string | undefined;
 		let fail: string | undefined;
+
 		for (const { target } of parts.filter((p) => p.item === it)) {
 			// oxlint-disable-next-line no-await-in-loop -- one part at a time is the point: a measure must see no other delete
 			const before = await target.measure();
+
 			let held =
 				before.key !== target.seen ? MESSAGES.cleanChanged() : target.root && !sudo ? MESSAGES.cleanSudo() : null;
+
 			if (!held && target.pkcheck) {
 				const pkcheck = ["pkcheck", "--action-id", target.pkcheck, "--process", String(ctx.pid)];
+
 				// oxlint-disable-next-line no-await-in-loop -- as above
-				if (bad(await ctx.run(pkcheck, { timeoutMs: 60_000 }))) held = MESSAGES.cleanPolkit();
+				if (bad(await ctx.run(pkcheck, { timeoutMs: 60_000 }))) {
+					held = MESSAGES.cleanPolkit();
+				}
 			}
+
 			if (held) {
 				skip ??= held;
 				continue;
 			}
+
 			// oxlint-disable-next-line no-await-in-loop -- as above
 			const why = await target.remove();
 			// oxlint-disable-next-line no-await-in-loop -- as above
 			const after = await target.measure();
 			o.freed += Math.max(0, before.bytes - after.bytes);
-			if (why) fail ??= why;
-			else done += 1;
+
+			if (why) {
+				fail ??= why;
+			} else {
+				done += 1;
+			}
 		}
+
 		o.status = fail ? "failed" : done === 0 ? "skipped" : "done";
 		const detail = fail ?? skip;
-		if (detail) o.detail = detail;
+
+		if (detail) {
+			o.detail = detail;
+		}
+
 		ctx.log(`${it.id}: ${o.status}, freed ${o.freed} bytes${detail ? `: ${detail}` : ""}`);
 		outcomes.push(o);
 		onItem({ ...o });
 	}
+
 	return outcomes;
 }

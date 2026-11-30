@@ -4,7 +4,11 @@ test("first load shows Install 4 updates with the four ready apps ticked", async
 	await load(page);
 	await expect(page.getByTestId("install")).toHaveText("Install 4 updates");
 	await expect(sentence(page)).toHaveText("4 updates ready");
-	for (const key of ["zen", "fd", "wrangler", "cursor"]) await expect(page.getByTestId(`tick-${key}`)).toBeChecked();
+
+	for (const key of ["zen", "fd", "wrangler", "cursor"]) {
+		await expect(page.getByTestId(`tick-${key}`)).toBeChecked();
+	}
+
 	await expect(page.locator('input[data-testid^="tick-"]:not([data-testid="tick-all"]):checked')).toHaveCount(4);
 	await expect(page.getByTestId("selection")).toHaveText("4 selected · at least 110 MB");
 	await expect(page.getByTestId("selection")).toHaveAttribute("title", "Some sizes are not known until they download.");
@@ -16,11 +20,19 @@ test("a Shift-click ticks or unticks every ready app since the last one clicked"
 	// Ready to install lists Cursor, fd, wrangler, Zen Browser.
 	await page.getByTestId("tick-cursor").click();
 	await page.getByTestId("tick-wrangler").click({ modifiers: ["Shift"] });
-	for (const key of ["cursor", "fd", "wrangler"]) await expect(page.getByTestId(`tick-${key}`)).not.toBeChecked();
+
+	for (const key of ["cursor", "fd", "wrangler"]) {
+		await expect(page.getByTestId(`tick-${key}`)).not.toBeChecked();
+	}
+
 	await expect(page.getByTestId("tick-zen")).toBeChecked();
 	await page.getByTestId("tick-fd").click();
 	await page.getByTestId("tick-cursor").click({ modifiers: ["Shift"] });
-	for (const key of ["cursor", "fd", "zen"]) await expect(page.getByTestId(`tick-${key}`)).toBeChecked();
+
+	for (const key of ["cursor", "fd", "zen"]) {
+		await expect(page.getByTestId(`tick-${key}`)).toBeChecked();
+	}
+
 	await expect(page.getByTestId("tick-wrangler")).not.toBeChecked();
 	await expect(page.getByTestId("install")).toHaveText("Install 3 updates");
 	expect(await page.evaluate(() => window.getSelection()?.toString() ?? "")).toBe("");

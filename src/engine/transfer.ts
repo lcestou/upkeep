@@ -46,8 +46,10 @@ export type Transfer = {
  */
 function livePauses(pause: Record<string, unknown>, now: Date): Record<string, string> {
 	const from = now.getTime();
+
 	return only(pause, (x): x is string => {
 		const at = typeof x === "string" ? Date.parse(x) : Number.NaN;
+
 		return at > from && at <= from + 365 * 86_400_000;
 	});
 }
@@ -55,6 +57,7 @@ function livePauses(pause: Record<string, unknown>, now: Date): Record<string, s
 /** The current setup as a Transfer. A missing apps.toml is first seeded, as a check would. */
 export function exportSetup(paths: Paths, seedFile: string, now: Date): Transfer {
 	const state = loadState(paths);
+
 	return {
 		upkeep: 1,
 		exportedAt: now.toISOString(),
@@ -70,9 +73,18 @@ export function exportSetup(paths: Paths, seedFile: string, now: Date): Transfer
 
 /** Only the entries of a table whose value passes `keep`; anything else, such as a hand-edited file, reads as empty. */
 function only<T>(v: unknown, keep: (x: unknown) => x is T): Record<string, T> {
-	if (!isRecord(v)) return {};
+	if (!isRecord(v)) {
+		return {};
+	}
+
 	const out: Record<string, T> = {};
-	for (const [k, x] of Object.entries(v)) if (keep(x)) out[k] = x;
+
+	for (const [k, x] of Object.entries(v)) {
+		if (keep(x)) {
+			out[k] = x;
+		}
+	}
+
 	return out;
 }
 
@@ -84,8 +96,12 @@ function only<T>(v: unknown, keep: (x: unknown) => x is T): Record<string, T> {
  */
 function shellWord(a: string): string {
 	const plain = /^[\w@%+=:,./-]+$/;
-	if (plain.test(a) || a === "~" || (a.startsWith("~/") && plain.test(a.slice(2)))) return a;
-	return `'${a.replaceAll("'", "'\\''")}'`;
+
+	if (plain.test(a) || a === "~" || (a.startsWith("~/") && plain.test(a.slice(2)))) {
+		return a;
+	}
+
+	return `'${a.replaceAll("'", String.raw`'\''`)}'`;
 }
 
 /**
@@ -103,25 +119,35 @@ function shellWord(a: string): string {
  * where the code comes from (repo, or latest for a command app). Empty means the table only installs its release
  * files, without root.
  */
-export function commandsOf(spec: AppSpec): string[] {
-	const out: string[] = [];
-	const argv = (field: string, v: string[] | undefined) => {
-		if (v && v.length > 0) out.push(`${field}: ${v.map(shellWord).join(" ")}`);
+export function commandsOf(spec: AppSpec): Array<string> {
+	const out: Array<string> = [];
+
+	const argv = (field: string, v: Array<string> | undefined) => {
+		if (v && v.length > 0) {
+			out.push(`${field}: ${v.map(shellWord).join(" ")}`);
+		}
 	};
-	const steps = (field: string, v: string[] | undefined) => {
-		for (const step of v ?? []) out.push(`${field}: ${step}`);
+
+	const steps = (field: string, v: Array<string> | undefined) => {
+		for (const step of v ?? []) {
+			out.push(`${field}: ${step}`);
+		}
 	};
-	const tests = (field: string, v: Test[] | undefined) => {
+
+	const tests = (field: string, v: Array<Test> | undefined) => {
 		for (const t of v ?? []) {
 			argv(field, t.run);
+
 			if (t.url) {
 				const body =
 					t.body === undefined ? "" : ` ${shellWord(t.body.length > 200 ? `${t.body.slice(0, 200)}…` : t.body)}`;
+
 				out.push(`${field}: POST ${t.url}${body}`);
 			}
 		}
 	};
-	const services = (field: string, v: Service[] | undefined) => {
+
+	const services = (field: string, v: Array<Service> | undefined) => {
 		for (const s of v ?? []) {
 			argv(`${field} ${s.name} active`, s.active);
 			argv(`${field} ${s.name} stop`, s.stop);
@@ -129,41 +155,86 @@ export function commandsOf(spec: AppSpec): string[] {
 			argv(`${field} ${s.name} since`, s.since);
 		}
 	};
-	if (spec.kind === "deb" || spec.kind === "rpm")
+
+	if (spec.kind === "deb" || spec.kind === "rpm") {
 		out.push(`root: sudo -n ${packageInstall(spec.kind, "<release file>").join(" ")}`);
-	else if (spec.sudo) out.push(`root: sudo -n writes ${spec.dest ?? "dest"}`);
+	} else if (spec.sudo) {
+		out.push(`root: sudo -n writes ${spec.dest ?? "dest"}`);
+	}
+
 	argv("check", spec.check);
 	argv("update", spec.update);
 	argv("restore", spec.restore);
 	const args = spec.version_args;
 	const home = spec.dest?.startsWith("~/") && !spec.dest.split("/").includes("..");
 	const probe = args?.length === 1 && /^-{0,2}[A-Za-z][\w-]*$/.test(args[0] ?? "") && home;
-	if (args && spec.dest && !probe) argv("version_args", [spec.dest, ...args]);
+
+	if (args && spec.dest && !probe) {
+		argv("version_args", [spec.dest, ...args]);
+	}
+
 	argv("restart", spec.restart);
-	if (spec.relaunch) out.push(`relaunch: ends ${spec.process ?? "?"} and starts ${spec.dest ?? "?"}`);
+
+	if (spec.relaunch) {
+		out.push(`relaunch: ends ${spec.process ?? "?"} and starts ${spec.dest ?? "?"}`);
+	}
+
 	argv("commit", spec.commit);
 	argv("needs", spec.needs);
-	if (spec.dir) out.push(`move: ${spec.move ?? "ff"} ${spec.dir}`);
+
+	if (spec.dir) {
+		out.push(`move: ${spec.move ?? "ff"} ${spec.dir}`);
+	}
+
 	steps("build", spec.build);
 	steps("check_built", spec.check_built);
 	steps("undo", spec.undo);
-	for (const r of spec.record ?? []) argv("record", r.run);
-	for (const b of spec.busy ?? []) argv("busy", b.run);
+
+	for (const r of spec.record ?? []) {
+		argv("record", r.run);
+	}
+
+	for (const b of spec.busy ?? []) {
+		argv("busy", b.run);
+	}
+
 	services("pause", spec.pause);
 	services("serve", spec.serve);
+
 	for (const s of spec.serve ?? []) {
-		if (s.health) out.push(`serve ${s.name} health: GET ${s.health}`);
+		if (s.health) {
+			out.push(`serve ${s.name} health: GET ${s.health}`);
+		}
+
 		tests("serve test", s.test);
 	}
+
 	tests("test", spec.test);
+
 	// Read at every check while the app is on probation after an update: a file naming one makes Upkeep ask it.
-	if (spec.health) out.push(`health: GET ${spec.health}`);
-	for (const p of spec.place ?? []) out.push(`place: ${p.from} -> ${p.to}`);
-	for (const c of spec.config ?? []) out.push(`config: ${c.file} ${c.key ?? `${c.array} ${c.flag}`}`);
+	if (spec.health) {
+		out.push(`health: GET ${spec.health}`);
+	}
+
+	for (const p of spec.place ?? []) {
+		out.push(`place: ${p.from} -> ${p.to}`);
+	}
+
+	for (const c of spec.config ?? []) {
+		out.push(`config: ${c.file} ${c.key ?? `${c.array} ${c.flag}`}`);
+	}
+
 	// A restore swaps these folders for the point's copies, so a file naming them chooses what a restore overwrites.
-	for (const k of spec.keep_with_restore ?? []) out.push(`keep_with_restore: ${k}`);
+	for (const k of spec.keep_with_restore ?? []) {
+		out.push(`keep_with_restore: ${k}`);
+	}
+
 	const from = spec.repo ?? spec.latest;
-	if (out.length > 0 && from) out.unshift(`source: ${from}`);
+
+	if (out.length > 0 && from) {
+		out.unshift(`source: ${from}`);
+	}
+
 	return out;
 }
 
@@ -175,19 +246,22 @@ export function commandsOf(spec: AppSpec): string[] {
  */
 function sameness(spec: AppSpec): string {
 	const { name: _name, note: _note, auto: _auto, ...rest } = spec;
+
 	return JSON.stringify(Object.entries(rest).toSorted(([a], [b]) => a.localeCompare(b)));
 }
 
 const SETTING_SWITCHES = ["notify", "checkAtLogin", "selfAuto", "upkeepCommand", "waitExceptSecurity"] as const;
-const PROTECTIONS = ["waitUnmetered"] as const satisfies readonly ImportProtection[];
+const PROTECTIONS = ["waitUnmetered"] as const satisfies ReadonlyArray<ImportProtection>;
 
 /** Each protection the import would turn off that is on here, judged on the values as they would land. */
-function protectionsOff(paths: Paths, settings: Record<string, unknown>): ImportProtection[] {
+function protectionsOff(paths: Paths, settings: Record<string, unknown>): Array<ImportProtection> {
 	const now = loadState(paths).settings;
 	// SAFETY: clampSettings reads every field by its own checks; a wrong value takes its default.
 	const next = clampSettings({ ...now, ...(settings as Partial<Settings>) });
+
 	return PROTECTIONS.filter((k) => now[k] && !next[k]);
 }
+
 const EXTRA_SWITCHES = ["system", "systemInstall", "snapshotBeforeSystem", "cleanup", "devCaches"] as const;
 
 /**
@@ -200,16 +274,22 @@ function switchesOn(
 	paths: Paths,
 	settings: Record<string, unknown>,
 	extras: Record<string, unknown> | null,
-): ImportSwitch[] {
+): Array<ImportSwitch> {
 	const now = loadState(paths).settings;
 	// SAFETY: clampSettings reads every field by its own checks; a wrong value takes its default.
 	const next = clampSettings({ ...now, ...(settings as Partial<Settings>) });
-	const on: ImportSwitch[] = SETTING_SWITCHES.filter((k) => next[k] && !now[k]);
-	if (extras === null) return on;
+	const on: Array<ImportSwitch> = SETTING_SWITCHES.filter((k) => next[k] && !now[k]);
+
+	if (extras === null) {
+		return on;
+	}
+
 	const was = loadExtras(paths);
 	const will = clampExtras({ ...was, ...extras });
+
 	const flag = (x: ExtrasSettings, k: (typeof EXTRA_SWITCHES)[number]) =>
 		k === "system" ? x.system === "show" : x[k] === true;
+
 	return [...on, ...EXTRA_SWITCHES.filter((k) => flag(will, k) && !flag(was, k))];
 }
 
@@ -221,6 +301,7 @@ function waitLowered(paths: Paths, settings: Record<string, unknown>): ImportAsk
 	const from = loadState(paths).settings.waitDays;
 	// SAFETY: clampSettings reads every field by its own checks; a wrong value takes its default.
 	const to = clampSettings({ ...loadState(paths).settings, ...(settings as Partial<Settings>) }).waitDays;
+
 	return to < from ? { from, to } : undefined;
 }
 
@@ -252,41 +333,70 @@ export function importSetup(
 	now: Date,
 	sure = false,
 ):
-	| { ok: true; apps: number; kept: string[]; autoOff: string[] }
-	| { ok: false; problems: string[] }
+	| { ok: true; apps: number; kept: Array<string>; autoOff: Array<string> }
+	| { ok: false; problems: Array<string> }
 	| { ok: false; ask: ImportAsk } {
 	let doc: unknown;
+
 	try {
 		doc = JSON.parse(text);
-	} catch (err) {
-		return { ok: false, problems: [MESSAGES.importNotJson(err instanceof Error ? err.message : String(err))] };
+	} catch (error) {
+		return { ok: false, problems: [MESSAGES.importNotJson(error instanceof Error ? error.message : String(error))] };
 	}
-	if (!isRecord(doc)) return { ok: false, problems: [MESSAGES.importNotObject()] };
-	if (doc.upkeep !== 1) return { ok: false, problems: [MESSAGES.importWrongVersion()] };
-	if (typeof doc.apps !== "string") return { ok: false, problems: [MESSAGES.importNoApps()] };
+
+	if (!isRecord(doc)) {
+		return { ok: false, problems: [MESSAGES.importNotObject()] };
+	}
+
+	if (doc.upkeep !== 1) {
+		return { ok: false, problems: [MESSAGES.importWrongVersion()] };
+	}
+
+	if (typeof doc.apps !== "string") {
+		return { ok: false, problems: [MESSAGES.importNoApps()] };
+	}
+
 	const list = parseManifest(doc.apps, "apps");
-	if (list.errors.length > 0) return { ok: false, problems: list.errors };
+
+	if (list.errors.length > 0) {
+		return { ok: false, problems: list.errors };
+	}
+
 	const keys = new Set(list.apps.map((a) => a.key));
 	const mine = <T>(table: Record<string, T>) => Object.fromEntries(Object.entries(table).filter(([k]) => keys.has(k)));
+
 	const running = list.apps.flatMap((a) => {
 		const commands = commandsOf(a);
+
 		return commands.length > 0 ? [{ key: a.key, name: a.name, commands }] : [];
 	});
+
 	const settings = isRecord(doc.settings) ? doc.settings : {};
 	const turnsOn = switchesOn(paths, settings, isRecord(doc.extras) ? doc.extras : null);
 	const turnsOff = protectionsOff(paths, settings);
 	const waitDays = waitLowered(paths, settings);
 	// An empty string names no address, as a missing field does: this machine's stays.
 	const hook = typeof doc.webhook === "string" && doc.webhook.trim() !== "" ? doc.webhook.trim() : null;
-	if (hook !== null && addressProblem(hook))
+
+	if (hook !== null && addressProblem(hook)) {
 		return { ok: false, problems: [MESSAGES.importBadWebhook(maskAddress(hook))] };
+	}
+
 	// Only a new or changed address asks: it would start sending this machine's app list somewhere.
 	const hookBefore = readWebhook(paths);
 	const webhook = hook !== null && hook !== hookBefore ? hook : undefined;
+
 	if ((running.length > 0 || turnsOn.length > 0 || turnsOff.length > 0 || waitDays || webhook) && !sure) {
 		const ask: ImportAsk = { apps: running, plain: list.apps.length - running.length, turnsOn, turnsOff };
-		if (waitDays) ask.waitDays = waitDays;
-		if (webhook) ask.webhook = maskAddress(webhook);
+
+		if (waitDays) {
+			ask.waitDays = waitDays;
+		}
+
+		if (webhook) {
+			ask.webhook = maskAddress(webhook);
+		}
+
 		return { ok: false, ask };
 	}
 
@@ -298,42 +408,56 @@ export function importSetup(
 	const picks: Record<string, boolean> = {};
 	const prePicks: Record<string, boolean> = {};
 	const changed = new Set<string>();
+
 	for (const a of list.apps) {
 		const was = local.get(a.key);
+
 		if (was !== undefined && sameness(was) === sameness(a)) {
 			picks[a.key] = ours[a.key] ?? was.auto ?? false;
 			const pre = state.prerelease[a.key];
-			if (pre !== undefined) prePicks[a.key] = pre;
+
+			if (pre !== undefined) {
+				prePicks[a.key] = pre;
+			}
 		} else {
 			picks[a.key] = false;
 			changed.add(a.key);
 		}
 	}
+
 	const stays = (key: string) => keys.has(key) && !changed.has(key);
 	const wanted = only(doc.auto, (x): x is boolean => typeof x === "boolean");
 	// Only new or changed apps "came in off"; a matching app whose pick here is off simply kept it.
 	const autoOff = list.apps.filter((a) => changed.has(a.key) && (wanted[a.key] ?? a.auto ?? false)).map((a) => a.key);
 
-	const stamp = now.toISOString().replace(/[:.]/g, "-");
+	const stamp = now.toISOString().replaceAll(/[:.]/g, "-");
 	const files = [ensureManifest(paths, seedFile), join(paths.state, "state.json"), join(paths.state, "extras.json")];
 	// Each file that exists is kept as <file>.pre-import-<time>, so every import's starting point survives; one that
 	// does not exist yet is noted, so a rollback removes what the import created.
-	const kept: [string, string][] = [];
-	const absent: string[] = [];
+	const kept: Array<[string, string]> = [];
+	const absent: Array<string> = [];
 	// The menu entries of apps the import drops or changes: their switch goes off, and their files go once it is in.
-	let staleMenu: string[] = [];
+	let staleMenu: Array<string> = [];
+
 	try {
 		mkdirSync(paths.state, { recursive: true });
+
 		for (const f of files) {
 			if (!existsSync(f)) {
 				absent.push(f);
 				continue;
 			}
+
 			let copy = `${f}.pre-import-${stamp}`;
-			for (let n = 2; existsSync(copy); n++) copy = `${f}.pre-import-${stamp}-${n}`;
+
+			for (let n = 2; existsSync(copy); n++) {
+				copy = `${f}.pre-import-${stamp}-${n}`;
+			}
+
 			copyFileSync(f, copy);
 			kept.push([f, copy]);
 		}
+
 		writeAtomic(files[0] ?? "", doc.apps);
 		updateState(paths, (s) => {
 			// SAFETY: the next loadState clamps every field of settings, so a wrong value reads as its default, never as this.
@@ -362,26 +486,36 @@ export function importSetup(
 			s.origin = Object.fromEntries(Object.entries(s.origin).filter(([k]) => stays(k)));
 			s.swapped = Object.fromEntries(Object.entries(s.swapped).filter(([k]) => stays(k)));
 		});
+
 		if (isRecord(doc.extras)) {
 			// SAFETY: updateExtras clamps every field, so a wrong value reads as its default.
-			updateExtras(paths, doc.extras as Partial<ExtrasSettings>);
+			updateExtras(paths, doc.extras);
 		}
-		if (webhook) writeWebhook(paths, webhook);
-	} catch (err) {
-		const why = MESSAGES.importCouldNotWrite(err instanceof Error ? err.message : String(err));
+
+		if (webhook) {
+			writeWebhook(paths, webhook);
+		}
+	} catch (error) {
+		const why = MESSAGES.importCouldNotWrite(error instanceof Error ? error.message : String(error));
 		const stuck = rollBack(paths, kept, absent);
+
 		try {
-			if (webhook) writeWebhook(paths, hookBefore);
+			if (webhook) {
+				writeWebhook(paths, hookBefore);
+			}
 		} catch {
 			stuck.push(MESSAGES.importWebhookNotPutBack());
 		}
+
 		return {
 			ok: false,
 			problems:
 				stuck.length === 0 ? [MESSAGES.busySayNothingChanged(why)] : [MESSAGES.importSomeNotPutBack(why), ...stuck],
 		};
 	}
+
 	removeMenuFiles(staleMenu, paths);
+
 	return { ok: true, apps: list.apps.length, kept: kept.map(([, copy]) => copy), autoOff };
 }
 
@@ -390,18 +524,24 @@ export function importSetup(
  * state lock so the window's own writes wait) and removes each file the import created. Returns a line for every
  * file it could not put back, naming where its copy is.
  */
-function rollBack(paths: Paths, kept: [string, string][], absent: string[]): string[] {
-	const stuck: string[] = [];
+function rollBack(paths: Paths, kept: Array<[string, string]>, absent: Array<string>): Array<string> {
+	const stuck: Array<string> = [];
 	const state = join(paths.state, "state.json");
+
 	for (const [f, copy] of kept) {
 		try {
 			const put = () => writeAtomic(f, readFileSync(copy, "utf8"));
-			if (f === state) withStateLock(paths, put);
-			else put();
+
+			if (f === state) {
+				withStateLock(paths, put);
+			} else {
+				put();
+			}
 		} catch {
 			stuck.push(MESSAGES.importCopyFromBefore(f, copy));
 		}
 	}
+
 	for (const f of absent) {
 		try {
 			rmSync(f, { force: true });
@@ -409,5 +549,6 @@ function rollBack(paths: Paths, kept: [string, string][], absent: string[]): str
 			stuck.push(MESSAGES.importCreatedNotRemoved(f));
 		}
 	}
+
 	return stuck;
 }

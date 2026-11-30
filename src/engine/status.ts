@@ -42,17 +42,17 @@ export type Status = {
 	/** A live process holds the run lock: an install, a restore or an import is under way. */
 	running: boolean;
 	counts: Counts;
-	ready: StatusApp[];
+	ready: Array<StatusApp>;
 	/** Updates the person runs by hand (a manual app), apart from ready as the window keeps them. */
-	manual: StatusApp[];
-	held: StatusApp[];
-	failing: StatusApp[];
+	manual: Array<StatusApp>;
+	held: Array<StatusApp>;
+	failing: Array<StatusApp>;
 	/** Up-to-date apps whose row says something, such as a listed bad version it kept the app clear of. */
-	noted: StatusApp[];
+	noted: Array<StatusApp>;
 	/** Apps in the list the last check left no row for, by key and name. */
-	unchecked: { key: string; name: string }[];
+	unchecked: Array<{ key: string; name: string }>;
 	/** Apps on probation with a sign up since Upkeep updated them, whatever bucket they count in. */
-	watch: (Pick<StatusApp, "key" | "name" | "installed"> & { watch: Watch })[];
+	watch: Array<Pick<StatusApp, "key" | "name" | "installed"> & { watch: Watch }>;
 };
 
 /** The bucket a row counts in; a row still checking or in a run counts in none of them, only in apps. */
@@ -81,9 +81,10 @@ function bucket(a: AppState): "upToDate" | "ready" | "manual" | "held" | "failin
  * The counts of a list of rows, with listed (every app in apps.toml) adding the ones that have no row as unchecked.
  * Every row counts in apps, whatever its state. The one count status, its metrics and a notice all use.
  */
-export function countsOf(apps: AppState[], listed: { key: string }[] = []): Counts {
+export function countsOf(apps: Array<AppState>, listed: Array<{ key: string }> = []): Counts {
 	const known = new Set(apps.map((a) => a.key));
 	const unchecked = listed.filter((a) => !known.has(a.key)).length;
+
 	const counts: Counts = {
 		apps: apps.length + unchecked,
 		upToDate: 0,
@@ -93,21 +94,42 @@ export function countsOf(apps: AppState[], listed: { key: string }[] = []): Coun
 		failing: 0,
 		unchecked,
 	};
+
 	for (const a of apps) {
 		const b = bucket(a);
-		if (b) counts[b] += 1;
+
+		if (b) {
+			counts[b] += 1;
+		}
 	}
+
 	return counts;
 }
 
 /** A row as a status list names it, with its detail and what holds it only where the row has them. */
 function listedApp(a: AppState): StatusApp {
 	const out: StatusApp = { key: a.key, name: a.name, installed: a.installed, latest: a.latest };
-	if (a.detail) out.detail = a.detail;
-	if (a.status === "held" && a.paused) out.paused = a.paused;
-	if (a.status === "held" && a.skipped) out.skipped = a.skipped;
-	if (a.status === "held" && a.settles) out.settles = a.settles;
-	if (a.security) out.security = a.security;
+
+	if (a.detail) {
+		out.detail = a.detail;
+	}
+
+	if (a.status === "held" && a.paused) {
+		out.paused = a.paused;
+	}
+
+	if (a.status === "held" && a.skipped) {
+		out.skipped = a.skipped;
+	}
+
+	if (a.status === "held" && a.settles) {
+		out.settles = a.settles;
+	}
+
+	if (a.security) {
+		out.security = a.security;
+	}
+
 	return out;
 }
 
@@ -117,8 +139,12 @@ const versions = (a: Pick<StatusApp, "installed" | "latest">) =>
 
 /** " (security fix: CVE-…, GHSA-…)" when the waiting update fixes a security problem, " (security fix)" with no ID, else nothing. */
 export function securityNote(a: { security?: SecurityFix }): string {
-	if (!a.security) return "";
+	if (!a.security) {
+		return "";
+	}
+
 	const ids = a.security.ids.map((i) => i.id).join(", ");
+
 	return ids ? ` (security fix: ${ids})` : " (security fix)";
 }
 
@@ -140,6 +166,7 @@ export function heldLine(
 			: a.settles
 				? ` (offered from ${localDay(a.settles)})`
 				: "";
+
 	return `  HELD:   ${a.name} ${versions(a)}${why}${securityNote(a)}${a.detail ? ` ${a.detail}` : ""}`;
 }
 
@@ -148,10 +175,15 @@ export function heldLine(
  * apps.toml: one with no row counts as unchecked and in apps, since the rows alone would leave it out of the total.
  * The rows cannot tell an app added since the last check from one that check found not installed.
  */
-export function statusOf(snapshot: Snapshot, running: boolean, listed: { key: string; name: string }[] = []): Status {
+export function statusOf(
+	snapshot: Snapshot,
+	running: boolean,
+	listed: Array<{ key: string; name: string }> = [],
+): Status {
 	const of = (b: ReturnType<typeof bucket>) => snapshot.apps.filter((a) => bucket(a) === b);
 	const known = new Set(snapshot.apps.map((a) => a.key));
-	const unchecked = listed.filter((a) => !known.has(a.key)).map((a) => ({ key: a.key, name: a.name }));
+	const unchecked = listed.flatMap((a) => (known.has(a.key) ? [] : [{ key: a.key, name: a.name }]));
+
 	return {
 		version: snapshot.version,
 		checkedAt: snapshot.checkedAt,
@@ -178,21 +210,45 @@ const why = (a: StatusApp) => (a.detail ? ` ${a.detail}` : "");
  * The status as English lines for a terminal: the head line first, then one line per ready, by-hand, held and failing app,
  * then an up-to-date app whose row says something. A held line reads as `upkeep check` prints it (heldLine).
  */
-export function statusLines(s: Status): string[] {
+export function statusLines(s: Status): Array<string> {
 	const head = `Upkeep ${s.version}${s.running ? ", a run is in progress" : ""}`;
-	if (s.checkedAt === null) return [head, "No check has run yet."];
+
+	if (s.checkedAt === null) {
+		return [head, "No check has run yet."];
+	}
+
 	const c = s.counts;
+
 	const lines = [
 		head,
 		`Last check: ${s.checkedAt}`,
 		`${c.apps} apps: ${c.upToDate} up to date, ${c.ready} ready, ${c.held} held, ${c.failing} failing${c.manual > 0 ? `, ${c.manual} by hand` : ""}${c.unchecked > 0 ? `, ${c.unchecked} not checked yet or not installed` : ""}`,
 	];
-	for (const a of s.ready) lines.push(`  UPDATE: ${a.name} ${versions(a)}${securityNote(a)}${why(a)}`);
-	for (const a of s.manual) lines.push(`  BY HAND: ${a.name} ${versions(a)}${securityNote(a)}${why(a)}`);
-	for (const a of s.held) lines.push(heldLine(a));
-	for (const a of s.failing) lines.push(`  FAILED: ${a.name}${why(a)}`);
-	for (const a of s.noted) lines.push(`  NOTE:   ${a.name} ${a.installed ?? "unknown"}${why(a)}`);
-	for (const a of s.watch) lines.push(watchLine(a));
+
+	for (const a of s.ready) {
+		lines.push(`  UPDATE: ${a.name} ${versions(a)}${securityNote(a)}${why(a)}`);
+	}
+
+	for (const a of s.manual) {
+		lines.push(`  BY HAND: ${a.name} ${versions(a)}${securityNote(a)}${why(a)}`);
+	}
+
+	for (const a of s.held) {
+		lines.push(heldLine(a));
+	}
+
+	for (const a of s.failing) {
+		lines.push(`  FAILED: ${a.name}${why(a)}`);
+	}
+
+	for (const a of s.noted) {
+		lines.push(`  NOTE:   ${a.name} ${a.installed ?? "unknown"}${why(a)}`);
+	}
+
+	for (const a of s.watch) {
+		lines.push(watchLine(a));
+	}
+
 	return lines;
 }
 
@@ -209,13 +265,19 @@ const SIGN_WORDS = {
  */
 export function watchLine(a: Pick<StatusApp, "name" | "installed"> & { watch: Watch }): string {
 	const w = a.watch;
+
 	const seen =
 		w.sign === "crash" && w.crashes ? `crashed ${w.crashes} time${w.crashes === 1 ? "" : "s"}` : SIGN_WORDS[w.sign];
+
 	return `  WATCH:  ${a.name} ${a.installed ?? "unknown"} ${seen} since the update from ${w.from ?? "unknown"} on ${localDay(w.at)}`;
 }
 
 /** A Prometheus label value: backslash, double quote and newline escaped, as the text format requires. */
-const label = (v: string) => v.replaceAll("\\", "\\\\").replaceAll('"', '\\"').replaceAll("\n", "\\n");
+const label = (v: string) =>
+	v
+		.replaceAll("\\", String.raw`\\`)
+		.replaceAll('"', String.raw`\"`)
+		.replaceAll("\n", String.raw`\n`);
 
 /**
  * The status in Prometheus's text format, for node_exporter's textfile collector: the version, the last check's
@@ -226,6 +288,7 @@ const label = (v: string) => v.replaceAll("\\", "\\\\").replaceAll('"', '\\"').r
  */
 export function metricsText(s: Status): string {
 	const at = s.checkedAt ? Math.floor(Date.parse(s.checkedAt) / 1000) : 0;
+
 	const lines = [
 		"# HELP upkeep_info The running Upkeep's version.",
 		"# TYPE upkeep_info gauge",
@@ -254,5 +317,6 @@ export function metricsText(s: Status): string {
 				`upkeep_update_ready{app="${label(a.key)}",installed="${label(a.installed ?? "")}",latest="${label(a.latest ?? "")}"} 1`,
 		),
 	];
+
 	return `${lines.join("\n")}\n`;
 }

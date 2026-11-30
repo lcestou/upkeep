@@ -1,4 +1,5 @@
-import { type Engine, REASON_NOTHING } from "../engine/engine";
+import { REASON_NOTHING } from "../engine/engine";
+import type { Engine } from "../engine/engine";
 
 /** The waits between checks while a start at login finds no network: a slow Wi-Fi first, then a longer gap. */
 const OFFLINE_RETRY_MS = [30_000, 120_000, 300_000];
@@ -11,11 +12,15 @@ const OFFLINE_RETRY_MS = [30_000, 120_000, 300_000];
 export async function checkAtStart(
 	engine: Pick<Engine, "check" | "offline">,
 	wait: (ms: number) => Promise<void> = Bun.sleep,
-	delays: number[] = OFFLINE_RETRY_MS,
+	delays: Array<number> = OFFLINE_RETRY_MS,
 ): Promise<void> {
 	await engine.check(undefined, { quietOffline: delays.length > 0 });
+
 	for (const [i, ms] of delays.entries()) {
-		if (!engine.offline()) return;
+		if (!engine.offline()) {
+			return;
+		}
+
 		// oxlint-disable-next-line no-await-in-loop -- each try waits for the one before it
 		await wait(ms);
 		// oxlint-disable-next-line no-await-in-loop -- each try waits for the one before it
@@ -34,9 +39,17 @@ export async function checkAndRetry(
 	held: "metered" | "battery" | undefined,
 ): Promise<"metered" | "battery" | undefined> {
 	await engine.check();
-	if (!held || engine.offline()) return held;
+
+	if (!held || engine.offline()) {
+		return held;
+	}
+
 	const r = await engine.installAuto();
-	if (r.wait) return r.wait;
+
+	if (r.wait) {
+		return r.wait;
+	}
+
 	// A busy or checking refusal decided nothing: the apps still wait. Only a start, or none left ready, ends it.
 	return r.started || r.reason === REASON_NOTHING ? undefined : held;
 }

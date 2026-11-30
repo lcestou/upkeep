@@ -9,24 +9,38 @@ import { checkSource, tagCommitOf } from "./source";
 let t: ReturnType<typeof tempHome>;
 let release: Record<string, unknown> = {};
 let comparison: Record<string, unknown> | null = null;
-let fetched: string[] = [];
+let fetched: Array<string> = [];
+
 beforeEach(() => {
 	t = tempHome("source-check");
 	release = { tag_name: "v0.9.0", html_url: "https://github.com/o/srv/releases/tag/v0.9.0", body: "Notes." };
 	comparison = null;
 	fetched = [];
 });
+
 afterEach(() => t.cleanup());
 
 const commits = Array.from({ length: 30 }, (_, i) => ({ sha: `c${i}`, commit: { message: `title ${i}\nbody` } }));
 
 const fakeFetch: FetchLike = async (url) => {
 	fetched.push(url);
-	if (url.endsWith("/releases/latest")) return Response.json(release);
-	if (url.includes("/compare/"))
+
+	if (url.endsWith("/releases/latest")) {
+		return Response.json(release);
+	}
+
+	if (url.includes("/compare/")) {
 		return comparison ? Response.json(comparison) : new Response('{"message":"Not Found"}', { status: 404 });
-	if (url.includes("/commits?")) return Response.json(commits);
-	if (url.endsWith("/dist-tags")) return Response.json({ latest: "0.2.2-rc.1", alpha: "0.2.2-alpha.3" });
+	}
+
+	if (url.includes("/commits?")) {
+		return Response.json(commits);
+	}
+
+	if (url.endsWith("/dist-tags")) {
+		return Response.json({ latest: "0.2.2-rc.1", alpha: "0.2.2-alpha.3" });
+	}
+
 	return new Response("", { status: 404 });
 };
 
@@ -36,11 +50,19 @@ const COMMIT = ["sh", "-c", "print the built commit"];
 function ctx(answers: Record<string, string | null>) {
 	const { run, calls } = strictRun((argv) => {
 		const out = answers[argv.join(" ")];
+
 		// A remote that does not answer leaves the tag's commit unread, which every older case expects.
-		if (out === undefined && argv.includes("ls-remote")) return { code: 128, stdout: "", stderr: "", timedOut: false };
-		if (out === undefined) return undefined;
+		if (out === undefined && argv.includes("ls-remote")) {
+			return { code: 128, stdout: "", stderr: "", timedOut: false };
+		}
+
+		if (out === undefined) {
+			return undefined;
+		}
+
 		return out === null ? { code: 127, stdout: "", stderr: "", timedOut: false } : ok(out);
 	});
+
 	const c: KindCtx = {
 		paths: t.paths,
 		run,
@@ -50,6 +72,7 @@ function ctx(answers: Record<string, string | null>) {
 		log: () => {},
 		stage: () => {},
 	};
+
 	return { c, calls };
 }
 
@@ -67,17 +90,20 @@ const srv = (extra: Partial<AppSpec> = {}): AppSpec => ({
 
 const A = "a".repeat(40);
 const B = "b".repeat(40);
+
 const LS_DIR = (home: string) =>
 	["git", "-C", `${home}/srv`, "ls-remote", "origin", "refs/tags/v0.9.0", "refs/tags/v0.9.0^{}"].join(" ");
 
 test("a release ahead of the built commit is ready and carries the newest commits", async () => {
 	comparison = { status: "ahead", ahead_by: 569 };
+
 	// An annotated tag: the peeled ^{} line is the commit the build must find.
 	const { c, calls } = ctx({
 		[PROBE.join(" ")]: "f2918cabb\n",
 		[COMMIT.join(" ")]: "f2918cabb\n",
 		[LS_DIR(t.paths.home)]: `${A}\trefs/tags/v0.9.0\n${B}\trefs/tags/v0.9.0^{}\n`,
 	});
+
 	const r = await checkSource(srv(), c);
 	expect(r).toMatchObject({
 		installed: "f2918cabb",
@@ -162,13 +188,15 @@ test("the check's first line is the version as written: prereleases compare in f
 		latest: "0.2.2-rc.1",
 		status: "fresh",
 	});
-	for (const out of ["\n0.2.2", "   \n0.2.2", "  "])
+
+	for (const out of ["\n0.2.2", "   \n0.2.2", "  "]) {
 		// oxlint-disable-next-line no-await-in-loop -- one case at a time, each with its own runner
 		expect(await checkSource(spec, ctx({ [PROBE.join(" ")]: out }).c)).toMatchObject({
 			installed: null,
 			status: "problem",
 			detail: "Version probe failed: The version probe printed nothing.",
 		});
+	}
 });
 
 test("a source row without check takes the old path and probes dest", async () => {
@@ -177,10 +205,12 @@ test("a source row without check takes the old path and probes dest", async () =
 	// A lightweight tag has only its own line, which is the commit.
 	const ls = ["git", "ls-remote", "https://github.com/tmux/tmux.git", "refs/tags/3.6a", "refs/tags/3.6a^{}"];
 	const { c, calls } = ctx({ [`${dest} --version`]: "tmux 3.6", [ls.join(" ")]: `${A}\trefs/tags/3.6a\n` });
+
 	const r = await checkSource(
 		{ key: "tmux", name: "tmux", kind: "source", repo: "tmux/tmux", dest, build: ["make"] },
 		c,
 	);
+
 	expect(r).toMatchObject({ installed: "3.6", latest: "3.6a", status: "ready", target: { commit: A } });
 	expect(calls.map((x) => x.argv)).toEqual([[dest, "--version"], ls]);
 });
@@ -213,10 +243,12 @@ test("a bad latest whose release list cannot be read is a problem, not a pass", 
 
 test("a bad latest from another source than repo's releases rests, and repo's release list is never read for it", async () => {
 	const { c } = ctx({ [PROBE.join(" ")]: "0.2.0\n" });
+
 	const r = await checkSource(
 		srv({ commit: undefined, latest: "npm-tags:srv", bad_versions: ["0.2.2-rc.1"], bad_reason: "eats data" }),
 		c,
 	);
+
 	expect(r).toMatchObject({
 		installed: "0.2.0",
 		latest: "0.2.0",

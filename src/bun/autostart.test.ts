@@ -5,14 +5,19 @@ import { join } from "node:path";
 import { autostartEntry, autostartFile, syncAutostart, syncMenuExec } from "./autostart";
 import { entryArgv } from "./self-shim";
 
-const dirs: string[] = [];
+const dirs: Array<string> = [];
+
 function configDir(): string {
 	const dir = mkdtempSync(join(tmpdir(), "upkeep-autostart-"));
 	dirs.push(dir);
+
 	return join(dir, ".config", "upkeep");
 }
+
 afterEach(() => {
-	for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+	for (const dir of dirs.splice(0)) {
+		rmSync(dir, { recursive: true, force: true });
+	}
 });
 
 test("the entry sits beside Upkeep's config directory, under autostart", () => {
@@ -64,8 +69,13 @@ test("an entry can start Upkeep through the start script, and what it writes run
 	const text = autostartEntry(argv, "/i");
 	const exec = text.split("\n").find((l) => l.startsWith("Exec=")) ?? "";
 	expect(exec.startsWith('Exec=env UPKEEP_BACKGROUND=1 "sh" "-c" "')).toBe(true);
+
 	// Undo the two escapes a desktop entry applies, then let a shell read the line as the session would.
-	const line = exec.slice("Exec=".length).replaceAll("%%", "%").replaceAll("\\\\", "\\");
+	const line = exec
+		.slice("Exec=".length)
+		.replaceAll("%%", "%")
+		.replaceAll(String.raw`\\`, "\\");
+
 	mkdirSync(join(root, "app", "bin"), { recursive: true });
 	const log = join(dir, "started");
 	writeFileSync(join(root, "app", "bin", "launcher"), `#!/bin/sh\necho "bg=$UPKEEP_BACKGROUND" >> "${log}"\n`, {
@@ -78,11 +88,13 @@ test("an entry can start Upkeep through the start script, and what it writes run
 test("a plain root gives an Exec line with no escapes, which dex and every desktop read the same, and it starts", () => {
 	const dir = configDir();
 	const root = join(dir, "dev.afk.upkeep", "stable");
+
 	const exec = (
 		autostartEntry(entryArgv(root), "/i")
 			.split("\n")
 			.find((l) => l.startsWith("Exec=")) ?? ""
 	).slice(5);
+
 	expect(exec).not.toMatch(/[\\$`]/);
 	mkdirSync(join(root, "app", "bin"), { recursive: true });
 	const log = join(dir, "started");
@@ -98,12 +110,12 @@ test("a menu entry's own Exec line is replaced once; the person's line, other se
 	mkdirSync(dir, { recursive: true });
 	const file = join(dir, "Upkeep.desktop");
 	const launcher = "/h/stable/app/bin/launcher";
-	const sync = (command: string[]) => syncMenuExec(file, command, launcher, "upkeep-start.sh");
+	const sync = (command: Array<string>) => syncMenuExec(file, command, launcher, "upkeep-start.sh");
 	expect(sync(["sh", "-c", "x"])).toBe(false);
 	// As the installer writes it: the line starts this install's launcher.
 	writeFileSync(file, `[Desktop Entry]\nName=Upkeep\nExec=${launcher}\nIcon=/i\n`);
 	expect(sync(["sh", "-c", 'echo "$0" upkeep-start.sh', "/root dir"])).toBe(true);
-	const mine = 'Exec="sh" "-c" "echo \\\\"\\\\$0\\\\" upkeep-start.sh" "/root dir"';
+	const mine = String.raw`Exec="sh" "-c" "echo \\"\\$0\\" upkeep-start.sh" "/root dir"`;
 	expect(readFileSync(file, "utf8")).toBe(`[Desktop Entry]\nName=Upkeep\n${mine}\nIcon=/i\n`);
 	expect(sync(["sh", "-c", 'echo "$0" upkeep-start.sh', "/root dir"])).toBe(false);
 	// A line that already runs the start script is Upkeep's too, and follows a moved install.
@@ -122,6 +134,7 @@ test("a menu entry's own Exec line is replaced once; the person's line, other se
 		expect(sync(["sh"]), exec).toBe(false);
 		expect(readFileSync(file, "utf8")).toBe(theirs);
 	}
+
 	// The installer quotes the path; both spellings are its line.
 	writeFileSync(file, `[Desktop Entry]\nExec="${launcher}"\n`);
 	expect(sync(["sh"])).toBe(true);

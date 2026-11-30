@@ -1,59 +1,84 @@
 import { expect, test } from "bun:test";
 import { ptr } from "bun:ffi";
-import { activateEvent, createRaiser, openX11, type X11 } from "./raise";
+import { activateEvent, createRaiser, openX11 } from "./raise";
+import type { X11 } from "./raise";
 
 const CLIENT_LIST = 101n;
 const WM_PID = 102n;
 const ACTIVE_WINDOW = 103n;
+
 const ATOMS = new Map([
 	["_NET_CLIENT_LIST", CLIENT_LIST],
 	["_NET_WM_PID", WM_PID],
 	["_NET_ACTIVE_WINDOW", ACTIVE_WINDOW],
 ]);
+
 const ROOT = 1n;
 
-/** A fake Xlib: windows and their 32-bit properties, served from real memory the way Xlib hands them back. */
-function fakeX(props: Map<string, bigint[]>, display = true) {
-	const kept: BigUint64Array[] = [];
-	const sent: { win: bigint; mask: number; ev: BigUint64Array }[] = [];
-	const freed: bigint[] = [];
-	const x = {
-		XOpenDisplay: () => (display ? 7n : 0n),
-		XDefaultRootWindow: () => ROOT,
-		XInternAtom: (_d: unknown, name: Uint8Array) => ATOMS.get(Buffer.from(name).toString().replace("\0", "")) ?? 0n,
-		XGetWindowProperty: (...a: unknown[]) => {
-			const [win, prop] = [a[1] as bigint, a[2] as bigint];
-			const items = props.get(`${win}:${prop}`);
-			if (!items) return 1;
-			const buf = new BigUint64Array(items);
-			kept.push(buf);
-			(a[8] as Int32Array)[0] = 32;
-			(a[9] as BigUint64Array)[0] = BigInt(items.length);
-			(a[11] as BigUint64Array)[0] = BigInt(ptr(buf));
-			return 0;
-		},
-		XFree: (p: bigint) => (freed.push(p), 1),
-		XSendEvent: (_d: unknown, win: bigint, _p: number, mask: number, ev: BigUint64Array) => (
-			sent.push({ win, mask, ev }),
-			1
-		),
-		XFlush: () => 1,
-	};
-	return { x: x as unknown as X11, sent, freed };
+/** Xlib's calls as plain functions: X11 without the brand dlopen puts on each symbol. */
+/**
+ * The memory behind a pointer argument raise.ts hands Xlib, which is always a typed array; the fake reads and writes
+ * through it as Xlib would write through the pointer.
+ */
+function memory(arg: unknown): ArrayBufferView {
+	if (!ArrayBuffer.isView(arg)) {
+		throw new Error("the fake Xlib was handed a pointer that is not a typed array");
+	}
+
+	return arg;
 }
 
-const props = (pids: [bigint, number][]) =>
-	new Map<string, bigint[]>([
+/** The 64-bit words at a pointer argument, `n` of them, sharing its memory. */
+const longs = (arg: unknown, n = 1) => new BigUint64Array(memory(arg).buffer, memory(arg).byteOffset, n);
+
+/** A fake Xlib: windows and their 32-bit properties, served from real memory the way Xlib hands them back. */
+function fakeX(props: Map<string, Array<bigint>>, display = true) {
+	const kept: Array<BigUint64Array> = [];
+	const sent: Array<{ win: bigint; mask: number; ev: BigUint64Array }> = [];
+	const freed: Array<bigint> = [];
+
+	const x: X11 = {
+		XOpenDisplay: () => (display ? 7n : 0n),
+		XDefaultRootWindow: () => ROOT,
+		XInternAtom: (_d, name) =>
+			ATOMS.get(
+				Buffer.from(memory(name).buffer, memory(name).byteOffset, memory(name).byteLength).toString().replace("\0", ""),
+			) ?? 0n,
+		XGetWindowProperty: (_d, win, prop, _o, _l, _del, _type, _typeOut, format, count, _after, data) => {
+			const items = props.get(`${win}:${prop}`);
+
+			if (!items) {
+				return 1;
+			}
+
+			const buf = new BigUint64Array(items);
+			kept.push(buf);
+			new Int32Array(memory(format).buffer, memory(format).byteOffset, 1)[0] = 32;
+			longs(count)[0] = BigInt(items.length);
+			longs(data)[0] = BigInt(ptr(buf));
+
+			return 0;
+		},
+		XFree: (p) => (freed.push(p), 1),
+		XSendEvent: (_d, win, _p, mask, ev) => (sent.push({ win, mask, ev: longs(ev, memory(ev).byteLength / 8) }), 1),
+		XFlush: () => 1,
+	};
+
+	return { x, sent, freed };
+}
+
+const props = (pids: Array<[bigint, number]>) =>
+	new Map<string, Array<bigint>>([
 		[`${ROOT}:${CLIENT_LIST}`, pids.map(([w]) => w)],
-		...pids.map(([w, pid]): [string, bigint[]] => [`${w}:${WM_PID}`, [BigInt(pid)]]),
+		...pids.map(([w, pid]): [string, Array<bigint>] => [`${w}:${WM_PID}`, [BigInt(pid)]]),
 	]);
 
 test("the event is a pager's _NET_ACTIVE_WINDOW request for the window", () => {
-	const ev = activateEvent(0xe00003n, 103n);
+	const ev = activateEvent(0xe0_00_03n, 103n);
 	const view = new DataView(ev.buffer);
 	expect(ev.byteLength).toBe(192);
 	expect(view.getInt32(0, true)).toBe(33);
-	expect(ev[4]).toBe(0xe00003n);
+	expect(ev[4]).toBe(0xe0_00_03n);
 	expect(ev[5]).toBe(103n);
 	expect(view.getInt32(48, true)).toBe(32);
 	expect([ev[7], ev[8], ev[9]]).toEqual([2n, 0n, 0n]);
@@ -66,6 +91,7 @@ test("raises the managed window whose pid is this process's, through the root wi
 			[11n, 1234],
 		]),
 	);
+
 	expect(createRaiser(x)(1234)).toBe(true);
 	expect(sent).toHaveLength(1);
 	expect(sent[0]?.win).toBe(ROOT);

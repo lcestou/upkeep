@@ -29,22 +29,18 @@ import {
 	takeBackup,
 	takePoint,
 } from "./backup";
-import { alsoOf, scan as scanFor, suggest as suggestFor, type DiscoverCtx } from "./discover";
+import { alsoOf, scan as scanFor, suggest as suggestFor } from "./discover";
+import type { DiscoverCtx } from "./discover";
 import { readCopies } from "./extras/system";
 import { managedSpecs } from "./managers";
-import { type FetchLike, GITHUB_API, githubToken, isFailure, type Rate } from "./github";
+import { GITHUB_API, githubToken, isFailure } from "./github";
+import type { FetchLike, Rate } from "./github";
 import { checkClaudePlugins, installClaudePlugins } from "./kinds/plugins";
 import { checkCommand, installCommand, tagOf } from "./kinds/command";
 import { isPackage } from "./kinds/package";
 import { fill } from "./kinds/tree";
-import {
-	type Checked,
-	type KindCtx,
-	type Outcome,
-	REASON_UNRECOVERED,
-	readInstalled,
-	type Target,
-} from "./kinds/context";
+import { REASON_UNRECOVERED, readInstalled } from "./kinds/context";
+import type { Checked, KindCtx, Outcome, Target } from "./kinds/context";
 import {
 	canList,
 	canRestore,
@@ -58,20 +54,22 @@ import {
 	probeInstalled,
 	versionTarget,
 } from "./kinds/release";
-import { type Ahead, canFetchEarly, createAhead } from "./ahead";
+import { canFetchEarly, createAhead } from "./ahead";
+import type { Ahead } from "./ahead";
 import { recoverTree, restoreBuilt } from "./kinds/built";
 import { guardRepo } from "./repoid";
 import { checkSource, installSource } from "./kinds/source";
 import { cutTable, ensureManifest, loadCatalogue, loadManifest, relift, replaceManifest, tomlTable } from "./manifest";
 import { dropTree, sweepTrash } from "./drop";
 import { entryOwners, foreignEntry, removeMenu, writeMenu } from "./menu";
-import { expandHome, type Paths } from "./paths";
+import { expandHome } from "./paths";
+import type { Paths } from "./paths";
 import { canHoldSleep, holdSleep, LOCK_LINES, waitReason } from "./power";
-import { endGroup, killTree, type Run, type RunOpts, runsAsRoot, stepName } from "./run";
+import { endGroup, killTree, runsAsRoot, stepName } from "./run";
+import type { Run, RunOpts } from "./run";
 import { earliestStart, isRunning } from "./running";
 import {
 	appendHistory,
-	type KnownRow,
 	loadRows,
 	saveRows,
 	claimLock,
@@ -86,11 +84,10 @@ import {
 	readInflight,
 	readRunLog,
 	releaseLock,
-	type RunLog,
 	stageWeights,
-	type State,
 	updateState,
 } from "./store";
+import type { KnownRow, RunLog, State } from "./store";
 import { launchDetached, restartApp, terminate } from "./restart";
 import { isNewer, isPrerelease } from "./version";
 import { notesSpan } from "./notes";
@@ -105,7 +102,7 @@ export type EngineDeps = {
 	/** Asks a process to quit for Restart now. Default SIGTERM; tests pass a recorder. */
 	signal?: (pid: number) => void;
 	/** Starts an app again for Restart now, detached; null once started, else why not. Tests pass a recorder so nothing real starts. */
-	launch?: (argv: string[]) => Promise<string | null>;
+	launch?: (argv: Array<string>) => Promise<string | null>;
 	paths: Paths;
 	seedManifest: string;
 	/** The folder of tested tables Add app looks in first, one file per app. Without it Add app only guesses. */
@@ -144,7 +141,7 @@ export type Engine = {
 	snapshot(): Snapshot;
 	subscribe(listener: (e: EngineEvent) => void): () => void;
 	/** quietOffline: an app whose check found no network keeps the row it had, so a start before the network is up shows nothing failed. */
-	check(keys?: string[], opts?: { quietOffline?: boolean }): Promise<void>;
+	check(keys?: Array<string>, opts?: { quietOffline?: boolean }): Promise<void>;
 	/** Whether the last check found the network down: some app could not reach its forge and none that asks one got an answer. */
 	offline(): boolean;
 	/**
@@ -152,7 +149,7 @@ export type Engine = {
 	 * automatic run, set only by installAuto, which never takes a versionless row the person held, paused or skipped,
 	 * even one held after readyKeys listed it. Without it (Run now, the person's press) a versionless row always runs.
 	 */
-	install(keys: string[], now?: boolean, auto?: boolean): Promise<{ started: boolean; reason?: string }>;
+	install(keys: Array<string>, now?: boolean, auto?: boolean): Promise<{ started: boolean; reason?: string }>;
 	stopAfterCurrent(): void;
 	/**
 	 * Ends the run now: a cuttable step of the current app is cut and the app put back; a step that is never cut (a
@@ -205,9 +202,9 @@ export type Engine = {
 	 * once now. Either way nothing is written. A network fault on that ask keeps the token. The next request uses it.
 	 */
 	setToken(token: string | null): Promise<"ok" | "shape" | "refused">;
-	history(limit: number): HistoryRow[];
-	runLog(runId: string): LogLine[];
-	readyKeys(autoOnly: boolean): string[];
+	history(limit: number): Array<HistoryRow>;
+	runLog(runId: string): Array<LogLine>;
+	readyKeys(autoOnly: boolean): Array<string>;
 	/**
 	 * Installs the ready apps marked automatic. With "wait for an unmetered connection" on, nothing starts while the
 	 * connection is metered or the machine is on battery, and wait says which; a pressed Install never comes here.
@@ -215,12 +212,12 @@ export type Engine = {
 	installAuto(): Promise<{ started: boolean; reason?: string; wait?: "metered" | "battery" }>;
 	/** Resolves when no check or run is in progress. */
 	idle(): Promise<void>;
-	suggest(input: string, asset?: string): Promise<{ suggestions: Suggestion[]; problem?: string }>;
-	scan(): Promise<{ suggestions: Suggestion[] }>;
-	addApps(specs: AppSpec[]): Promise<{ added: string[]; problems: { key: string; detail: string }[] }>;
+	suggest(input: string, asset?: string): Promise<{ suggestions: Array<Suggestion>; problem?: string }>;
+	scan(): Promise<{ suggestions: Array<Suggestion> }>;
+	addApps(specs: Array<AppSpec>): Promise<{ added: Array<string>; problems: Array<{ key: string; detail: string }> }>;
 	removeApp(key: string): Promise<{ ok: boolean; detail?: string }>;
 	/** Finishes or undoes a built update that was interrupted. Install and restore call it first; check never does. */
-	recover(): Promise<{ key: string; name: string; version: string | null; ok: boolean }[]>;
+	recover(): Promise<Array<{ key: string; name: string; version: string | null; ok: boolean }>>;
 };
 
 /** The kinds an owner can add from the window. */
@@ -254,21 +251,30 @@ const LOCAL_CHECKS = new Set(["claude-plugins"]);
  * check fetches got an answer. Command and manual apps fetch their latest version too, so their answer counts. A
  * partial outage (one host down, another up) is not offline.
  */
-function offlineIn(list: AppSpec[], found: Map<string, Checked | null>): boolean {
+function offlineIn(list: Array<AppSpec>, found: Map<string, Checked | null>): boolean {
 	const rows = list.flatMap((s) => {
 		const c = found.get(s.key);
+
 		return c ? [{ c, local: LOCAL_CHECKS.has(s.kind) }] : [];
 	});
+
 	return rows.some((r) => r.c.offline) && !rows.some((r) => !r.local && r.c.status !== "problem");
 }
 
 /** Runs fn with at most n in flight at once. */
 function limiter(n: number): <T>(fn: () => Promise<T>) => Promise<T> {
 	let active = 0;
-	const waiting: (() => void)[] = [];
+	const waiting: Array<() => void> = [];
+
 	return async (fn) => {
-		if (active >= n) await new Promise<void>((r) => waiting.push(r));
+		if (active >= n) {
+			await new Promise<void>((r) => {
+				waiting.push(r);
+			});
+		}
+
 		active++;
+
 		try {
 			return await fn();
 		} finally {
@@ -284,12 +290,14 @@ const pad = (n: number) => String(n).padStart(2, "0");
 /** A run id in local time with four random characters, so two runs in one second still get distinct logs. */
 export function stamp(d: Date): string {
 	const rand = Math.random().toString(36).slice(2, 6);
+
 	return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}-${rand}`;
 }
 
 /** The table as a check reads it: the person's pre-release switch (switches, read once per check) over the table's own field. */
 function effective(spec: AppSpec, switches: Record<string, boolean>): AppSpec {
 	const pre = switches[spec.key];
+
 	return pre === undefined ? spec : { ...spec, prerelease: pre };
 }
 
@@ -309,13 +317,14 @@ function checkOne(spec: AppSpec, ctx: KindCtx): Promise<Checked | null> {
 }
 
 /** A built app's stages until its first update's timings exist: the build is most of the wait. */
-const BUILT_WEIGHTS: [Stage, number][] = [
+const BUILT_WEIGHTS: Array<[Stage, number]> = [
 	["download", 5],
 	["backup", 5],
 	["build", 60],
 	["install", 15],
 	["verify", 15],
 ];
+
 /** A .deb, .rpm or a command app that keeps a restore point shows a backup stage its default stem has no room for. */
 const POINT_WEIGHTS = {
 	deb: [
@@ -335,10 +344,10 @@ const POINT_WEIGHTS = {
 		["install", 75],
 		["verify", 15],
 	],
-} satisfies Record<"deb" | "rpm" | "command", [Stage, number][]>;
+} satisfies Record<"deb" | "rpm" | "command", Array<[Stage, number]>>;
 
 /** A step a kind runs now: its argv, whether Stop now may cut it, and its pid once it started. */
-type InStep = { argv: string[]; cuttable: boolean; pid?: number; waitedOn?: boolean };
+type InStep = { argv: Array<string>; cuttable: boolean; pid?: number; waitedOn?: boolean };
 
 /** A finished install is "updated" in the run's results; failures keep their own word. */
 const resultOf = (r: Outcome["result"]): RunResult["result"] => (r === "done" ? "updated" : r);
@@ -352,8 +361,13 @@ const DAY_MS = 86_400_000;
  */
 export function settlesAt(publishedAt: string | undefined, days: number, now: Date): string | undefined {
 	const at = Date.parse(publishedAt ?? "");
-	if (days <= 0 || Number.isNaN(at)) return undefined;
+
+	if (days <= 0 || Number.isNaN(at)) {
+		return undefined;
+	}
+
 	const until = at + days * DAY_MS;
+
 	return until > now.getTime() ? new Date(until).toISOString() : undefined;
 }
 
@@ -369,6 +383,7 @@ const SECURITY_RESERVE = 50;
  */
 function fixOf(state: State, key: string, c: Pick<Checked, "installed" | "latest">): SecurityFix | undefined {
 	const look = state.security[key];
+
 	return look?.fix && look.latest === c.latest && isNewer(c.installed, c.latest) ? look.fix : undefined;
 }
 
@@ -394,7 +409,7 @@ export function createEngine(deps: EngineDeps): Engine {
 	const apps = new Map<string, AppState>();
 	const checked = new Map<string, Checked>();
 	const targets = new Map<string, Target>();
-	let specs: AppSpec[] = [];
+	let specs: Array<AppSpec> = [];
 	let rate: Rate | null = null;
 	let checkedAt: string | null = null;
 	let token: string | null = null;
@@ -405,6 +420,7 @@ export function createEngine(deps: EngineDeps): Engine {
 	/** The step a kind waits on now, so Stop now can say what it waits for when the step is one it never cuts. */
 	let inStep: InStep | null = null;
 	let log: RunLog | null = null;
+
 	let run: RunState = {
 		id: null,
 		phase: "idle",
@@ -425,34 +441,51 @@ export function createEngine(deps: EngineDeps): Engine {
 			}
 		}
 	};
+
 	const emitApp = (a: AppState) =>
 		emit({ type: "app", app: { ...a, restorePoints: [...a.restorePoints], stages: [...a.stages] } });
+
 	const emitRun = () => emit({ type: "run", run: { ...run, results: [...run.results] } });
 	const emitMeta = () => emit({ type: "meta", rate, checkedAt, settings: loadState(paths).settings });
+
 	const say = (key: string | null, text: string) => {
 		const line: LogLine = { at: deps.now().toISOString(), key, text };
 		// No event of its own: the window reads the line's time from the log event itself.
 		const a = key ? apps.get(key) : undefined;
-		if (a?.status === "working") a.activeAt = line.at;
+
+		if (a?.status === "working") {
+			a.activeAt = line.at;
+		}
+
 		try {
 			log?.write(line);
 		} catch {
 			// A full disk or a read-only log must not stop the run: the line still goes out as an event.
 		}
+
 		emit({ type: "log", line });
 	};
 
-	function loadSpecs(): AppSpec[] {
+	function loadSpecs(): Array<AppSpec> {
 		const file = ensureManifest(paths, deps.seedManifest);
 		const { apps: list, errors } = loadManifest(file);
-		for (const e of errors) say(null, `apps.toml: ${e}`);
+
+		for (const e of errors) {
+			say(null, `apps.toml: ${e}`);
+		}
+
 		specs = list;
+
 		return list;
 	}
+
 	loadSpecs();
 	// Read once: the catalogue ships with the app and does not change while it runs.
 	const catalogue = deps.catalogueDir ? loadCatalogue(deps.catalogueDir) : { apps: [], errors: [] };
-	for (const e of catalogue.errors) say(null, e);
+
+	for (const e of catalogue.errors) {
+		say(null, e);
+	}
 
 	sweepTrash(paths);
 
@@ -460,9 +493,11 @@ export function createEngine(deps: EngineDeps): Engine {
 	const interrupted = new Map<string, string>();
 	// Only when this process can claim run.lock: another process's install in progress is not a leftover.
 	const leftover = readInflight(paths);
+
 	// A built update's marker is only reported here, so check and history stay read-only; recover() acts on it.
-	if (leftover?.tree) interrupted.set(leftover.key, MESSAGES.interruptedRestoreFromRow(leftover.backupVersion ?? ""));
-	else if (leftover && claimLock(paths, process.pid, deps.procRoot)) {
+	if (leftover?.tree) {
+		interrupted.set(leftover.key, MESSAGES.interruptedRestoreFromRow(leftover.backupVersion ?? ""));
+	} else if (leftover && claimLock(paths, process.pid, deps.procRoot)) {
 		const name = specs.find((s) => s.key === leftover.key)?.name ?? leftover.key;
 		interrupted.set(
 			leftover.key,
@@ -476,13 +511,16 @@ export function createEngine(deps: EngineDeps): Engine {
 		// Only files beside dest: the marker is a file on disk, and recovery touches nothing anywhere else.
 		const beside = leftover.files?.filter((f) => dirname(resolve(f)) === dirname(resolve(leftover.dest)));
 		const files = beside?.length ? beside : spec ? installedFiles(spec, leftover.dest, paths.home) : [leftover.dest];
-		for (const f of new Set([leftover.dest, ...files]))
+
+		for (const f of new Set([leftover.dest, ...files])) {
 			try {
 				// A folder app's is a directory.
 				rmSync(`${f}.upkeep-new`, { recursive: true, force: true });
 			} catch {
 				// A root-owned leftover (a sudo install) is not ours to delete; it stays, and the start goes on.
 			}
+		}
+
 		clearInflight(paths);
 		releaseLock(paths);
 	}
@@ -497,7 +535,10 @@ export function createEngine(deps: EngineDeps): Engine {
 
 	/** Checks the apps whose switch changed during a check or run, once nothing is under way; a later change waits again. */
 	function checkStale(): void {
-		if (stale.size === 0 || run.phase !== "idle" || starting) return;
+		if (stale.size === 0 || run.phase !== "idle" || starting) {
+			return;
+		}
+
 		const keys = [...stale];
 		stale.clear();
 		void engine.check(keys);
@@ -506,15 +547,18 @@ export function createEngine(deps: EngineDeps): Engine {
 	function kindCtx(key: string, overrides: Partial<KindCtx> = {}): KindCtx {
 		const cancel = stopNow.signal;
 		const start = deps.run.start;
+
 		const cancellable: Run = async (argv, opts) => {
 			const mine: InStep = { argv, cuttable: opts?.cuttable === true };
 			inStep = mine;
 			const a = apps.get(key);
 			const working = a?.status === "working" ? a : undefined;
+
 			if (working) {
 				working.step = { at: deps.now().toISOString(), limitMs: opts?.timeoutMs ?? null };
 				emitApp(working);
 			}
+
 			try {
 				return await deps.run(argv, {
 					cancel,
@@ -525,15 +569,23 @@ export function createEngine(deps: EngineDeps): Engine {
 					},
 				});
 			} finally {
-				if (inStep === mine) inStep = null;
+				if (inStep === mine) {
+					inStep = null;
+				}
+
 				if (working?.status === "working" && working.step) {
 					working.step = undefined;
+
 					// The step Stop now waited on has ended: the put-back that follows is not that wait.
-					if (mine.waitedOn) working.waiting = undefined;
+					if (mine.waitedOn) {
+						working.waiting = undefined;
+					}
+
 					emitApp(working);
 				}
 			}
 		};
+
 		return {
 			paths,
 			run: start ? Object.assign(cancellable, { start }) : cancellable,
@@ -544,14 +596,18 @@ export function createEngine(deps: EngineDeps): Engine {
 			log: (text) => say(key, text),
 			stage: (stage, pct) => {
 				const a = apps.get(key);
+
 				if (a && a.status === "working") {
 					a.stage = stage;
 					a.stagePct = pct;
 					a.activeAt = deps.now().toISOString();
 					emitApp(a);
 				}
+
 				// The current app's own download has the line to itself; early downloads start once it moves on.
-				if (key === run.currentKey) ahead?.gate(stage !== "download");
+				if (key === run.currentKey) {
+					ahead?.gate(stage !== "download");
+				}
 			},
 			onRate: (r) => {
 				rate = r;
@@ -572,13 +628,17 @@ export function createEngine(deps: EngineDeps): Engine {
 	/** Apps whose Restart now is under way. */
 	const restarting = new Set<string>();
 	/** The run under way's queue, which addToRun appends to; null outside a run. */
-	let runQueue: AppSpec[] | null = null;
+	let runQueue: Array<AppSpec> | null = null;
 	/** The run under way's early downloads; null outside a run. */
 	let ahead: Ahead | null = null;
 	/** A retry's first-pass order, which the order on screen keeps. */
-	let runBase: string[] = [];
+	let runBase: Array<string> = [];
+
 	/** The order the view shows: a retry's first pass as it was, then what this pass adds, in the order it runs. */
-	const shownOrder = (queue: AppSpec[]) => [...runBase, ...queue.map((s) => s.key).filter((k) => !runBase.includes(k))];
+	const shownOrder = (queue: Array<AppSpec>) => [
+		...runBase,
+		...queue.flatMap((s) => (runBase.includes(s.key) ? [] : [s.key])),
+	];
 
 	/**
 	 * Whether the app still runs a process from before its install. The entry goes once none does:
@@ -586,13 +646,22 @@ export function createEngine(deps: EngineDeps): Engine {
 	 */
 	function restartNeeded(spec: AppSpec): boolean {
 		const at = loadState(paths).restart[spec.key];
-		if (!at) return false;
+
+		if (!at) {
+			return false;
+		}
+
 		const dest = spec.dest ? expandHome(spec.dest, paths.home) : undefined;
 		const started = earliestStart({ kind: spec.kind, dest, process: spec.process }, deps.procRoot);
-		if (started !== null && started < Date.parse(at)) return true;
+
+		if (started !== null && started < Date.parse(at)) {
+			return true;
+		}
+
 		updateState(paths, (s) => {
 			delete s.restart[spec.key];
 		});
+
 		return false;
 	}
 
@@ -600,26 +669,37 @@ export function createEngine(deps: EngineDeps): Engine {
 	function restartFlag(spec: AppSpec): boolean {
 		if (!restartWanted(spec)) {
 			// A reminder saved before command-line tools stopped getting one: it is dropped, not shown.
-			if (loadState(paths).restart[spec.key])
+			if (loadState(paths).restart[spec.key]) {
 				updateState(paths, (s) => {
 					delete s.restart[spec.key];
 				});
+			}
+
 			return false;
 		}
-		if (WATCHED.has(spec.kind)) return restartNeeded(spec);
+
+		if (WATCHED.has(spec.kind)) {
+			return restartNeeded(spec);
+		}
+
 		return apps.get(spec.key)?.restartToApply ?? false;
 	}
 
 	/** Whether restoring this point would put settings back: it saved some that the table still names. */
 	function pointPutsSettingsBack(spec: AppSpec, version: string): boolean {
 		const named = new Set((spec.keep_with_restore ?? []).map((c) => configPath(c, paths.home)));
+
 		return (readMeta(join(backupDir(paths, spec.key), version))?.config ?? []).some((c) => named.has(c.path));
 	}
 
 	/** Whether the app has a live process, by dest or process name; false for an app with neither. */
 	function runningNow(spec: AppSpec): boolean {
-		if (!spec.dest && !spec.process) return false;
+		if (!spec.dest && !spec.process) {
+			return false;
+		}
+
 		const dest = spec.dest ? expandHome(spec.dest, paths.home) : undefined;
+
 		return isRunning({ kind: spec.kind, dest, process: spec.process }, deps.procRoot);
 	}
 
@@ -643,6 +723,7 @@ export function createEngine(deps: EngineDeps): Engine {
 		const swapped = state.swapped[spec.key];
 		const held = state.hold[spec.key] === true || (c.status === "ready" && (changed || swapped !== undefined));
 		const skip = state.skip[spec.key];
+
 		const detail =
 			c.status !== "ready"
 				? c.detail
@@ -651,23 +732,46 @@ export function createEngine(deps: EngineDeps): Engine {
 					: changed
 						? MESSAGES.releaseChanged(tag)
 						: c.detail;
+
 		const until = state.pause[spec.key];
+
 		// Shown on a Fresh row too, so pausing an app that is up to date still says until when.
 		// A hold wins over a pause, so a held row never says Paused until.
 		const paused =
 			!held && spec.kind !== "manual" && until !== undefined && Date.parse(until) > deps.now().getTime()
 				? until
 				: undefined;
+
 		const none = { settles: undefined, paused, security };
-		if (c.status !== "ready") return { status: c.status, held, detail, ...none };
-		if (held) return { status: "held", held, skipped: skip, detail, ...none };
-		if (paused) return { status: "held", held, skipped: skip, detail, ...none };
-		if (skip !== undefined && skip === c.latest) return { status: "held", held, skipped: skip, detail, ...none };
+
+		if (c.status !== "ready") {
+			return { status: c.status, held, detail, ...none };
+		}
+
+		if (held) {
+			return { status: "held", held, skipped: skip, detail, ...none };
+		}
+
+		if (paused) {
+			return { status: "held", held, skipped: skip, detail, ...none };
+		}
+
+		if (skip !== undefined && skip === c.latest) {
+			return { status: "held", held, skipped: skip, detail, ...none };
+		}
+
 		// A manual app is run by the person, so it never waits: Install now anyway could not run it.
-		if (spec.kind === "manual") return { status: "manual", held, detail, ...none };
+		if (spec.kind === "manual") {
+			return { status: "manual", held, detail, ...none };
+		}
+
 		const skipsWait = security !== undefined && state.settings.waitExceptSecurity;
 		const settles = skipsWait ? undefined : settlesAt(c.publishedAt, state.settings.waitDays, deps.now());
-		if (settles) return { status: "held", held, detail, settles, paused, security };
+
+		if (settles) {
+			return { status: "held", held, detail, settles, paused, security };
+		}
+
 		return { status: "ready", held, detail, ...none };
 	}
 
@@ -681,25 +785,40 @@ export function createEngine(deps: EngineDeps): Engine {
 		const t = c.target;
 		const a = t?.asset;
 		const hash = a?.digest ?? (a?.sum ? `${a.sum.algo}:${a.sum.hex}` : null);
-		if (!t || !a || !hash || t.locked) return;
+
+		if (!t || !a || !hash || t.locked) {
+			return;
+		}
+
 		const was = loadState(paths).seen[key];
-		if (was?.tag === t.tag && was.file === a.name && was.hash === hash) return;
+
+		if (was?.tag === t.tag && was.file === a.name && was.hash === hash) {
+			return;
+		}
+
 		const sameKind = was?.hash.split(":")[0] === hash.split(":")[0];
 		updateState(paths, (s) => {
-			if (s.changed[key] !== undefined && s.changed[key] !== t.tag) delete s.changed[key];
-			if (c.status === "ready" && was?.tag === t.tag && was.file === a.name && sameKind) s.changed[key] = t.tag;
+			if (s.changed[key] !== undefined && s.changed[key] !== t.tag) {
+				delete s.changed[key];
+			}
+
+			if (c.status === "ready" && was?.tag === t.tag && was.file === a.name && sameKind) {
+				s.changed[key] = t.tag;
+			}
+
 			s.seen[key] = { tag: t.tag, file: a.name, hash };
 		});
 	}
 
 	// What else keeps each app up to date, worked out once per check from the system's Flatpak and Snap lists.
-	let alsoNotes = new Map<string, string[]>();
+	let alsoNotes = new Map<string, Array<string>>();
 	// Other tools' menu entries by the program they start, read once per check rather than once per row.
 	let owners = new Map<string, string>();
 
-	function buildApp(spec: AppSpec, c: Checked, history: HistoryRow[]): AppState {
+	function buildApp(spec: AppSpec, c: Checked, history: Array<HistoryRow>): AppState {
 		const state = loadState(paths);
 		const restorable = canRestore(spec);
+
 		const app: AppState = {
 			key: spec.key,
 			name: spec.name,
@@ -741,20 +860,30 @@ export function createEngine(deps: EngineDeps): Engine {
 						: undefined,
 			),
 		};
+
 		const note = interrupted.get(spec.key);
+
 		if (note) {
 			app.status = "problem";
 			app.detail = note;
 			interrupted.delete(spec.key);
 		}
+
 		return app;
 	}
 
 	/** An AppImage row's menu switch; nothing for another kind. Reads the applications folder on every call. */
-	function menuOf(spec: AppSpec, menu: Record<string, string[]>): Pick<AppState, "menu" | "menuDetail"> {
-		if (spec.kind !== "appimage") return {};
-		if (menu[spec.key]) return { menu: "on" };
+	function menuOf(spec: AppSpec, menu: Record<string, Array<string>>): Pick<AppState, "menu" | "menuDetail"> {
+		if (spec.kind !== "appimage") {
+			return {};
+		}
+
+		if (menu[spec.key]) {
+			return { menu: "on" };
+		}
+
 		const other = foreignEntry(owners, destOf(spec, { paths }));
+
 		return other ? { menu: "elsewhere", menuDetail: MESSAGES.menuElsewhere(other) } : { menu: "off" };
 	}
 
@@ -766,9 +895,14 @@ export function createEngine(deps: EngineDeps): Engine {
 	 */
 	async function refreshMenu(spec: AppSpec): Promise<void> {
 		const had = loadState(paths).menu[spec.key];
-		if (!had || spec.kind !== "appimage") return;
+
+		if (!had || spec.kind !== "appimage") {
+			return;
+		}
+
 		const ctx = { paths, run: deps.run };
 		const dest = destOf(spec, { paths });
+
 		// An entry that would start a file no longer there is worse than none.
 		if (!existsSync(dest)) {
 			await removeMenu(had, ctx);
@@ -776,13 +910,18 @@ export function createEngine(deps: EngineDeps): Engine {
 				delete s.menu[spec.key];
 			});
 			say(spec.key, `Removed the menu entry: ${dest} is not there any more.`);
+
 			return;
 		}
+
 		const r = await writeMenu(spec.key, dest, ctx);
+
 		if ("problem" in r) {
 			say(spec.key, r.problem);
+
 			return;
 		}
+
 		await removeMenu(
 			had.filter((f) => !r.files.includes(f)),
 			ctx,
@@ -792,24 +931,34 @@ export function createEngine(deps: EngineDeps): Engine {
 		});
 	}
 
-	function accept(spec: AppSpec, c: Checked | null, history: HistoryRow[]): void {
+	function accept(spec: AppSpec, c: Checked | null, history: Array<HistoryRow>): void {
 		if (!c) {
 			apps.delete(spec.key);
 			checked.delete(spec.key);
 			targets.delete(spec.key);
+
 			return;
 		}
+
 		// A skip clears itself once a version newer than the skipped one appears.
 		const skip = loadState(paths).skip[spec.key];
-		if (skip !== undefined && c.latest && isNewer(skip, c.latest))
+
+		if (skip !== undefined && c.latest && isNewer(skip, c.latest)) {
 			updateState(paths, (s) => {
 				delete s.skip[spec.key];
 			});
+		}
+
 		noteRelease(spec.key, c);
 		checked.set(spec.key, c);
 		chosen.delete(spec.key);
-		if (c.target) targets.set(spec.key, c.target);
-		else targets.delete(spec.key);
+
+		if (c.target) {
+			targets.set(spec.key, c.target);
+		} else {
+			targets.delete(spec.key);
+		}
+
 		const app = buildApp(spec, c, history);
 		apps.set(spec.key, app);
 		emitApp(app);
@@ -824,27 +973,45 @@ export function createEngine(deps: EngineDeps): Engine {
 	 */
 	async function lookFor(spec: AppSpec, c: Checked, ctx: KindCtx): Promise<void> {
 		const { installed, latest } = c;
+
 		try {
 			const was = loadState(paths).security[spec.key];
+
 			if (c.status !== "ready" || !installed || !latest || !isNewer(installed, latest)) {
-				if (was)
+				if (was) {
 					updateState(paths, (s) => {
 						delete s.security[spec.key];
 					});
+				}
+
 				return;
 			}
-			if (was?.latest === latest && was.complete) return;
+
+			if (was?.latest === latest && was.complete) {
+				return;
+			}
+
 			// Read before the release list too: with the budget low, nothing more goes to GitHub and the look stays incomplete.
 			const low = rate !== null && rate.remaining < SECURITY_RESERVE;
+
 			// A low budget learns nothing new for a latest already looked at: keep that answer rather than lose its advisories.
-			if (low && was?.latest === latest) return;
+			if (low && was?.latest === latest) {
+				return;
+			}
+
 			let notes = c.notes ? [c.notes] : [];
 			let listed = !low || !canList(spec);
+
 			if (canList(spec) && !low) {
 				const list = await allReleases(spec, ctx);
-				if (isFailure(list)) listed = false;
-				else notes = notesSpan(list, installed, latest, spec.prerelease === true).releases.map((r) => r.notes);
+
+				if (isFailure(list)) {
+					listed = false;
+				} else {
+					notes = notesSpan(list, installed, latest, spec.prerelease === true).releases.map((r) => r.notes);
+				}
 			}
+
 			const github = {
 				cacheDir: join(paths.cache, "github"),
 				token: ctx.token,
@@ -852,12 +1019,13 @@ export function createEngine(deps: EngineDeps): Engine {
 				onRate: ctx.onRate,
 				api: ctx.api,
 			};
+
 			const r = await lookSecurity(spec, installed, latest, notes, { fetch: ctx.fetch, github: low ? null : github });
 			updateState(paths, (s) => {
 				s.security[spec.key] = { latest, fix: r.fix, complete: r.complete && listed };
 			});
-		} catch (err) {
-			ctx.log(`Could not look for a security fix: ${err instanceof Error ? err.message : String(err)}`);
+		} catch (error) {
+			ctx.log(`Could not look for a security fix: ${error instanceof Error ? error.message : String(error)}`);
 		}
 	}
 
@@ -865,7 +1033,7 @@ export function createEngine(deps: EngineDeps): Engine {
 	let lastOffline = false;
 
 	/** quietOffline keeps a row that found no network as it was before, and leaves it and the check time unsaved. */
-	async function doCheck(keys?: string[], quietOffline = false): Promise<void> {
+	async function doCheck(keys?: Array<string>, quietOffline = false): Promise<void> {
 		const list = loadSpecs().filter((s) => !keys || keys.includes(s.key));
 		run = {
 			...run,
@@ -878,13 +1046,16 @@ export function createEngine(deps: EngineDeps): Engine {
 		};
 		log = openRunLog(paths, run.id ?? "check");
 		emitRun();
+
 		for (const s of list) {
 			const a = apps.get(s.key);
+
 			if (a) {
 				a.status = "checking";
 				emitApp(a);
 			}
 		}
+
 		token = await freshToken(true);
 		const history = readHistory(paths, 1000);
 		const all = loadSpecs();
@@ -897,13 +1068,19 @@ export function createEngine(deps: EngineDeps): Engine {
 		const fetchSlot = limiter(8);
 		const probeSlot = limiter(4);
 		const limitedFetch: FetchLike = (url, init) => fetchSlot(() => deps.fetch(url, init));
-		const limitedRun: Run = Object.assign((argv: string[], opts?: RunOpts) => probeSlot(() => deps.run(argv, opts)), {
-			start: deps.run.start,
-		});
+
+		const limitedRun: Run = Object.assign(
+			(argv: Array<string>, opts?: RunOpts) => probeSlot(() => deps.run(argv, opts)),
+			{
+				start: deps.run.start,
+			},
+		);
+
 		const done = () => {
 			run.index += 1;
 			emitRun();
 		};
+
 		const switches = loadState(paths).prerelease;
 		const found = new Map<string, Checked | null>();
 		const kept = new Set<string>();
@@ -911,11 +1088,13 @@ export function createEngine(deps: EngineDeps): Engine {
 			list.map(async (spec) => {
 				const before = checked.get(spec.key);
 				let c: Checked | null;
+
 				try {
 					const ctx = kindCtx(spec.key, { fetch: limitedFetch, run: limitedRun });
 					const eff = effective(spec, switches);
 					c = await checkOne(eff, ctx);
-					if (c && !c.offline)
+
+					if (c && !c.offline) {
 						await guardRepo(
 							spec,
 							c.status === "ready",
@@ -929,28 +1108,45 @@ export function createEngine(deps: EngineDeps): Engine {
 							},
 							ctx.log,
 						);
-					if (c && !c.offline) await lookFor(eff, c, ctx);
-				} catch (err) {
+					}
+
+					if (c && !c.offline) {
+						await lookFor(eff, c, ctx);
+					}
+				} catch (error) {
 					c = {
 						installed: null,
 						latest: null,
 						status: "problem",
-						detail: err instanceof Error ? err.message : String(err),
+						detail: error instanceof Error ? error.message : String(error),
 					};
 				}
+
 				found.set(spec.key, c);
+
 				// A row with nothing before it (a first start, an app just added) stays out of the list until a check gets through.
 				if (quietOffline && c?.offline) {
 					kept.add(spec.key);
-					if (before) accept(spec, before, history);
-				} else accept(spec, c, history);
+
+					if (before) {
+						accept(spec, before, history);
+					}
+				} else {
+					accept(spec, c, history);
+				}
+
 				done();
 			}),
 		);
 		await watchApps(list);
 		lastOffline = offlineIn(list, found);
-		if (quietOffline && lastOffline) say(null, "No network yet: the rows keep what the last check found");
-		else checkedAt = deps.now().toISOString();
+
+		if (quietOffline && lastOffline) {
+			say(null, "No network yet: the rows keep what the last check found");
+		} else {
+			checkedAt = deps.now().toISOString();
+		}
+
 		// A row that answered is stamped now even when the check found no network; a kept row keeps its own stamp.
 		rememberRows(
 			list.filter((s) => !kept.has(s.key)),
@@ -970,32 +1166,50 @@ export function createEngine(deps: EngineDeps): Engine {
 	 * ends here, sign or not, setting on or off, and its row's sign comes down. A sign that is new is logged and shown
 	 * on the row.
 	 */
-	async function watchApps(list: AppSpec[]): Promise<void> {
+	async function watchApps(list: Array<AppSpec>): Promise<void> {
 		const state = loadState(paths);
 		const now = deps.now();
+
 		const on = list.flatMap((s) => {
 			const p = state.probation[s.key];
+
 			return p ? [{ spec: s, p }] : [];
 		});
-		const over = on.filter(({ p }) => expired(p, now)).map(({ spec }) => spec.key);
-		if (over.length > 0)
+
+		const over = on.flatMap(({ spec, p }) => (expired(p, now) ? [spec.key] : []));
+
+		if (over.length > 0) {
 			updateState(paths, (s) => {
-				for (const key of over) delete s.probation[key];
+				for (const key of over) {
+					delete s.probation[key];
+				}
 			});
+		}
+
 		for (const key of over) {
 			const a = apps.get(key);
+
 			if (a?.watch) {
 				a.watch = undefined;
 				emitApp(a);
 			}
 		}
-		if (!state.settings.watchUpdates) return;
+
+		if (!state.settings.watchUpdates) {
+			return;
+		}
+
 		// A record with a sign is not read again: the sign stays as it is until the person answers or the days run out.
 		const live = on.filter(({ p }) => !expired(p, now) && !p.sign);
-		if (live.length === 0) return;
+
+		if (live.length === 0) {
+			return;
+		}
+
 		// Back as far before the oldest update as it is ago, so each app's before and after spans are both read.
 		const oldest = Math.min(...live.map(({ p }) => Date.parse(p.at)));
 		const crashes = await readCrashes(deps.run, oldest - (now.getTime() - oldest));
+
 		const seen = await Promise.all(
 			live.map(async ({ spec, p }) => ({
 				spec,
@@ -1003,14 +1217,24 @@ export function createEngine(deps: EngineDeps): Engine {
 				p: await lookProbation(spec, p, crashes, { run: deps.run, fetch: deps.fetch, paths, now }),
 			})),
 		);
+
 		updateState(paths, (s) => {
 			// A record replaced meanwhile (an update from the command line) is not written over.
-			for (const { spec, p } of seen) if (s.probation[spec.key]?.at === p.at) s.probation[spec.key] = p;
+			for (const { spec, p } of seen) {
+				if (s.probation[spec.key]?.at === p.at) {
+					s.probation[spec.key] = p;
+				}
+			}
 		});
+
 		for (const { spec, was, p } of seen) {
-			if (p.sign && !was.sign) say(spec.key, `Watching ${spec.name}: ${p.sign} sign since ${p.to ?? "the update"}`);
+			if (p.sign && !was.sign) {
+				say(spec.key, `Watching ${spec.name}: ${p.sign} sign since ${p.to ?? "the update"}`);
+			}
+
 			const a = apps.get(spec.key);
 			const w = watchOf(p, now);
+
 			if (a && JSON.stringify(a.watch) !== JSON.stringify(w)) {
 				a.watch = w;
 				emitApp(a);
@@ -1024,6 +1248,7 @@ export function createEngine(deps: EngineDeps): Engine {
 			delete s.probation[key];
 		});
 		const a = apps.get(key);
+
 		if (a?.watch) {
 			a.watch = undefined;
 			emitApp(a);
@@ -1040,8 +1265,11 @@ export function createEngine(deps: EngineDeps): Engine {
 		const watching = !spec.versionless && loadState(paths).settings.watchUpdates;
 		const base = watching ? await restartBaseline(deps.run, spec) : null;
 		updateState(paths, (s) => {
-			if (base) s.probation[spec.key] = { at: deps.now().toISOString(), from, to, ...base, misses: 0 };
-			else delete s.probation[spec.key];
+			if (base) {
+				s.probation[spec.key] = { at: deps.now().toISOString(), from, to, ...base, misses: 0 };
+			} else {
+				delete s.probation[spec.key];
+			}
 		});
 	}
 
@@ -1063,8 +1291,13 @@ export function createEngine(deps: EngineDeps): Engine {
 
 	async function installOne(spec: AppSpec): Promise<Outcome> {
 		const target = targets.get(spec.key);
-		if (!target) throw new Error(MESSAGES.noUpdateToInstall(spec.name));
+
+		if (!target) {
+			throw new Error(MESSAGES.noUpdateToInstall(spec.name));
+		}
+
 		const ctx = kindCtx(spec.key);
+
 		switch (spec.kind) {
 			case "source":
 				return installSource(spec, target, ctx);
@@ -1079,10 +1312,11 @@ export function createEngine(deps: EngineDeps): Engine {
 		}
 	}
 
-	function backToReady(rest: AppSpec[]): void {
+	function backToReady(rest: Array<AppSpec>): void {
 		for (const s of rest) {
 			const a = apps.get(s.key);
 			const c = checked.get(s.key);
+
 			if (a && c) {
 				Object.assign(a, resting(s, c), { downloaded: undefined });
 				emitApp(a);
@@ -1093,11 +1327,16 @@ export function createEngine(deps: EngineDeps): Engine {
 	/** Hands the apps still waiting behind the current one, in run order, to the early downloads. */
 	function planAhead(): void {
 		const queue = runQueue;
-		if (!ahead || !queue) return;
+
+		if (!ahead || !queue) {
+			return;
+		}
+
 		const at = queue.findIndex((s) => s.key === run.currentKey);
 		ahead.plan(
 			queue.slice(at + 1).flatMap((s) => {
 				const asset = targets.get(s.key)?.asset;
+
 				return canFetchEarly(s, asset) ? [{ key: s.key, asset, file: dlPath(paths, s.key, asset.name) }] : [];
 			}),
 		);
@@ -1106,7 +1345,11 @@ export function createEngine(deps: EngineDeps): Engine {
 	/** Marks a waiting row whose file came down ahead of its turn. A row no longer waiting (Stop) shows nothing. */
 	function fetchedAhead(key: string): void {
 		const a = apps.get(key);
-		if (a?.status !== "queued" || run.stopping) return;
+
+		if (a?.status !== "queued" || run.stopping) {
+			return;
+		}
+
 		a.downloaded = true;
 		say(key, "Downloaded ahead of its turn");
 		emitApp(a);
@@ -1117,17 +1360,30 @@ export function createEngine(deps: EngineDeps): Engine {
 	 * app already in the run is left where it is. Refused once Stop after current is pending, since the run is about
 	 * to end.
 	 */
-	function addToRun(keys: string[], now = false): Requests["install"]["response"] {
+	function addToRun(keys: Array<string>, now = false): Requests["install"]["response"] {
 		const queue = runQueue;
-		if (!queue) return { started: false, reason: REASON_BUSY };
-		if (run.stopping) return { started: false, reason: REASON_STOPPING };
+
+		if (!queue) {
+			return { started: false, reason: REASON_BUSY };
+		}
+
+		if (run.stopping) {
+			return { started: false, reason: REASON_STOPPING };
+		}
+
 		const inRun = new Set(queue.map((s) => s.key));
 		const wanted = new Set(keys);
 		const add = specs.filter((s) => wanted.has(s.key) && !inRun.has(s.key) && takesRow(apps.get(s.key), now));
-		if (add.length === 0) return { started: false, reason: REASON_NOTHING };
+
+		if (add.length === 0) {
+			return { started: false, reason: REASON_NOTHING };
+		}
+
 		queue.push(...add);
+
 		for (const s of add) {
 			const a = apps.get(s.key);
+
 			if (a) {
 				a.status = "queued";
 				a.settles = undefined;
@@ -1137,47 +1393,74 @@ export function createEngine(deps: EngineDeps): Engine {
 				emitApp(a);
 			}
 		}
+
 		say(null, `Added ${add.map((s) => s.name).join(", ")} to the run`);
 		run = { ...run, total: queue.length, queue: shownOrder(queue) };
 		emitRun();
 		planAhead();
+
 		return { started: true };
 	}
 
 	/** The body of install() once its phase checks passed; install() holds `starting` around it. */
 	async function startInstall(
 		this: Engine,
-		keys: string[],
+		keys: Array<string>,
 		now: boolean,
 		auto: boolean,
 	): Promise<{ started: boolean; reason?: string }> {
 		// A run would write its own marker over the one a failed recovery kept.
-		if ((await this.recover()).some((r) => !r.ok)) return { started: false, reason: REASON_UNRECOVERED };
+		if ((await this.recover()).some((r) => !r.ok)) {
+			return { started: false, reason: REASON_UNRECOVERED };
+		}
+
 		// Retry from the summary: the failed apps go back to ready, which is what gets picked below.
 		// What the first pass updated stays on screen and in the count, so the summary reads as one run.
 		const retry = run.phase === "summary";
 		const carried = retry ? run.results.filter((r) => r.result === "updated") : [];
+
 		// A failed row goes back through the release wait; its retry still takes it, as Install now anyway did.
 		const failed = new Set(
-			[...apps.values()]
-				.filter((a) => a.status === "failed" || a.status === "rolled_back" || a.status === "stopped")
-				.map((a) => a.key),
+			[...apps.values()].flatMap((a) =>
+				a.status === "failed" || a.status === "rolled_back" || a.status === "stopped" ? [a.key] : [],
+			),
 		);
-		if (run.phase === "summary") resetFailed();
+
+		if (run.phase === "summary") {
+			resetFailed();
+		}
+
 		const wanted = new Set(keys);
+
 		const pick = specs.filter((s) => {
 			const a = apps.get(s.key);
-			if (!wanted.has(s.key) || !a) return false;
-			if (takesRow(a, now || (retry && failed.has(s.key)))) return true;
-			return a.versionless === true && (!auto || versionlessFree(a));
+
+			if (!wanted.has(s.key) || !a) {
+				return false;
+			}
+
+			if (takesRow(a, now || (retry && failed.has(s.key)))) {
+				return true;
+			}
+
+			return a.versionless && (!auto || versionlessFree(a));
 		});
+
 		const queue = [...pick];
-		if (queue.length === 0) return { started: false, reason: REASON_NOTHING };
-		if (!claimLock(paths, process.pid, deps.procRoot)) return { started: false, reason: REASON_BUSY };
+
+		if (queue.length === 0) {
+			return { started: false, reason: REASON_NOTHING };
+		}
+
+		if (!claimLock(paths, process.pid, deps.procRoot)) {
+			return { started: false, reason: REASON_BUSY };
+		}
+
 		runQueue = queue;
 		stopNow = new AbortController();
 		// A retry keeps the first pass's order on screen, so the rows it shows do not move.
 		runBase = retry ? (run.queue ?? []) : [];
+
 		try {
 			dropTree(join(paths.cache, "dl"), paths);
 			const id = stamp(deps.now());
@@ -1193,8 +1476,10 @@ export function createEngine(deps: EngineDeps): Engine {
 				retry,
 				queue: shownOrder(queue),
 			};
+
 			for (const s of queue) {
 				const a = apps.get(s.key);
+
 				if (a) {
 					a.status = "queued";
 					a.settles = undefined;
@@ -1204,9 +1489,10 @@ export function createEngine(deps: EngineDeps): Engine {
 					emitApp(a);
 				}
 			}
+
 			emitRun();
 			token = await freshToken();
-		} catch (err) {
+		} catch (error) {
 			// Nothing ran yet: put the rows back and give the lock up.
 			log?.close();
 			log = null;
@@ -1215,8 +1501,10 @@ export function createEngine(deps: EngineDeps): Engine {
 			runQueue = null;
 			run = { ...run, phase: "idle", currentKey: null, stopping: false };
 			emitRun();
-			return { started: false, reason: err instanceof Error ? err.message : String(err) };
+
+			return { started: false, reason: error instanceof Error ? error.message : String(error) };
 		}
+
 		const early = createAhead({
 			dir: join(paths.cache, "dl"),
 			fetch: deps.fetch,
@@ -1227,49 +1515,67 @@ export function createEngine(deps: EngineDeps): Engine {
 			onReady: fetchedAhead,
 			log: say,
 		});
+
 		ahead = early;
+
 		// The lock is taken inside the run, so busy covers it, and let go however the run ends: done, stopped or thrown.
-		const p = (async () => {
+		const attempt = (async () => {
 			const release = await sleepHeld();
+
 			try {
 				await doRun(queue);
 			} finally {
 				await release?.().catch(() => undefined);
 			}
-		})()
-			.catch((err: Error) => {
-				const reason = err instanceof Error ? err.message : String(err);
-				say(null, `Run failed: ${reason}`);
-				try {
-					log?.close();
-				} catch {
-					// the log is already broken
+		})().catch((cause: unknown) => {
+			const reason = cause instanceof Error ? cause.message : String(cause);
+			say(null, `Run failed: ${reason}`);
+
+			try {
+				log?.close();
+			} catch {
+				// the log is already broken
+			}
+
+			log = null;
+
+			for (const s of queue) {
+				const a = apps.get(s.key);
+
+				if (a && (a.status === "queued" || a.status === "working")) {
+					finishApp(a, {
+						result: "failed",
+						installed: a.installed,
+						detail: MESSAGES.runStopped(reason),
+						restartToApply: false,
+					});
 				}
-				log = null;
-				for (const s of queue) {
-					const a = apps.get(s.key);
-					if (a && (a.status === "queued" || a.status === "working"))
-						finishApp(a, {
-							result: "failed",
-							installed: a.installed,
-							detail: MESSAGES.runStopped(reason),
-							restartToApply: false,
-						});
-				}
-				run = { ...run, phase: "summary", currentKey: null, stopping: false, stoppingNow: false };
-				emitRun();
-			})
-			.finally(async () => {
+			}
+
+			run = { ...run, phase: "summary", currentKey: null, stopping: false, stoppingNow: false };
+			emitRun();
+		});
+
+		const p = (async () => {
+			try {
+				await attempt;
+			} finally {
 				// What came down ahead and was never used goes before the lock does; the lock goes even if that fails.
 				try {
 					await early.cancel();
 				} finally {
-					if (ahead === early) ahead = null;
+					if (ahead === early) {
+						ahead = null;
+					}
+
 					runQueue = null;
 					releaseLock(paths);
 				}
-			});
+			}
+		})();
+
 		busy = p;
+
 		return { started: true };
 	}
 
@@ -1284,19 +1590,34 @@ export function createEngine(deps: EngineDeps): Engine {
 	 */
 	async function sleepHeld(): Promise<(() => Promise<void>) | null> {
 		const power = deps.power;
-		if (!power) return null;
-		lockable ??= canHoldSleep(power).catch(() => false);
-		if (!(await lockable)) {
-			if (!noLockSaid) say(null, LOCK_LINES.missing);
-			noLockSaid = true;
+
+		if (!power) {
 			return null;
 		}
+
+		lockable ??= canHoldSleep(power).catch(() => false);
+
+		if (!(await lockable)) {
+			if (!noLockSaid) {
+				say(null, LOCK_LINES.missing);
+			}
+
+			noLockSaid = true;
+
+			return null;
+		}
+
 		try {
 			const release = await holdSleep(power, process.pid, "Installing updates", deps.lockConfirmMs);
-			if (release) say(null, LOCK_LINES.held);
+
+			if (release) {
+				say(null, LOCK_LINES.held);
+			}
+
 			return release;
-		} catch (err) {
-			say(null, LOCK_LINES.failed(err instanceof Error ? err.message : String(err)));
+		} catch (error) {
+			say(null, LOCK_LINES.failed(error instanceof Error ? error.message : String(error)));
+
 			return null;
 		}
 	}
@@ -1306,8 +1627,9 @@ export function createEngine(deps: EngineDeps): Engine {
 	 * run or one that throws still records them; the log closes and the run moves to summary with stopping and
 	 * stoppingNow cleared. A throw skips the summary here; startInstall's catch fails the open rows instead.
 	 */
-	async function doRun(queue: AppSpec[]): Promise<void> {
-		const history: HistoryRow[] = [];
+	async function doRun(queue: Array<AppSpec>): Promise<void> {
+		const history: Array<HistoryRow> = [];
+
 		// In a finally: a run that throws or is stopped still records the apps it finished.
 		try {
 			await eachApp(queue, history);
@@ -1315,6 +1637,7 @@ export function createEngine(deps: EngineDeps): Engine {
 			appendHistory(paths, run.retry ? history.map((h) => ({ ...h, retry: true })) : history);
 			rememberUpdated(history);
 		}
+
 		say(null, `Run finished: ${run.results.filter((r) => r.result === "updated").length} updated`);
 		log?.close();
 		log = null;
@@ -1324,14 +1647,19 @@ export function createEngine(deps: EngineDeps): Engine {
 	}
 
 	/** The run's loop, one app at a time; each finished app's row goes into history as it ends. */
-	async function eachApp(queue: AppSpec[], history: HistoryRow[]): Promise<void> {
+	async function eachApp(queue: Array<AppSpec>, history: Array<HistoryRow>): Promise<void> {
 		for (const [i, spec] of queue.entries()) {
 			if (run.stopping) {
 				backToReady(queue.slice(i));
 				break;
 			}
+
 			const app = apps.get(spec.key);
-			if (!app) continue;
+
+			if (!app) {
+				continue;
+			}
+
 			const from = app.installed;
 			app.status = "working";
 			app.stage = app.stages[0]?.id;
@@ -1347,45 +1675,62 @@ export function createEngine(deps: EngineDeps): Engine {
 			const to = targets.get(spec.key)?.version ?? app.latest;
 			say(spec.key, `Updating ${spec.name}${from ? ` from ${from}` : ""}${to ? ` to ${to}` : ""}`);
 			let outcome: Outcome;
+
 			try {
 				// oxlint-disable-next-line no-await-in-loop -- one app at a time is the point of the queue
 				outcome = await installOne(spec);
-			} catch (err) {
+			} catch (error) {
 				outcome = {
 					result: "failed",
 					installed: from,
-					detail: err instanceof Error ? err.message : String(err),
+					detail: error instanceof Error ? error.message : String(error),
 					restartToApply: false,
 					stages: {},
 				};
 			}
+
 			// A command-line tool's running copy needs no restart: the row is updated, and when a running copy was seen
 			// (a watched kind) it says the old copy runs on. A self-updating tool's note already says so in its pane.
-			if (outcome.result === "done" && outcome.restartToApply && !restartWanted(spec))
+			if (outcome.result === "done" && outcome.restartToApply && !restartWanted(spec)) {
 				outcome = {
 					...outcome,
 					restartToApply: false,
 					detail: outcome.detail ?? (WATCHED.has(spec.kind) ? MESSAGES.oldCopyRuns(spec.name) : undefined),
 				};
+			}
+
 			// A new version starts a new probation: the old one's sign was about the version just replaced.
-			if (outcome.result === "done") app.watch = undefined;
+			if (outcome.result === "done") {
+				app.watch = undefined;
+			}
+
 			finishApp(app, outcome);
-			// oxlint-disable-next-line no-await-in-loop -- the baseline is read right after this app's own install
-			if (outcome.result === "done") await startProbation(spec, from, outcome.installed);
+
+			if (outcome.result === "done") {
+				// oxlint-disable-next-line no-await-in-loop -- the baseline is read right after this app's own install
+				await startProbation(spec, from, outcome.installed);
+			}
+
 			if (outcome.result === "done" && chosen.delete(spec.key)) {
 				picked.add(spec.key);
 				skipIfBehind(spec, app, from);
 			}
+
 			// After Stop now nothing more is started, the entry's refresh included: the old entry still starts dest.
-			// oxlint-disable-next-line no-await-in-loop -- the entry follows its own app's install, before the next starts
-			if (outcome.result === "done" && !run.stoppingNow) await refreshMenu(spec);
+			if (outcome.result === "done" && !run.stoppingNow) {
+				// oxlint-disable-next-line no-await-in-loop -- the entry follows its own app's install, before the next starts
+				await refreshMenu(spec);
+			}
+
 			if (outcome.result === "done" && outcome.restartToApply && WATCHED.has(spec.kind)) {
 				const at = deps.now().toISOString();
 				updateState(paths, (s) => {
 					s.restart[spec.key] = at;
 				});
 			}
+
 			say(spec.key, outcome.detail ? `${outcome.result}: ${outcome.detail}` : outcome.result);
+
 			const result: RunResult = {
 				key: spec.key,
 				name: spec.name,
@@ -1396,19 +1741,29 @@ export function createEngine(deps: EngineDeps): Engine {
 				ms: Date.now() - started,
 				checked: outcome.checked,
 			};
+
 			run.results.push(result);
+
 			// An install that went through leaves nothing interrupted to report at the next check.
-			if (outcome.result === "done") interrupted.delete(spec.key);
+			if (outcome.result === "done") {
+				interrupted.delete(spec.key);
+			}
+
 			history.push({ ...result, runId: run.id ?? "", at: deps.now().toISOString(), stages: outcome.stages });
 			emitRun();
 			// A marker this app kept is the only record of a tree that could not be put back; the next app would erase it.
 			const left = readInflight(paths);
+
 			if (left?.tree && left.key === spec.key) {
-				if (i + 1 < queue.length) say(null, REASON_UNRECOVERED);
+				if (i + 1 < queue.length) {
+					say(null, REASON_UNRECOVERED);
+				}
+
 				backToReady(queue.slice(i + 1));
 				break;
 			}
 		}
+
 		// The loop is over: an app added from here on would never run, so the run takes no more.
 		runQueue = null;
 	}
@@ -1416,13 +1771,18 @@ export function createEngine(deps: EngineDeps): Engine {
 	const engine: Engine = {
 		snapshot() {
 			const waiting = loadState(paths).restart;
+
 			for (const a of apps.values()) {
 				const spec = specOf(a.key);
-				if (spec && WATCHED.has(spec.kind) && (waiting[a.key] || a.restartToApply))
+
+				if (spec && WATCHED.has(spec.kind) && (waiting[a.key] || a.restartToApply)) {
 					a.restartToApply = restartWanted(spec) && restartNeeded(spec);
+				}
 			}
+
 			const order = new Map(specs.map((s, i) => [s.key, i]));
 			const list = [...apps.values()].toSorted((a, b) => (order.get(a.key) ?? 0) - (order.get(b.key) ?? 0));
+
 			return {
 				apps: structuredClone(list),
 				run: { ...run, results: [...run.results] },
@@ -1434,27 +1794,43 @@ export function createEngine(deps: EngineDeps): Engine {
 		},
 		subscribe(listener) {
 			listeners.add(listener);
+
 			return () => listeners.delete(listener);
 		},
 		check(keys, opts) {
-			if (run.phase === "installing" || run.phase === "checking" || starting) return busy;
+			if (run.phase === "installing" || run.phase === "checking" || starting) {
+				return busy;
+			}
+
 			const p = doCheck(keys, opts?.quietOffline)
-				.catch((err: Error) => {
-					say(null, `Check failed: ${err instanceof Error ? err.message : String(err)}`);
+				.catch((cause: unknown) => {
+					say(null, `Check failed: ${cause instanceof Error ? cause.message : String(cause)}`);
 					run = { ...run, phase: "idle", currentKey: null };
 					emitRun();
 				})
 				.then(checkStale);
+
 			busy = p;
+
 			return p;
 		},
 		async install(keys, now = false, auto = false) {
-			if (run.phase === "checking") return { started: false, reason: REASON_CHECKING };
-			if (run.phase === "installing" && runQueue) return addToRun(keys, now);
-			if (run.phase === "installing" || starting) return { started: false, reason: REASON_BUSY };
+			if (run.phase === "checking") {
+				return { started: false, reason: REASON_CHECKING };
+			}
+
+			if (run.phase === "installing" && runQueue) {
+				return addToRun(keys, now);
+			}
+
+			if (run.phase === "installing" || starting) {
+				return { started: false, reason: REASON_BUSY };
+			}
+
 			// Between here and the run's own "installing", recover() may wait on disk: a check started in that gap
 			// (pressed, or the schedule's) would run beside the install, so check() refuses while this is set.
 			starting = true;
+
 			try {
 				return await startInstall.call(this, keys, now, auto);
 			} finally {
@@ -1463,27 +1839,44 @@ export function createEngine(deps: EngineDeps): Engine {
 		},
 
 		stopAfterCurrent() {
-			if (run.phase !== "installing") return;
+			if (run.phase !== "installing") {
+				return;
+			}
+
 			run = { ...run, stopping: true };
 			// The apps behind the current one will not run: their early downloads stop and their files go.
 			void ahead?.cancel();
-			for (const a of apps.values())
+
+			for (const a of apps.values()) {
 				if (a.downloaded) {
 					a.downloaded = undefined;
 					emitApp(a);
 				}
+			}
+
 			emitRun();
 		},
 		offline: () => lastOffline,
 		async endStep() {
 			const step = inStep;
-			if (!step) return null;
+
+			if (!step) {
+				return null;
+			}
+
 			const root = runsAsRoot(step.argv);
-			if (!root && step.pid) await endGroup(step.pid);
+
+			if (!root && step.pid) {
+				await endGroup(step.pid);
+			}
+
 			return { step: stepName(step.argv), root };
 		},
 		stopNow() {
-			if (run.phase !== "installing" || run.stoppingNow) return;
+			if (run.phase !== "installing" || run.stoppingNow) {
+				return;
+			}
+
 			engine.stopAfterCurrent();
 			run = { ...run, stopping: true, stoppingNow: true };
 			stopNow.abort();
@@ -1491,39 +1884,60 @@ export function createEngine(deps: EngineDeps): Engine {
 			const step = inStep;
 			const app = key ? apps.get(key) : undefined;
 			const spec = key ? specOf(key) : undefined;
+
 			if (app && spec && step && !step.cuttable) {
 				const back = canRestore(spec) ? app.installed : null;
+
 				const line = back
 					? MESSAGES.waitingThenPutBack(stepName(step.argv), back)
 					: MESSAGES.waitingFor(stepName(step.argv));
+
 				say(app.key, line);
 				step.waitedOn = true;
 				app.waiting = line;
 				emitApp(app);
 			}
+
 			emitRun();
 		},
 		dismissSummary() {
-			if (run.phase !== "summary") return;
+			if (run.phase !== "summary") {
+				return;
+			}
+
 			for (const a of apps.values()) {
 				// Only a picked version: an update whose probe reads 1.2 for the tag's 1.2.0 still rests fresh.
-				if (a.status === "done" && picked.delete(a.key) && behindLatest(a)) continue;
+				if (a.status === "done" && picked.delete(a.key) && behindLatest(a)) {
+					continue;
+				}
+
 				if (a.status === "done") {
 					a.status = "fresh";
 					a.detail = undefined;
 					const c = checked.get(a.key);
-					if (c) checked.set(a.key, { ...c, installed: a.installed, status: "fresh", target: undefined });
+
+					if (c) {
+						checked.set(a.key, { ...c, installed: a.installed, status: "fresh", target: undefined });
+					}
+
 					targets.delete(a.key);
 					emitApp(a);
 				}
 			}
+
 			resetFailed();
+
 			// A picked version that did not go in: the row's target is the latest again, so Install all never installs it.
 			for (const key of chosen) {
 				const t = checked.get(key)?.target;
-				if (t) targets.set(key, t);
-				else targets.delete(key);
+
+				if (t) {
+					targets.set(key, t);
+				} else {
+					targets.delete(key);
+				}
 			}
+
 			chosen.clear();
 			run = {
 				id: null,
@@ -1539,40 +1953,70 @@ export function createEngine(deps: EngineDeps): Engine {
 			checkStale();
 		},
 		async restore(key, version) {
-			if (run.phase === "installing" || run.phase === "checking") return { ok: false, detail: REASON_BUSY };
+			if (run.phase === "installing" || run.phase === "checking") {
+				return { ok: false, detail: REASON_BUSY };
+			}
+
 			const spec = specOf(key);
-			if (!spec) return { ok: false, detail: MESSAGES.noApp(key) };
+
+			if (!spec) {
+				return { ok: false, detail: MESSAGES.noApp(key) };
+			}
+
 			// Only the app whose recovery failed may be restored; its restore replaces the kept marker.
-			if ((await this.recover()).some((r) => !r.ok && r.key !== key)) return { ok: false, detail: REASON_UNRECOVERED };
+			if ((await this.recover()).some((r) => !r.ok && r.key !== key)) {
+				return { ok: false, detail: REASON_UNRECOVERED };
+			}
+
 			// Settings swapped under a running app are written over when it saves on quit. A served app is stopped first.
-			if (!spec.serve?.length && pointPutsSettingsBack(spec, version) && runningNow(spec))
+			if (!spec.serve?.length && pointPutsSettingsBack(spec, version) && runningNow(spec)) {
 				return { ok: false, detail: MESSAGES.closeBeforeSettingsRestore(spec.name) };
-			if (!claimLock(paths, process.pid, deps.procRoot)) return { ok: false, detail: REASON_BUSY };
+			}
+
+			if (!claimLock(paths, process.pid, deps.procRoot)) {
+				return { ok: false, detail: REASON_BUSY };
+			}
+
 			try {
-				if (canRestore(spec) && spec.kind === "source") return await restoreBuiltApp(spec, version);
+				if (canRestore(spec) && spec.kind === "source") {
+					return await restoreBuiltApp(spec, version);
+				}
+
 				// A restore is a swap: what is installed now becomes a restore point first, so it can be undone.
 				// What is installed is read from disk: a row can be from the last start's cache, or from before an install.
 				let current = apps.get(key)?.installed ?? null;
+
 				if (canRestore(spec)) {
 					const now = await probeInstalled(spec, kindCtx(key));
 					current = "version" in now ? now.version : null;
 				}
+
 				// A .deb's undo would need its package downloaded again, so its restore keeps no point of what it replaces.
 				if (canRestore(spec) && current && current !== version && spec.kind === "command" && spec.restore) {
 					// The tag's form comes from this session's check, else from the point being put back, which kept its own tag.
 					const back = readMeta(join(backupDir(paths, key), version));
+
 					const tag = tagOf(
 						checked.get(key)?.target ?? (back?.tag ? { tag: back.tag, version: back.version } : undefined),
 						current,
 					);
+
 					const command = spec.restore.map((a) => fill(a, { version: current ?? "", tag }));
 					takePoint(paths, spec, current, { command, tag }, deps.now().toISOString(), kindCtx(key).log);
 				} else if (canRestore(spec) && current && current !== version && !isPackage(spec.kind)) {
 					const files = installedFiles(spec, destOf(spec, { paths }), paths.home).filter((f) => existsSync(f));
-					if (files.length > 0) takeBackup(paths, spec, current, files, deps.now().toISOString(), kindCtx(key).log);
+
+					if (files.length > 0) {
+						takeBackup(paths, spec, current, files, deps.now().toISOString(), kindCtx(key).log);
+					}
 				}
+
 				const r = await restoreBackup(paths, spec, version, deps.run, spec.keep_with_restore);
-				if (!r.ok) return r;
+
+				if (!r.ok) {
+					return r;
+				}
+
 				// A restore that went through leaves nothing interrupted to report at the next check.
 				interrupted.delete(key);
 				prune(paths, key, loadState(paths).settings.keepBackups);
@@ -1596,53 +2040,82 @@ export function createEngine(deps: EngineDeps): Engine {
 						stages: {},
 					},
 				]);
+
 				// He stepped back from the latest on purpose: it is skipped until a newer one comes out, not offered again.
-				if (c?.latest && isNewer(installed, c.latest))
+				if (c?.latest && isNewer(installed, c.latest)) {
 					updateState(paths, (st) => {
 						st.skip[key] = c.latest ?? "";
 					});
+				}
+
 				if (app && c) {
 					const status = isNewer(installed, c.latest) ? "ready" : "fresh";
+
 					const next: Checked = {
 						...c,
 						installed,
 						status,
 						target: c.target ? { ...c.target, from: installed } : undefined,
 					};
+
 					checked.set(key, next);
-					if (next.target) targets.set(key, next.target);
+
+					if (next.target) {
+						targets.set(key, next.target);
+					}
+
 					Object.assign(app, resting(spec, next), { installed, detail: undefined, restartToApply: false });
 					app.restorePoints = listBackups(paths, key);
 					emitApp(app);
 				}
+
 				// The restored copy is not the one a running process missed.
 				updateState(paths, (st) => {
 					delete st.restart[key];
 				});
 				// Going back answers the probation: the version it watched is gone.
 				endProbation(key);
+
 				return { ok: true };
 			} finally {
 				releaseLock(paths);
 			}
 		},
 		setSkip(key, version) {
-			if (!specOf(key)) return false;
+			if (!specOf(key)) {
+				return false;
+			}
+
 			updateState(paths, (s) => {
-				if (version === null) delete s.skip[key];
-				else s.skip[key] = version;
+				if (version === null) {
+					delete s.skip[key];
+				} else {
+					s.skip[key] = version;
+				}
 			});
 			refresh(key);
+
 			return true;
 		},
 		async restartApp(key) {
-			if (run.phase === "installing") return { ok: false, detail: REASON_BUSY };
+			if (run.phase === "installing") {
+				return { ok: false, detail: REASON_BUSY };
+			}
+
 			const spec = specOf(key);
-			if (!spec) return { ok: false, detail: MESSAGES.noApp(key) };
+
+			if (!spec) {
+				return { ok: false, detail: MESSAGES.noApp(key) };
+			}
+
 			// The pane and the group can both ask; a second relaunch would start the app twice.
-			if (restarting.has(key)) return { ok: false, detail: MESSAGES.alreadyRestarting(spec.name) };
+			if (restarting.has(key)) {
+				return { ok: false, detail: MESSAGES.alreadyRestarting(spec.name) };
+			}
+
 			restarting.add(key);
 			say(key, `Restarting ${spec.name}`);
+
 			const r = await restartApp(spec, destOf(spec, { paths }), {
 				run: deps.run,
 				procRoot: deps.procRoot,
@@ -1650,31 +2123,44 @@ export function createEngine(deps: EngineDeps): Engine {
 				launch: deps.launch ?? launchDetached,
 				pollMs: deps.pollMs ?? 200,
 			}).finally(() => restarting.delete(key));
+
 			say(key, r.ok ? `Restarted ${spec.name}` : (r.detail ?? ""));
-			if (!r.ok) return r;
+
+			if (!r.ok) {
+				return r;
+			}
+
 			updateState(paths, (s) => {
 				delete s.restart[key];
 			});
 			const a = apps.get(key);
+
 			if (a) {
 				a.restartToApply = false;
 				emitApp(a);
 			}
+
 			return r;
 		},
 		setHold(key, held) {
-			if (!specOf(key)) return false;
+			if (!specOf(key)) {
+				return false;
+			}
+
 			updateState(paths, (s) => {
 				// A hold, set or released, takes the place of a pause: Release hold ends a pause too.
 				delete s.pause[key];
-				if (held) s.hold[key] = true;
-				else {
+
+				if (held) {
+					s.hold[key] = true;
+				} else {
 					// A swapped repo's hold is released only on a press of its own: releasing the person's own hold
 					// leaves it, so no press meant for one accepts another repository unseen.
 					const own = s.hold[key] === true;
 					delete s.hold[key];
 					// Releasing a hold Upkeep put on a changed release lets that release through.
 					delete s.changed[key];
+
 					// Releasing a swapped repo's hold takes the repository now under the name as the one to follow.
 					if (!own && s.swapped[key] !== undefined) {
 						delete s.swapped[key];
@@ -1683,73 +2169,117 @@ export function createEngine(deps: EngineDeps): Engine {
 				}
 			});
 			refresh(key);
+
 			return true;
 		},
 		setPause(key, days) {
-			if (!specOf(key)) return false;
-			if (days !== null && !(Number.isInteger(days) && days >= 1 && days <= 365)) return false;
+			if (!specOf(key)) {
+				return false;
+			}
+
+			if (days !== null && !(Number.isInteger(days) && days >= 1 && days <= 365)) {
+				return false;
+			}
+
 			// A hold wins over a pause, so pausing a held app would show nothing and lapse unseen: refused.
-			if (days !== null && engine.isHeld(key)) return false;
+			if (days !== null && engine.isHeld(key)) {
+				return false;
+			}
+
 			const until = days === null ? undefined : new Date(deps.now().getTime() + days * DAY_MS).toISOString();
 			updateState(paths, (s) => {
-				if (until === undefined) delete s.pause[key];
-				else s.pause[key] = until;
+				if (until === undefined) {
+					delete s.pause[key];
+				} else {
+					s.pause[key] = until;
+				}
 			});
 			const a = apps.get(key);
+
 			// A row refresh cannot re-derive (a problem, a failure, a check under way) shows the pause at once all the same.
 			if (a && !RESTING.has(a.status) && specOf(key)?.kind !== "manual") {
 				a.paused = until;
 				emitApp(a);
 			}
+
 			refresh(key);
+
 			return true;
 		},
 		isHeld(key) {
 			const s = loadState(paths);
+
 			return s.hold[key] === true || s.swapped[key] !== undefined || apps.get(key)?.held === true;
 		},
 		setAuto(key, auto) {
-			if (!specOf(key)) return false;
+			if (!specOf(key)) {
+				return false;
+			}
+
 			updateState(paths, (s) => {
 				s.auto[key] = auto;
 			});
 			const a = apps.get(key);
+
 			if (a) {
 				a.auto = auto;
 				emitApp(a);
 			}
+
 			return true;
 		},
 		endWatch(key) {
-			if (!specOf(key)) return false;
+			if (!specOf(key)) {
+				return false;
+			}
+
 			endProbation(key);
+
 			return true;
 		},
 		setPrerelease(key, prerelease) {
 			const spec = specOf(key);
-			if (!spec || !canList(spec)) return false;
+
+			if (!spec || !canList(spec)) {
+				return false;
+			}
+
 			updateState(paths, (s) => {
 				s.prerelease[key] = prerelease;
 				// A skipped pre-release can never be offered once the switch is off, and would hide nothing but itself.
 				const skip = s.skip[key];
-				if (!prerelease && skip !== undefined && isPrerelease(skip)) delete s.skip[key];
+
+				if (!prerelease && skip !== undefined && isPrerelease(skip)) {
+					delete s.skip[key];
+				}
 			});
 			const a = apps.get(key);
+
 			if (a) {
 				a.prerelease = prerelease;
 				emitApp(a);
 			}
+
 			// What counts as the latest changed: the row asks its forge again, now or once the check or run is over.
 			stale.add(key);
 			checkStale();
+
 			return true;
 		},
 		async versions(key) {
 			const spec = specOf(key);
-			if (!spec || !canList(spec)) return { versions: [], problem: MESSAGES.noApp(key) };
+
+			if (!spec || !canList(spec)) {
+				return { versions: [], problem: MESSAGES.noApp(key) };
+			}
+
 			token = await freshToken();
 			const list = await listReleases(spec, kindCtx(key));
-			if (isFailure(list)) return { versions: [], problem: list.detail };
+
+			if (isFailure(list)) {
+				return { versions: [], problem: list.detail };
+			}
+
 			return {
 				versions: list.flatMap((r) =>
 					r.version
@@ -1762,33 +2292,73 @@ export function createEngine(deps: EngineDeps): Engine {
 			const spec = specOf(key);
 			const app = apps.get(key);
 			const none = { releases: [], breaking: [], older: 0, more: false };
-			if (!spec) return { ...none, problem: MESSAGES.noApp(key) };
+
+			if (!spec) {
+				return { ...none, problem: MESSAGES.noApp(key) };
+			}
+
 			// A source build shows its commits and a command app has no release list: no span, and nothing wrong.
-			if (!canList(spec) || !app?.installed || !app.latest || !isNewer(app.installed, app.latest)) return none;
+			if (!canList(spec) || !app?.installed || !app.latest || !isNewer(app.installed, app.latest)) {
+				return none;
+			}
+
 			// A repo whose name now answers with another repository: the newcomer's notes are not this app's.
-			if (loadState(paths).swapped[key] !== undefined) return none;
+			if (loadState(paths).swapped[key] !== undefined) {
+				return none;
+			}
+
 			token = await freshToken();
 			const list = await allReleases(spec, kindCtx(key));
-			if (isFailure(list)) return { ...none, problem: list.detail };
+
+			if (isFailure(list)) {
+				return { ...none, problem: list.detail };
+			}
+
 			return notesSpan(list, app.installed, app.latest, app.prerelease === true);
 		},
 		async installVersion(key, tag) {
 			// A check under way is waited for, as one the summary's dismissal starts is below; one started meanwhile refuses.
-			if (run.phase === "checking") await busy;
-			if (run.phase === "checking") return { started: false, reason: REASON_CHECKING };
-			if (run.phase === "installing" || starting) return { started: false, reason: REASON_BUSY };
+			if (run.phase === "checking") {
+				await busy;
+			}
+
+			if (run.phase === "checking") {
+				return { started: false, reason: REASON_CHECKING };
+			}
+
+			if (run.phase === "installing" || starting) {
+				return { started: false, reason: REASON_BUSY };
+			}
+
 			const spec = specOf(key);
 			const first = apps.get(key);
-			if (!spec || !first || !checked.has(key) || !canList(spec))
+
+			if (!spec || !first || !checked.has(key) || !canList(spec)) {
 				return { started: false, reason: MESSAGES.noApp(key) };
+			}
+
 			token = await freshToken();
 			const t = await versionTarget(spec, kindCtx(key), tag, first.installed);
-			if (isFailure(t)) return { started: false, reason: t.detail };
-			if (t.version === first.installed) return { started: false, reason: REASON_NOTHING };
+
+			if (isFailure(t)) {
+				return { started: false, reason: t.detail };
+			}
+
+			if (t.version === first.installed) {
+				return { started: false, reason: REASON_NOTHING };
+			}
+
 			// A release whose file changed since it was first seen stays held here too, until the person releases the hold.
-			if (loadState(paths).changed[key] === t.tag) return { started: false, reason: MESSAGES.releaseChanged(t.tag) };
+			if (loadState(paths).changed[key] === t.tag) {
+				return { started: false, reason: MESSAGES.releaseChanged(t.tag) };
+			}
+
 			const swapped = loadState(paths).swapped[key];
-			if (swapped !== undefined) return { started: false, reason: MESSAGES.repoReplaced(swapped) };
+
+			if (swapped !== undefined) {
+				return { started: false, reason: MESSAGES.repoReplaced(swapped) };
+			}
+
 			// A new run, not a retry of the one on the summary. Dismissing may start the check a switch changed in the run
 			// was waiting for; the pick waits for it instead of being refused, then reads the row it left.
 			if (run.phase === "summary") {
@@ -1796,84 +2366,139 @@ export function createEngine(deps: EngineDeps): Engine {
 				// The run that left the summary is over, so busy is that check when one started, else already settled.
 				await busy;
 			}
+
 			const a = apps.get(key);
 			const c = checked.get(key);
-			if (!a || !c) return { started: false, reason: MESSAGES.noApp(key) };
+
+			if (!a || !c) {
+				return { started: false, reason: MESSAGES.noApp(key) };
+			}
+
 			chosen.add(key);
 			targets.set(key, t);
 			a.status = "ready";
 			const r = await engine.install([key]);
+
 			if (!r.started) {
 				chosen.delete(key);
-				if (c.target) targets.set(key, c.target);
-				else targets.delete(key);
+
+				if (c.target) {
+					targets.set(key, c.target);
+				} else {
+					targets.delete(key);
+				}
+
 				Object.assign(a, resting(spec, c));
 				emitApp(a);
 			}
+
 			return r;
 		},
 		async setMenu(key, menu) {
 			const spec = specOf(key);
-			if (spec?.kind !== "appimage") return { ok: false };
-			if (run.phase === "installing") return { ok: false, detail: REASON_BUSY };
+
+			if (spec?.kind !== "appimage") {
+				return { ok: false };
+			}
+
+			if (run.phase === "installing") {
+				return { ok: false, detail: REASON_BUSY };
+			}
+
 			const ctx = { paths, run: deps.run };
 			const had = loadState(paths).menu[key] ?? [];
-			let files: string[] | null = null;
+			let files: Array<string> | null = null;
+
 			if (menu) {
 				const dest = destOf(spec, { paths });
 				owners = entryOwners(paths);
 				const other = foreignEntry(owners, dest);
-				if (other) return { ok: false, detail: MESSAGES.menuElsewhere(other) };
+
+				if (other) {
+					return { ok: false, detail: MESSAGES.menuElsewhere(other) };
+				}
+
 				const r = await writeMenu(key, dest, ctx);
-				if ("problem" in r) return { ok: false, detail: r.problem };
+
+				if ("problem" in r) {
+					return { ok: false, detail: r.problem };
+				}
+
 				files = r.files;
 			}
+
 			await removeMenu(
 				had.filter((f) => !files?.includes(f)),
 				ctx,
 			);
 			updateState(paths, (s) => {
-				if (files) s.menu[key] = files;
-				else delete s.menu[key];
+				if (files) {
+					s.menu[key] = files;
+				} else {
+					delete s.menu[key];
+				}
 			});
 			const a = apps.get(key);
+
 			if (a) {
 				Object.assign(a, { menuDetail: undefined }, menuOf(spec, loadState(paths).menu));
 				emitApp(a);
 			}
+
 			return { ok: true };
 		},
 		setSettings(patch) {
 			const s = updateState(paths, (st) => {
 				st.settings = { ...st.settings, ...patch };
 			});
+
 			// A new wait moves rows between Ready and settling at once, without a check.
-			if (patch.waitDays !== undefined || patch.waitExceptSecurity !== undefined)
-				for (const key of apps.keys()) refresh(key);
+			if (patch.waitDays !== undefined || patch.waitExceptSecurity !== undefined) {
+				for (const key of apps.keys()) {
+					refresh(key);
+				}
+			}
+
 			// Watch updated apps turned off hides every sign at once, and turned on shows the kept ones again.
-			if (patch.watchUpdates !== undefined)
+			if (patch.watchUpdates !== undefined) {
 				for (const a of apps.values()) {
 					const w = s.settings.watchUpdates ? watchOf(s.probation[a.key], deps.now()) : undefined;
+
 					if (JSON.stringify(a.watch) !== JSON.stringify(w)) {
 						a.watch = w;
 						emitApp(a);
 					}
 				}
+			}
+
 			emitMeta();
+
 			return s.settings;
 		},
 		tokenState() {
 			const hint = readToken(paths)?.slice(-4) ?? null;
+
 			return { hint, refused: hint ? tokenFallback : null };
 		},
 		async setToken(t) {
 			const trimmed = t?.trim() ?? null;
-			if (trimmed !== null && !isTokenText(trimmed)) return "shape";
-			if (trimmed !== null && (await tokenStatus(trimmed)) === 401) return "refused";
-			if (!writeToken(paths, trimmed)) return "shape";
+
+			if (trimmed !== null && !isTokenText(trimmed)) {
+				return "shape";
+			}
+
+			if (trimmed !== null && (await tokenStatus(trimmed)) === 401) {
+				return "refused";
+			}
+
+			if (!writeToken(paths, trimmed)) {
+				return "shape";
+			}
+
 			// The next check or search reads the file again; a token from before must not linger.
 			token = null;
 			tokenFallback = null;
+
 			return "ok";
 		},
 		history(limit) {
@@ -1884,22 +2509,41 @@ export function createEngine(deps: EngineDeps): Engine {
 		},
 		async installAuto() {
 			const keys = engine.readyKeys(true);
-			if (keys.length === 0) return { started: false, reason: REASON_NOTHING };
+
+			if (keys.length === 0) {
+				return { started: false, reason: REASON_NOTHING };
+			}
+
 			const wait = deps.power && loadState(paths).settings.waitUnmetered ? await waitReason(deps.power) : null;
+
 			// Hold, Pause or Skip may be pressed while the power check waits: install looks again with auto.
-			if (!wait) return engine.install(keys, false, true);
+			if (!wait) {
+				return engine.install(keys, false, true);
+			}
+
 			say(null, `Automatic updates wait: ${wait === "metered" ? "metered connection" : "on battery"}`);
+
 			return { started: false, wait };
 		},
 		readyKeys(autoOnly) {
-			const keys: string[] = [];
+			const keys: Array<string> = [];
+
 			for (const s of specs) {
 				const a = apps.get(s.key);
-				if (!a) continue;
-				if (a.status === "ready" && (!autoOnly || a.auto)) keys.push(s.key);
+
+				if (!a) {
+					continue;
+				}
+
+				if (a.status === "ready" && (!autoOnly || a.auto)) {
+					keys.push(s.key);
+				}
 				// A versionless row runs in every automatic run, unless the person held, paused or skipped it.
-				else if (autoOnly && a.versionless && a.auto && versionlessFree(a)) keys.push(s.key);
+				else if (autoOnly && a.versionless && a.auto && versionlessFree(a)) {
+					keys.push(s.key);
+				}
 			}
+
 			return keys;
 		},
 		async suggest(input, asset) {
@@ -1910,36 +2554,59 @@ export function createEngine(deps: EngineDeps): Engine {
 		},
 		async addApps(list) {
 			const file = ensureManifest(paths, deps.seedManifest);
-			const added: string[] = [];
-			const problems: { key: string; detail: string }[] = [];
+			const added: Array<string> = [];
+			const problems: Array<{ key: string; detail: string }> = [];
+
 			// A command table that is not the catalogue's is checked against the tool managers' own records, read again here.
 			const managed = list.some((s) => s.kind === "command" && !catalogue.apps.some((c) => c.key === s.key))
 				? await managedSpecs(deps.run, paths.home)
 				: [];
+
 			for (const s of list) {
 				const detail = writeApp(file, s, managed);
-				if (detail) problems.push({ key: s.key, detail });
-				else added.push(s.key);
+
+				if (detail) {
+					problems.push({ key: s.key, detail });
+				} else {
+					added.push(s.key);
+				}
 			}
+
 			if (added.length > 0) {
 				loadSpecs();
 				void this.check(added);
 			}
+
 			return { added, problems };
 		},
 		async removeApp(key) {
-			if (run.phase === "installing") return { ok: false, detail: REASON_BUSY };
+			if (run.phase === "installing") {
+				return { ok: false, detail: REASON_BUSY };
+			}
+
 			// Its table is what recovery reads to put the interrupted update back; without it Install stays blocked.
 			const left = readInflight(paths);
-			if (left?.tree && left.key === key) return { ok: false, detail: REASON_UNRECOVERED };
+
+			if (left?.tree && left.key === key) {
+				return { ok: false, detail: REASON_UNRECOVERED };
+			}
+
 			const file = ensureManifest(paths, deps.seedManifest);
 			const text = readFileSync(file, "utf8");
 			const cut = cutTable(text, key);
-			if (cut === null) return { ok: false, detail: MESSAGES.noAppInList(key) };
+
+			if (cut === null) {
+				return { ok: false, detail: MESSAGES.noAppInList(key) };
+			}
+
 			replaceManifest(file, cut);
 			// The menu entry Upkeep wrote goes with the app; the AppImage itself stays, as removing from the list always left it.
 			const menu = loadState(paths).menu[key];
-			if (menu) await removeMenu(menu, { paths, run: deps.run });
+
+			if (menu) {
+				await removeMenu(menu, { paths, run: deps.run });
+			}
+
 			loadSpecs();
 			apps.delete(key);
 			checked.delete(key);
@@ -1960,34 +2627,51 @@ export function createEngine(deps: EngineDeps): Engine {
 				delete s.probation[key];
 			});
 			emit({ type: "removed", key });
+
 			return { ok: true };
 		},
 		async recover() {
 			const m = readInflight(paths);
-			if (!m?.tree) return [];
+
+			if (!m?.tree) {
+				return [];
+			}
+
 			// Another process's run in progress is not ours to undo.
-			if (!claimLock(paths, process.pid, deps.procRoot)) return [];
+			if (!claimLock(paths, process.pid, deps.procRoot)) {
+				return [];
+			}
+
 			try {
 				const point = m.backupVersion ? readMeta(join(backupDir(paths, m.key), m.backupVersion)) : null;
 				// The table as it was at the run, so a later edit of apps.toml never changes what is put back.
 				const spec = point?.tree?.spec ?? specOf(m.key);
-				if (!spec) return [{ key: m.key, name: m.key, version: m.backupVersion, ok: false }];
+
+				if (!spec) {
+					return [{ key: m.key, name: m.key, version: m.backupVersion, ok: false }];
+				}
+
 				const ok = await recoverTree(m, spec, {
 					...kindCtx(m.key),
 					kill: deps.kill ?? killTree,
 					waitMs: deps.recoverWaitMs,
 				});
+
 				const version = m.backupVersion ?? "";
+
 				const sentence = ok
 					? MESSAGES.interruptedPutBack(spec.name, version)
 					: MESSAGES.interruptedRestoreFromRow(version);
+
 				interrupted.set(m.key, sentence);
 				const app = apps.get(m.key);
+
 				if (app) {
 					app.status = "problem";
 					app.detail = sentence;
 					emitApp(app);
 				}
+
 				return [{ key: m.key, name: spec.name, version: m.backupVersion, ok }];
 			} finally {
 				releaseLock(paths);
@@ -1998,13 +2682,17 @@ export function createEngine(deps: EngineDeps): Engine {
 				const p = busy;
 				// oxlint-disable-next-line no-await-in-loop -- a new check may start while we wait
 				await p;
-				if (p === busy) return;
+
+				if (p === busy) {
+					return;
+				}
 			}
 		},
 	};
 
 	async function discoverCtx(): Promise<DiscoverCtx> {
 		token = await freshToken();
+
 		return {
 			paths,
 			run: deps.run,
@@ -2020,39 +2708,69 @@ export function createEngine(deps: EngineDeps): Engine {
 	}
 
 	/** Appends one app's table to apps.toml, or says why not. The written table must read back as the same spec. */
-	function writeApp(file: string, s: AppSpec, managed: AppSpec[] = []): string | null {
+	function writeApp(file: string, s: AppSpec, managed: Array<AppSpec> = []): string | null {
 		// A kind the window cannot work out (a command, a source build) is written only as the catalogue tested it, or as
 		// a tool manager's records make it: the card may rename it, move its dest or mark it install_if_missing (a clone
 		// build not installed yet), but its steps, check and update are the catalogue's or the manager's, never a caller's.
 		const same = (e: AppSpec | undefined) => {
-			if (e === undefined) return false;
+			if (e === undefined) {
+				return false;
+			}
+
 			const want: AppSpec = { ...e, name: s.name, dest: s.dest };
-			if (s.install_if_missing) want.install_if_missing = true;
+
+			if (s.install_if_missing) {
+				want.install_if_missing = true;
+			}
+
 			return Bun.deepEquals(want, s);
 		};
+
 		const tested = same(catalogue.apps.find((c) => c.key === s.key)) || same(managed.find((m) => m.key === s.key));
-		if (!ADDABLE.has(s.kind) && !tested) return MESSAGES.kindNotAddable(s.key);
+
+		if (!ADDABLE.has(s.kind) && !tested) {
+			return MESSAGES.kindNotAddable(s.key);
+		}
+
 		const { key } = s;
 		const relifted = relift(s);
-		if ("problem" in relifted) return relifted.problem;
+
+		if ("problem" in relifted) {
+			return relifted.problem;
+		}
+
 		const lifted = relifted.spec;
-		if (specs.some((x) => x.key === key)) return MESSAGES.alreadyInList(key);
+
+		if (specs.some((x) => x.key === key)) {
+			return MESSAGES.alreadyInList(key);
+		}
+
 		const dest = expandHome(lifted.dest ?? "", paths.home);
 		const owner = specs.find((x) => x.dest && expandHome(x.dest, paths.home) === dest);
-		if (owner) return MESSAGES.destBelongsTo(String(lifted.dest), owner.name);
+
+		if (owner) {
+			return MESSAGES.destBelongsTo(String(lifted.dest), owner.name);
+		}
+
 		const before = readFileSync(file, "utf8");
 		const failed = MESSAGES.couldNotWriteAppsToml(lifted.name);
+
 		try {
 			replaceManifest(file, `${before.replace(/\n*$/, "\n")}\n${tomlTable(lifted)}`);
 		} catch {
 			return failed;
 		}
+
 		const back = loadManifest(file).apps.find((x) => x.key === key);
+
 		if (JSON.stringify(back) !== JSON.stringify(lifted)) {
 			copyFileSync(`${file}.bak`, file);
+
 			return failed;
 		}
+
 		specs = loadManifest(file).apps;
+
 		return null;
 	}
 
@@ -2063,7 +2781,11 @@ export function createEngine(deps: EngineDeps): Engine {
 	async function restoreBuiltApp(spec: AppSpec, version: string): Promise<{ ok: boolean; detail?: string }> {
 		const current = apps.get(spec.key)?.installed ?? null;
 		const r = await restoreBuilt(spec, version, kindCtx(spec.key));
-		if (!r.ok) return r;
+
+		if (!r.ok) {
+			return r;
+		}
+
 		interrupted.delete(spec.key);
 		const installed = (await readInstalled(spec, kindCtx(spec.key)))?.installed ?? null;
 		const at = deps.now();
@@ -2082,6 +2804,7 @@ export function createEngine(deps: EngineDeps): Engine {
 		]);
 		const app = apps.get(spec.key);
 		const c = checked.get(spec.key);
+
 		if (app && c) {
 			const next: Checked = { ...c, installed, status: isNewer(installed, c.latest) ? "ready" : "fresh" };
 			checked.set(spec.key, next);
@@ -2090,7 +2813,9 @@ export function createEngine(deps: EngineDeps): Engine {
 			emitApp(app);
 			armSettle();
 		}
+
 		endProbation(spec.key);
+
 		return { ok: true };
 	}
 
@@ -2101,8 +2826,12 @@ export function createEngine(deps: EngineDeps): Engine {
 	 */
 	function skipIfBehind(spec: AppSpec, app: AppState, from: string | null): void {
 		const latest = checked.get(spec.key)?.latest ?? null;
+
 		// Only a step back from what was installed: a pick between it and the latest (1.0.5 over 1.0.0) hides nothing.
-		if (latest === null || !isNewer(app.installed, latest) || !isNewer(app.installed, from)) return;
+		if (latest === null || !isNewer(app.installed, latest) || !isNewer(app.installed, from)) {
+			return;
+		}
+
 		updateState(paths, (s) => {
 			s.skip[spec.key] = latest;
 		});
@@ -2117,12 +2846,17 @@ export function createEngine(deps: EngineDeps): Engine {
 	function behindLatest(a: AppState): boolean {
 		const spec = specOf(a.key);
 		const c = checked.get(a.key);
-		if (!spec || !c?.target || !isNewer(a.installed, c.latest)) return false;
+
+		if (!spec || !c?.target || !isNewer(a.installed, c.latest)) {
+			return false;
+		}
+
 		const next: Checked = { ...c, installed: a.installed, status: "ready", target: { ...c.target, from: a.installed } };
 		checked.set(a.key, next);
 		targets.set(a.key, next.target ?? c.target);
 		Object.assign(a, resting(spec, next), { detail: undefined });
 		emitApp(a);
+
 		return true;
 	}
 
@@ -2132,10 +2866,17 @@ export function createEngine(deps: EngineDeps): Engine {
 	 */
 	function resetFailed(): void {
 		for (const a of apps.values()) {
-			if (a.status !== "failed" && a.status !== "rolled_back" && a.status !== "stopped") continue;
+			if (a.status !== "failed" && a.status !== "rolled_back" && a.status !== "stopped") {
+				continue;
+			}
+
 			const spec = specOf(a.key);
 			const c = checked.get(a.key);
-			if (!spec || !c) continue;
+
+			if (!spec || !c) {
+				continue;
+			}
+
 			// The row goes back to where it can be tried again, and says why the last try ended. The next check clears it.
 			const why = a.detail;
 			const stopped = a.status === "stopped";
@@ -2143,6 +2884,7 @@ export function createEngine(deps: EngineDeps): Engine {
 			a.detail = why ? (stopped ? why : MESSAGES.lastTryFailed(why)) : c.detail;
 			emitApp(a);
 		}
+
 		armSettle();
 	}
 
@@ -2159,8 +2901,15 @@ export function createEngine(deps: EngineDeps): Engine {
 		const spec = specOf(key);
 		const a = apps.get(key);
 		const c = checked.get(key);
-		if (!spec || !a || !c) return;
-		if (!RESTING.has(a.status)) return;
+
+		if (!spec || !a || !c) {
+			return;
+		}
+
+		if (!RESTING.has(a.status)) {
+			return;
+		}
+
 		Object.assign(a, { skipped: undefined }, resting(spec, c));
 		emitApp(a);
 		armSettle();
@@ -2175,13 +2924,18 @@ export function createEngine(deps: EngineDeps): Engine {
 	 * GitHub API: the token never goes to a test server or another host.
 	 */
 	async function tokenStatus(t: string): Promise<number | null> {
-		if ((deps.api ?? GITHUB_API) !== GITHUB_API) return null;
+		if ((deps.api ?? GITHUB_API) !== GITHUB_API) {
+			return null;
+		}
+
 		const ms = deps.tokenWaitMs ?? 10_000;
 		let timer: ReturnType<typeof setTimeout> | undefined;
+
 		// The race ends the wait even for a fetch that ignores its signal.
 		const late = new Promise<null>((done) => {
 			timer = setTimeout(() => done(null), ms);
 		});
+
 		try {
 			const res = await Promise.race([
 				deps.fetch(`${GITHUB_API}/rate_limit`, {
@@ -2190,6 +2944,7 @@ export function createEngine(deps: EngineDeps): Engine {
 				}),
 				late,
 			]);
+
 			return res?.status ?? null;
 		} catch {
 			return null;
@@ -2207,9 +2962,14 @@ export function createEngine(deps: EngineDeps): Engine {
 	 */
 	async function tokenRefused(pasted: string, force: boolean): Promise<boolean> {
 		const now = deps.now().getTime();
-		if (!force && probed?.token === pasted && !probed.refused && now - probed.at < 60_000) return false;
+
+		if (!force && probed?.token === pasted && !probed.refused && now - probed.at < 60_000) {
+			return false;
+		}
+
 		const refused = (await tokenStatus(pasted)) === 401;
 		probed = { token: pasted, at: now, refused };
+
 		return refused;
 	}
 
@@ -2222,6 +2982,7 @@ export function createEngine(deps: EngineDeps): Engine {
 		const refused = pasted !== null && (await tokenRefused(pasted, force));
 		const t = await githubToken(deps.run, refused ? null : pasted);
 		tokenFallback = refused ? (t ? "gh" : "none") : null;
+
 		return t;
 	}
 
@@ -2234,48 +2995,78 @@ export function createEngine(deps: EngineDeps): Engine {
 	 * process alive, so the command line still exits.
 	 */
 	function armSettle(): void {
-		if (settleTimer) clearTimeout(settleTimer);
+		if (settleTimer) {
+			clearTimeout(settleTimer);
+		}
+
 		settleTimer = null;
+
 		// Only resting waiting rows: refresh leaves a checking or problem row alone, so its old date would fire forever.
 		const next = Math.min(
 			...[...apps.values()].map((a) => {
 				const at = lapse(a);
+
 				return at ? Date.parse(at) : Infinity;
 			}),
 		);
-		if (!Number.isFinite(next)) return;
+
+		if (!Number.isFinite(next)) {
+			return;
+		}
+
 		// setTimeout holds at most 2^31-1 ms (about 24 days); a later moment is reached by setting it again.
 		const ms = Math.min(Math.max(0, next - deps.now().getTime()) + 50, 2 ** 31 - 1);
 		settleTimer = setTimeout(() => {
 			settleTimer = null;
 			// A pause that ran out is dropped, so the state and an export carry only pauses still running.
 			const now = deps.now().getTime();
-			if (Object.values(loadState(paths).pause).some((u) => !(Date.parse(u) > now)))
+
+			if (Object.values(loadState(paths).pause).some((u) => !(Date.parse(u) > now))) {
 				updateState(paths, (s) => {
-					for (const [k, u] of Object.entries(s.pause)) if (!(Date.parse(u) > now)) delete s.pause[k];
+					for (const [k, u] of Object.entries(s.pause)) {
+						if (!(Date.parse(u) > now)) {
+							delete s.pause[k];
+						}
+					}
 				});
-			for (const a of apps.values()) if (lapse(a)) refresh(a.key);
+			}
+
+			for (const a of apps.values()) {
+				if (lapse(a)) {
+					refresh(a.key);
+				}
+			}
+
 			armSettle();
 		}, ms);
 		settleTimer.unref();
 	}
 
 	/** Writes what this check learned, on top of what earlier checks knew about the other apps. */
-	function rememberRows(list: AppSpec[], at: string): void {
+	function rememberRows(list: Array<AppSpec>, at: string): void {
 		const rows = loadRows(paths);
 		const listed = new Set(specs.map((s) => s.key));
-		for (const key of Object.keys(rows)) if (!listed.has(key)) delete rows[key];
+
+		for (const key of Object.keys(rows)) {
+			if (!listed.has(key)) {
+				delete rows[key];
+			}
+		}
+
 		for (const s of list) {
 			const c = checked.get(s.key);
+
 			if (!c) {
 				delete rows[s.key];
 				continue;
 			}
+
 			const { target, ...known } = c;
 			// The target stays out (an install waits for a check), but its tag is kept for the changed-release hold.
 			const tag = target?.tag ?? c.tag;
 			rows[s.key] = tag === undefined ? { ...known, checkedAt: at } : { ...known, tag, checkedAt: at };
 		}
+
 		try {
 			saveRows(paths, rows);
 		} catch {
@@ -2290,18 +3081,26 @@ export function createEngine(deps: EngineDeps): Engine {
 	 * never claims an unknown latest is in. A row the cache does not have is left out, and a cache that cannot be
 	 * written costs nothing more.
 	 */
-	function rememberUpdated(done: HistoryRow[]): void {
+	function rememberUpdated(done: Array<HistoryRow>): void {
 		const rows = loadRows(paths);
 		let changed = false;
+
 		for (const h of done) {
 			const row = rows[h.key];
-			if (h.result !== "updated" || !row || !h.to) continue;
+
+			if (h.result !== "updated" || !row || !h.to) {
+				continue;
+			}
+
 			const latest = row.latest ?? h.to;
 			rows[h.key] = { ...row, installed: h.to, latest, status: isNewer(h.to, latest) ? "ready" : "fresh" };
 			changed = true;
 		}
+
 		try {
-			if (changed) saveRows(paths, rows);
+			if (changed) {
+				saveRows(paths, rows);
+			}
 		} catch {
 			// only the next start's head start is lost
 		}
@@ -2309,16 +3108,25 @@ export function createEngine(deps: EngineDeps): Engine {
 
 	// The last check's rows, so the list is there before the first check ends. No target: an install waits for a check.
 	const known = loadRows(paths);
+
 	for (const spec of specs) {
 		const row: KnownRow | undefined = known[spec.key];
-		if (!row) continue;
+
+		if (!row) {
+			continue;
+		}
+
 		const { checkedAt: _at, ...c } = row;
 		checked.set(spec.key, c);
 		const note = interrupted.get(spec.key);
 		apps.set(spec.key, buildApp(spec, c, []));
+
 		// The row built from the cache used the interrupted install's note; the first check's row must say it too.
-		if (note) interrupted.set(spec.key, note);
+		if (note) {
+			interrupted.set(spec.key, note);
+		}
 	}
+
 	armSettle();
 	checkedAt =
 		Object.values(known)

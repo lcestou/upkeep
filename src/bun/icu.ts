@@ -13,6 +13,7 @@ function openLibc() {
 		return null;
 	}
 }
+
 const libc = openLibc();
 
 /** A C string for libc: the text and its closing zero byte. */
@@ -21,6 +22,8 @@ const cstr = (s: string) => Buffer.from(`${s}\0`);
 /** The variable as libc sees it, which is what a process the webview starts inherits; null when unset. */
 export function cEnv(name: string): string | null {
 	const p = libc?.symbols.getenv(cstr(name));
+
+	// oxlint-disable-next-line typescript/no-unnecessary-type-conversion -- bun-types call CString a string, but at run time it is a String object; toString makes the primitive
 	return p ? new CString(p).toString() : null;
 }
 
@@ -43,7 +46,10 @@ export function unsetCEnv(name: string): void {
  * cannot be listed counts as holding data: it may be someone's own, and Upkeep cannot tell, so it is left alone.
  */
 export function holdsIcuData(dir: string): boolean {
-	if (!existsSync(dir) || !statSync(dir).isDirectory()) return false;
+	if (!existsSync(dir) || !statSync(dir).isDirectory()) {
+		return false;
+	}
+
 	try {
 		return readdirSync(dir).some((f) => /^icudt\d+[lb]\.dat$/.test(f));
 	} catch {
@@ -61,8 +67,13 @@ export function holdsIcuData(dir: string): boolean {
  */
 export function dropStrayIcuData(): boolean {
 	const dir = cEnv("ICU_DATA");
-	if (!libc || dir === null || holdsIcuData(dir)) return false;
+
+	if (!libc || dir === null || holdsIcuData(dir)) {
+		return false;
+	}
+
 	libc.symbols.unsetenv(cstr("ICU_DATA"));
 	delete process.env.ICU_DATA;
+
 	return true;
 }

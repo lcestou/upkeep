@@ -1,14 +1,7 @@
 import { mkdirSync, rmSync, statfsSync } from "node:fs";
 import type { AppSpec } from "../shared/types";
-import {
-	download,
-	type DownloadOpts,
-	type DownloadResult,
-	hashFile,
-	needsSha512,
-	signedIn,
-	verifyAsset,
-} from "./download";
+import { download, hashFile, needsSha512, signedIn, verifyAsset } from "./download";
+import type { DownloadOpts, DownloadResult } from "./download";
 import type { Asset, FetchLike } from "./github";
 
 /**
@@ -59,7 +52,7 @@ export type AheadOpts = {
 /** What the early downloads offer the run: which apps wait, when the line is free, a handover at the turn, and Stop. */
 export type Ahead = {
 	/** The apps waiting behind the current one, in run order. Replaces the last list. */
-	plan(items: AheadItem[]): void;
+	plan(items: Array<AheadItem>): void;
 	/** Open while the current app is past its own download; closed, nothing new starts. */
 	gate(open: boolean): void;
 	/**
@@ -84,6 +77,7 @@ type Entry = {
 /** Bytes free to this user on dir's filesystem. */
 function freeBytesOf(dir: string): number {
 	const fs = statfsSync(dir);
+
 	return fs.bavail * fs.bsize;
 }
 
@@ -95,7 +89,7 @@ export function createAhead(o: AheadOpts): Ahead {
 	const freeBytes = o.freeBytes ?? freeBytesOf;
 	const entries = new Map<string, Entry>();
 	const tried = new Set<string>();
-	let waiting: AheadItem[] = [];
+	let waiting: Array<AheadItem> = [];
 	let open = false;
 	let running = 0;
 	/** Listed bytes of the early downloads under way, which have not reached the disk yet. */
@@ -109,6 +103,7 @@ export function createAhead(o: AheadOpts): Ahead {
 	function room(): number {
 		try {
 			mkdirSync(o.dir, { recursive: true });
+
 			return freeBytes(o.dir);
 		} catch {
 			return 0;
@@ -118,12 +113,21 @@ export function createAhead(o: AheadOpts): Ahead {
 	/** Starts the next waiting downloads while a slot, the gate and the disk allow. */
 	function fill(): void {
 		for (const item of waiting) {
-			if (running >= AHEAD_AT_ONCE || !open || closed) return;
-			if (tried.has(item.key)) continue;
+			if (running >= AHEAD_AT_ONCE || !open || closed) {
+				return;
+			}
+
+			if (tried.has(item.key)) {
+				continue;
+			}
+
 			tried.add(item.key);
-			if (room() - reserved - item.asset.size < AHEAD_ROOM)
+
+			if (room() - reserved - item.asset.size < AHEAD_ROOM) {
 				o.log(item.key, "Not downloaded ahead: the disk is short of room. It downloads at its turn.");
-			else start(item);
+			} else {
+				start(item);
+			}
 		}
 	}
 
@@ -146,16 +150,23 @@ export function createAhead(o: AheadOpts): Ahead {
 		})
 			.then((got): Early => {
 				verifyAsset(got, item.asset);
-				if (!entry.claimed) o.onReady(item.key);
+
+				if (!entry.claimed) {
+					o.onReady(item.key);
+				}
+
 				return { ...got, ms: Date.now() - began };
 			})
-			.catch((err: Error) => {
+			.catch((cause: unknown) => {
 				rmSync(item.file, { force: true });
-				if (!ctl.signal.aborted)
+
+				if (!ctl.signal.aborted) {
 					o.log(
 						item.key,
-						`Early download failed, so it downloads at its turn: ${err instanceof Error ? err.message : String(err)}`,
+						`Early download failed, so it downloads at its turn: ${cause instanceof Error ? cause.message : String(cause)}`,
 					);
+				}
+
 				return null;
 			})
 			.finally(() => {
@@ -179,26 +190,42 @@ export function createAhead(o: AheadOpts): Ahead {
 		async claim(key, onProgress, stop) {
 			tried.add(key);
 			const entry = entries.get(key);
-			if (!entry) return null;
+
+			if (!entry) {
+				return null;
+			}
+
 			entries.delete(key);
 			entry.claimed = true;
 			entry.report = onProgress;
-			if (stop?.aborted) entry.ctl.abort();
-			else stop?.addEventListener("abort", () => entry.ctl.abort(), { once: true });
+
+			if (stop?.aborted) {
+				entry.ctl.abort();
+			} else {
+				stop?.addEventListener("abort", () => entry.ctl.abort(), { once: true });
+			}
+
 			const got = await entry.done;
-			if (!got) return null;
+
+			if (!got) {
+				return null;
+			}
+
 			// The download is done: the bar shows it full while the file is read back.
 			onProgress(got.bytes, got.bytes);
+
 			try {
 				const now = await hashFile(entry.item.file, needsSha512(entry.item.asset));
 				verifyAsset(now, entry.item.asset);
+
 				return { ...now, ms: got.ms };
-			} catch (err) {
+			} catch (error) {
 				rmSync(entry.item.file, { force: true });
 				o.log(
 					key,
-					`The file fetched ahead no longer matches, so it downloads again: ${err instanceof Error ? err.message : String(err)}`,
+					`The file fetched ahead no longer matches, so it downloads again: ${error instanceof Error ? error.message : String(error)}`,
 				);
+
 				return null;
 			}
 		},
@@ -206,10 +233,18 @@ export function createAhead(o: AheadOpts): Ahead {
 			closed ??= (async () => {
 				const left = [...entries.values()];
 				entries.clear();
-				for (const e of left) e.ctl.abort();
+
+				for (const e of left) {
+					e.ctl.abort();
+				}
+
 				await Promise.all(left.map((e) => e.done));
-				for (const e of left) rmSync(e.item.file, { force: true });
+
+				for (const e of left) {
+					rmSync(e.item.file, { force: true });
+				}
 			})();
+
 			return closed;
 		},
 	};

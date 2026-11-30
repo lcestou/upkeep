@@ -9,7 +9,6 @@ import {
 	expired,
 	healthAnswers,
 	look,
-	type Probation,
 	readCrashes,
 	readUnit,
 	restartBaseline,
@@ -17,12 +16,15 @@ import {
 	unitsOf,
 	watchOf,
 } from "./probation";
+import type { Probation } from "./probation";
 import { strictRun, ok, tempHome } from "./testkit";
 
 let t: ReturnType<typeof tempHome>;
+
 beforeEach(() => {
 	t = tempHome("probation");
 });
+
 afterEach(() => t.cleanup());
 
 const HOUR = 3_600_000;
@@ -72,6 +74,7 @@ test("a unit reads as its state and restart count, and anything unreadable as nu
 					? undefined
 					: { ...ok(), code: 1 },
 	);
+
 	expect(await readUnit(run, { name: "good", user: true })).toEqual({ active: "active", restarts: 4 });
 	expect(calls[0]?.argv).toEqual(["systemctl", "--user", "show", "-p", "ActiveState", "-p", "NRestarts", "good"]);
 	expect(await readUnit(run, { name: "unknown", user: false })).toBeNull();
@@ -105,6 +108,7 @@ test("crashes come from the journal, leaving out Chromium and Electron helpers a
 		// No command line logged: still a crash.
 		JSON.stringify({ COREDUMP_EXE: "/opt/tool/tool", __REALTIME_TIMESTAMP: String((AT + 3 * HOUR) * 1000) }),
 	];
+
 	const { run, calls } = strictRun(() => ok(`${lines.join("\n")}\n`));
 	expect(await readCrashes(run, AT)).toEqual([
 		{ exe: "/opt/tool/tool", at: AT + HOUR },
@@ -125,6 +129,7 @@ test("a crash sign needs more crashes after the update than in the same span bef
 	// 2 before, 2 after: not one.
 	const even = [AT - HOUR, AT - 2 * HOUR, AT + HOUR, AT + 2 * HOUR].map((at) => ({ exe: "/opt/tool/tool", at }));
 	expect(crashSign(even, own, AT, now)).toEqual({ after: 2, sign: false });
+
 	// A crash before the matching span, another program's, and a file under a folder app's folder.
 	const mixed = [
 		{ exe: "/opt/tool/tool", at: AT - 11 * HOUR },
@@ -132,6 +137,7 @@ test("a crash sign needs more crashes after the update than in the same span bef
 		{ exe: "/opt/tool/lib/helper", at: AT + HOUR },
 		{ exe: "/opt/tool/toolkit", at: AT + HOUR },
 	];
+
 	expect(crashSign(mixed, own, AT, now)).toEqual({ after: 1, sign: true });
 	expect(crashSign([], own, AT, now)).toEqual({ after: 0, sign: false });
 });
@@ -162,24 +168,35 @@ test("a service is a sign when failed or when it restarted 3 times since the upd
 });
 
 test("the health address answers only with a 2xx in time; any fault is a miss", async () => {
-	const asked: RequestInit[] = [];
+	const asked: Array<RequestInit> = [];
+
 	const answer =
 		(status: number): FetchLike =>
 		async (_url, init) => {
-			if (init) asked.push(init);
+			if (init) {
+				asked.push(init);
+			}
+
 			return new Response("", { status });
 		};
+
 	expect(await healthAnswers(answer(200), "http://127.0.0.1:9/health")).toBe(true);
 	expect(asked[0]?.method).toBe("GET");
 	expect(asked[0]?.signal).toBeInstanceOf(AbortSignal);
 	expect(await healthAnswers(answer(503), "http://127.0.0.1:9/health")).toBe(false);
+
 	const refused: FetchLike = async () => {
 		throw new TypeError("Unable to connect");
 	};
+
 	expect(await healthAnswers(refused, "http://127.0.0.1:9/health")).toBe(false);
+
 	// A server that never answers runs out of time.
 	const hangs: FetchLike = (_url, init) =>
-		new Promise((_resolve, reject) => init?.signal?.addEventListener("abort", () => reject(new Error("timed out"))));
+		new Promise((_resolve, reject) => {
+			init?.signal?.addEventListener("abort", () => reject(new Error("timed out")));
+		});
+
 	expect(await healthAnswers(hangs, "http://127.0.0.1:9/health", 10)).toBe(false);
 });
 
@@ -189,6 +206,7 @@ test("two health misses in a row make a sign; an answer between them starts the 
 	const { run } = strictRun(() => undefined);
 	const s = spec({ health: "http://127.0.0.1:9/health" });
 	const deps = { run, fetch, paths: t.paths, now: new Date(AT + HOUR) };
+
 	const start: Probation = {
 		at: new Date(AT).toISOString(),
 		from: "1.0",
@@ -197,6 +215,7 @@ test("two health misses in a row make a sign; an answer between them starts the 
 		failed: [],
 		misses: 0,
 	};
+
 	const one = await look(s, start, [], deps);
 	expect(one).toMatchObject({ misses: 1 });
 	expect(one.sign).toBeUndefined();
@@ -216,6 +235,7 @@ test("a look reads crashes first, then the service, and keeps the first sign it 
 	const fetch: FetchLike = async () => new Response("");
 	const s = spec({ dest: "/opt/tool/tool", restart: ["systemctl", "restart", "tool"] });
 	const deps = { run, fetch, paths: t.paths, now: new Date(AT + HOUR) };
+
 	const start: Probation = {
 		at: new Date(AT).toISOString(),
 		from: "1.0",
@@ -224,6 +244,7 @@ test("a look reads crashes first, then the service, and keeps the first sign it 
 		failed: [],
 		misses: 0,
 	};
+
 	expect(await look(s, start, [], deps)).toMatchObject({ sign: "service" });
 	const crashed = await look(s, start, [{ exe: "/opt/tool/tool", at: AT + 1 }], deps);
 	expect(crashed).toMatchObject({ sign: "crash", crashes: 1 });
@@ -258,12 +279,15 @@ test("a probation runs out after 3 days, and only a sign shows on the row", () =
 
 test("a unit failed at the update that comes up again counts its next failure, and the record keeps that", async () => {
 	let active = "active";
+
 	const { run } = strictRun((argv) =>
 		argv[0] === "systemctl" ? ok(`ActiveState=${active}\nNRestarts=0\n`) : undefined,
 	);
+
 	const fetch: FetchLike = async () => new Response("");
 	const s = spec({ restart: ["systemctl", "restart", "tool"] });
 	const deps = { run, fetch, paths: t.paths, now: new Date(AT + HOUR) };
+
 	const start: Probation = {
 		at: new Date(AT).toISOString(),
 		from: "1.0",
@@ -272,6 +296,7 @@ test("a unit failed at the update that comes up again counts its next failure, a
 		failed: ["system:tool"],
 		misses: 0,
 	};
+
 	const up = await look(s, start, [], deps);
 	expect(up.failed).toEqual([]);
 	expect(up.sign).toBeUndefined();

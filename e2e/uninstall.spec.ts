@@ -2,7 +2,7 @@ import type { Page } from "playwright/test";
 import { expect, load, test } from "./helpers";
 
 /** What the fixture recorded of the window's presses. */
-const ops = (page: Page) => page.evaluate(() => (globalThis as { upkeepOps?: string[] }).upkeepOps ?? []);
+const ops = (page: Page) => page.evaluate(() => (globalThis as { upkeepOps?: Array<string> }).upkeepOps ?? []);
 
 test("Uninstall asks first, says what goes and what stays, and keeps the data unless ticked", async ({ page }) => {
 	await load(page);

@@ -1,4 +1,3 @@
-import "./runes-plugin";
 import { describe, expect, jest, test } from "bun:test";
 import type { AppState, Snapshot } from "../../shared/types";
 import { createFixture } from "./fixture";
@@ -8,16 +7,23 @@ const { Model, groupOf, runLabel } = await import("./model.svelte");
 
 const until = async (ok: () => boolean, ms = 8000) => {
 	const end = Date.now() + ms;
+
 	while (!ok()) {
-		if (Date.now() > end) throw new Error("timed out");
+		if (Date.now() > end) {
+			throw new Error("timed out");
+		}
+
 		// oxlint-disable-next-line no-await-in-loop -- polling
-		await new Promise((r) => setTimeout(r, 10));
+		await new Promise((r) => {
+			setTimeout(r, 10);
+		});
 	}
 };
 
 async function started(variant: "default" | "empty" | "checking" | "problems" | "many" = "default") {
 	const model = new Model(createFixture({ variant, speed: 40 }));
 	await model.start();
+
 	return model;
 }
 
@@ -63,6 +69,7 @@ describe("first load", () => {
 		const m = await started();
 		const plugins = m.apps.filter((a) => a.versionless);
 		expect(plugins.length).toBe(1);
+
 		for (const a of plugins) {
 			expect(a.status).toBe("fresh");
 			expect(m.ticked.has(a.key)).toBe(false);
@@ -72,13 +79,18 @@ describe("first load", () => {
 
 const app = (m: InstanceType<typeof Model>, key: string): AppState => {
 	const a = m.apps.find((x) => x.key === key);
-	if (!a) throw new Error(key);
+
+	if (!a) {
+		throw new Error(key);
+	}
+
 	return a;
 };
 
 describe("events", () => {
 	test("a newly ready app is ticked, a still-ready one keeps the owner's choice", () => {
 		const m = new Model();
+
 		const snap: Snapshot = {
 			apps: [
 				{ ...baseApp("bat"), status: "fresh" },
@@ -117,6 +129,7 @@ describe("events", () => {
 			checkedAt: null,
 			version: "0",
 		};
+
 		m.load(snap);
 		m.toggle("fd");
 		expect(m.ticked.has("fd")).toBe(false);
@@ -134,6 +147,7 @@ describe("events", () => {
 		const watch = { sign: "crash" as const, from: "1.0", to: "1.1", at: "2026-11-09T00:00:00Z" };
 		expect(groupOf({ ...baseApp("x"), status: "fresh", watch })).toBe("problem");
 		expect(groupOf({ ...baseApp("x"), status: "ready", watch })).toBe("ready");
+
 		for (const status of ["queued", "working", "done", "failed", "rolled_back"] as const) {
 			expect(groupOf({ ...baseApp("x"), status })).toBe("run");
 		}
@@ -225,10 +239,13 @@ describe("a re-check", () => {
 		const m = await started();
 		m.toggle("fd");
 		let sawFdInReady = false;
+
 		const off = setInterval(() => {
-			if (m.apps.find((a) => a.key === "fd")?.status === "checking")
+			if (m.apps.find((a) => a.key === "fd")?.status === "checking") {
 				sawFdInReady ||= m.groups.find((g) => g.id === "ready")?.apps.some((a) => a.key === "fd") ?? false;
+			}
 		}, 2);
+
 		await m.check();
 		await until(() => m.run.phase === "checking");
 		await until(() => m.run.phase === "idle");
@@ -317,6 +334,7 @@ describe("the inspector and the add pane", () => {
 	test("a notice clears itself after five seconds and a second one restarts the clock", async () => {
 		const m = await started();
 		jest.useFakeTimers();
+
 		try {
 			m.flash("notice", "Removed fd.");
 			jest.advanceTimersByTime(3000);
@@ -338,7 +356,11 @@ describe("the inspector and the add pane", () => {
 describe("engine events", () => {
 	test("the log keeps the newest 2000 lines, each numbered once so a keyed list redraws only what changed", async () => {
 		const m = await started("empty");
-		for (let i = 0; i < 2005; i++) m.apply({ type: "log", line: { at: "t", key: null, text: String(i) } });
+
+		for (let i = 0; i < 2005; i++) {
+			m.apply({ type: "log", line: { at: "t", key: null, text: String(i) } });
+		}
+
 		expect(m.log.length).toBe(2000);
 		expect(m.log[0]?.text).toBe("5");
 		expect(new Set(m.log.map((l) => l.id)).size).toBe(2000);
@@ -485,7 +507,11 @@ describe("what the components read and write", () => {
 	test("a re-check remembers where each row was until the answer arrives", async () => {
 		const m = await started();
 		const zen = m.apps.find((a) => a.key === "zen");
-		if (!zen) throw new Error("fixture lost zen");
+
+		if (!zen) {
+			throw new Error("fixture lost zen");
+		}
+
 		m.apply({ type: "app", app: { ...zen, status: "checking" } });
 		expect(m.prior.zen).toBe("ready");
 		m.apply({ type: "app", app: zen });
@@ -537,6 +563,7 @@ describe("System rows in the footer's Install", () => {
 		const m = new Model(createFixture({ speed: 40, system }));
 		await m.start();
 		await until(() => (m.extras?.system.installable?.length ?? 0) > 0);
+
 		return m;
 	}
 
@@ -614,7 +641,9 @@ describe("System rows in the footer's Install", () => {
 		await m.installTicked();
 		expect(m.systemPlan).toBeNull();
 		expect(m.systemReason).toBeNull();
-		await new Promise((r) => setTimeout(r, 50));
+		await new Promise((r) => {
+			setTimeout(r, 50);
+		});
 		expect(m.run.phase).toBe("idle");
 		expect(m.systemPicked).toEqual(["apt:perl"]);
 		expect(m.tickedApps.length).toBe(4);
@@ -650,9 +679,16 @@ describe("System rows in the footer's Install", () => {
 		// The answer to systemInstall lands well after the fake install (under 40 ms at this speed) has ended.
 		fx.request = async (name, params) => {
 			const res = await answer(name, params);
-			if (name === "systemInstall") await new Promise((r) => setTimeout(r, 300));
+
+			if (name === "systemInstall") {
+				await new Promise((r) => {
+					setTimeout(r, 300);
+				});
+			}
+
 			return res;
 		};
+
 		const m = new Model(fx);
 		await m.start();
 		await until(() => (m.extras?.system.installable?.length ?? 0) > 0);
@@ -686,18 +722,22 @@ describe("System rows in the footer's Install", () => {
 describe("window ops", () => {
 	test("close and minimize mark the buttons cold and send the op; maximize only sends it", () => {
 		const m = new Model();
-		const sent: unknown[] = [];
+		const sent: Array<unknown> = [];
 		m.request = (name, params) => {
 			sent.push([name, params]);
+
 			return Promise.reject(new Error("no window here"));
 		};
+
 		m.windowOp("maximize");
 		expect(m.buttonsCold).toBe(false);
+
 		for (const op of ["close", "minimize"] as const) {
 			m.buttonsCold = false;
 			m.windowOp(op);
 			expect(m.buttonsCold).toBe(true);
 		}
+
 		expect(sent).toEqual([
 			["window", { op: "maximize" }],
 			["window", { op: "close" }],
@@ -751,6 +791,7 @@ test("a browser's bridge makes the model a browser's, and a browser event keeps 
 	expect(new Model(fx).inBrowser).toBe(false);
 	const inBrowser = new Model({ ...fx, browser: true });
 	expect(inBrowser.inBrowser).toBe(true);
+
 	const view = {
 		on: true,
 		port: 8753,
@@ -760,6 +801,7 @@ test("a browser's bridge makes the model a browser's, and a browser event keeps 
 		link: "http://127.0.0.1:8753/?token=x",
 		browsers: 2,
 	};
+
 	inBrowser.apply({ type: "browser", browser: view });
 	expect(inBrowser.browserAccess).toEqual(view);
 });

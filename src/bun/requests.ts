@@ -9,6 +9,7 @@ import { MESSAGES } from "../shared/messages";
 import { aboutUrl, releasePage } from "./about";
 import type { Self } from "./self-update";
 import type { WhenDoneControl } from "./when-done";
+import { logError } from "./log";
 import type {
 	BrowserAccessSettings,
 	BrowserAccessView,
@@ -22,6 +23,7 @@ function newestLog(logDir: string): string | null {
 	try {
 		const names = readdirSync(logDir).filter((n) => n.endsWith(".log"));
 		const newest = names.toSorted().at(-1);
+
 		return newest ? join(logDir, newest) : null;
 	} catch {
 		return null;
@@ -40,7 +42,7 @@ export type WindowHooks = {
 	applyEntries: () => void;
 	chrome: () => WindowChrome;
 	/** The desktop's languages from the environment, so the window and the tray follow the same list. */
-	languages: () => string[];
+	languages: () => Array<string>;
 	windowOp: (op: WindowButton) => void;
 	/** The system updates list and its install, beside the engine. */
 	extras: Extras;
@@ -68,11 +70,11 @@ export type Desktop = {
 	openExternal: (url: string) => boolean;
 	clipboardWriteText: (text: string) => void;
 	/** The paths chosen; empty or [""] when cancelled. */
-	pickFile: (startingFolder: string) => Promise<string[]>;
+	pickFile: (startingFolder: string) => Promise<Array<string>>;
 	/** A folder dialog; a cancelled one gives no path, or an empty one. */
-	pickFolder: (startingFolder: string) => Promise<string[]>;
+	pickFolder: (startingFolder: string) => Promise<Array<string>>;
 	/** Starts argv detached and never waits; throws when it cannot start. */
-	spawnDetached: (argv: string[]) => void;
+	spawnDetached: (argv: Array<string>) => void;
 	/** The text of /etc/os-release for a bug report, or "" where it cannot be read. */
 	osRelease: () => string;
 };
@@ -87,28 +89,35 @@ export function upkeepRequests(
 	const logDir = join(deps.paths.state, "logs");
 	/** The text of the file an import last asked about; Import on the ask writes this, and any other press clears it. */
 	let asked: string | null = null;
+
 	/** The kept notice address as Settings shows it, or null; the address itself never goes to the window. */
 	const maskedWebhook = () => {
 		const a = readWebhook(deps.paths);
+
 		return a === null ? null : maskAddress(a);
 	};
+
 	return {
 		snapshot: () => {
 			hooks.onSnapshot?.();
+
 			return engine.snapshot();
 		},
 		self: () => hooks.self.snapshot(),
 		// Both take a while and report through self events; the answer only says the press was taken.
 		selfUpdate: () => {
 			void hooks.self.prepare();
+
 			return { ok: true };
 		},
 		selfRestart: () => {
 			void hooks.self.restart();
+
 			return { ok: true };
 		},
 		selfDismiss: () => {
 			hooks.self.dismiss();
+
 			return { ok: true };
 		},
 		whenDone: () => hooks.whenDone.snapshot(),
@@ -121,20 +130,24 @@ export function upkeepRequests(
 			// The engine ignores a check while it is checking or installing. Say so, so the view can.
 			const phase = engine.snapshot().run.phase;
 			void engine.check(keys);
+
 			return { started: phase !== "installing" && phase !== "checking" };
 		},
 		install: ({ keys, now }) => engine.install(keys, now === true),
 		stopNow: () => {
 			engine.stopNow();
+
 			return { stopping: engine.snapshot().run.stopping };
 		},
 		stopAfterCurrent: () => {
 			engine.stopAfterCurrent();
+
 			// Only a run in progress can be stopped; outside one the engine does nothing.
 			return { stopping: engine.snapshot().run.stopping };
 		},
 		dismissSummary: () => {
 			engine.dismissSummary();
+
 			return { ok: true };
 		},
 		restore: ({ key, version }) => engine.restore(key, version),
@@ -150,42 +163,60 @@ export function upkeepRequests(
 		setMenu: ({ key, menu }) => engine.setMenu(key, menu),
 		setSettings: (patch) => {
 			const settings = engine.setSettings(patch);
+
 			try {
 				hooks.onSettings();
-			} catch (err) {
+			} catch (error) {
 				// The setting is saved; a login entry that cannot be written is reported, not fatal.
-				console.error("login entry:", err);
+				logError("login entry", error);
 			}
+
 			return settings;
 		},
 		token: () => engine.tokenState(),
 		setToken: async ({ token }) => {
 			const r = await engine.setToken(token);
+
 			return r === "ok" ? { ok: true, ...engine.tokenState() } : { ok: false, problem: r, ...engine.tokenState() };
 		},
 		webhook: () => ({ masked: maskedWebhook() }),
 		setWebhook: ({ address }) => {
 			const a = address?.trim() || null;
 			const problem = a === null ? null : addressProblem(a);
-			if (problem) return { ok: false, problem, masked: maskedWebhook() };
+
+			if (problem) {
+				return { ok: false, problem, masked: maskedWebhook() };
+			}
+
 			writeWebhook(deps.paths, a);
+
 			return { ok: true, masked: maskedWebhook() };
 		},
 		history: ({ limit }) => engine.history(limit),
 		runLog: ({ runId }) => engine.runLog(runId),
 		open: ({ what, key, id: advisory }) => {
-			if (what === "manifest") return { ok: desktop.openPath(join(deps.paths.config, "apps.toml")) };
+			if (what === "manifest") {
+				return { ok: desktop.openPath(join(deps.paths.config, "apps.toml")) };
+			}
+
 			if (what === "log") {
 				const id = engine.snapshot().run.id;
 				const file = id ? join(logDir, `${id}.log`) : newestLog(logDir);
+
 				return { ok: file ? desktop.openPath(file) : false };
 			}
+
 			if (what === "self-notes") {
 				const self = hooks.self.snapshot();
+
 				// No offer, or one with no version to name: there is no page to open.
-				if (self.phase === "none" || !self.version) return { ok: false };
+				if (self.phase === "none" || !self.version) {
+					return { ok: false };
+				}
+
 				return { ok: desktop.openExternal(releasePage(self.version)) };
 			}
+
 			// Upkeep's own pages are built here from fixed addresses; the view only names which one.
 			if (what === "changelog" || what === "bug" || what === "repo") {
 				const info = {
@@ -194,26 +225,34 @@ export function upkeepRequests(
 					osRelease: desktop.osRelease(),
 					env: hooks.env,
 				};
+
 				return { ok: desktop.openExternal(aboutUrl(what, info)) };
 			}
+
 			const app = engine.snapshot().apps.find((a) => a.key === key);
+
 			// An advisory's page is the one the engine built for that ID, never an address from the view.
 			if (what === "advisory") {
 				const page = app?.security?.ids.find((a) => a.id === advisory)?.url;
+
 				return { ok: page?.startsWith("https://") ? desktop.openExternal(page) : false };
 			}
+
 			const url = app?.releaseUrl;
+
 			// Only a release page the engine itself fetched is opened, never a string from the view.
 			return { ok: url?.startsWith("https://") ? desktop.openExternal(url) : false };
 		},
 		copy: ({ text }) => {
 			desktop.clipboardWriteText(text);
+
 			return { ok: true };
 		},
 		chrome: () => hooks.chrome(),
 		languages: () => hooks.languages(),
 		window: ({ op }) => {
 			hooks.windowOp(op);
+
 			return { ok: true };
 		},
 		suggest: ({ input, asset }) => engine.suggest(input, asset),
@@ -223,65 +262,95 @@ export function upkeepRequests(
 		restartApp: ({ key }) => engine.restartApp(key),
 		pickFile: async () => {
 			const picked = await desktop.pickFile(deps.paths.home);
+
 			// A cancelled dialog gives no path, or an empty one.
 			return { path: picked.find((p) => p !== "") ?? null };
 		},
 		exportSetup: async () => {
 			const dir = (await desktop.pickFolder(deps.paths.home)).find((p) => p !== "");
-			if (!dir) return { ok: false };
+
+			if (!dir) {
+				return { ok: false };
+			}
+
 			const day = deps.now().toISOString().slice(0, 10);
 			const file = join(dir, `upkeep-settings-${day}.json`);
+
 			try {
 				writeFileSync(file, `${JSON.stringify(exportSetup(deps.paths, deps.seedManifest, deps.now()), null, "\t")}\n`);
+
 				return { ok: true, file };
-			} catch (err) {
-				return { ok: false, problem: err instanceof Error ? err.message : String(err) };
+			} catch (error) {
+				return { ok: false, problem: error instanceof Error ? error.message : String(error) };
 			}
 		},
 		importSetup: async ({ sure }) => {
 			let text: string;
+
 			if (sure) {
 				// The text the ask was built from, not the file read again: what the person read is what lands.
-				if (asked === null) return { ok: false, problems: [MESSAGES.importNothingAsked()] };
+				if (asked === null) {
+					return { ok: false, problems: [MESSAGES.importNothingAsked()] };
+				}
+
 				text = asked;
 			} else {
 				const file = (await desktop.pickFile(deps.paths.home)).find((p) => p !== "");
-				if (!file) return { ok: false };
+
+				if (!file) {
+					return { ok: false };
+				}
+
 				try {
 					text = readFileSync(file, "utf8");
-				} catch (err) {
-					return { ok: false, problems: [err instanceof Error ? err.message : String(err)] };
+				} catch (error) {
+					return { ok: false, problems: [error instanceof Error ? error.message : String(error)] };
 				}
 			}
+
 			// The same lock an install holds, so an import never lands during a run. A refused Import keeps the ask's
 			// text, so pressing it again after the run needs no new pick.
-			if (!claimLock(deps.paths)) return { ok: false, problems: [MESSAGES.importDuringRun()] };
+			if (!claimLock(deps.paths)) {
+				return { ok: false, problems: [MESSAGES.importDuringRun()] };
+			}
+
 			asked = null;
 			let r: ReturnType<typeof importSetup>;
+
 			try {
 				r = importSetup(deps.paths, deps.seedManifest, text, deps.now(), sure === true);
 			} finally {
 				releaseLock(deps.paths);
 			}
+
 			if ("ask" in r) {
 				asked = text;
+
 				return { ok: false, ask: r.ask };
 			}
+
 			// A failed import writes nothing (it puts every file back), so the ask stays answerable, as the window keeps it open.
 			if (!r.ok) {
-				if (sure) asked = text;
+				if (sure) {
+					asked = text;
+				}
+
 				return { ok: false, problems: r.problems };
 			}
+
 			// The new settings, extras and list reach the window: settings and extras by their events, the list by a check.
 			engine.setSettings({});
 			hooks.extras.setSettings({});
+
 			// The login entry and the upkeep command follow the imported settings now, not at the next start.
 			try {
 				hooks.applyEntries();
-			} catch (err) {
-				console.error("login entry:", err);
+			} catch (error) {
+				logError("login entry", error);
 			}
+
 			void engine.check();
+
 			return { ok: true, apps: r.apps, autoOff: r.autoOff.length };
 		},
 		extras: () => hooks.extras.snapshot(),
@@ -294,15 +363,20 @@ export function upkeepRequests(
 		cleanupMeasure: () => hooks.extras.measureCleanup(),
 		cleanupReview: ({ picks }) => hooks.extras.reviewCleanup(picks),
 		cleanupRun: ({ picks, commands, typed }) => hooks.extras.runCleanup(picks, commands, typed),
+		// oxlint-disable-next-line typescript/no-unnecessary-boolean-literal-compare -- the request arrives unchecked from the view or a browser, and only the boolean true may purge
 		uninstall: ({ purge }) => hooks.uninstall(purge === true),
 		browserAccess: () => hooks.browser.view(),
 		setBrowserAccess: (patch) => hooks.browser.set(patch),
 		newBrowserLink: () => hooks.browser.newLink(),
 		openTool: ({ what }) => {
-			if (what !== "update-manager") return { ok: false };
+			if (what !== "update-manager") {
+				return { ok: false };
+			}
+
 			try {
 				// Update Manager installs the system's updates; Upkeep only opens it, detached, and never waits.
 				desktop.spawnDetached(["mintupdate"]);
+
 				return { ok: true };
 			} catch {
 				return { ok: false };

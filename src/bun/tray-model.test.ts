@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import type { AppState, RunState, Snapshot, WhenDoneState } from "../shared/types";
+import { appState } from "../engine/testkit";
 import {
 	createSettleWatch,
 	failedNotice,
@@ -25,12 +26,10 @@ const idle: RunState = {
 };
 
 function snap(ready: number, run: RunState = idle): Snapshot {
-	const apps = Array.from({ length: ready + 2 }, (_, i) => ({
-		key: `app${i}`,
-		name: `App ${i}`,
-		latest: `1.${i}`,
-		status: i < ready ? "ready" : "fresh",
-	})) as AppState[];
+	const apps = Array.from({ length: ready + 2 }, (_, i) =>
+		appState({ key: `app${i}`, name: `App ${i}`, latest: `1.${i}`, status: i < ready ? "ready" : "fresh" }),
+	);
+
 	return {
 		apps,
 		run,
@@ -90,6 +89,7 @@ test("during a run Quit grows into the when-done choices, with only the power ac
 		countdown: null,
 		cancelled: null,
 	};
+
 	const menu = trayMenu(snap(3, { ...idle, phase: "installing" }), undefined, "en", undefined, state).at(-1);
 	expect(menu).toEqual({
 		type: "normal",
@@ -100,11 +100,13 @@ test("during a run Quit grows into the when-done choices, with only the power ac
 			{ type: "normal", label: "Shut down", action: "then-poweroff", checked: true },
 		],
 	});
+
 	const de = trayMenu(snap(3, { ...idle, phase: "installing" }), undefined, "de", undefined, {
 		...state,
 		can: { suspend: true, poweroff: true },
 		choice: "suspend",
 	}).at(-1);
+
 	expect(
 		de?.type === "normal" && "submenu" in de ? de.submenu.map((i) => (i.type === "normal" ? i.label : "-")) : [],
 	).toEqual(["Nichts", "Upkeep beenden", "Bereitschaft", "Herunterfahren"]);
@@ -117,10 +119,12 @@ test("a countdown after the run adds its Cancel, and the menu offers Quit again"
 		countdown: { action: "suspend", at: 0 },
 		cancelled: null,
 	};
+
 	const labels = (s: WhenDoneState) =>
 		trayMenu(snap(0, { ...idle, phase: "summary" }), undefined, "en", undefined, s).map((i) =>
 			i.type === "normal" ? i.label : "-",
 		);
+
 	expect(labels(state)).toEqual(["Open Upkeep", "Check now", "Cancel suspend", "-", "Quit"]);
 	expect(labels({ ...state, countdown: { action: "poweroff", at: 0 } })).toContain("Cancel shut down");
 });
@@ -136,17 +140,21 @@ test("icon names", () => {
 	expect(trayIcon(snap(9))).toBe("count-9");
 	expect(trayIcon(snap(10))).toBe("count-9plus");
 	expect(trayIcon(snap(4, { ...idle, phase: "installing" }))).toBe("working");
+
 	const failed: RunState = {
 		...idle,
 		phase: "summary",
 		results: [{ key: "a", name: "A", from: "1", to: "2", result: "failed", ms: 1 }],
 	};
+
 	expect(trayIcon(snap(0, failed))).toBe("failed");
+
 	// An app the person stopped is not a failure.
 	const stopped: RunState = {
 		...failed,
 		results: [{ ...failed.results[0], key: "a", name: "A", from: "1", to: "2", result: "stopped", ms: 1 }],
 	};
+
 	expect(trayIcon(snap(0, stopped))).toBe("idle");
 });
 
@@ -202,8 +210,7 @@ test("after a run, notices say what updated and each failure, and nothing for an
 
 test("the settle watch fires once when a waiting row turns Ready, and owes the notice to idle when it is quiet", () => {
 	const watch = createSettleWatch();
-	// SAFETY: the watch reads only key, status, settles and paused.
-	const row = (over: Partial<AppState>) => ({ key: "zen", status: "held", ...over }) as AppState;
+	const row = (over: Partial<AppState>) => appState({ key: "zen", status: "held", ...over });
 	const waiting = row({ settles: "2026-11-27T00:00:00.000Z" });
 	expect(watch.row(row({ status: "ready" }), false)).toBe(false);
 	expect(watch.row(waiting, false)).toBe(false);
@@ -234,7 +241,7 @@ test("a ready notice's body names the ready apps with their versions and the cou
 		host: "box",
 		version: "0.1.0",
 		counts: { apps: 4, upToDate: 2, ready: 1, manual: 0, held: 0, failing: 0, unchecked: 1 },
-		apps: [{ key: "app0", name: "App 0", installed: undefined, latest: "1.0" }],
+		apps: [{ key: "app0", name: "App 0", installed: null, latest: "1.0" }],
 	});
 });
 
@@ -257,6 +264,7 @@ test("a run notice's body carries each result, with its detail only where there 
 			{ key: "b", name: "B", from: "1", to: null, result: "failed", detail: "404", ms: 0 },
 		],
 	};
+
 	expect(webhookBody("run", snap(0, run), "Updated A", "box", []).apps).toEqual([
 		{ key: "a", name: "A", from: "1", to: "2", result: "updated" },
 		{ key: "b", name: "B", from: "1", to: null, result: "failed", detail: "404" },

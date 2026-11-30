@@ -2,8 +2,8 @@ import type { Settings } from "../shared/types";
 
 /** How long each "Check for updates" choice waits between checks; "ask" never checks on its own. */
 export const CHECK_EVERY_MS = {
-	"6h": 6 * 3600_000,
-	daily: 24 * 3600_000,
+	"6h": 6 * 3_600_000,
+	daily: 24 * 3_600_000,
 	ask: null,
 } satisfies Record<Settings["checkEvery"], number | null>;
 
@@ -17,8 +17,14 @@ export type Clocks = { wall: number; mono: number };
  * bring one check early, never a burst: every check resets both.
  */
 export function checkDue(now: Clocks, last: Clocks | null, every: number | null): boolean {
-	if (every === null) return false;
-	if (last === null) return true;
+	if (every === null) {
+		return false;
+	}
+
+	if (last === null) {
+		return true;
+	}
+
 	return now.mono - last.mono >= every || now.wall - last.wall >= every;
 }
 
@@ -36,13 +42,22 @@ export function startSchedule(o: {
 }) {
 	const clocks = o.clocks ?? (() => ({ wall: Date.now(), mono: performance.now() }));
 	let last: Clocks | null = clocks();
+
 	const tick = () => {
-		if (!o.idle()) return;
-		if (!checkDue(clocks(), last, CHECK_EVERY_MS[o.every()])) return;
+		if (!o.idle()) {
+			return;
+		}
+
+		if (!checkDue(clocks(), last, CHECK_EVERY_MS[o.every()])) {
+			return;
+		}
+
 		last = clocks();
 		o.check();
 	};
+
 	const id = setInterval(tick, o.tickMs ?? 60_000);
+
 	return {
 		checked: () => {
 			last = clocks();

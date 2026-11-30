@@ -2,7 +2,8 @@ import type { Bridge, EngineEvent, Requests } from "../../shared/types";
 import type { FixtureVariant } from "./fixture";
 import type { SystemVariant } from "./fixture-system";
 import { SIGNIN_KEY } from "../../shared/browser";
-import { SIGNIN_REASONS, type SigninReason } from "./signin";
+import { SIGNIN_REASONS } from "./signin";
+import type { SigninReason } from "./signin";
 import type { WebPage } from "./web-bridge";
 
 // The main process binds this schema in src/bun/rpc.ts; its answers live in src/bun/requests.ts.
@@ -11,11 +12,12 @@ export type UpkeepRPC = {
 	webview: { requests: Record<string, never>; messages: { event: EngineEvent } };
 };
 
-const VARIANTS: FixtureVariant[] = ["default", "empty", "checking", "problems", "many", "built", "none"];
+const VARIANTS: Array<FixtureVariant> = ["default", "empty", "checking", "problems", "many", "built", "none"];
 const SELF_PHASES = ["available", "preparing", "ready", "restarting", "failed", "rolled-back", "updated"] as const;
 const RATES = ["out", "signed", "soon"] as const;
 const BROWSER_PORTS = ["taken", "failed", "starting"] as const;
-const SYSTEM_VARIANTS: SystemVariant[] = [
+
+const SYSTEM_VARIANTS: Array<SystemVariant> = [
 	"off",
 	"show",
 	"checking",
@@ -42,11 +44,13 @@ async function copyText(text: string): Promise<boolean> {
 	if (globalThis.isSecureContext && navigator.clipboard) {
 		try {
 			await navigator.clipboard.writeText(text);
+
 			return true;
 		} catch {
 			// Refused: fall back to the selection.
 		}
 	}
+
 	const ta = document.createElement("textarea");
 	ta.value = text;
 	ta.readOnly = true;
@@ -57,6 +61,7 @@ async function copyText(text: string): Promise<boolean> {
 	ta.setSelectionRange(0, ta.value.length);
 	const ok = document.execCommand("copy");
 	ta.remove();
+
 	return ok;
 }
 
@@ -90,17 +95,24 @@ export async function getBridge(): Promise<Bridge | SigninReason> {
 	// First, so the served page never runs the fixture or a ?signin page.
 	if (document.querySelector('meta[name="upkeep-place"][content="browser"]')) {
 		const { openWeb } = await import("./web-bridge");
+
 		return openWeb(realPage(), (name) => (LONG.has(name) ? LONG_MS : SHORT_MS));
 	}
+
 	const query = new URLSearchParams(location.search);
 	const signin = SIGNIN_REASONS.find((r) => r === query.get("signin"));
-	if (signin) return signin;
+
+	if (signin) {
+		return signin;
+	}
+
 	if (query.has("fixture")) {
 		const { createFixture } = await import("./fixture");
 		const asked = query.get("fixture") ?? "";
 		const variant = VARIANTS.find((v) => v === asked) ?? "default";
 		const buttons = query.get("buttons");
 		const system = SYSTEM_VARIANTS.find((v) => v === query.get("system"));
+
 		return createFixture({
 			variant,
 			speed: Number(query.get("speed")) || 1,
@@ -129,6 +141,7 @@ export async function getBridge(): Promise<Bridge | SigninReason> {
 	// Loaded only in the real window: a plain browser has no host socket to connect to.
 	const { Electroview } = await import("electrobun/view");
 	const listeners = new Set<(e: EngineEvent) => void>();
+
 	const rpc = Electroview.defineRPC<UpkeepRPC>({
 		maxRequestTime: SHORT_MS,
 		handlers: {
@@ -136,19 +149,25 @@ export async function getBridge(): Promise<Bridge | SigninReason> {
 			messages: { event: (e) => listeners.forEach((l) => l(e)) },
 		},
 	});
+
 	const electroview = new Electroview({ rpc });
+
 	return {
 		request<K extends keyof Requests>(name: K, params: Requests[K]["params"]) {
 			const live = electroview.rpc ?? rpc;
+
 			// SAFETY: the framework types each request separately; the schema in UpkeepRPC gives every key this one signature.
+			// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the framework's request types are conditionals TypeScript cannot settle for a generic K, and the calls cannot be checked at run time
 			const call = live.request[name] as (
 				p: Requests[K]["params"],
 				options: { maxRequestTime: number },
 			) => Promise<Requests[K]["response"]>;
+
 			return call(params, { maxRequestTime: LONG.has(name) ? LONG_MS : SHORT_MS });
 		},
 		onEvent(listener) {
 			listeners.add(listener);
+
 			return () => {
 				listeners.delete(listener);
 			};

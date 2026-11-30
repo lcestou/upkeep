@@ -2,18 +2,21 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { backupDir, packOlder } from "./backup";
-import { createEngine, type EngineDeps } from "./engine";
+import { createEngine } from "./engine";
+import type { EngineDeps } from "./engine";
 import { REASON_UNRECOVERED } from "./kinds/context";
+import type { KindCtx } from "./kinds/context";
 import type { FetchLike } from "./github";
 import { installBuilt, restoreBuilt, SUDO_REFUSED } from "./kinds/built";
 import { loadManifest } from "./manifest";
 import type { RunOpts, ProcessResult } from "./run";
 import { DEFAULT_SETTINGS, readInflight, writeInflight } from "./store";
-import { ok, realRun, strictRun, tempHome } from "./testkit";
+import { failure, ok, realRun, strictRun, tempHome } from "./testkit";
 
 let t: ReturnType<typeof tempHome>;
 let dir = "";
 let proc = "";
+
 beforeEach(() => {
 	t = tempHome("recover");
 	dir = join(t.paths.home, "srv");
@@ -23,24 +26,33 @@ beforeEach(() => {
 	put(join(dir, "lib/core.so"), "core 1");
 	writeFileSync(join(t.dir, "seed.toml"), SEED);
 });
+
 afterEach(() => t.cleanup());
 
 function put(file: string, text: string): void {
 	mkdirSync(dirname(file), { recursive: true });
 	writeFileSync(file, text);
 }
+
 const fail = (stderr = "no"): ProcessResult => ({ code: 1, stdout: "", stderr, timedOut: false });
 
 function hashTree(root: string): Record<string, string> {
 	const out: Record<string, string> = {};
+
 	const walk = (d: string) => {
 		for (const e of readdirSync(d, { withFileTypes: true })) {
 			const p = join(d, e.name);
-			if (e.isDirectory()) walk(p);
-			else out[p.slice(root.length)] = new Bun.CryptoHasher("sha256").update(readFileSync(p)).digest("hex");
+
+			if (e.isDirectory()) {
+				walk(p);
+			} else {
+				out[p.slice(root.length)] = new Bun.CryptoHasher("sha256").update(readFileSync(p)).digest("hex");
+			}
 		}
 	};
+
 	walk(root);
+
 	return out;
 }
 
@@ -71,63 +83,121 @@ function fakeBox(kill?: string, o: { stopFails?: boolean; sinceStuck?: boolean }
 		srv: { running: true, starts: 1 },
 		api: { running: true, starts: 1 },
 	};
-	const killed: number[] = [];
-	const rec = strictRun((argv: string[], opts: RunOpts) => {
+
+	const killed: Array<number> = [];
+
+	const rec = strictRun((argv: Array<string>, opts: RunOpts) => {
 		const key = argv.join(" ");
-		if (kill && key === kill) throw new Error("killed");
+
+		if (kill && key === kill) {
+			throw new Error("killed");
+		}
+
 		const [cmd, ...rest] = argv;
-		if (cmd === "sudo" && rest[1] === "-l") return ok();
-		if (cmd === "gh") return fail("not logged in");
-		const unit = units[argv.at(-1) ?? ""];
-		if (cmd === "is-active" && unit) return unit.running ? ok() : fail();
-		if ((cmd === "stop" || (cmd === "sudo" && rest[1] === "stop")) && unit) {
-			if (o.stopFails && unit === units.srv) return fail("refused");
-			unit.running = false;
+
+		if (cmd === "sudo" && rest[1] === "-l") {
 			return ok();
 		}
+
+		if (cmd === "gh") {
+			return fail("not logged in");
+		}
+
+		const unit = units[argv.at(-1) ?? ""];
+
+		if (cmd === "is-active" && unit) {
+			return unit.running ? ok() : fail();
+		}
+
+		if ((cmd === "stop" || (cmd === "sudo" && rest[1] === "stop")) && unit) {
+			if (o.stopFails && unit === units.srv) {
+				return fail("refused");
+			}
+
+			unit.running = false;
+
+			return ok();
+		}
+
 		if ((cmd === "start" || (cmd === "sudo" && rest[1] === "start")) && unit) {
 			unit.running = true;
-			if (!o.sinceStuck) unit.starts += 1;
+
+			if (!o.sinceStuck) {
+				unit.starts += 1;
+			}
+
 			return ok();
 		}
-		if (cmd === "since" && unit) return ok(`${unit.starts}\n`);
-		if (key === "print-version") return ok(`${readFileSync(join(dir, "bin/srv"), "utf8").replace("version ", "")}\n`);
+
+		if (cmd === "since" && unit) {
+			return ok(`${unit.starts}\n`);
+		}
+
+		if (key === "print-version") {
+			return ok(`${readFileSync(join(dir, "bin/srv"), "utf8").replace("version ", "")}\n`);
+		}
+
 		if (cmd === "cp") {
 			cpSync(rest[1] ?? "", rest[2] ?? "", { recursive: true, verbatimSymlinks: true });
+
 			return ok();
 		}
+
 		if (cmd === "install") {
 			cpSync(rest[2] ?? "", rest[3] ?? "");
+
 			return ok();
 		}
+
 		if (cmd === "mv") {
 			renameSync(rest[1] ?? "", rest[2] ?? "");
+
 			return ok();
 		}
-		if (cmd === "rm") return ok();
-		if (cmd === "git" && rest[2] === "rev-parse") return ok("c0ffee\n");
-		if (cmd === "git" && rest[2] === "status") return ok("");
+
+		if (cmd === "rm") {
+			return ok();
+		}
+
+		if (cmd === "git" && rest[2] === "rev-parse") {
+			return ok("c0ffee\n");
+		}
+
+		if (cmd === "git" && rest[2] === "status") {
+			return ok("");
+		}
+
 		if (cmd === "git") {
 			opts.onStart?.(4100);
+
 			return ok();
 		}
+
 		if (key === "bash -c make all") {
 			opts.onStart?.(4242);
 			put(join(dir, "bin/srv"), "version a1b2c3d4e");
 			put(join(dir, "lib/core.so"), "core 2");
+
 			return ok();
 		}
+
 		return undefined;
 	});
+
 	const fetch: FetchLike = async (url) => {
-		if (url.endsWith("/releases/latest")) return Response.json({ tag_name: "v0.9.0" });
+		if (url.endsWith("/releases/latest")) {
+			return Response.json({ tag_name: "v0.9.0" });
+		}
+
 		return units.srv?.running ? new Response("ok") : new Response("down", { status: 503 });
 	};
+
 	return { ...rec, units, fetch, killed };
 }
 
 function deps(box: ReturnType<typeof fakeBox>): EngineDeps {
 	writeFileSync(join(t.dir, "seed.toml"), SEED);
+
 	return {
 		paths: t.paths,
 		seedManifest: join(t.dir, "seed.toml"),
@@ -142,11 +212,17 @@ function deps(box: ReturnType<typeof fakeBox>): EngineDeps {
 
 const spec = () => {
 	const s = loadManifest(join(t.dir, "seed.toml")).apps[0];
-	if (!s) throw new Error("no seed");
+
+	if (!s) {
+		throw new Error("no seed");
+	}
+
 	return s;
 };
+
 const target = { from: "f2918cabb", version: "0.9.0", tag: "v0.9.0" };
-const kindCtx = (box: ReturnType<typeof fakeBox>) => ({
+
+const kindCtx = (box: ReturnType<typeof fakeBox>): KindCtx => ({
 	paths: t.paths,
 	run: box.run,
 	fetch: box.fetch,
@@ -160,12 +236,14 @@ const kindCtx = (box: ReturnType<typeof fakeBox>) => ({
 test("check with a built update's marker in place runs only probes and leaves the marker", async () => {
 	const box = fakeBox();
 	const d = deps(box);
+
 	const marker = {
 		key: "srv",
 		dest: dir,
 		backupVersion: "f2918cabb",
 		tree: { step: "placing" as const, build: null, active: ["srv"], paused: ["api"] },
 	};
+
 	writeInflight(t.paths, marker);
 	const engine = createEngine(d);
 	await engine.check();
@@ -196,10 +274,14 @@ test("recover after a stop in the pause step starts the paused units and clears 
 test("recover ends a live build step first, restores, and starts every unit that was active, even one down now", async () => {
 	const box = fakeBox();
 	const d = deps(box);
-	await expect(installBuilt(spec(), target, kindCtx(fakeBox("sudo -n stop srv")) as never)).rejects.toThrow("killed");
+	expect(await failure(installBuilt(spec(), target, kindCtx(fakeBox("sudo -n stop srv"))))).toContain("killed");
 	// The build step's pid is still alive with the same start time.
 	const m = readInflight(t.paths);
-	if (!m?.tree) throw new Error("no marker");
+
+	if (!m?.tree) {
+		throw new Error("no marker");
+	}
+
 	mkdirSync(join(proc, "4242"));
 	writeFileSync(join(proc, "4242/stat"), "4242 (bash) S 1 1 1 0 -1 0 0 0 0 0 0 0 0 0 20 0 1 0 777 0 0");
 	writeInflight(t.paths, { ...m, tree: { ...m.tree, build: { pid: 4242, started: 777 } } });
@@ -233,7 +315,7 @@ test("a pid reused by another process is never signalled", async () => {
 
 test("a built restore stops what runs, puts the point back and starts it again", async () => {
 	const box = fakeBox();
-	expect(await installBuilt(spec(), target, kindCtx(box) as never)).toMatchObject({
+	expect(await installBuilt(spec(), target, kindCtx(box))).toMatchObject({
 		result: "done",
 		installed: "a1b2c3d4e",
 	});
@@ -272,34 +354,37 @@ test("an update never writes over another app's kept marker", async () => {
 		backupVersion: null,
 		tree: { step: "stopping" as const, build: null, active: [], paused: [] },
 	};
+
 	writeInflight(t.paths, other);
 	const file = join(t.paths.state, "inflight.json");
 	const before = readFileSync(file);
-	await expect(installBuilt(spec(), target, kindCtx(fakeBox()) as never)).rejects.toThrow(REASON_UNRECOVERED);
+	expect(await failure(installBuilt(spec(), target, kindCtx(fakeBox())))).toContain(REASON_UNRECOVERED);
 	expect(readFileSync(file)).toEqual(before);
 });
 
 test("a restore over a failed recovery's marker keeps it when a stop fails, and starts its paused units when it works", async () => {
 	const box = fakeBox(undefined, { stopFails: true });
-	expect(await installBuilt(spec(), target, kindCtx(fakeBox()) as never)).toMatchObject({ result: "done" });
+	expect(await installBuilt(spec(), target, kindCtx(fakeBox()))).toMatchObject({ result: "done" });
 	box.units.api = { running: false, starts: 1 };
+
 	const kept = {
 		key: "srv",
 		dest: dir,
 		backupVersion: "gone",
 		tree: { step: "placing" as const, build: null, active: [], paused: ["api"] },
 	};
+
 	writeInflight(t.paths, kept);
 	const file = join(t.paths.state, "inflight.json");
 	const before = readFileSync(file);
-	expect(await restoreBuilt(spec(), "f2918cabb", kindCtx(box) as never)).toEqual({
+	expect(await restoreBuilt(spec(), "f2918cabb", kindCtx(box))).toEqual({
 		ok: false,
 		detail: "Could not stop srv. Nothing was changed.",
 	});
 	expect(readFileSync(file)).toEqual(before);
 	const works = fakeBox();
 	works.units.api = { running: false, starts: 1 };
-	expect(await restoreBuilt(spec(), "f2918cabb", kindCtx(works) as never)).toEqual({ ok: true });
+	expect(await restoreBuilt(spec(), "f2918cabb", kindCtx(works))).toEqual({ ok: true });
 	expect(works.units.api?.running).toBe(true);
 	expect(readInflight(t.paths)).toBeNull();
 });
@@ -338,7 +423,7 @@ test("end to end: a kill at each step, then recover(): the old tree is back, eve
 		const killer = fakeBox(kill);
 		writeFileSync(join(t.dir, "seed.toml"), SEED);
 		// oxlint-disable-next-line no-await-in-loop -- one kill point at a time, each on its own home
-		await expect(installBuilt(spec(), target, kindCtx(killer) as never)).rejects.toThrow("killed");
+		expect(await failure(installBuilt(spec(), target, kindCtx(killer)))).toContain("killed");
 		expect(readInflight(t.paths)?.tree).toBeDefined();
 		// The box after the kill is the same box: carry its unit state over to the recovering process.
 		const box = fakeBox();
@@ -358,7 +443,7 @@ test("end to end: a kill at each step, then recover(): the old tree is back, eve
 
 test("a recovery that fails stops Install and every other app's restore, and leaves its marker byte for byte", async () => {
 	const box = fakeBox();
-	expect(await installBuilt(spec(), target, kindCtx(box) as never)).toMatchObject({ result: "done" });
+	expect(await installBuilt(spec(), target, kindCtx(box))).toMatchObject({ result: "done" });
 	const d = deps(box);
 	writeFileSync(join(t.dir, "seed.toml"), `${SEED}\n${SEED.replaceAll("srv", "two")}`);
 	// The marker names a restore point that is not there, so the put-back fails and the marker is kept.
@@ -382,7 +467,7 @@ test("a recovery that fails stops Install and every other app's restore, and lea
 
 test("a kill during a pause stop leaves the unit on the marker, and recover starts it again", async () => {
 	const killer = fakeBox("stop api");
-	await expect(installBuilt(spec(), target, kindCtx(killer) as never)).rejects.toThrow("killed");
+	expect(await failure(installBuilt(spec(), target, kindCtx(killer)))).toContain("killed");
 	expect(readInflight(t.paths)?.tree).toMatchObject({ step: "pause", paused: ["api"] });
 	// The stop went through before the process died.
 	const box = fakeBox();
@@ -394,7 +479,7 @@ test("a kill during a pause stop leaves the unit on the marker, and recover star
 
 test("recovery never puts files back under a unit it could not stop, and keeps the marker", async () => {
 	const killer = fakeBox("print-version");
-	await expect(installBuilt(spec(), target, kindCtx(killer) as never)).rejects.toThrow("killed");
+	expect(await failure(installBuilt(spec(), target, kindCtx(killer)))).toContain("killed");
 	const marker = readFileSync(join(t.paths.state, "inflight.json"), "utf8");
 	const box = fakeBox(undefined, { stopFails: true });
 	expect(await createEngine(deps(box)).recover()).toMatchObject([{ key: "srv", ok: false }]);
@@ -404,16 +489,16 @@ test("recovery never puts files back under a unit it could not stop, and keeps t
 
 test("recovery counts a start only when since moved", async () => {
 	const killer = fakeBox("print-version");
-	await expect(installBuilt(spec(), target, kindCtx(killer) as never)).rejects.toThrow("killed");
+	expect(await failure(installBuilt(spec(), target, kindCtx(killer)))).toContain("killed");
 	const box = fakeBox(undefined, { sinceStuck: true });
 	expect(await createEngine(deps(box)).recover()).toMatchObject([{ key: "srv", ok: false }]);
 	expect(readInflight(t.paths)?.tree).toBeDefined();
 });
 
 test("a kill during a built restore leaves a marker, and recover finishes the restore", async () => {
-	expect(await installBuilt(spec(), target, kindCtx(fakeBox()) as never)).toMatchObject({ result: "done" });
+	expect(await installBuilt(spec(), target, kindCtx(fakeBox()))).toMatchObject({ result: "done" });
 	const killer = fakeBox("sudo -n start srv");
-	await expect(restoreBuilt(spec(), "f2918cabb", kindCtx(killer) as never)).rejects.toThrow("killed");
+	expect(await failure(restoreBuilt(spec(), "f2918cabb", kindCtx(killer)))).toContain("killed");
 	expect(readInflight(t.paths)).toMatchObject({
 		backupVersion: "f2918cabb",
 		tree: { step: "starting", active: ["srv"], paused: ["api"] },
@@ -430,7 +515,7 @@ test("a kill during a built restore leaves a marker, and recover finishes the re
 
 test("a built restore from a packed point unpacks it before anything stops, then puts the old tree back", async () => {
 	put(join(dir, "lib/data"), "kept data ".repeat(50_000));
-	expect(await installBuilt(spec(), target, kindCtx(fakeBox()) as never)).toMatchObject({ result: "done" });
+	expect(await installBuilt(spec(), target, kindCtx(fakeBox()))).toMatchObject({ result: "done" });
 	// A newer point makes f2918cabb an older one, which is packed.
 	const later = join(backupDir(t.paths, "srv"), "later");
 	put(
@@ -442,29 +527,35 @@ test("a built restore from a packed point unpacks it before anything stops, then
 	expect(readdirSync(point).toSorted()).toEqual([".upkeep-packed.tar.zst", "meta.json"]);
 	// tar failing leaves the point packed and stops nothing.
 	const refused = fakeBox();
-	const broken = async (argv: string[], opts?: RunOpts) =>
+
+	const broken = async (argv: Array<string>, opts?: RunOpts) =>
 		argv[0] === "tar" ? fail("zstd: not found") : refused.run(argv, opts);
-	expect(await restoreBuilt(spec(), "f2918cabb", { ...kindCtx(refused), run: broken } as never)).toEqual({
+
+	expect(await restoreBuilt(spec(), "f2918cabb", { ...kindCtx(refused), run: broken })).toEqual({
 		ok: false,
 		detail: "Could not unpack the f2918cabb restore point: zstd: not found",
 	});
 	expect([refused.units.srv?.running, refused.units.api?.running]).toEqual([true, true]);
 	expect(existsSync(join(point, ".upkeep-packed.tar.zst"))).toBe(true);
 	const box = fakeBox();
-	const run = async (argv: string[], opts?: RunOpts) =>
+
+	const run = async (argv: Array<string>, opts?: RunOpts) =>
 		argv[0] === "tar" ? realRun(t.paths)(argv, opts) : box.run(argv, opts);
-	expect(await restoreBuilt(spec(), "f2918cabb", { ...kindCtx(box), run } as never)).toEqual({ ok: true });
+
+	expect(await restoreBuilt(spec(), "f2918cabb", { ...kindCtx(box), run })).toEqual({ ok: true });
 	expect(readFileSync(join(dir, "bin/srv"), "utf8")).toBe("version f2918cabb");
 	expect(readFileSync(join(dir, "lib/core.so"), "utf8")).toBe("core 1");
 	expect(readFileSync(join(dir, "lib/data"), "utf8")).toBe("kept data ".repeat(50_000));
 });
 
 test("a built restore checks sudo -n -l before it stops anything", async () => {
-	expect(await installBuilt(spec(), target, kindCtx(fakeBox()) as never)).toMatchObject({ result: "done" });
+	expect(await installBuilt(spec(), target, kindCtx(fakeBox()))).toMatchObject({ result: "done" });
 	const box = fakeBox();
-	const run = async (argv: string[], opts?: RunOpts) =>
+
+	const run = async (argv: Array<string>, opts?: RunOpts) =>
 		argv[0] === "sudo" && argv[2] === "-l" ? fail("a password is required") : box.run(argv, opts);
-	expect(await restoreBuilt(spec(), "f2918cabb", { ...kindCtx(box), run } as never)).toEqual({
+
+	expect(await restoreBuilt(spec(), "f2918cabb", { ...kindCtx(box), run })).toEqual({
 		ok: false,
 		detail: SUDO_REFUSED,
 	});
@@ -491,7 +582,7 @@ test("recovery never signals init, this process or its parent, even when the sta
 
 test("recovery at step build removes the half-built stage", async () => {
 	const s = { ...spec(), stage: "~/stage-{tag}" };
-	await expect(installBuilt(s, target, kindCtx(fakeBox("bash -c make all")) as never)).rejects.toThrow("killed");
+	expect(await failure(installBuilt(s, target, kindCtx(fakeBox("bash -c make all"))))).toContain("killed");
 	const stage = join(t.paths.home, "stage-v0.9.0");
 	put(join(stage, "half.o"), "x");
 	expect(readInflight(t.paths)?.tree?.step).toBe("build");

@@ -4,6 +4,7 @@ import { expect, load, sentence, test } from "./helpers";
 const centreY = (page: Page) =>
 	sentence(page).evaluate((el) => {
 		const r = el.getBoundingClientRect();
+
 		return r.top + r.height / 2;
 	});
 
@@ -24,7 +25,10 @@ for (const width of [980, 1400]) {
 		ys.running = await centreY(page);
 		await expect(sentence(page)).toHaveText("3 updated, 1 failed", { timeout: 40_000 });
 		ys.summary = await centreY(page);
-		for (const [state, y] of Object.entries(ys)) expect(Math.abs(y - tabs), state).toBeLessThanOrEqual(1);
+
+		for (const [state, y] of Object.entries(ys)) {
+			expect(Math.abs(y - tabs), state).toBeLessThanOrEqual(1);
+		}
 	});
 }
 
@@ -35,14 +39,17 @@ test("at 760 the subline keeps the check time whole on the title's line", async 
 	const sub = page.getByTestId("subline");
 	await expect(sub).toHaveAttribute("title", "Checked 2 minutes ago · 3 more by hand");
 	await expect(page.getByTestId("by-hand-line")).toBeHidden();
+
 	const box = await page.getByTestId("checked").evaluate((el) => {
 		const r = el.getBoundingClientRect();
 		const more = el.parentElement?.getBoundingClientRect();
+
 		return {
 			inside: !!more && r.top >= more.top - 0.5 && r.bottom <= more.bottom + 0.5 && r.right <= more.right + 0.5,
 			w: el.scrollWidth - el.clientWidth,
 		};
 	});
+
 	expect(box.inside, "the check time is on the visible line").toBe(true);
 	expect(box.w, "the check time is not cut").toBeLessThanOrEqual(0);
 	const head = await sentence(page).boundingBox();
@@ -59,14 +66,20 @@ test("at 760 a run's sentence keeps its verb and count, and title is the whole s
 	await page.getByTestId("install").click();
 	await expect(sentence(page)).toHaveText(/^Installing .+, 1 of 4$/);
 	await expect(sentence(page)).toHaveAttribute("title", (await sentence(page).textContent()) ?? "");
+
 	const cut = await sentence(page).evaluate((h1) =>
 		[...h1.querySelectorAll(".fixed")].map((el) => ({
 			text: el.textContent,
 			clipped: el.scrollWidth > el.clientWidth + 0.5,
 		})),
 	);
+
 	expect(cut.map((c) => c.text)).toEqual(["Installing ", ", 1 of 4"]);
-	for (const c of cut) expect(c.clipped, c.text ?? "").toBe(false);
+
+	for (const c of cut) {
+		expect(c.clipped, c.text ?? "").toBe(false);
+	}
+
 	const lead = await page.locator("header .inner > .lead").boundingBox();
 	const post = await sentence(page).locator(".fixed").last().boundingBox();
 	expect((post?.x ?? 0) + (post?.width ?? 0)).toBeLessThanOrEqual((lead?.x ?? 0) + (lead?.width ?? 0) + 0.5);
@@ -75,6 +88,7 @@ test("at 760 a run's sentence keeps its verb and count, and title is the whole s
 // 4. Double-clicks select nothing in the title bar or the column header.
 test("double-clicking the title bar's text or a column header selects nothing", async ({ page }) => {
 	await load(page);
+
 	for (const target of [
 		sentence(page),
 		page.getByTestId("checked"),
@@ -91,23 +105,33 @@ test("the close button's hover cross measures 4.5:1 or better", async ({ page })
 	await load(page);
 	await page.getByTestId("win-close").hover();
 	await page.waitForTimeout(250);
+
 	const ratio = await page.getByTestId("win-close").evaluate((el) => {
 		const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
-		if (!ctx) return 0;
+
+		if (!ctx) {
+			return 0;
+		}
+
 		const rgb = (css: string) => {
 			ctx.clearRect(0, 0, 1, 1);
 			ctx.fillStyle = css;
 			ctx.fillRect(0, 0, 1, 1);
+
 			return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3);
 		};
-		const lum = (c: number[]) =>
+
+		const lum = (c: Array<number>) =>
 			c
 				.map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4))
 				.reduce((s, v, i) => s + v * ([0.2126, 0.7152, 0.0722][i] ?? 0), 0);
+
 		const s = getComputedStyle(el);
 		const [a = 0, b = 0] = [lum(rgb(s.color)), lum(rgb(s.backgroundColor))].toSorted((x, y) => y - x);
+
 		return (a + 0.05) / (b + 0.05);
 	});
+
 	expect(ratio).toBeGreaterThanOrEqual(4.5);
 });
 
@@ -166,7 +190,7 @@ test("after Add focus is on the new row; after Remove on the next row, or the on
 	await page.getByTestId("suggestion-ripgrep").getByTestId("sug-add").click();
 	await expect(page.getByTestId("open-ripgrep")).toBeFocused();
 
-	const order = () => page.locator("[data-row]").evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.row));
+	const order = () => page.locator("[data-row]").evaluateAll((els) => els.map((e) => e.getAttribute("data-row")));
 	const before = await order();
 	const victim = before[1] ?? "";
 	await page.getByTestId(`open-${victim}`).click();
@@ -190,7 +214,7 @@ test("PageDown and PageUp move row focus by the rows that fit in the list", asyn
 	await page.setViewportSize({ width: 980, height: 720 });
 	await load(page, "fixture=many", { wait: "sentence" });
 	await page.getByTestId("group-fresh-toggle").click();
-	const rows = await page.locator("[data-row]").evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.row));
+	const rows = await page.locator("[data-row]").evaluateAll((els) => els.map((e) => e.getAttribute("data-row")));
 	const fit = await page.getByTestId("app-list").evaluate((el) => Math.max(1, Math.floor((el.clientHeight - 34) / 44)));
 	await page.getByTestId(`open-${rows[0]}`).focus();
 	await page.keyboard.press("PageDown");
@@ -265,11 +289,17 @@ test("after Done a failed app is back in Ready to install with its last try's re
 	await expect(page.getByTestId("sentence-wrangler")).toHaveText(/^Last try failed\. .+/);
 	await expect(sentence(page)).toHaveText("1 update ready");
 	await expect.poll(async () => (await row.boundingBox())?.height).toBe(56);
+
 	const group = await row.evaluate((el) => {
 		let n: Element | null = el.closest(".item");
-		while (n && !n.classList.contains("head")) n = n.previousElementSibling;
+
+		while (n && !n.classList.contains("head")) {
+			n = n.previousElementSibling;
+		}
+
 		return n?.textContent?.trim() ?? "";
 	});
+
 	// Ready to install, not Needs a look, which means it could not be checked.
 	expect(group).toMatch(/^Ready to install/);
 });
@@ -295,9 +325,11 @@ test("a narrowed In use chip keeps its dot, its title and its words for assistiv
 	// The title keeps the chip's explanation, which starts with its words.
 	await expect(chip).toHaveAttribute("title", /^In use/);
 	await expect(chip.locator(".dot")).toBeVisible();
+
 	const ct = await chip
 		.locator(".ct")
 		.evaluate((el) => ({ display: getComputedStyle(el).display, text: el.textContent }));
+
 	expect(ct.text).toBe("In use");
 	expect(ct.display).not.toBe("none");
 });
@@ -316,9 +348,14 @@ for (const width of [980, 760]) {
 		await page.setViewportSize({ width, height: 900 });
 		await load(page, "fixture&system=show");
 		const toggle = page.getByTestId("group-system-toggle");
-		if ((await toggle.getAttribute("aria-expanded")) === "false") await toggle.click();
+
+		if ((await toggle.getAttribute("aria-expanded")) === "false") {
+			await toggle.click();
+		}
+
 		const news = page.locator('[data-testid="sys-new"]');
 		await expect(news.first()).toBeVisible();
+
 		// Whole inside its own cell, and its cell inside the row: nothing clips it.
 		const cut = await news.evaluateAll((els) =>
 			els.flatMap((el) => {
@@ -327,9 +364,11 @@ for (const width of [980, 760]) {
 				const row = el.closest(".row")?.getBoundingClientRect();
 				const whole = el.scrollWidth <= el.clientWidth && r.width > 0;
 				const inside = !!cell && !!row && r.right <= cell.right + 0.5 && r.right <= row.right + 0.5;
+
 				return whole && inside ? [] : [el.textContent];
 			}),
 		);
+
 		expect(cut).toEqual([]);
 		await expect(page.getByTestId("sys-row-apt:openjdk-21").getByTestId("sys-new")).toHaveText(
 			"21.0.13.0.3+1-1~24.04.1",
@@ -348,7 +387,11 @@ for (const width of [980, 760]) {
 test("Flatpak system rows read their display names", async ({ page }) => {
 	await load(page, "fixture&system=show");
 	const toggle = page.getByTestId("group-system-toggle");
-	if ((await toggle.getAttribute("aria-expanded")) === "false") await toggle.click();
+
+	if ((await toggle.getAttribute("aria-expanded")) === "false") {
+		await toggle.click();
+	}
+
 	await expect(page.getByTestId("sys-row-flatpak:com.discordapp.Discord").getByTestId("sys-name")).toHaveText(
 		"Discord",
 	);
@@ -453,43 +496,66 @@ test("the checking dot's pulse low point measures 3:1 on its row", async ({ page
 	await load(page, "fixture=checking", { wait: "sentence" });
 	const dot = page.locator(".row.s-checking .mark svg.glyph").first();
 	await expect(dot).toBeVisible();
+
 	const res = await dot.evaluate((el) => {
 		const low = Math.min(
 			...el
 				.getAnimations()
+				// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a CSS animation's effect is a KeyframeEffect, typed as its base class
 				.flatMap((a) => (a.effect as KeyframeEffect).getKeyframes().map((k) => Number(k.opacity ?? 1))),
 		);
+
 		const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
-		if (!ctx) return { low, ground: 0 };
+
+		if (!ctx) {
+			return { low, ground: 0 };
+		}
+
 		const rgba = (css: string) => {
 			ctx.clearRect(0, 0, 1, 1);
 			ctx.fillStyle = "#000";
 			ctx.fillStyle = css;
 			ctx.fillRect(0, 0, 1, 1);
 			const [r = 0, g = 0, b = 0, a = 255] = ctx.getImageData(0, 0, 1, 1).data;
+
 			return [r, g, b, a / 255] as const;
 		};
-		const over = (top: readonly number[], a: number, under: readonly number[]) =>
+
+		const over = (top: ReadonlyArray<number>, a: number, under: ReadonlyArray<number>) =>
 			[0, 1, 2].map((i) => (top[i] ?? 0) * a + (under[i] ?? 0) * (1 - a));
-		const lum = (c: number[]) =>
+
+		const lum = (c: Array<number>) =>
 			c
 				.map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4))
 				.reduce((s, v, i) => s + v * ([0.2126, 0.7152, 0.0722][i] ?? 0), 0);
-		const ratio = (x: number[], y: number[]) => {
+
+		const ratio = (x: Array<number>, y: Array<number>) => {
 			const [hi, lo] = [lum(x), lum(y)].toSorted((p, q) => q - p);
+
 			return ((hi ?? 0) + 0.05) / ((lo ?? 0) + 0.05);
 		};
+
 		let bg = [0, 0, 0];
-		const chain: Element[] = [];
-		for (let n: Element | null = el; n; n = n.parentElement) chain.unshift(n);
+		const chain: Array<Element> = [];
+
+		for (let n: Element | null = el; n; n = n.parentElement) {
+			chain.unshift(n);
+		}
+
 		for (const n of chain) {
 			const [r, g, b, a] = rgba(getComputedStyle(n).backgroundColor);
-			if (a > 0) bg = over([r, g, b], a, bg);
+
+			if (a > 0) {
+				bg = over([r, g, b], a, bg);
+			}
 		}
+
 		const [r, g, b] = rgba(getComputedStyle(el).color);
 		const fg = over([r, g, b], low, bg);
+
 		return { low, ground: ratio(fg, bg) };
 	});
+
 	expect(res.low).toBeCloseTo(0.85, 2);
 	expect(res.ground).toBeGreaterThanOrEqual(3);
 });

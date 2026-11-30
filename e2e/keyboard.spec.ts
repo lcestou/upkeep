@@ -1,31 +1,40 @@
+import type { Page } from "playwright/test";
 import { expect, expectFocusKept, load, sentence, test } from "./helpers";
 
-const focused = (page: import("playwright/test").Page) =>
+const focused = (page: Page) =>
 	page.evaluate(() => document.activeElement?.getAttribute("data-testid") ?? document.activeElement?.tagName ?? "");
 
 test("first focus is the list, and Install is at most six Tab presses away", async ({ page }) => {
 	await load(page);
 	expect(await focused(page)).toBe("open-cursor");
 	let presses = 0;
+
 	while ((await focused(page)) !== "install" && presses < 10) {
 		await page.keyboard.press("Tab");
 		presses++;
 	}
+
 	expect(await focused(page)).toBe("install");
 	expect(presses).toBeLessThanOrEqual(6);
 	// The list is one tab stop: no second row button and no row tick on the way.
 	await page.getByTestId("open-cursor").focus();
-	const stops: string[] = [];
+	const stops: Array<string> = [];
+
 	for (let i = 0; i < presses; i++) {
 		await page.keyboard.press("Tab");
 		stops.push(await focused(page));
 	}
+
 	expect(stops.filter((s) => s.startsWith("open-") || s.startsWith("tick-"))).toEqual([]);
 });
 
 test("keyboard only, from first focus to the summary and back", async ({ page }) => {
 	await load(page, "fixture&speed=4");
-	for (let i = 0; i < 8 && (await focused(page)) !== "install"; i++) await page.keyboard.press("Tab");
+
+	for (let i = 0; i < 8 && (await focused(page)) !== "install"; i++) {
+		await page.keyboard.press("Tab");
+	}
+
 	await expect(page.getByTestId("install")).toBeFocused();
 	await page.keyboard.press("Enter");
 	await expect(page.getByTestId("stop")).toBeFocused();

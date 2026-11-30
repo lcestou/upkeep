@@ -8,8 +8,14 @@ export type Arch = "x86_64" | "aarch64";
  * Upkeep itself is only built for those two and no release file it picks would run there.
  */
 export function machineArch(cpu: string): Arch {
-	if (cpu === "x64") return "x86_64";
-	if (cpu === "arm64") return "aarch64";
+	if (cpu === "x64") {
+		return "x86_64";
+	}
+
+	if (cpu === "arm64") {
+		return "aarch64";
+	}
+
 	throw new Error(`Upkeep runs on x86_64 and aarch64 machines, not ${cpu}.`);
 }
 

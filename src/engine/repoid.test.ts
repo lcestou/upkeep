@@ -6,25 +6,34 @@ import { loadState } from "./store";
 import { tempHome } from "./testkit";
 
 let t: ReturnType<typeof tempHome>;
-let lines: string[] = [];
-let asked: string[] = [];
+let lines: Array<string> = [];
+let asked: Array<string> = [];
+
 /** What GET /repos/o/tool answers: a repo's full name and ids, or a status with no body. */
 let answer: { name: string; id: number; owner: number } | number = { name: "o/tool", id: 7, owner: 70 };
+
 beforeEach(() => {
 	t = tempHome("repoid");
 	lines = [];
 	asked = [];
 	answer = { name: "o/tool", id: 7, owner: 70 };
 });
+
 afterEach(() => t.cleanup());
 
 const fetch: FetchLike = async (url) => {
 	asked.push(url);
-	if (typeof answer === "number") return new Response("{}", { status: answer });
+
+	if (typeof answer === "number") {
+		return new Response("{}", { status: answer });
+	}
+
 	return Response.json({ id: answer.id, full_name: answer.name, owner: { id: answer.owner } });
 };
+
 const opts = (): ReleaseOpts => ({ cacheDir: join(t.paths.cache, "github"), fetch });
 const spec = { key: "tool", repo: "o/tool" };
+
 const guard = (offered: boolean, s: { key: string; repo?: string; forge?: "gitlab" } = spec) =>
 	guardRepo(s, offered, t.paths, opts(), (l) => lines.push(l));
 

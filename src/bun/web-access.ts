@@ -1,6 +1,8 @@
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { hostname, type NetworkInterfaceInfo, networkInterfaces } from "node:os";
+import { hostname, networkInterfaces } from "node:os";
+import type { NetworkInterfaceInfo } from "node:os";
 import { join } from "node:path";
+import { isRecord } from "../engine/manifest";
 import type { Paths } from "../engine/paths";
 import type { BrowserAccessSettings } from "../shared/types";
 
@@ -17,8 +19,15 @@ const file = (paths: Paths) => join(paths.state, "browser-access.json");
 export function addressOrigin(text: string): string | null {
 	try {
 		const u = new URL(text.trim());
-		if (u.protocol !== "http:" && u.protocol !== "https:") return null;
-		if (u.username !== "" || u.password !== "" || u.search !== "" || u.hash !== "" || u.pathname !== "/") return null;
+
+		if (u.protocol !== "http:" && u.protocol !== "https:") {
+			return null;
+		}
+
+		if (u.username !== "" || u.password !== "" || u.search !== "" || u.hash !== "" || u.pathname !== "/") {
+			return null;
+		}
+
 		return u.origin;
 	} catch {
 		return null;
@@ -31,13 +40,14 @@ export function addressOrigin(text: string): string | null {
  * off rather than as something wider.
  */
 export function clampBrowserAccess(raw: unknown): BrowserAccessSettings {
-	// SAFETY: raw is a non-null object, so any key reads as a value or undefined; every key read is compared, not trusted.
-	const r = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : {};
+	// Every key read is compared, not trusted; a list has none of these keys, so it reads as the defaults too.
+	const r = isRecord(raw) ? raw : {};
 	const port = r.port;
+
 	return {
 		on: r.on === true,
 		port:
-			typeof port === "number" && Number.isInteger(port) && port >= 1024 && port <= 65535
+			typeof port === "number" && Number.isInteger(port) && port >= 1024 && port <= 65_535
 				? port
 				: DEFAULT_BROWSER_ACCESS.port,
 		listen: r.listen === "network" ? "network" : "local",
@@ -63,6 +73,7 @@ export function updateBrowserAccess(paths: Paths, patch: Partial<BrowserAccessSe
 	rmSync(tmp, { force: true });
 	writeFileSync(tmp, JSON.stringify(next, null, "\t"), { mode: 0o600, flag: "wx" });
 	renameSync(tmp, file(paths));
+
 	return next;
 }
 
@@ -70,8 +81,12 @@ export function updateBrowserAccess(paths: Paths, patch: Partial<BrowserAccessSe
 export function defaultInterface(routeText: string): string | null {
 	for (const line of routeText.split("\n").slice(1)) {
 		const cols = line.trim().split(/\s+/);
-		if (cols[1] === "00000000" && cols[0]) return cols[0];
+
+		if (cols[1] === "00000000" && cols[0]) {
+			return cols[0];
+		}
 	}
+
 	return null;
 }
 
@@ -85,7 +100,11 @@ export function readRoute(): string {
 }
 
 /** What the Host check and the link need to know about the network, read fresh each time it is asked for. */
-export type NetworkFacts = { interfaces: NodeJS.Dict<NetworkInterfaceInfo[]>; routeText: string; hostname: string };
+export type NetworkFacts = {
+	interfaces: NodeJS.Dict<Array<NetworkInterfaceInfo>>;
+	routeText: string;
+	hostname: string;
+};
 
 /** The network as it is now. Called at each request that checks a host, so an address that came after the start is known. */
 export function networkFacts(): NetworkFacts {
@@ -93,18 +112,25 @@ export function networkFacts(): NetworkFacts {
 }
 
 /** Every non-internal IPv4 address of the interfaces, in their order. */
-function ipv4s(entries: NetworkInterfaceInfo[] | undefined): string[] {
+function ipv4s(entries: Array<NetworkInterfaceInfo> | undefined): Array<string> {
 	return (entries ?? []).filter((e) => e.family === "IPv4" && !e.internal).map((e) => e.address);
 }
 
 /** The hosts that come from the PC itself: loopback, and with "network" its addresses and names, each with the port. */
-function ownHosts(a: BrowserAccessSettings, net: NetworkFacts): string[] {
+function ownHosts(a: BrowserAccessSettings, net: NetworkFacts): Array<string> {
 	const hosts = [`127.0.0.1:${a.port}`, `localhost:${a.port}`];
+
 	if (a.listen === "network") {
-		for (const entries of Object.values(net.interfaces)) for (const ip of ipv4s(entries)) hosts.push(`${ip}:${a.port}`);
+		for (const entries of Object.values(net.interfaces)) {
+			for (const ip of ipv4s(entries)) {
+				hosts.push(`${ip}:${a.port}`);
+			}
+		}
+
 		const name = net.hostname.toLowerCase();
 		hosts.push(`${name}:${a.port}`, `${name}.local:${a.port}`);
 	}
+
 	return hosts;
 }
 
@@ -114,17 +140,23 @@ function ownHosts(a: BrowserAccessSettings, net: NetworkFacts): string[] {
  */
 export function allowedHosts(a: BrowserAccessSettings, net: NetworkFacts): Set<string> {
 	const hosts = ownHosts(a, net);
+
 	if (a.address) {
 		const u = new URL(a.address);
 		hosts.push(u.host.toLowerCase(), u.hostname.toLowerCase());
 	}
+
 	return new Set(hosts);
 }
 
 /** The Origin headers a page may send: http:// before each of the PC's own hosts, and the address's own origin. */
 export function allowedOrigins(a: BrowserAccessSettings, net: NetworkFacts): Set<string> {
 	const origins = ownHosts(a, net).map((h) => `http://${h}`);
-	if (a.address) origins.push(a.address.toLowerCase());
+
+	if (a.address) {
+		origins.push(a.address.toLowerCase());
+	}
+
 	return new Set(origins);
 }
 
@@ -133,12 +165,20 @@ export function allowedOrigins(a: BrowserAccessSettings, net: NetworkFacts): Set
  * Docker or Incus bridge is not picked), then any IPv4 address, then the hostname; else 127.0.0.1.
  */
 export function signinLink(a: BrowserAccessSettings, token: string, net: NetworkFacts): string {
-	if (a.address) return `${a.address}/?token=${token}`;
-	if (a.listen === "local") return `http://127.0.0.1:${a.port}/?token=${token}`;
+	if (a.address) {
+		return `${a.address}/?token=${token}`;
+	}
+
+	if (a.listen === "local") {
+		return `http://127.0.0.1:${a.port}/?token=${token}`;
+	}
+
 	const iface = defaultInterface(net.routeText);
+
 	const ip =
 		(iface ? ipv4s(net.interfaces[iface])[0] : undefined) ??
 		Object.values(net.interfaces).flatMap((e) => ipv4s(e))[0] ??
 		net.hostname;
+
 	return `http://${ip}:${a.port}/?token=${token}`;
 }

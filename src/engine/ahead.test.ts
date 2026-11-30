@@ -3,7 +3,8 @@ import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { AppSpec } from "../shared/types";
-import { AHEAD_ROOM, type AheadItem, canFetchEarly, createAhead } from "./ahead";
+import { AHEAD_ROOM, canFetchEarly, createAhead } from "./ahead";
+import type { AheadItem } from "./ahead";
 import type { FetchLike } from "./github";
 
 const BODY = new Uint8Array(4096).map((_, i) => i % 251);
@@ -11,17 +12,21 @@ const SHA = new Bun.CryptoHasher("sha256").update(BODY).digest("hex");
 const url = (key: string) => `https://dl.test/${key}`;
 
 let dir = "";
+
 beforeEach(() => {
 	dir = mkdtempSync(join(tmpdir(), "ahead-"));
 });
+
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 /** A fetch that answers each address only when the test lets it through, and rejects when its signal aborts. */
 function held() {
-	const asked: string[] = [];
+	const asked: Array<string> = [];
 	const release = new Map<string, () => void>();
+
 	const fetch: FetchLike = (address, init) => {
 		asked.push(address);
+
 		return new Promise<Response>((resolve, reject) => {
 			init?.signal?.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")));
 			release.set(address, () =>
@@ -29,6 +34,7 @@ function held() {
 			);
 		});
 	};
+
 	return { asked, fetch, let: (key: string) => release.get(url(key))?.() };
 }
 
@@ -41,8 +47,9 @@ const item = (key: string): AheadItem => ({
 
 /** An Ahead over the held fetch, with free space set and what it reports collected. */
 function ahead(fetch: FetchLike, free = AHEAD_ROOM * 2) {
-	const ready: string[] = [];
-	const lines: string[] = [];
+	const ready: Array<string> = [];
+	const lines: Array<string> = [];
+
 	const a = createAhead({
 		dir: join(dir, "dl"),
 		fetch,
@@ -52,6 +59,7 @@ function ahead(fetch: FetchLike, free = AHEAD_ROOM * 2) {
 		onReady: (key) => ready.push(key),
 		log: (key, text) => lines.push(`${key}: ${text}`),
 	});
+
 	return { a, ready, lines };
 }
 
@@ -60,8 +68,12 @@ const settle = () => Bun.sleep(30);
 
 /** Waits until cond holds, every 5 ms for up to 2 s: under load a held fetch's chain takes longer than settle. */
 const until = async (cond: () => boolean, left = 400): Promise<void> => {
-	if (cond() || left === 0) return;
+	if (cond() || left === 0) {
+		return;
+	}
+
 	await Bun.sleep(5);
+
 	return until(cond, left - 1);
 };
 
@@ -118,7 +130,7 @@ test("a claim waits for a file still coming down, passes its progress on, and ha
 	a.plan([item("a")]);
 	a.gate(true);
 	await until(() => h.asked.length === 1);
-	const seen: number[] = [];
+	const seen: Array<number> = [];
 	const got = a.claim("a", (received) => seen.push(received));
 	h.let("a");
 	expect(await got).toMatchObject({ bytes: BODY.length, sha256: SHA });
@@ -180,7 +192,8 @@ test("a disk without room past the file's size downloads nothing ahead and says 
 
 test("a disk that cannot be measured counts as no room: nothing downloads ahead and the run goes on", async () => {
 	const h = held();
-	const lines: string[] = [];
+	const lines: Array<string> = [];
+
 	const a = createAhead({
 		dir: join(dir, "dl"),
 		fetch: h.fetch,
@@ -191,6 +204,7 @@ test("a disk that cannot be measured counts as no room: nothing downloads ahead 
 		onReady: () => {},
 		log: (key, text) => lines.push(`${key}: ${text}`),
 	});
+
 	a.plan([item("a")]);
 	a.gate(true);
 	await until(() => lines.length === 1);
@@ -211,7 +225,11 @@ test("cancel stops what is coming down, deletes every file not handed over, and 
 	const first = a.cancel();
 	expect(a.cancel()).toBe(first);
 	await first;
-	for (const key of ["a", "b", "c"]) expect(existsSync(item(key).file)).toBe(false);
+
+	for (const key of ["a", "b", "c"]) {
+		expect(existsSync(item(key).file)).toBe(false);
+	}
+
 	a.plan([item("d")]);
 	a.gate(true);
 	await settle();
@@ -231,11 +249,17 @@ test("only a release kind with a file, and nothing it stops or pauses, downloads
 		kind,
 		...more,
 	});
+
 	const asset = item("x").asset;
-	for (const kind of ["appimage", "archive", "file", "deb", "rpm"] as const)
+
+	for (const kind of ["appimage", "archive", "file", "deb", "rpm"] as const) {
 		expect(canFetchEarly(spec(kind), asset)).toBe(true);
-	for (const kind of ["source", "command", "claude-plugins", "manual"] as const)
+	}
+
+	for (const kind of ["source", "command", "claude-plugins", "manual"] as const) {
 		expect(canFetchEarly(spec(kind), asset)).toBe(false);
+	}
+
 	expect(canFetchEarly(spec("appimage"), undefined)).toBe(false);
 	const unit = { name: "u", active: ["true"], stop: ["true"], start: ["true"] };
 	expect(canFetchEarly(spec("appimage", { serve: [unit] }), asset)).toBe(false);

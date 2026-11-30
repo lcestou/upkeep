@@ -1,7 +1,7 @@
 import type { Page } from "playwright/test";
 import { expect, load, test } from "./helpers";
 
-const ops = (page: Page) => page.evaluate(() => (globalThis as { upkeepOps?: string[] }).upkeepOps ?? []);
+const ops = (page: Page) => page.evaluate(() => (globalThis as { upkeepOps?: Array<string> }).upkeepOps ?? []);
 
 test("an update that fixes a security problem wears a chip, and its pane lists the IDs as links", async ({ page }) => {
 	await load(page);

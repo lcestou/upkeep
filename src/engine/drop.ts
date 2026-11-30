@@ -5,6 +5,7 @@ import { basename, join } from "node:path";
 import type { Paths } from "./paths";
 
 let seq = 0;
+
 /** Names this process's trash entries; random, so a later process that reuses the pid never mistakes them for its own. */
 const OWN = randomUUID().slice(0, 8);
 const pending = new Set<Promise<void>>();
@@ -24,26 +25,32 @@ export function dropTree(path: string, paths: Pick<Paths, "cache">): void {
 	} catch {
 		return;
 	}
+
 	seq += 1;
 	const name = `${basename(path)}.${OWN}.${seq}`;
 	let aside = join(trashOf(paths), name);
+
 	try {
 		mkdirSync(trashOf(paths), { recursive: true });
 		renameSync(path, aside);
 	} catch {
 		aside = `${path}.upkeep-drop.${OWN}.${seq}`;
+
 		try {
 			renameSync(path, aside);
 		} catch {
 			rmSync(path, { recursive: true, force: true });
+
 			return;
 		}
 	}
+
 	const done: Promise<void> = rm(aside, { recursive: true, force: true })
 		.catch(() => {
 			// left for sweepTrash on the next start
 		})
 		.finally(() => pending.delete(done));
+
 	pending.add(done);
 }
 
@@ -55,6 +62,14 @@ export async function dropsSettled(): Promise<void> {
 /** Deletes, in the background, what an earlier process left in the trash when it quit or died mid-delete. */
 export function sweepTrash(paths: Pick<Paths, "cache">): void {
 	const trash = trashOf(paths);
-	if (!existsSync(trash)) return;
-	for (const name of readdirSync(trash)) if (!name.includes(`.${OWN}.`)) dropTree(join(trash, name), paths);
+
+	if (!existsSync(trash)) {
+		return;
+	}
+
+	for (const name of readdirSync(trash)) {
+		if (!name.includes(`.${OWN}.`)) {
+			dropTree(join(trash, name), paths);
+		}
+	}
 }

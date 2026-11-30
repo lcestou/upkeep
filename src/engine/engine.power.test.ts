@@ -26,38 +26,57 @@ asset = 'x86_64-unknown-linux-gnu\\.tar\\.gz$'
 dest = "~/.local/bin/fd"
 bins = ["fd"]
 `;
+
 const ASSET = "fd-v10.5.2-x86_64-unknown-linux-gnu.tar.gz";
 
 /** Waits until cond holds, every 5 ms for up to 2 s. */
 const until = async (cond: () => boolean, left = 400): Promise<void> => {
-	if (cond() || left === 0) return;
+	if (cond() || left === 0) {
+		return;
+	}
+
 	await Bun.sleep(5);
+
 	return until(cond, left - 1);
 };
 
 let t: ReturnType<typeof tempHome>;
+
 beforeEach(() => {
 	t = tempHome("engine-power");
 	mkdirSync(join(t.dir, "proc"));
 });
+
 afterEach(() => t.cleanup());
 
 /** A fake power runner: answers the lock probe and the bus questions, and records each lock started and stopped. */
 function fakePower(o: { inhibit?: boolean; metered?: boolean; startThrows?: boolean; spawnFails?: boolean }) {
-	const asked: string[] = [];
-	const locks: { argv: string[]; stopped: number }[] = [];
+	const asked: Array<string> = [];
+	const locks: Array<{ argv: Array<string>; stopped: number }> = [];
+
 	const run: Run = Object.assign(
-		async (argv: string[]) => {
+		async (argv: Array<string>) => {
 			asked.push(argv.join(" "));
-			if (argv[0] === "systemd-inhibit") return o.inhibit ? ok("systemd 255") : { ...ok(), code: 127 };
-			if (argv.includes("Metered")) return ok(o.metered ? "u 1\n" : "u 4\n");
+
+			if (argv[0] === "systemd-inhibit") {
+				return o.inhibit ? ok("systemd 255") : { ...ok(), code: 127 };
+			}
+
+			if (argv.includes("Metered")) {
+				return ok(o.metered ? "u 1\n" : "u 4\n");
+			}
+
 			return ok("b false\n");
 		},
 		{
-			start: (argv: string[]) => {
-				if (o.startThrows) throw new Error("EACCES: permission denied, open 'start-1.out'");
+			start: (argv: Array<string>) => {
+				if (o.startThrows) {
+					throw new Error("EACCES: permission denied, open 'start-1.out'");
+				}
+
 				const lock = { argv, stopped: 0 };
 				locks.push(lock);
+
 				return {
 					failed: o.spawnFails === true,
 					output: () => "",
@@ -68,6 +87,7 @@ function fakePower(o: { inhibit?: boolean; metered?: boolean; startThrows?: bool
 			},
 		},
 	);
+
 	return { run, asked, locks };
 }
 
@@ -87,13 +107,19 @@ async function setup(power?: Run, net = { offline: false, githubDown: false }, q
 	const tarball = join(t.dir, "fd.tar.gz");
 	await realRun(t.paths)(["tar", "czf", tarball, "-C", join(t.dir, "tar-fd"), "."]);
 	const tar = new Uint8Array(readFileSync(tarball));
-	const fetched: boolean[] = [];
+	const fetched: Array<boolean> = [];
 	let slowWorking = false;
+
 	const fetch: FetchLike = async (url) => {
-		if (net.offline || (net.githubDown && url.includes("github")))
+		if (net.offline || (net.githubDown && url.includes("github"))) {
 			throw new TypeError("Unable to connect. Is the computer able to access the url?");
-		if (url.includes("registry.npmjs.org")) return Response.json({ version: "1.1.0" });
-		if (url.endsWith("/releases/latest"))
+		}
+
+		if (url.includes("registry.npmjs.org")) {
+			return Response.json({ version: "1.1.0" });
+		}
+
+		if (url.endsWith("/releases/latest")) {
 			return Response.json({
 				tag_name: "v10.5.2",
 				html_url: "https://github.com/sharkdp/fd/releases/tag/v10.5.2",
@@ -101,10 +127,17 @@ async function setup(power?: Run, net = { offline: false, githubDown: false }, q
 				body: "",
 				assets: [{ name: ASSET, browser_download_url: `https://dl.test/${ASSET}`, size: tar.length, digest: null }],
 			});
-		if (url !== `https://dl.test/${ASSET}`) return new Response("missing", { status: 404 });
+		}
+
+		if (url !== `https://dl.test/${ASSET}`) {
+			return new Response("missing", { status: 404 });
+		}
+
 		fetched.push(slowWorking);
+
 		return new Response(tar);
 	};
+
 	const { run } = recordingRun(t.paths, (argv) =>
 		argv[0] === "gh"
 			? { code: 1, stdout: "", stderr: "", timedOut: false }
@@ -112,6 +145,7 @@ async function setup(power?: Run, net = { offline: false, githubDown: false }, q
 				? { code: 127, stdout: "", stderr: "", timedOut: false }
 				: undefined,
 	);
+
 	const engine = createEngine({
 		paths: t.paths,
 		seedManifest: join(t.dir, "seed.toml"),
@@ -127,15 +161,28 @@ async function setup(power?: Run, net = { offline: false, githubDown: false }, q
 		version: "9.9.9",
 		freeBytes: () => 1e12,
 	});
-	const logs: string[] = [];
-	const fd: AppState[] = [];
+
+	const logs: Array<string> = [];
+	const fd: Array<AppState> = [];
 	engine.subscribe((e: EngineEvent) => {
-		if (e.type === "log") logs.push(e.line.text);
-		if (e.type !== "app") return;
-		if (e.app.key === "slow") slowWorking = e.app.status === "working";
-		if (e.app.key === "fd") fd.push(e.app);
+		if (e.type === "log") {
+			logs.push(e.line.text);
+		}
+
+		if (e.type !== "app") {
+			return;
+		}
+
+		if (e.app.key === "slow") {
+			slowWorking = e.app.status === "working";
+		}
+
+		if (e.app.key === "fd") {
+			fd.push(e.app);
+		}
 	});
 	await engine.check(undefined, { quietOffline: quiet });
+
 	return { engine, fetched, logs, fd };
 }
 

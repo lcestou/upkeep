@@ -1,26 +1,30 @@
 import { expect, test } from "bun:test";
 import type { Bridge, EngineEvent, Requests } from "../../shared/types";
 import { helloHeaders, isSigninReason } from "./signin";
-import { openWeb, type WebPage } from "./web-bridge";
+import { openWeb } from "./web-bridge";
+import type { WebPage } from "./web-bridge";
+import { failure, nth } from "../../engine/testkit";
 
 /** A socket the test drives: it records what is sent and fires what the test says the server did. */
 class FakeSocket {
-	sent: string[] = [];
+	sent: Array<string> = [];
 	url: string;
-	protocols: string[];
-	handlers: Record<string, ((e: { data?: string; code?: number }) => void)[]> = {};
-	constructor(url: string, protocols: string[]) {
+	protocols: Array<string>;
+	handlers: Record<string, Array<(e: { data: unknown; code: number }) => void>> = {};
+	constructor(url: string, protocols: Array<string>) {
 		this.url = url;
 		this.protocols = protocols;
 	}
-	addEventListener(type: string, fn: (e: { data?: string; code?: number }) => void) {
+	addEventListener(type: string, fn: (e: { data: unknown; code: number }) => void) {
 		(this.handlers[type] ??= []).push(fn);
 	}
 	send(frame: string) {
 		this.sent.push(frame);
 	}
 	fire(type: string, e: { data?: string; code?: number } = {}) {
-		for (const fn of this.handlers[type] ?? []) fn(e);
+		for (const fn of this.handlers[type] ?? []) {
+			fn({ data: e.data, code: e.code ?? 1000 });
+		}
 	}
 	reply(id: number, value: Requests[keyof Requests]["response"]) {
 		this.fire("message", { data: JSON.stringify({ id, ok: true, value }) });
@@ -29,23 +33,28 @@ class FakeSocket {
 
 /** A page with a stored sign-in, a /hello answer and a fake socket; what it did is in `did`. */
 function page(over: { hello?: Response | "throw"; stored?: string | null; hash?: string; copied?: boolean } = {}) {
-	const did: string[] = [];
-	const sockets: FakeSocket[] = [];
+	const did: Array<string> = [];
+	const sockets: Array<FakeSocket> = [];
 	const tab = { opener: {}, location: { href: "" }, closed: false, close: () => void did.push("tab closed") };
+
 	const p: WebPage = {
 		fetch: async (url, init) => {
 			did.push(`fetch ${url} ${JSON.stringify(init.headers)}`);
-			if (over.hello === "throw") throw new Error("offline");
+
+			if (over.hello === "throw") {
+				throw new Error("offline");
+			}
+
 			return over.hello ?? Response.json({ signedIn: true, stale: false });
 		},
 		socket: (url, protocols) => {
 			const s = new FakeSocket(url, protocols);
 			sockets.push(s);
-			// SAFETY: the bridge uses only addEventListener and send, which the fake has.
-			return s as unknown as WebSocket;
+
+			return s;
 		},
 		storage: () => (over.stored === undefined ? "SIGNIN" : over.stored),
-		open: () => (did.push("tab opened"), tab as unknown as Window),
+		open: () => (did.push("tab opened"), tab),
 		copy: async (text) => (did.push(`copy ${text}`), over.copied ?? true),
 		languages: () => ["pl-PL", "en"],
 		location: {
@@ -56,6 +65,7 @@ function page(over: { hello?: Response | "throw"; stored?: string | null; hash?:
 		},
 		clearHash: () => void did.push("hash cleared"),
 	};
+
 	return { p, did, sockets, tab };
 }
 
@@ -64,7 +74,11 @@ const limit = () => 50;
 /** The bridge openWeb answered, failing the test when it answered a reason. */
 async function bridgeOf(p: WebPage): Promise<Bridge> {
 	const b = await openWeb(p, limit);
-	if (typeof b === "string") throw new Error(`signed out: ${b}`);
+
+	if (typeof b === "string") {
+		throw new Error(`signed out: ${b}`);
+	}
+
 	return b;
 }
 
@@ -97,7 +111,7 @@ test("the stored sign-in goes out as a header to /hello and as the subprotocol b
 test("requests wait for the socket, go out in order, and each reply resolves its own request", async () => {
 	const { p, sockets } = page();
 	const b = await bridgeOf(p);
-	const s = sockets[0] as FakeSocket;
+	const s = nth(sockets, 0);
 	const check = b.request("check", {});
 	const snap = b.request("history", { limit: 5 });
 	expect(s.sent).toEqual([]);
@@ -112,18 +126,18 @@ test("requests wait for the socket, go out in order, and each reply resolves its
 	expect(await snap).toEqual([]);
 	const failing = b.request("stopNow", {});
 	s.fire("message", { data: JSON.stringify({ id: 3, ok: false, error: "boom" }) });
-	await expect(failing).rejects.toThrow("boom");
+	expect(await failure(failing)).toContain("boom");
 	s.fire("message", { data: "not json" });
 	s.fire("message", { data: JSON.stringify({ id: 99, ok: true, value: {} }) });
-	await expect(b.request("scan", {})).rejects.toThrow("scan timed out");
+	expect(await failure(b.request("scan", {}))).toContain("scan timed out");
 });
 
 test("events reach every listener until it unsubscribes", async () => {
 	const { p, sockets } = page();
 	const b = await bridgeOf(p);
-	const got: EngineEvent[] = [];
+	const got: Array<EngineEvent> = [];
 	const off = b.onEvent((e) => void got.push(e));
-	const s = sockets[0] as FakeSocket;
+	const s = nth(sockets, 0);
 	s.fire("message", { data: JSON.stringify({ event: { type: "removed", key: "a" } }) });
 	off();
 	s.fire("message", { data: JSON.stringify({ event: { type: "removed", key: "b" } }) });
@@ -133,7 +147,7 @@ test("events reach every listener until it unsubscribes", async () => {
 test("copy, languages and the window buttons are answered in the page and never sent", async () => {
 	const { p, did, sockets } = page({ copied: false });
 	const b = await bridgeOf(p);
-	const s = sockets[0] as FakeSocket;
+	const s = nth(sockets, 0);
 	s.fire("open");
 	expect(await b.request("copy", { text: "link" })).toEqual({ ok: false });
 	expect(await b.request("languages", {})).toEqual(["pl-PL", "en"]);
@@ -145,7 +159,7 @@ test("copy, languages and the window buttons are answered in the page and never 
 test("a web link opens its tab before the reply, then goes to the reply's page, or closes without one", async () => {
 	const { p, did, sockets, tab } = page();
 	const b = await bridgeOf(p);
-	const s = sockets[0] as FakeSocket;
+	const s = nth(sockets, 0);
 	s.fire("open");
 	const opening = b.request("open", { what: "release", key: "fd" });
 	expect(did.at(-1)).toBe("tab opened");
@@ -165,16 +179,16 @@ test("a web link opens its tab before the reply, then goes to the reply's page, 
 test("a close says signed out for 4401 and lost for anything else, once, and ends what was waiting", async () => {
 	const out = page();
 	const b = await bridgeOf(out.p);
-	const why: string[] = [];
+	const why: Array<string> = [];
 	b.onClosed?.((w) => void why.push(w));
 	const waiting = b.request("check", {});
 	out.sockets[0]?.fire("close", { code: 4401 });
 	out.sockets[0]?.fire("close", { code: 1006 });
 	expect(why).toEqual(["signed-out"]);
-	await expect(waiting).rejects.toThrow("connection closed");
+	expect(await failure(waiting)).toContain("connection closed");
 	const lost = page();
 	const b2 = await bridgeOf(lost.p);
-	const why2: string[] = [];
+	const why2: Array<string> = [];
 	b2.onClosed?.((w) => void why2.push(w));
 	lost.sockets[0]?.fire("close", { code: 1006 });
 	expect(why2).toEqual(["lost"]);

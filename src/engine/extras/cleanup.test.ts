@@ -15,13 +15,12 @@ import { MESSAGES } from "../../shared/messages";
 import type { CleanupItem } from "../../shared/types";
 import type { ProcessResult } from "../run";
 import { claimLock, readHistory, releaseLock, writeInflight } from "../store";
-import { ok, strictRun, tempHome } from "../testkit";
+import { failure, ok, strictRun, tempHome } from "../testkit";
 import {
 	admits,
 	APT_CACHE_SIZES,
 	AUTOREMOVE_SIM,
 	clean,
-	type CleanupCtx,
 	FLATPAK_RUNTIME_SIZES,
 	insideRoot,
 	JOURNAL_SIZE,
@@ -37,17 +36,21 @@ import {
 	TIMESHIFT_SNAPSHOTS,
 	TMP_SIZE,
 } from "./cleanup";
+import type { CleanupCtx } from "./cleanup";
 import { createExtras } from "./extras";
 import { updateExtras } from "./state";
 import { DRIVER_GL } from "./system";
 
 let t: ReturnType<typeof tempHome>;
+
 beforeEach(() => {
 	t = tempHome("cleanup");
 });
+
 afterEach(() => t.cleanup());
 
 const missing: ProcessResult = { code: 127, stdout: "", stderr: "not found", timedOut: false };
+
 /** The read-only commands a measure runs; every one is missing unless a test answers it. */
 const MEASURES = new Set(
 	[
@@ -71,7 +74,11 @@ function box(answers: Record<string, ProcessResult | (() => ProcessResult)> = {}
 	return strictRun((argv) => {
 		const key = argv.join(" ");
 		const a = answers[key];
-		if (a) return typeof a === "function" ? a() : a;
+
+		if (a) {
+			return typeof a === "function" ? a() : a;
+		}
+
 		return MEASURES.has(key) ? missing : undefined;
 	});
 }
@@ -92,13 +99,15 @@ const ctxOf = (run: ReturnType<typeof box>["run"], over: Partial<CleanupCtx> = {
 function put(path: string, n: number) {
 	mkdirSync(join(path, ".."), { recursive: true });
 	writeFileSync(path, "x".repeat(n));
+
 	return path;
 }
 
 const thumbs = () => join(t.dir, "cache", "thumbnails");
-const itemOf = (items: CleanupItem[], id: CleanupItem["id"]) => items.find((i) => i.id === id);
-const pickAll = (items: CleanupItem[]) =>
-	items.filter((i) => i.group !== "shown").map((i) => ({ id: i.id, partIds: i.parts.map((p) => p.id) }));
+const itemOf = (items: Array<CleanupItem>, id: CleanupItem["id"]) => items.find((i) => i.id === id);
+
+const pickAll = (items: Array<CleanupItem>) =>
+	items.flatMap((i) => (i.group === "shown" ? [] : [{ id: i.id, partIds: i.parts.map((p) => p.id) }]));
 
 test("sole-link sizes: a hard-linked pair frees nothing, a file with one link counts", async () => {
 	const dir = join(t.dir, "cache", "uv");
@@ -148,7 +157,11 @@ test("the symlink canary: a link inside the root is removed itself, and what it 
 test("the same-device rule: a tree on another device than the root's is left whole", async () => {
 	const file = put(join(t.dir, "cache", "thumbnails", "normal", "a.png"), 10);
 	const dev = lstatSync(file).dev;
-	const err = await removeTree(join(t.dir, "cache", "thumbnails", "normal"), dev + 1, t.dir).catch((e: Error) => e);
+
+	const err = await removeTree(join(t.dir, "cache", "thumbnails", "normal"), dev + 1, t.dir).catch(
+		(cause: unknown) => cause,
+	);
+
 	expect(err).toBeInstanceOf(Error);
 	expect(existsSync(file)).toBe(true);
 });
@@ -181,6 +194,7 @@ test("the fixed root argv: the review names apt's two commands verbatim, and cle
 		"sudo -n apt-get clean": ok(),
 		"sudo -n env DEBIAN_FRONTEND=noninteractive apt-get autoremove -y": ok(),
 	});
+
 	const ctx = ctxOf(run);
 	const m = await measure(ctx);
 	expect(itemOf(m.items, "apt-cache")).toMatchObject({ bytes: 3000, root: true, group: "safe" });
@@ -211,6 +225,7 @@ test("without sudo, root parts are skipped with their sentence and nothing root 
 		[APT_CACHE_SIZES.join(" ")]: ok("1000\n"),
 		"sudo -n true": { code: 1, stdout: "", stderr: "sudo: a password is required", timedOut: false },
 	});
+
 	const ctx = ctxOf(run);
 	const m = await measure(ctx);
 	const out = await clean(pickAll(m.items), m, ctx, () => undefined);
@@ -224,18 +239,22 @@ test("old NVIDIA GL runtimes: only versions neither dpkg nor the module uses, re
 		join(t.dir, "proc", "driver", "nvidia", "version"),
 		"NVRM version: NVIDIA UNIX Open Kernel Module for x86_64  580.178.04  Release Build\n",
 	);
+
 	const list = [
 		"org.freedesktop.Platform.GL.nvidia-580-159-03\tx86_64\t1.4\tsystem\t901.9 MB",
 		"org.freedesktop.Platform.GL.nvidia-580-178-04\tx86_64\t1.4\tsystem\t903.3 MB",
 		"org.freedesktop.Platform.VAAPI.nvidia\tx86_64\t25.08\tsystem\t163.8 kB",
 	].join("\n");
+
 	const ref = "org.freedesktop.Platform.GL.nvidia-580-159-03/x86_64/1.4";
+
 	const { run, calls } = box({
 		[FLATPAK_RUNTIME_SIZES.join(" ")]: ok(list),
 		[DRIVER_GL.join(" ")]: ok("un\t\nii\t580.178.04-0ubuntu0.24.04.1\n"),
 		"pkcheck --action-id org.freedesktop.Flatpak.runtime-uninstall --process 4242": ok(),
 		[`flatpak uninstall --system -y --noninteractive ${ref}`]: ok(),
 	});
+
 	const ctx = ctxOf(run);
 	const m = await measure(ctx);
 	expect(itemOf(m.items, "flatpak-gl")?.parts).toEqual([
@@ -253,6 +272,7 @@ test("with no NVIDIA driver found, no GL runtime is offered", async () => {
 			"org.freedesktop.Platform.GL.nvidia-580-159-03\tx86_64\t1.4\tsystem\t901.9 MB",
 		),
 	});
+
 	expect(itemOf((await measure(ctxOf(run))).items, "flatpak-gl")).toBeUndefined();
 });
 
@@ -291,6 +311,7 @@ test("shown-only items carry their figures and no parts", async () => {
 		),
 		[TIMESHIFT_SNAPSHOTS.join(" ")]: ok("2026-11-12_06-02-40\n2026-11-12_14-11-59\n"),
 	});
+
 	const m = await measure(ctxOf(run));
 	expect(m.items.map((i) => [i.id, i.group, i.bytes, i.parts.length])).toEqual([
 		["tmp", "shown", 7000, 0],
@@ -311,12 +332,14 @@ test("shown-only items carry their figures and no parts", async () => {
 test("developer caches join only behind their switch, and a tool not on PATH leaves its cache out", async () => {
 	put(join(t.dir, "cache", "uv", "wheel"), 64);
 	put(join(t.dir, "home", ".npm", "_cacache", "x"), 8);
+
 	const { run } = box({
 		"uv --version": ok("uv 0.9.0"),
 		"npm --version": missing,
 		"bun --version": ok("1.3"),
 		"pip --version": missing,
 	});
+
 	expect(itemOf((await measure(ctxOf(run))).items, "uv")).toBeUndefined();
 	const m = await measure(ctxOf(run, { devCaches: true }));
 	expect(
@@ -328,6 +351,7 @@ test("developer caches join only behind their switch, and a tool not on PATH lea
 /** Extras with Cleanup on, over the temp home. */
 function extrasOn(run: ReturnType<typeof box>["run"]) {
 	updateExtras(t.paths, { cleanup: true });
+
 	return createExtras({ paths: t.paths, run, now: () => new Date("2026-11-12T10:00:00Z") });
 }
 
@@ -361,6 +385,7 @@ test("a run whose commands differ from the review, or that removes packages with
 	const { run, calls } = box({
 		[AUTOREMOVE_SIM.join(" ")]: ok("Remv libfoo1 [1.0]\n"),
 	});
+
 	const x = extrasOn(run);
 	x.measureCleanup();
 	await x.idle();
@@ -394,23 +419,35 @@ test("while a cleanup's command runs, its pid is kept for a quit, and another cl
 	let finish: (r: ProcessResult) => void = () => undefined;
 	const seen = { pid: 0 };
 	let reached: () => void = () => undefined;
+
 	const atCommand = new Promise<void>((resolve) => {
 		reached = resolve;
 	});
+
 	const { run } = strictRun((argv, opts) => {
 		const key = argv.join(" ");
-		if (key === APT_CACHE_SIZES.join(" ")) return ok("1000\n");
-		if (key === "sudo -n true") return ok();
+
+		if (key === APT_CACHE_SIZES.join(" ")) {
+			return ok("1000\n");
+		}
+
+		if (key === "sudo -n true") {
+			return ok();
+		}
+
 		if (key === "sudo -n apt-get clean") {
 			opts.onStart?.(4_000_000);
 			seen.pid = 4_000_000;
 			reached();
+
 			return new Promise<ProcessResult>((resolve) => {
 				finish = resolve;
 			});
 		}
+
 		return MEASURES.has(key) ? missing : undefined;
 	});
+
 	const x = extrasOn(run);
 	x.measureCleanup();
 	await x.idle();
@@ -432,12 +469,14 @@ test("while a cleanup's command runs, its pid is kept for a quit, and another cl
 
 test("turning developer caches on or off measures again", async () => {
 	put(join(t.dir, "cache", "uv", "wheel"), 64);
+
 	const { run } = box({
 		"uv --version": ok("uv"),
 		"bun --version": missing,
 		"npm --version": missing,
 		"pip --version": missing,
 	});
+
 	const x = extrasOn(run);
 	x.measureCleanup();
 	await x.idle();
@@ -482,14 +521,14 @@ test("a folder swapped for a link, or a parent swapped for a link out, fails the
 	await stillBelow(dir, firstDir, realRoot);
 	renameSync(dir, join(root, "moved"));
 	symlinkSync(outside, dir);
-	expect(await stillBelow(dir, firstDir, realRoot).catch((e: Error) => e.message)).toBe(MESSAGES.cleanRefusedPath(dir));
+	expect(await failure(stillBelow(dir, firstDir, realRoot))).toBe(MESSAGES.cleanRefusedPath(dir));
 	// A real folder put in its place is not the folder first seen either.
 	const xl = join(root, "x-large");
 	mkdirSync(xl);
 	const firstXl = lstatSync(xl);
 	renameSync(xl, join(root, "x-large-moved"));
 	mkdirSync(xl);
-	expect(await stillBelow(xl, firstXl, realRoot).catch((e: Error) => e.message)).toBe(MESSAGES.cleanRefusedPath(xl));
+	expect(await failure(stillBelow(xl, firstXl, realRoot))).toBe(MESSAGES.cleanRefusedPath(xl));
 	// The same file reached through a parent that now leads out: the inode matches, the parent does not.
 	const sub = join(root, "large");
 	put(join(sub, "c.png"), 3);
@@ -498,7 +537,7 @@ test("a folder swapped for a link, or a parent swapped for a link out, fails the
 	renameSync(sub, join(root, "large-moved"));
 	symlinkSync(outside, sub);
 	expect(lstatSync(join(sub, "c.png")).ino).toBe(firstFile.ino);
-	expect(await stillBelow(join(sub, "c.png"), firstFile, realRoot).catch((e: Error) => e.message)).toBe(
+	expect(await failure(stillBelow(join(sub, "c.png"), firstFile, realRoot))).toBe(
 		MESSAGES.cleanRefusedPath(join(sub, "c.png")),
 	);
 });
@@ -507,7 +546,11 @@ test("removeTree re-checks each entry against the real root: a tree outside it i
 	const file = put(join(t.dir, "elsewhere", "keep", "a.txt"), 4);
 	mkdirSync(thumbs(), { recursive: true });
 	const dev = lstatSync(file).dev;
-	const err = await removeTree(join(t.dir, "elsewhere", "keep"), dev, realpathSync(thumbs())).catch((e: Error) => e);
+
+	const err = await removeTree(join(t.dir, "elsewhere", "keep"), dev, realpathSync(thumbs())).catch(
+		(cause: unknown) => cause,
+	);
+
 	expect(err).toBeInstanceOf(Error);
 	expect(existsSync(file)).toBe(true);
 });
@@ -542,10 +585,12 @@ test("admits holds a path to the root's own device: one on another device is ref
 test("the same GL runtime installed for the user and for the system is two parts, each uninstalled from its own", async () => {
 	put(join(t.dir, "proc", "driver", "nvidia", "version"), 0);
 	const ref = "org.freedesktop.Platform.GL.nvidia-580-159-03/x86_64/1.4";
+
 	const list = [
 		"org.freedesktop.Platform.GL.nvidia-580-159-03\tx86_64\t1.4\tsystem\t901.9 MB",
 		"org.freedesktop.Platform.GL.nvidia-580-159-03\tx86_64\t1.4\tuser\t800 MB",
 	].join("\n");
+
 	const { run, calls } = box({
 		[FLATPAK_RUNTIME_SIZES.join(" ")]: ok(list),
 		[DRIVER_GL.join(" ")]: ok("ii\t580.178.04-0ubuntu0.24.04.1\n"),
@@ -553,6 +598,7 @@ test("the same GL runtime installed for the user and for the system is two parts
 		[`flatpak uninstall --system -y --noninteractive ${ref}`]: ok(),
 		[`flatpak uninstall --user -y --noninteractive ${ref}`]: ok(),
 	});
+
 	const ctx = ctxOf(run);
 	const m = await measure(ctx);
 	expect(itemOf(m.items, "flatpak-gl")?.parts.map((p) => [p.id, p.bytes])).toEqual([
@@ -570,14 +616,20 @@ test("the same GL runtime installed for the user and for the system is two parts
 test("a measure that throws mid-run marks what is left failed with its text, writes History and leaves Cleanup idle", async () => {
 	put(join(thumbs(), "normal", "a.png"), 300);
 	let sizes = 0;
+
 	const { run } = box({
 		[APT_CACHE_SIZES.join(" ")]: () => {
 			sizes += 1;
-			if (sizes > 1) throw new Error("find vanished");
+
+			if (sizes > 1) {
+				throw new Error("find vanished");
+			}
+
 			return ok("1000\n");
 		},
 		"sudo -n true": ok(),
 	});
+
 	const x = extrasOn(run);
 	x.measureCleanup();
 	await x.idle();
@@ -602,6 +654,7 @@ test("an item left alone on purpose is a skip in History, not a failure", async 
 		[APT_CACHE_SIZES.join(" ")]: ok("1000\n"),
 		"sudo -n true": { code: 1, stdout: "", stderr: "sudo: a password is required", timedOut: false },
 	});
+
 	const x = extrasOn(run);
 	x.measureCleanup();
 	await x.idle();
@@ -620,6 +673,7 @@ test("a cache or data folder given as a relative path is never looked in", async
 	const { run } = box();
 	const back = process.cwd();
 	process.chdir(t.dir);
+
 	try {
 		const paths = { ...t.paths, cache: join("rel", "upkeep"), data: join("rel", "upkeep") };
 		const m = await measure(ctxOf(run, { paths }));

@@ -1,14 +1,17 @@
 import { expect, test } from "bun:test";
-import { applyAcceleration, type CEnvAccess, NO_COMPOSITING, SET_BY_UPKEEP } from "./compositing";
+import { applyAcceleration, NO_COMPOSITING, SET_BY_UPKEEP } from "./compositing";
+import type { CEnvAccess } from "./compositing";
 
 /** A C environment held in a map, starting with the given variables. */
 function fakeEnv(start: Record<string, string> = {}): CEnvAccess & { vars: Map<string, string> } {
 	const vars = new Map(Object.entries(start));
+
 	return {
 		vars,
 		get: (name) => vars.get(name) ?? null,
 		set: (name, value) => {
 			vars.set(name, value);
+
 			return true;
 		},
 		unset: (name) => {
@@ -41,9 +44,11 @@ test("a compositing variable the person set is never changed", () => {
 
 test("a setting that cannot be read counts as off", () => {
 	const env = fakeEnv();
+
 	const unreadable = () => {
 		throw new Error("state.json: permission denied");
 	};
+
 	expect(applyAcceleration(unreadable, env)).toBe(false);
 	expect(env.vars.get(NO_COMPOSITING)).toBe("1");
 });

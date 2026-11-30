@@ -41,7 +41,8 @@ import { PICKED, scanResults, suggestFor } from "./fixture-add";
 import { afterClean, fixtureCleanupItems, fixtureReview } from "./fixture-cleanup";
 import { lastTryFailed, tomlWriteFailed } from "./copy";
 import { MESSAGES } from "../../shared/messages";
-import { type SystemVariant, fixtureInstallable, fixtureOutcome, fixturePlan, systemFor } from "./fixture-system";
+import { fixtureInstallable, fixtureOutcome, fixturePlan, systemFor } from "./fixture-system";
+import type { SystemVariant } from "./fixture-system";
 
 export type FixtureVariant = "default" | "empty" | "checking" | "problems" | "many" | "built" | "none";
 
@@ -62,20 +63,20 @@ type Seed = {
 	run?: string;
 	note?: string;
 	dest?: string;
-	restore?: string[];
+	restore?: Array<string>;
 	/** Its table names keep_with_restore, so every restore point also holds its settings. */
 	restoreConfig?: boolean;
-	stages?: [Stage, number][];
+	stages?: Array<[Stage, number]>;
 	notes?: string;
 	publishedDaysAgo?: number;
 	/** Read in place of CAN_RESTORE for the kind: a source row with dir or stage keeps a restore point. */
 	canRestore?: boolean;
 	/** How the table restarts the app: relaunch closes and reopens it, restart runs an argv. */
 	restarts?: "relaunch" | "restart";
-	commits?: { sha: string; title: string }[];
+	commits?: Array<{ sha: string; title: string }>;
 	ahead?: number;
 	/** What else keeps it up to date, as the engine words it. */
-	also?: string[];
+	also?: Array<string>;
 	/** An AppImage's menu switch; "off" when left out. */
 	menu?: "on" | "off" | "elsewhere";
 	/** On probation with a sign: updated a day ago to installed, from its first restore point's version unless from says. */
@@ -97,7 +98,7 @@ function fixtureChecked(key: string): DownloadCheck | undefined {
 	return key === "zen" ? "digest" : key === "fd" ? "sums" : key === "cursor" ? "none" : undefined;
 }
 
-const SEEDS: Seed[] = [
+const SEEDS: Array<Seed> = [
 	{
 		key: "zen",
 		name: "Zen Browser",
@@ -350,7 +351,7 @@ const DEFAULT_STAGES = {
 	],
 	"claude-plugins": [["install", 100]],
 	manual: [],
-} satisfies Record<AppKind, [Stage, number][]>;
+} satisfies Record<AppKind, Array<[Stage, number]>>;
 
 const CAN_RESTORE = {
 	appimage: true,
@@ -366,6 +367,7 @@ const CAN_RESTORE = {
 
 const NOW = Date.parse("2026-11-10T09:41:00Z");
 const DAY = 86_400_000;
+
 /** An epoch time in the ISO form the engine sends. */
 const iso = (ms: number) => new Date(ms).toISOString();
 
@@ -390,16 +392,22 @@ const ZEN_SPAN: NotesSpan = {
 	older: 1,
 	more: true,
 };
+
 /** A fixture restore point; config marks one that holds the app's settings, as keep_with_restore makes them. */
 function pointOf(version: string, at: string, config = false): RestorePoint {
 	const p: RestorePoint = { version, at };
-	if (config) p.config = true;
+
+	if (config) {
+		p.config = true;
+	}
+
 	return p;
 }
 
 /** Fills an AppState from a seed, taking the engine's defaults for anything the seed leaves out. */
 function toApp(seed: Seed): AppState {
 	const restore = seed.restore ?? [];
+
 	return {
 		key: seed.key,
 		name: seed.name,
@@ -449,10 +457,15 @@ function bump(version: string): string {
  * The fixture's release list of an app, newest first as a forge lists it: a release candidate of the next version,
  * the latest, what is installed and each restore point's version.
  */
-export function fixtureVersions(app: AppState, stable: string | null): VersionChoice[] {
+export function fixtureVersions(app: AppState, stable: string | null): Array<VersionChoice> {
 	const latest = stable ?? app.installed;
-	if (!latest) return [];
+
+	if (!latest) {
+		return [];
+	}
+
 	const list = [`${bump(latest)}-rc.1`, latest, ...(app.installed ? [app.installed] : [])];
+
 	return [...new Set([...list, ...app.restorePoints.map((p) => p.version)])].map((version, i) => ({
 		tag: `v${version}`,
 		version,
@@ -465,7 +478,7 @@ export function fixtureVersions(app: AppState, stable: string | null): VersionCh
 const EARLY_KINDS: ReadonlySet<AppKind> = new Set(["appimage", "archive", "file", "deb", "rpm"]);
 
 /** The five stages of a built app, weighted as the engine weighs them (plan 5 E); they sum to 100. */
-const BUILT_STAGES: [Stage, number][] = [
+const BUILT_STAGES: Array<[Stage, number]> = [
 	["download", 5],
 	["backup", 5],
 	["build", 60],
@@ -506,13 +519,15 @@ const LLAMA_TITLES = [
 	"server : honour cache_prompt=false in the OAI endpoint",
 	"llama : print the device split at load time",
 ];
+
 /** A distinct made-up 40-character sha per position, starting from the real newest commit's short form. */
 const fakeSha = (i: number) =>
-	(i === 0 ? "cd959bae9" : (0xcd959bae9 - i * 0x1f3a7).toString(16).padStart(9, "0")).padEnd(40, "0");
+	(i === 0 ? "cd959bae9" : (0xc_d9_59_ba_e9 - i * 0x1_f3_a7).toString(16).padStart(9, "0")).padEnd(40, "0");
+
 const LLAMA_COMMITS = LLAMA_TITLES.map((title, i) => ({ sha: fakeSha(i), title }));
 
 /** The built-from-source rows the native-builds plan moves into Upkeep, as the engine reports them once their tables are live. */
-const BUILT_SEEDS: Seed[] = [
+const BUILT_SEEDS: Array<Seed> = [
 	{
 		key: "llama",
 		name: "llama.cpp",
@@ -627,14 +642,15 @@ const BUILT_SEEDS: Seed[] = [
 
 /** The recorded window and System operations the specs read back from the page, and the log flood a spec sends. */
 declare global {
-	var upkeepOps: string[] | undefined;
-	var upkeepSysOps: string[] | undefined;
+	var upkeepOps: Array<string> | undefined;
+	var upkeepSysOps: Array<string> | undefined;
 	var upkeepFlood: ((lines: number) => Promise<void>) | undefined;
 	var upkeepCopied: string | undefined;
 }
 
 /** How each built row's scripted run ends in the built variant: the starred sentences of plan 5 E. */
 type BuiltEnd = { result: "failed" | "rolled_back"; detail: (from: string | null) => string };
+
 const BUILT_ENDS = {
 	strata: { result: "failed", detail: () => "sudo needs a password here, so nothing was stopped or changed." },
 	comfyui: { result: "failed", detail: () => "The image queue has a job waiting. Nothing was changed." },
@@ -668,11 +684,13 @@ const builtEnd = (key: string): BuiltEnd | undefined => Object.entries(BUILT_END
  * Builds the app list for a fixture variant; built swaps in the source rows, adds the ones the default list lacks at
  * the end, and rests every other pending row.
  */
-function seedsFor(variant: FixtureVariant): AppState[] {
+function seedsFor(variant: FixtureVariant): Array<AppState> {
 	const apps = SEEDS.map(toApp);
+
 	if (variant === "built") {
 		const built = new Map(BUILT_SEEDS.map((s) => [s.key, toApp(s)]));
-		const added = BUILT_SEEDS.filter((s) => !SEEDS.some((d) => d.key === s.key)).map(toApp);
+		const added = BUILT_SEEDS.flatMap((s) => (SEEDS.some((d) => d.key === s.key) ? [] : [toApp(s)]));
+
 		return [
 			...apps.map(
 				(a): AppState =>
@@ -681,8 +699,12 @@ function seedsFor(variant: FixtureVariant): AppState[] {
 			...added,
 		];
 	}
+
 	// A new person's first run: the list that ships holds no apps.
-	if (variant === "none") return [];
+	if (variant === "none") {
+		return [];
+	}
+
 	if (variant === "empty") {
 		return apps.map((a) => ({
 			...a,
@@ -691,47 +713,74 @@ function seedsFor(variant: FixtureVariant): AppState[] {
 			detail: undefined,
 		}));
 	}
+
 	if (variant === "problems") {
 		return apps.map((a) => {
-			if (a.key === "lrcget") return a;
-			if (a.key === "borg")
+			if (a.key === "lrcget") {
+				return a;
+			}
+
+			if (a.key === "borg") {
 				return {
 					...a,
 					status: "problem",
 					detail: "BorgBackup will not start (~/.local/bin/borg).",
 				};
-			if (a.key === "pr-agent")
+			}
+
+			if (a.key === "pr-agent") {
 				return {
 					...a,
 					status: "problem",
 					detail: "Could not look: GitHub API rate limit exceeded. Try again after 10:12.",
 				};
-			if (a.key === "zen") return { ...a, status: "held", skipped: "1.24.1b" };
+			}
+
+			if (a.key === "zen") {
+				return { ...a, status: "held", skipped: "1.24.1b" };
+			}
+
 			// Updated this session from a release that lists a size and no checksum.
-			if (a.key === "bat") return { ...a, checked: "size" };
+			if (a.key === "bat") {
+				return { ...a, checked: "size" };
+			}
+
 			// Held by Upkeep: the file behind fd's tag changed after the first check saw it.
-			if (a.key === "fd") return { ...a, status: "held", held: true, detail: MESSAGES.releaseChanged("v10.5.2") };
+			if (a.key === "fd") {
+				return { ...a, status: "held", held: true, detail: MESSAGES.releaseChanged("v10.5.2") };
+			}
+
 			// Held by Upkeep: cursor's repo name now answers with another repository than the first check saw.
-			if (a.key === "cursor")
+			if (a.key === "cursor") {
 				return { ...a, status: "held", held: true, detail: MESSAGES.repoReplaced("github.com/cursor/cursor") };
+			}
+
 			// Resting where it is: the only newer release is listed in its table's bad_versions.
-			if (a.key === "llama")
+			if (a.key === "llama") {
 				return {
 					...a,
 					status: "fresh",
 					installed: a.latest,
 					detail: MESSAGES.badVersionPassed("0.9.1", "crashes on start under Wayland"),
 				};
-			if (a.status === "ready" || a.status === "manual") return { ...a, status: "fresh", installed: a.latest };
+			}
+
+			if (a.status === "ready" || a.status === "manual") {
+				return { ...a, status: "fresh", installed: a.latest };
+			}
+
 			return a;
 		});
 	}
+
 	if (variant === "many") {
 		const extra = SEEDS.slice(3, 31).map((s) =>
 			toApp({ ...s, key: `${s.key}-2`, name: `${s.name} nightly`, status: s.status === "ready" ? "fresh" : s.status }),
 		);
+
 		return [...apps, ...extra];
 	}
+
 	return apps;
 }
 
@@ -742,14 +791,25 @@ function takesRow(a: AppState | undefined, now: boolean): boolean {
 
 /** The state a self-update variant starts in: 0.1.0 running, 0.1.1 offered. */
 function selfStart(phase: FixtureOptions["self"]): SelfState {
-	if (!phase) return { phase: "none" };
+	if (!phase) {
+		return { phase: "none" };
+	}
+
 	const base = { from: "0.1.0", version: "0.1.1" };
-	if (phase === "failed") return { phase, ...base, why: MESSAGES.selfDownload() };
+
+	if (phase === "failed") {
+		return { phase, ...base, why: MESSAGES.selfDownload() };
+	}
+
 	return { phase, ...base };
 }
 
 /** Resolves after ms; the fixture's stand-in for engine work taking time. */
-const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+const sleep = (ms: number) =>
+	new Promise<void>((r) => {
+		setTimeout(r, ms);
+	});
+
 /** A deep copy, so a caller changing a reply cannot reach the fixture's own state. */
 const clone = <T>(v: T): T => structuredClone(v);
 
@@ -798,7 +858,7 @@ export type FixtureOptions = {
 
 // Cinnamon can put the window buttons on the left: close, maximize, minimize.
 /** The window button order for the side the buttons sit on. */
-const orderFor = (side: "left" | "right"): WindowButton[] =>
+const orderFor = (side: "left" | "right"): Array<WindowButton> =>
 	side === "left" ? ["close", "maximize", "minimize"] : ["minimize", "maximize", "close"];
 
 /**
@@ -807,7 +867,8 @@ const orderFor = (side: "left" | "right"): WindowButton[] =>
  * name with no dot, and the home-only suffixes. Only what the specs type needs to agree; the engine's tests hold the rules.
  */
 function homeHost(hostname: string): boolean {
-	const h = hostname.toLowerCase().replace(/^\[|\]$/g, "");
+	const h = hostname.toLowerCase().replaceAll(/^\[|\]$/g, "");
+
 	return (
 		/^(127|10)\./.test(h) ||
 		/^172\.(1[6-9]|2\d|3[01])\./.test(h) ||
@@ -829,6 +890,7 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 	const speed = opts.speed && opts.speed > 0 ? opts.speed : 1;
 	const listeners = new Set<(e: EngineEvent) => void>();
 	let apps = seedsFor(variant);
+
 	let settings: Settings = {
 		keepBackups: 1,
 		notify: true,
@@ -848,6 +910,7 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 		watchUpdates: true,
 		hardwareAcceleration: false,
 	};
+
 	let chrome: WindowChrome = {
 		own: settings.frame === "own" && !opts.browser,
 		side: opts.buttons ?? "left",
@@ -856,6 +919,7 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 		rounded: settings.frame === "own" && settings.corners === "rounded" && !opts.browser,
 		gpuAtStart: settings.hardwareAcceleration,
 	};
+
 	let run: RunState = {
 		id: null,
 		phase: "idle",
@@ -866,41 +930,50 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 		results: [],
 		retry: false,
 	};
+
 	const resetAt = iso(Date.now() + (opts.rate === "soon" ? 1500 : 30 * 60_000));
+
 	const rate =
 		opts.rate === "out" || opts.rate === "soon"
 			? { limit: 60, remaining: 0, resetAt }
 			: opts.rate === "signed"
 				? { limit: 5000, remaining: 0, resetAt }
 				: { limit: 5000, remaining: 4977 };
+
 	let checkedAt: string | null = iso(Date.now() - 2 * 60_000);
-	const history: HistoryRow[] = opts.noHistory ? [] : pastHistory();
-	const logs = new Map<string, LogLine[]>();
+	const history: Array<HistoryRow> = opts.noHistory ? [] : pastHistory();
+	const logs = new Map<string, Array<LogLine>>();
 	let attempts = 0;
 	// A built row whose put-back failed: as the engine's recover() refuses Install until it is restored by hand.
 	let kept = false;
 	globalThis.upkeepOps = [];
 	const offered = new Map<string, Suggestion>();
-	const sysOps: string[] = [];
+	const sysOps: Array<string> = [];
 	globalThis.upkeepSysOps = sysOps;
 	// A build's compiler warnings as the engine sends them: a few lines per event-loop turn, each turn drawn on its own.
 	// That is the load that froze the window when rows were keyed by position.
 	globalThis.upkeepFlood = async (lines) => {
 		for (let i = 0; i < lines; i += 4) {
-			for (let j = i; j < Math.min(lines, i + 4); j++)
+			for (let j = i; j < Math.min(lines, i + 4); j++) {
 				emit({
 					type: "log",
 					line: { at: iso(Date.now()), key: null, text: `warning #128-D: loop is not reachable (${j})` },
 				});
+			}
+
 			// oxlint-disable-next-line no-await-in-loop -- one turn per batch is the point: each is drawn before the next
-			await new Promise((r) => setTimeout(r, 0));
+			await new Promise((r) => {
+				setTimeout(r, 0);
+			});
 		}
 	};
+
 	const installing =
 		opts.system === "install" ||
 		opts.system === "refuse" ||
 		opts.system === "firmware" ||
 		opts.system === "snapshot-fail";
+
 	const systemSettings: ExtrasSettings =
 		!opts.system || opts.system === "off"
 			? { system: "off" }
@@ -909,13 +982,16 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 				: installing
 					? { system: "show", systemInstall: true }
 					: { system: "show" };
+
 	// The person's answer to a failed snapshot's ask, while the fake install waits for one.
 	let snapshotAnswer: ((go: boolean) => void) | null = null;
+
 	let extras: ExtrasSnapshot = {
 		settings: opts.cleanup === "on" ? { ...systemSettings, cleanup: true } : systemSettings,
 		system: systemFor(opts.system ?? "off", iso(Date.now() - 5 * 60_000)),
 		cleanup: { phase: opts.cleanup === "on" ? "idle" : "off", items: [], measuredAt: null, last: null },
 	};
+
 	/** What the main process sends: the installable ids worked out from the rows, as the engine does, only while installing is on. */
 	const extrasNow = (): ExtrasSnapshot =>
 		clone(
@@ -923,19 +999,26 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 				? { ...extras, system: { ...extras.system, installable: fixtureInstallable(extras.system) } }
 				: extras,
 		);
+
 	const setExtras = (system: SystemState) => {
 		extras = { ...extras, system };
 		emit({ type: "extras", extras: extrasNow() });
 	};
+
 	const setCleanup = (cleanup: CleanupState) => {
 		extras = { ...extras, cleanup };
 		emit({ type: "extras", extras: extrasNow() });
 	};
+
 	/** A fake measure: the items land after a moment. Nothing is read from disk. */
 	async function runMeasure() {
 		setCleanup({ ...extras.cleanup, phase: "measuring", items: [] });
 		await sleep(400 / speed);
-		if (!extras.settings.cleanup) return;
+
+		if (!extras.settings.cleanup) {
+			return;
+		}
+
 		setCleanup({
 			...extras.cleanup,
 			phase: "idle",
@@ -943,9 +1026,11 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 			measuredAt: iso(Date.now()),
 		});
 	}
+
 	/** A fake delete: each picked item works for a moment and is cleaned, then the list drops what went. Nothing is deleted. */
-	async function runClean(picks: CleanupPick[], ids: CleanupId[]) {
+	async function runClean(picks: Array<CleanupPick>, ids: Array<CleanupId>) {
 		const at = iso(Date.now());
+
 		const sizes = new Map(
 			extras.cleanup.items.map((it) => [
 				it.id,
@@ -954,8 +1039,10 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 					.reduce((a, p) => a + p.bytes, 0),
 			]),
 		);
-		const outcomes: CleanupOutcome[] = ids.map((id) => ({ id, status: "queued", freed: 0 }));
+
+		const outcomes: Array<CleanupOutcome> = ids.map((id) => ({ id, status: "queued", freed: 0 }));
 		setCleanup({ ...extras.cleanup, phase: "cleaning", last: { at, outcomes, refused: null } });
+
 		for (const o of outcomes) {
 			o.status = "working";
 			setCleanup({ ...extras.cleanup, last: { at, outcomes: clone(outcomes), refused: null } });
@@ -964,7 +1051,8 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 			o.status = "done";
 			o.freed = sizes.get(o.id) ?? 0;
 		}
-		for (const o of outcomes)
+
+		for (const o of outcomes) {
 			history.unshift({
 				key: `cleanup:${o.id}`,
 				name: o.id,
@@ -977,6 +1065,8 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 				stages: {},
 				freed: o.freed,
 			});
+		}
+
 		setCleanup({
 			...extras.cleanup,
 			phase: "idle",
@@ -985,40 +1075,52 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 			last: { at, outcomes: clone(outcomes), refused: null },
 		});
 	}
+
 	/**
 	 * A fake System install: the refuse variant is refused by its sudo check; any other runs each ticked row for a
 	 * moment, then libsoup3 stays pending and the rest are installed and leave the list. Nothing real runs.
 	 */
-	async function runSystemInstall(ids: string[], commands: string[][]) {
+	async function runSystemInstall(ids: Array<string>, commands: Array<Array<string>>) {
 		const at = iso(Date.now());
 		const picked = extras.system.rows.filter((r) => ids.includes(r.id));
 		await sleep(300 / speed);
+
 		if (opts.system === "refuse") {
 			setExtras({
 				...extras.system,
 				phase: "idle",
 				install: { at, commands, outcomes: [], refused: MESSAGES.systemSudo() },
 			});
+
 			return;
 		}
+
 		const queued = { at, commands, refused: null, outcomes: picked.map((r) => fixtureOutcome(r, "queued")) };
+
 		if (extras.settings.snapshotBeforeSystem && extras.system.snapshotSetup) {
 			setExtras({ ...extras.system, install: { ...queued, snapshot: { phase: "taking" } } });
 			await sleep(900 / speed);
+
 			if (opts.system === "snapshot-fail") {
 				const reason = MESSAGES.snapshotFailed("E: Not enough disk space on the backup device");
 				setExtras({ ...extras.system, install: { ...queued, snapshot: { phase: "asking", reason } } });
-				const go = await new Promise<boolean>((resolve) => (snapshotAnswer = resolve));
+
+				const go = await new Promise<boolean>((resolve) => {
+					snapshotAnswer = resolve;
+				});
+
 				snapshotAnswer = null;
+
 				if (!go) {
 					setExtras({
 						...extras.system,
 						phase: "idle",
 						install: { at, commands, outcomes: [], refused: MESSAGES.snapshotStopped() },
 					});
+
 					return;
 				}
-			} else
+			} else {
 				history.unshift({
 					key: SNAPSHOT_HISTORY_KEY,
 					name: "Timeshift",
@@ -1031,12 +1133,15 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 					at,
 					stages: {},
 				});
+			}
 		}
+
 		setExtras({
 			...extras.system,
 			install: { at, commands, refused: null, outcomes: picked.map((r) => fixtureOutcome(r, "working")) },
 		});
 		await sleep(1200 / speed);
+
 		const outcomes = picked.map((r) =>
 			r.id === "apt:libsoup3"
 				? fixtureOutcome(r, "failed", MESSAGES.systemStillPending())
@@ -1044,6 +1149,7 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 					? fixtureOutcome(r, "done", MESSAGES.firmwareRestart())
 					: fixtureOutcome(r, "done"),
 		);
+
 		const done = new Set(outcomes.filter((o) => o.status === "done").map((o) => o.id));
 		setExtras({
 			...extras.system,
@@ -1053,12 +1159,21 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 			install: { at, commands, refused: null, outcomes },
 		});
 	}
+
 	/** A check that ends with the full list after a short wait; the checking variant never ends, so specs can read it. */
 	async function runSystemCheck() {
 		setExtras({ ...extras.system, phase: "checking" });
-		if (opts.system === "checking") return;
+
+		if (opts.system === "checking") {
+			return;
+		}
+
 		await sleep(900 / speed);
-		if (extras.settings.system !== "show") return;
+
+		if (extras.settings.system !== "show") {
+			return;
+		}
+
 		setExtras(systemFor(opts.system && opts.system !== "off" ? opts.system : "show", iso(Date.now())));
 	}
 
@@ -1071,10 +1186,12 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 
 	/** Upkeep's own update, as the main process would report it. */
 	let selfNow: SelfState = selfStart(opts.self);
+
 	const setSelf = (next: SelfState) => {
 		selfNow = next;
 		emit({ type: "self", self: clone(next) });
 	};
+
 	/** What happens when the run ends, as the main process would hold it; at zero the fixture only records the call. */
 	let whenDone: WhenDoneState = {
 		choice: "nothing",
@@ -1082,45 +1199,66 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 		countdown: null,
 		cancelled: null,
 	};
+
 	let powerTimer: ReturnType<typeof setTimeout> | undefined;
+
 	const setWhenDone = (patch: Partial<WhenDoneState>) => {
 		whenDone = { ...whenDone, ...patch };
 		emit({ type: "whenDone", whenDone: clone(whenDone) });
 	};
+
 	/** The main process's end of a run: Quit is recorded, a power action counts down only when every app updated. */
-	const runEndedWhenDone = (results: RunResult[], queue: string[]) => {
+	const runEndedWhenDone = (results: Array<RunResult>, queue: Array<string>) => {
 		const choice = whenDone.choice;
-		if (choice === "nothing") return;
+
+		if (choice === "nothing") {
+			return;
+		}
+
 		setWhenDone({ choice: "nothing" });
-		if (choice === "quit") return void globalThis.upkeepOps?.push("quit");
-		const done = new Set(results.filter((r) => r.result === "updated").map((r) => r.key));
+
+		if (choice === "quit") {
+			return void globalThis.upkeepOps?.push("quit");
+		}
+
+		const done = new Set(results.flatMap((r) => (r.result === "updated" ? [r.key] : [])));
+
 		const why = results.some((r) => r.result === "failed" || r.result === "rolled_back")
 			? "failed"
 			: queue.some((k) => !done.has(k)) || results.some((r) => !done.has(r.key))
 				? "stopped"
 				: null;
-		if (why) return setWhenDone({ cancelled: { action: choice, why } });
+
+		if (why) {
+			return setWhenDone({ cancelled: { action: choice, why } });
+		}
+
 		setWhenDone({ countdown: { action: choice, at: Date.now() + 60_000 / speed } });
 		powerTimer = setTimeout(() => {
 			globalThis.upkeepOps?.push(choice);
 			setWhenDone({ countdown: null });
 		}, 60_000 / speed);
 	};
+
 	const emit = (e: EngineEvent) => {
 		const copy = clone(e);
 		queueMicrotask(() => listeners.forEach((l) => l(copy)));
 	};
+
 	const put = (app: AppState) => {
 		apps = apps.map((a) => (a.key === app.key ? app : a));
 		emit({ type: "app", app });
 	};
+
 	const get = (key: string) => apps.find((a) => a.key === key);
 	// Signs hidden while Watch updated apps is off, as the engine keeps them in state, by key.
 	const hiddenWatch = new Map<string, Watch>();
+
 	const setRun = (patch: Partial<RunState>) => {
 		run = { ...run, ...patch };
 		emit({ type: "run", run });
 	};
+
 	const log = (runId: string, key: string | null, text: string) => {
 		// A quiet run's lines are three minutes old, so a row that spoke in an earlier run still reads quiet now.
 		const line: LogLine = { at: iso(Date.now() - (opts.quiet ? 3 * 60_000 : 0)), key, text };
@@ -1133,17 +1271,26 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 	async function installOne(runId: string, key: string): Promise<RunResult> {
 		const start = Date.now();
 		const app = get(key);
-		if (!app) throw new Error(`No app ${key}`);
+
+		if (!app) {
+			throw new Error(`No app ${key}`);
+		}
+
 		const from = app.installed;
 		const to = picked.get(key) ?? app.latest;
 		const total = 3000 / speed;
 		const early = app.downloaded === true;
 		put({ ...app, status: "working", detail: undefined, stage: app.stages[0]?.id, stagePct: early ? 100 : 0 });
+
 		/** As the engine does at Stop now: the app is put back and the row says so. */
 		const stopped = (): RunResult => {
 			const now = get(key) ?? app;
 			const detail = from ? MESSAGES.stoppedPutBack(from) : undefined;
-			if (detail) log(runId, key, detail);
+
+			if (detail) {
+				log(runId, key, detail);
+			}
+
 			put({
 				...now,
 				status: "stopped",
@@ -1154,8 +1301,10 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 				waiting: undefined,
 				detail,
 			});
+
 			return { key, name: app.name, from, to, result: "stopped", detail, ms: Date.now() - start };
 		};
+
 		if (opts.quiet && run.index === 1) {
 			const ago = iso(Date.now() - 3 * 60_000);
 			const first = app.stages[0]?.id;
@@ -1168,8 +1317,12 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 				activeAt: ago,
 				step: { at: ago, limitMs: 10 * 60_000 },
 			});
-			// oxlint-disable-next-line no-await-in-loop -- the scripted stall waits for the press
-			while (!run.stoppingNow) await sleep(50);
+
+			while (!run.stoppingNow) {
+				// oxlint-disable-next-line no-await-in-loop -- the scripted stall waits for the press
+				await sleep(50);
+			}
+
 			if (opts.quiet === "root") {
 				const now = get(key) ?? app;
 				const waiting = MESSAGES.waitingThenPutBack("dpkg", from ?? "");
@@ -1177,50 +1330,78 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 				put({ ...now, waiting });
 				await sleep(1500 / speed);
 			}
+
 			return stopped();
 		}
+
 		for (const { id, weight } of app.stages) {
 			// As the engine does: early downloads start once the current app is past its own download.
-			if (id !== "download") fetchAhead(key);
+			if (id !== "download") {
+				fetchAhead(key);
+			}
+
 			// A file that came down ahead of its turn shows its download full and moves on.
 			if (id === "download" && early) {
 				log(runId, key, "Downloaded ahead of its turn");
 				continue;
 			}
+
 			const ms = (total * weight) / 100;
 			const steps = Math.max(2, Math.round(ms / 80));
 			const measured = id === "download";
 			log(runId, key, stageLog(app, id));
+
 			for (let i = 0; i <= steps; i++) {
-				if (run.stoppingNow) return stopped();
+				if (run.stoppingNow) {
+					return stopped();
+				}
+
 				const current = get(key);
-				if (!current) break;
+
+				if (!current) {
+					break;
+				}
+
 				put({ ...current, stage: id, stagePct: measured ? Math.round((i / steps) * 100) : null });
 				// oxlint-disable-next-line no-await-in-loop -- the scripted run is sequential on purpose
 				await sleep(ms / steps);
 			}
 		}
+
 		const after = get(key);
-		if (!after) throw new Error(`No app ${key}`);
+
+		if (!after) {
+			throw new Error(`No app ${key}`);
+		}
+
 		const ms = Date.now() - start;
 		const end = variant === "built" ? builtEnd(key) : undefined;
+
 		if (end) {
-			if (KEPT_MARKER.has(key)) kept = true;
+			if (KEPT_MARKER.has(key)) {
+				kept = true;
+			}
+
 			const detail = end.detail(from);
 			log(runId, key, detail);
 			put({ ...after, status: end.result, stage: undefined, stagePct: undefined, detail });
+
 			return { key, name: app.name, from, to, result: end.result, detail, ms };
 		}
+
 		if (key === "wrangler" && attempts === 1) {
 			const detail = "Still at 4.157.0 after the update.";
 			log(runId, key, `wrangler --version printed 4.157.0. ${detail}`);
 			put({ ...after, status: "failed", stage: undefined, stagePct: undefined, detail });
+
 			return { key, name: app.name, from, to, result: "failed", detail, ms };
 		}
+
 		const restorePoints =
 			app.canRestore && from
 				? [{ version: from, at: iso(Date.now()) }, ...after.restorePoints].slice(0, settings.keepBackups)
 				: after.restorePoints;
+
 		log(runId, key, `${app.name} reports ${to}.`);
 		// As the engine does: a picked version older than the latest skips the latest.
 		const order = fixtureVersions(after, stableOf(after)).map((v) => v.version);
@@ -1238,6 +1419,7 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 			restorePoints,
 			checked: fixtureChecked(key),
 		});
+
 		return { key, name: app.name, from, to, result: "updated", ms, checked: fixtureChecked(key) };
 	}
 
@@ -1250,32 +1432,46 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 
 	/** keep: results from the pass a retry continues; the engine keeps them in the summary. */
 	/** The run under way's order, which joinRun appends to; null outside a run. */
-	let running: string[] | null = null;
+	let running: Array<string> | null = null;
 
 	/** As the engine does: the next two release-kind apps waiting behind key get their file, unless Stop is pending. */
 	function fetchAhead(key: string): void {
-		if (!running || run.stopping) return;
+		if (!running || run.stopping) {
+			return;
+		}
+
 		const next = running
 			.slice(running.indexOf(key) + 1)
 			.map((k) => get(k))
 			.filter((a) => a?.status === "queued" && EARLY_KINDS.has(a.kind) && !a.downloaded)
 			.slice(0, 2);
-		for (const a of next) if (a) put({ ...a, downloaded: true });
-	}
-	/** A retry's first-pass order, kept on screen. */
-	let base: string[] = [];
 
-	async function runQueue(keys: string[], keep: RunResult[] = [], retry = false) {
+		for (const a of next) {
+			if (a) {
+				put({ ...a, downloaded: true });
+			}
+		}
+	}
+
+	/** A retry's first-pass order, kept on screen. */
+	let base: Array<string> = [];
+
+	async function runQueue(keys: Array<string>, keep: Array<RunResult> = [], retry = false) {
 		attempts++;
 		const runId = `run-${Date.now()}`;
 		const order = keys.toSorted((a, b) => queueRank(a) - queueRank(b));
 		// As the engine does: any run started from the summary keeps the first pass's order on screen.
 		const fromSummary = run.phase === "summary";
+
 		for (const key of order) {
 			const app = get(key);
+
 			// As the engine does: a row that joins the run drops its note, so one that never starts does not keep it.
-			if (app) put({ ...app, status: "queued", detail: undefined, settles: undefined });
+			if (app) {
+				put({ ...app, status: "queued", detail: undefined, settles: undefined });
+			}
 		}
+
 		setRun({
 			id: runId,
 			phase: "installing",
@@ -1294,35 +1490,52 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 		clearTimeout(powerTimer);
 		setWhenDone({ choice: "nothing", countdown: null, cancelled: null });
 		log(runId, null, `Run started: ${order.length} apps.`);
-		const results: RunResult[] = [...keep];
+		const results: Array<RunResult> = [...keep];
+
 		for (let i = 0; i < order.length; i++) {
 			const key = order[i];
-			if (key === undefined) break;
+
+			if (key === undefined) {
+				break;
+			}
+
 			if (run.stopping && i > 0) {
 				for (const rest of order.slice(i)) {
 					const app = get(rest);
-					if (app) put({ ...app, status: "ready" });
+
+					if (app) {
+						put({ ...app, status: "ready" });
+					}
 				}
+
 				log(runId, null, "Stopped after the current app.");
 				break;
 			}
+
 			setRun({ index: i + 1, currentKey: key });
 			// oxlint-disable-next-line no-await-in-loop -- the scripted run is sequential on purpose
 			const result = await installOne(runId, key);
 			results.push(result);
 			setRun({ results: [...results] });
+
 			// As the engine does: a kept marker stops the run, so the next app cannot erase it.
 			if (kept && KEPT_MARKER.has(key)) {
 				for (const rest of order.slice(i + 1)) {
 					const app = get(rest);
-					if (app) put({ ...app, status: "ready" });
+
+					if (app) {
+						put({ ...app, status: "ready" });
+					}
 				}
+
 				log(runId, null, REASON_UNRECOVERED);
 				break;
 			}
+
 			// oxlint-disable-next-line no-await-in-loop -- the scripted run is sequential on purpose
 			await sleep(200 / speed);
 		}
+
 		const at = iso(Date.now());
 		// Newest run first, and within a run the apps in the order they ran.
 		// A retry records only what it ran, marked as a retry.
@@ -1335,17 +1548,29 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 	}
 
 	/** The engine's addToRun: ready apps go after the apps waiting. */
-	function joinRun(order: string[], keys: string[], now: boolean): Requests["install"]["response"] {
-		if (run.stopping)
+	function joinRun(order: Array<string>, keys: Array<string>, now: boolean): Requests["install"]["response"] {
+		if (run.stopping) {
 			return { started: false, reason: "The run stops after the current app, so nothing more can join it." };
+		}
+
 		const add = keys.filter((k) => !order.includes(k) && takesRow(get(k), now));
-		if (add.length === 0) return { started: false, reason: "Nothing to install." };
+
+		if (add.length === 0) {
+			return { started: false, reason: "Nothing to install." };
+		}
+
 		order.push(...add);
+
 		for (const k of add) {
 			const app = get(k);
-			if (app) put({ ...app, status: "queued", detail: undefined, settles: undefined });
+
+			if (app) {
+				put({ ...app, status: "queued", detail: undefined, settles: undefined });
+			}
 		}
+
 		setRun({ total: order.length, queue: [...base, ...order.filter((k) => !base.includes(k))] });
+
 		return { started: true };
 	}
 
@@ -1353,22 +1578,33 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 		return apps.findIndex((a) => a.key === key);
 	}
 
-	async function runCheck(keys?: string[]) {
+	async function runCheck(keys?: Array<string>) {
 		const targets = apps.filter((a) => !keys || keys.includes(a.key)).map((a) => a.key);
 		const before = new Map(apps.map((a) => [a.key, clone(a)]));
+
 		for (const key of targets) {
 			const app = get(key);
-			if (app) put({ ...app, status: "checking" });
+
+			if (app) {
+				put({ ...app, status: "checking" });
+			}
 		}
+
 		setRun({ id: null, phase: "checking", index: 0, total: targets.length, currentKey: null, results: [] });
+
 		for (let i = 0; i < targets.length; i++) {
 			// oxlint-disable-next-line no-await-in-loop -- the scripted run is sequential on purpose
 			await sleep(45 / speed);
 			const key = targets[i];
 			const prev = key === undefined ? undefined : before.get(key);
-			if (prev) put(resolveCheck(prev));
+
+			if (prev) {
+				put(resolveCheck(prev));
+			}
+
 			setRun({ index: i + 1 });
 		}
+
 		checkedAt = iso(Date.now());
 		setRun({ phase: "idle", index: 0, total: 0 });
 		emit({ type: "meta", rate, checkedAt, settings });
@@ -1378,18 +1614,25 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 	let tokenKept: string | null = opts.token ? `ghp_${"f".repeat(32)}dead` : null;
 	/** The notice address Settings kept; the fixture masks it as the main process does. */
 	let webhookKept: string | null = null;
+
 	/**
 	 * The kept address as maskAddress shows it in the main process: scheme, host and port, then "/…" when a path,
 	 * query or fragment follows. The fixture cannot import the engine's (it reads node:net), so this mirrors it.
 	 */
 	const webhookState = () => {
-		if (webhookKept === null) return { masked: null };
+		if (webhookKept === null) {
+			return { masked: null };
+		}
+
 		const url = new URL(webhookKept);
 		const rest = url.pathname !== "/" || url.search !== "" || url.hash !== "";
+
 		return { masked: `${url.protocol}//${url.host}${rest ? "/…" : "/"}` };
 	};
+
 	/** As the engine's last check: GitHub refused the kept token and gh stood in. */
 	let tokenFallback: TokenState["refused"] = opts.token === "refused" ? "gh" : null;
+
 	const tokenState = (): TokenState => ({
 		hint: tokenKept?.slice(-4) ?? null,
 		refused: tokenKept ? tokenFallback : null,
@@ -1405,21 +1648,32 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 			const at = Date.parse(a.publishedAt ?? "");
 			const skips = a.security !== undefined && settings.waitExceptSecurity;
 			const until = days > 0 && !skips && !Number.isNaN(at) && at + days * DAY > NOW ? iso(at + days * DAY) : undefined;
-			if (a.status === "ready" && until) put({ ...a, status: "held", settles: until });
-			else if (a.settles) put(until ? { ...a, settles: until } : { ...a, status: "ready", settles: undefined });
+
+			if (a.status === "ready" && until) {
+				put({ ...a, status: "held", settles: until });
+			} else if (a.settles) {
+				put(until ? { ...a, settles: until } : { ...a, status: "ready", settles: undefined });
+			}
 		}
 	}
 
 	let browserToken = "FIXTURE0TOKEN0FOR0SPECS0ONLY0000000000000";
+
 	/** Browser access on: the status the spec asked for, and the link through the address, the network or loopback. */
 	const withLink = (b: BrowserAccessView, token: string): BrowserAccessView => {
 		const status = opts.browserPort ?? "listening";
 		const host = b.address ?? `http://${b.listen === "network" ? "192.168.1.20" : "127.0.0.1"}:${b.port}`;
 		const next: BrowserAccessView = { ...b, status, link: `${host}/?token=${token}` };
-		if (status === "failed") next.detail = "EACCES";
-		else delete next.detail;
+
+		if (status === "failed") {
+			next.detail = "EACCES";
+		} else {
+			delete next.detail;
+		}
+
 		return next;
 	};
+
 	let browser: BrowserAccessView = {
 		on: false,
 		port: 8753,
@@ -1441,53 +1695,106 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 				version: "0.1.0",
 			}) satisfies Snapshot,
 		check: ({ keys }) => {
-			if (run.phase === "checking" || run.phase === "installing") return { started: false };
+			if (run.phase === "checking" || run.phase === "installing") {
+				return { started: false };
+			}
+
 			void runCheck(keys);
+
 			return { started: true };
 		},
 		install: ({ keys, now = false }) => {
-			if (run.phase === "checking") return { started: false, reason: "A check is running." };
+			if (run.phase === "checking") {
+				return { started: false, reason: "A check is running." };
+			}
+
 			// A System install holds the run lock, as in the engine.
-			if (extras.system.phase === "installing") return { started: false, reason: MESSAGES.reasonBusy() };
-			if (run.phase === "installing")
+			if (extras.system.phase === "installing") {
+				return { started: false, reason: MESSAGES.reasonBusy() };
+			}
+
+			if (run.phase === "installing") {
 				return running ? joinRun(running, keys, now) : { started: false, reason: "A run is already in progress." };
-			if (kept) return { started: false, reason: REASON_UNRECOVERED };
+			}
+
+			if (kept) {
+				return { started: false, reason: REASON_UNRECOVERED };
+			}
+
 			const ok = keys.filter((k) => {
 				const s = get(k)?.status;
+
 				return takesRow(get(k), now) || s === "failed" || s === "rolled_back" || s === "stopped";
 			});
-			if (ok.length === 0) return { started: false, reason: "Nothing to install." };
+
+			if (ok.length === 0) {
+				return { started: false, reason: "Nothing to install." };
+			}
+
 			// A retry from the summary keeps the first pass: done rows stay done and their results stay counted.
 			const keep = run.phase === "summary" ? run.results.filter((r) => !ok.includes(r.key)) : [];
+
 			const retry =
 				run.phase === "summary" && ok.every((k) => ["failed", "rolled_back"].includes(get(k)?.status ?? ""));
+
 			void runQueue(ok, keep, retry);
+
 			return { started: true };
 		},
 		stopAfterCurrent: () => {
-			if (run.phase !== "installing") return { stopping: false };
+			if (run.phase !== "installing") {
+				return { stopping: false };
+			}
+
 			setRun({ stopping: true });
+
 			// As the engine does: Stop drops the files that came down ahead.
-			for (const a of apps) if (a.downloaded) put({ ...a, downloaded: undefined });
+			for (const a of apps) {
+				if (a.downloaded) {
+					put({ ...a, downloaded: undefined });
+				}
+			}
+
 			return { stopping: true };
 		},
 		stopNow: () => {
-			if (run.phase !== "installing") return { stopping: false };
+			if (run.phase !== "installing") {
+				return { stopping: false };
+			}
+
 			setRun({ stopping: true, stoppingNow: true });
-			for (const a of apps) if (a.downloaded) put({ ...a, downloaded: undefined });
+
+			for (const a of apps) {
+				if (a.downloaded) {
+					put({ ...a, downloaded: undefined });
+				}
+			}
+
 			return { stopping: true };
 		},
 		dismissSummary: () => {
-			for (const app of apps)
-				if (app.status === "done")
+			for (const app of apps) {
+				if (app.status === "done") {
 					put({ ...app, status: app.skipped && app.installed !== app.latest ? "held" : "fresh" });
+				}
+			}
+
 			picked.clear();
+
 			// As the engine does: a failed app is ready to try again and says why its last try ended, until the next check.
-			for (const app of apps)
-				if (app.status === "failed" || app.status === "rolled_back")
+			for (const app of apps) {
+				if (app.status === "failed" || app.status === "rolled_back") {
 					put({ ...app, status: "ready", detail: app.detail ? lastTryFailed(app.detail) : undefined });
+				}
+			}
+
 			// A stopped app did not fail: it is ready again and keeps its own sentence.
-			for (const app of apps) if (app.status === "stopped") put({ ...app, status: "ready" });
+			for (const app of apps) {
+				if (app.status === "stopped") {
+					put({ ...app, status: "ready" });
+				}
+			}
+
 			// As the engine's resting(): a release still inside the wait goes back to waiting.
 			settleRows(settings.waitDays);
 			setRun({
@@ -1500,23 +1807,38 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 				results: [],
 				retry: false,
 			});
+
 			return { ok: true };
 		},
 		restartApp: ({ key }) => {
 			const app = get(key);
-			if (!app || run.phase === "installing") return { ok: false, detail: "A run is in progress." };
+
+			if (!app || run.phase === "installing") {
+				return { ok: false, detail: "A run is in progress." };
+			}
+
 			put({ ...app, restartToApply: false });
 			log(`restart-${Date.now()}`, key, `Restarted ${app.name}.`);
+
 			return { ok: true };
 		},
 		restore: ({ key, version }) => {
 			const app = get(key);
-			if (!app || run.phase === "installing") return { ok: false, detail: "Restore is not possible during a run." };
+
+			if (!app || run.phase === "installing") {
+				return { ok: false, detail: "Restore is not possible during a run." };
+			}
+
 			// The kept marker is put back by restoring its own app; every other restore waits, as Install does.
-			if (kept && !KEPT_MARKER.has(key)) return { ok: false, detail: REASON_UNRECOVERED };
+			if (kept && !KEPT_MARKER.has(key)) {
+				return { ok: false, detail: REASON_UNRECOVERED };
+			}
+
 			// As the engine: settings swapped under a running app would be written over when it quits.
-			if (app.running && app.restorePoints.some((p) => p.version === version && p.config))
+			if (app.running && app.restorePoints.some((p) => p.version === version && p.config)) {
 				return { ok: false, detail: MESSAGES.closeBeforeSettingsRestore(app.name) };
+			}
+
 			kept = false;
 			// A swap, as the engine does it: the replaced version becomes the restore point, and latest is skipped.
 			const replaced = app.installed;
@@ -1548,101 +1870,182 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 				ms: 400,
 				stages: {},
 			});
+
 			return { ok: true };
 		},
 		setSkip: ({ key, version }) => {
 			const app = get(key);
-			if (!app) return { ok: false };
+
+			if (!app) {
+				return { ok: false };
+			}
+
 			put(
 				version
 					? { ...app, status: "held", skipped: version }
 					: { ...app, status: app.held ? "held" : "ready", skipped: undefined },
 			);
+
 			return { ok: true };
 		},
 		setHold: ({ key, held }) => {
 			const app = get(key);
-			if (!app) return { ok: false };
+
+			if (!app) {
+				return { ok: false };
+			}
+
 			const pending = app.latest !== null && app.latest !== app.installed;
 			const status: AppStatus = held ? "held" : app.skipped ? "held" : pending ? "ready" : "fresh";
 			// As the engine does: releasing a hold Upkeep put on a changed release drops the reason with it, and either
 			// way a pause ends.
 			put({ ...app, held, status, paused: undefined, detail: held || app.status !== "held" ? app.detail : undefined });
+
 			return { ok: true };
 		},
 		setPause: ({ key, days }) => {
 			const app = get(key);
+
 			// As the engine does: a hold wins over a pause, so pausing a held app is refused.
-			if (!app || (days !== null && app.held)) return { ok: false };
+			if (!app || (days !== null && app.held)) {
+				return { ok: false };
+			}
+
 			const pending = app.latest !== null && app.latest !== app.installed;
-			if (days !== null) put({ ...app, status: pending ? "held" : app.status, paused: iso(NOW + days * DAY) });
-			else put({ ...app, status: app.held || app.skipped ? "held" : pending ? "ready" : "fresh", paused: undefined });
+
+			if (days !== null) {
+				put({ ...app, status: pending ? "held" : app.status, paused: iso(NOW + days * DAY) });
+			} else {
+				put({ ...app, status: app.held || app.skipped ? "held" : pending ? "ready" : "fresh", paused: undefined });
+			}
+
 			return { ok: true };
 		},
 		endWatch: ({ key }) => {
 			const app = get(key);
-			if (!app) return { ok: false };
+
+			if (!app) {
+				return { ok: false };
+			}
+
 			put({ ...app, watch: undefined });
+
 			return { ok: true };
 		},
 		setAuto: ({ key, auto }) => {
 			const app = get(key);
-			if (!app) return { ok: false };
+
+			if (!app) {
+				return { ok: false };
+			}
+
 			put({ ...app, auto });
+
 			return { ok: true };
 		},
 		setPrerelease: ({ key, prerelease }) => {
 			const app = get(key);
-			if (!app || app.prerelease === undefined) return { ok: false };
+
+			if (!app || app.prerelease === undefined) {
+				return { ok: false };
+			}
+
 			// As the engine's check would answer: on, the newest release is the next version's candidate.
 			const stable = stableOf(app);
-			if (prerelease) stableLatest.set(key, stable);
-			else stableLatest.delete(key);
+
+			if (prerelease) {
+				stableLatest.set(key, stable);
+			} else {
+				stableLatest.delete(key);
+			}
+
 			const latest = prerelease ? (fixtureVersions(app, stable)[0]?.version ?? stable) : stable;
 			const pending = latest !== null && latest !== app.installed;
 			const status: AppStatus = app.held || app.skipped ? "held" : pending ? "ready" : "fresh";
 			put({ ...app, prerelease, latest, status });
+
 			return { ok: true };
 		},
 		versions: async ({ key }) => {
 			const app = get(key);
-			if (!app || app.prerelease === undefined) return { versions: [], problem: MESSAGES.noApp(key) };
+
+			if (!app || app.prerelease === undefined) {
+				return { versions: [], problem: MESSAGES.noApp(key) };
+			}
+
 			// A forge takes a moment to answer; zoxide's takes long enough to see the waiting label, and lists nothing this table installs.
 			if (key === "zoxide") {
 				await sleep(1500);
+
 				return { versions: [] };
 			}
+
 			await sleep(120 / speed);
+
 			return { versions: fixtureVersions(app, stableOf(app)) };
 		},
 		releaseNotes: async ({ key }) => {
 			const app = get(key);
 			const none = { releases: [], breaking: [], older: 0, more: false };
-			if (!app || app.prerelease === undefined) return { ...none, problem: MESSAGES.noApp(key) };
+
+			if (!app || app.prerelease === undefined) {
+				return { ...none, problem: MESSAGES.noApp(key) };
+			}
+
 			await sleep(80 / speed);
-			if (key !== "zen" || app.installed !== "1.24b" || app.latest !== "1.24.1b") return none;
+
+			if (key !== "zen" || app.installed !== "1.24b" || app.latest !== "1.24.1b") {
+				return none;
+			}
+
 			return opts.notes === "long"
 				? { ...ZEN_SPAN, releases: ZEN_SPAN.releases.slice(0, 1), breaking: [], older: 2 }
 				: ZEN_SPAN;
 		},
 		installVersion: ({ key, tag }) => {
 			const app = get(key);
-			if (!app) return { started: false, reason: MESSAGES.noApp(key) };
-			if (run.phase === "checking") return { started: false, reason: MESSAGES.reasonChecking() };
-			if (run.phase === "installing") return { started: false, reason: MESSAGES.reasonBusy() };
+
+			if (!app) {
+				return { started: false, reason: MESSAGES.noApp(key) };
+			}
+
+			if (run.phase === "checking") {
+				return { started: false, reason: MESSAGES.reasonChecking() };
+			}
+
+			if (run.phase === "installing") {
+				return { started: false, reason: MESSAGES.reasonBusy() };
+			}
+
 			const version = fixtureVersions(app, stableOf(app)).find((v) => v.tag === tag)?.version;
-			if (!version || version === app.installed) return { started: false, reason: MESSAGES.reasonNothing() };
+
+			if (!version || version === app.installed) {
+				return { started: false, reason: MESSAGES.reasonNothing() };
+			}
+
 			picked.set(key, version);
 			void runQueue([key]);
+
 			return { started: true };
 		},
 		setMenu: ({ key, menu }) => {
 			const app = get(key);
-			if (!app?.menu) return { ok: false };
-			if (app.menu === "elsewhere") return { ok: false, detail: app.menuDetail };
+
+			if (!app?.menu) {
+				return { ok: false };
+			}
+
+			if (app.menu === "elsewhere") {
+				return { ok: false, detail: app.menuDetail };
+			}
+
 			// Nothing is installed at a row with no version, so there is no AppImage to read the entry from.
-			if (menu && app.installed === null) return { ok: false, detail: MESSAGES.menuNotInstalled(app.dest ?? "") };
+			if (menu && app.installed === null) {
+				return { ok: false, detail: MESSAGES.menuNotInstalled(app.dest ?? "") };
+			}
+
 			put({ ...app, menu: menu ? "on" : "off" });
+
 			return { ok: true };
 		},
 		setSettings: (patch) => {
@@ -1653,66 +2056,98 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 				chrome = { ...chrome, own: frame === "own", rounded: frame === "own" && corners === "rounded" };
 				emit({ type: "chrome", chrome });
 			}
+
 			if (patch.buttons && patch.buttons !== "auto") {
 				chrome = { ...chrome, side: patch.buttons, order: orderFor(patch.buttons) };
 				emit({ type: "chrome", chrome });
 			}
+
 			settings = {
 				...settings,
 				...patch,
 				keepBackups: Math.min(5, Math.max(1, patch.keepBackups ?? settings.keepBackups)),
 			};
-			if (patch.waitDays !== undefined || patch.waitExceptSecurity !== undefined) settleRows(settings.waitDays);
+
+			if (patch.waitDays !== undefined || patch.waitExceptSecurity !== undefined) {
+				settleRows(settings.waitDays);
+			}
+
 			// As the engine: off takes every sign down at once, on puts the kept ones back.
-			if (patch.watchUpdates === false)
-				for (const a of apps)
+			if (patch.watchUpdates === false) {
+				for (const a of apps) {
 					if (a.watch) {
 						hiddenWatch.set(a.key, a.watch);
 						put({ ...a, watch: undefined });
 					}
+				}
+			}
+
 			if (patch.watchUpdates === true) {
 				for (const [key, watch] of hiddenWatch) {
 					const a = get(key);
-					if (a) put({ ...a, watch });
+
+					if (a) {
+						put({ ...a, watch });
+					}
 				}
+
 				hiddenWatch.clear();
 			}
+
 			emit({ type: "meta", rate, checkedAt, settings });
+
 			return clone(settings);
 		},
 		token: () => tokenState(),
 		setToken: ({ token }) => {
 			const t = token?.trim() ?? null;
-			if (t !== null && !/^\w{20,255}$/.test(t)) return { ok: false, problem: "shape", ...tokenState() };
+
+			if (t !== null && !/^\w{20,255}$/.test(t)) {
+				return { ok: false, problem: "shape", ...tokenState() };
+			}
+
 			// A token ending in "dead" stands for one GitHub answers 401.
-			if (t?.endsWith("dead")) return { ok: false, problem: "refused", ...tokenState() };
+			if (t?.endsWith("dead")) {
+				return { ok: false, problem: "refused", ...tokenState() };
+			}
+
 			tokenKept = t;
 			tokenFallback = null;
+
 			return { ok: true, ...tokenState() };
 		},
 		webhook: () => webhookState(),
 		// As the main process: an address that is no URL is refused, and plain http only goes to a home-network host.
 		setWebhook: ({ address }) => {
 			const a = address?.trim() || null;
+
 			if (a !== null) {
 				let url: URL | null = null;
+
 				try {
 					url = new URL(a);
 				} catch {
 					// not a URL
 				}
-				if (!url || (url.protocol !== "https:" && url.protocol !== "http:"))
+
+				if (!url || (url.protocol !== "https:" && url.protocol !== "http:")) {
 					return { ok: false, problem: "address", ...webhookState() };
-				if (url.protocol === "http:" && !homeHost(url.hostname))
+				}
+
+				if (url.protocol === "http:" && !homeHost(url.hostname)) {
 					return { ok: false, problem: "plain", ...webhookState() };
+				}
 			}
+
 			webhookKept = a;
+
 			return { ok: true, ...webhookState() };
 		},
 		history: ({ limit }) => clone(history.slice(0, limit)),
 		runLog: ({ runId }) => clone(logs.get(runId) ?? []),
 		open: ({ what, id }) => {
 			globalThis.upkeepOps?.push(id === undefined ? `open ${what}` : `open ${what} ${id}`);
+
 			return { ok: true };
 		},
 		self: () => clone(selfNow),
@@ -1728,6 +2163,7 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 						: { phase: "ready", from: "0.1.0", version: "0.1.1" },
 				);
 			})();
+
 			return { ok: true };
 		},
 		selfRestart: () => {
@@ -1738,105 +2174,156 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 				// The real window goes away here and the new version's comes back saying this.
 				setSelf({ phase: "updated", from: "0.1.0", version: "0.1.1" });
 			})();
+
 			return { ok: true };
 		},
 		selfDismiss: () => {
 			setSelf({ phase: "none" });
+
 			return { ok: true };
 		},
 		whenDone: () => clone(whenDone),
 		setWhenDone: ({ choice }) => {
 			const power = choice === "suspend" || choice === "poweroff";
-			if (run.phase !== "installing" || (power && !whenDone.can[choice])) return { ok: false };
+
+			if (run.phase !== "installing" || (power && !whenDone.can[choice])) {
+				return { ok: false };
+			}
+
 			setWhenDone({ choice });
+
 			return { ok: true };
 		},
 		cancelWhenDone: () => {
-			if (!whenDone.countdown && !whenDone.cancelled) return { ok: false };
+			if (!whenDone.countdown && !whenDone.cancelled) {
+				return { ok: false };
+			}
+
 			clearTimeout(powerTimer);
 			setWhenDone({ countdown: null, cancelled: null });
+
 			return { ok: true };
 		},
 		// The fixture never quits: it records the press for the specs.
 		uninstall: ({ purge }) => {
 			globalThis.upkeepOps?.push(`uninstall ${purge}`);
+
 			return { ok: true };
 		},
 		copy: ({ text }) => {
 			globalThis.upkeepCopied = text;
+
 			return { ok: true };
 		},
 		suggest: async ({ input, asset }) => {
 			// An archive is opened to find its programs, so it answers slower than an AppImage.
 			await sleep((/ripgrep/i.test(input) ? 1500 : 600) / speed);
 			const res = suggestFor(input, asset, (key) => apps.some((a) => a.key === key));
-			for (const s of res.suggestions) offered.set(s.spec.key, s);
+
+			for (const s of res.suggestions) {
+				offered.set(s.spec.key, s);
+			}
+
 			return res;
 		},
 		scan: async () => {
 			await sleep(1500 / speed);
 			const suggestions = scanResults(opts.scan === "unknown", opts.scan === "also");
-			for (const s of suggestions) offered.set(s.spec.key, s);
+
+			for (const s of suggestions) {
+				offered.set(s.spec.key, s);
+			}
+
 			return { suggestions };
 		},
 		addApps: async ({ specs }) => {
 			await sleep(400 / speed);
-			const added: string[] = [];
-			const problems: { key: string; detail: string }[] = [];
+			const added: Array<string> = [];
+			const problems: Array<{ key: string; detail: string }> = [];
+
 			for (const spec of specs) {
 				if (apps.some((a) => a.key === spec.key)) {
 					problems.push({ key: spec.key, detail: `${spec.key} is already in the list.` });
 					continue;
 				}
+
 				if (spec.key === "btop") {
 					problems.push({ key: spec.key, detail: tomlWriteFailed("permission denied") });
 					continue;
 				}
+
 				const from = offered.get(spec.key);
 				const installed = from?.installed ?? null;
 				const latest = from?.latest ?? null;
+
 				const app: AppState = {
 					...toApp({ key: spec.key, name: spec.name, kind: spec.kind, repo: spec.repo, installed, dest: spec.dest }),
 					latest,
 					status: installed === null || installed !== latest ? "ready" : "fresh",
 					size: from?.asset?.size,
 				};
+
 				apps = [...apps, app];
 				emit({ type: "app", app });
 				added.push(spec.key);
 			}
+
 			return { added, problems };
 		},
 		removeApp: ({ key }) => {
-			if (run.phase === "installing") return { ok: false, detail: "Wait for the run to finish." };
-			if (!get(key)) return { ok: false, detail: `No app ${key} in the list.` };
+			if (run.phase === "installing") {
+				return { ok: false, detail: "Wait for the run to finish." };
+			}
+
+			if (!get(key)) {
+				return { ok: false, detail: `No app ${key} in the list.` };
+			}
+
 			apps = apps.filter((a) => a.key !== key);
 			emit({ type: "removed", key });
+
 			return { ok: true };
 		},
 		chrome: () => clone(chrome),
 		browserAccess: () => clone(browser),
 		setBrowserAccess: (patch) => {
 			const port = patch.port;
-			if (port !== undefined && !(Number.isInteger(port) && port >= 1024 && port <= 65535))
+
+			if (port !== undefined && !(Number.isInteger(port) && port >= 1024 && port <= 65_535)) {
 				return { ...clone(browser), problem: "port" as const };
+			}
+
 			const address = patch.address?.trim();
 			let origin: string | null = null;
+
 			if (address) {
 				// The fixture's twin of the main process's addressOrigin: a whole http(s) origin, no path.
 				const m = /^(https?:\/\/[^/?#@\s]+)\/?$/.exec(address);
-				if (!m?.[1]) return { ...clone(browser), problem: "address" as const };
+
+				if (!m?.[1]) {
+					return { ...clone(browser), problem: "address" as const };
+				}
+
 				origin = m[1];
 			}
+
 			const next = { ...browser, ...patch, address: "address" in patch ? origin : browser.address };
 			browser = next.on ? withLink(next, browserToken) : { ...next, status: "off", link: null };
+
 			return clone(browser);
 		},
 		newBrowserLink: () => {
-			if (!browser.on) return clone(browser);
-			if (opts.newLink === "fail") return { ...clone(browser), problem: "write" as const };
+			if (!browser.on) {
+				return clone(browser);
+			}
+
+			if (opts.newLink === "fail") {
+				return { ...clone(browser), problem: "write" as const };
+			}
+
 			browserToken = "FIXTURE1TOKEN1FOR1SPECS1ONLY1111111111111";
 			browser = withLink(browser, browserToken);
+
 			return clone(browser);
 		},
 		// The browser's languages stand in for the desktop's, so a spec can set them with its locale.
@@ -1844,16 +2331,19 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 		window: ({ op }) => {
 			// Recorded so specs can see which window op a control sent.
 			globalThis.upkeepOps?.push(op);
+
 			// Close hides to the tray in the real window; the fixture has nowhere to hide, so it only answers.
 			if (op === "maximize") {
 				chrome = { ...chrome, maximized: !chrome.maximized };
 				emit({ type: "chrome", chrome });
 			}
+
 			return { ok: true };
 		},
 		extras: () => extrasNow(),
 		setExtras: (patch) => {
 			const merged = { ...extras.settings, ...patch };
+
 			// As the engine's clamp: installing is on only while the list is shown, developer caches only with Cleanup.
 			const next: ExtrasSettings =
 				merged.system !== "show"
@@ -1861,71 +2351,124 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 					: merged.systemInstall
 						? { system: "show", systemInstall: true }
 						: { system: "show" };
-			if (next.systemInstall && merged.snapshotBeforeSystem) next.snapshotBeforeSystem = true;
-			if (merged.cleanup) next.cleanup = true;
-			if (merged.cleanup && merged.devCaches) next.devCaches = true;
+
+			if (next.systemInstall && merged.snapshotBeforeSystem) {
+				next.snapshotBeforeSystem = true;
+			}
+
+			if (merged.cleanup) {
+				next.cleanup = true;
+			}
+
+			if (merged.cleanup && merged.devCaches) {
+				next.devCaches = true;
+			}
+
 			const turnedOn = next.system === "show" && extras.settings.system !== "show";
 			const cleanupWas = extras.settings.cleanup === true;
 			extras = { ...extras, settings: next };
+
 			if (next.cleanup !== cleanupWas || merged.devCaches !== undefined) {
-				if (!next.cleanup) setCleanup({ phase: "off", items: [], measuredAt: null, last: null });
-				else void runMeasure();
+				if (!next.cleanup) {
+					setCleanup({ phase: "off", items: [], measuredAt: null, last: null });
+				} else {
+					void runMeasure();
+				}
 			}
-			if (next.system === "off") setExtras(systemFor("off", ""));
-			else if (turnedOn) void runSystemCheck();
-			else setExtras(extras.system);
+
+			if (next.system === "off") {
+				setExtras(systemFor("off", ""));
+			} else if (turnedOn) {
+				void runSystemCheck();
+			} else {
+				setExtras(extras.system);
+			}
+
 			return clone(next);
 		},
 		systemCheck: () => {
 			sysOps.push("systemCheck");
-			if (extras.settings.system !== "show" || extras.system.phase === "checking") return { started: false };
+
+			if (extras.settings.system !== "show" || extras.system.phase === "checking") {
+				return { started: false };
+			}
+
 			void runSystemCheck();
+
 			return { started: true };
 		},
 		openTool: ({ what }) => {
 			sysOps.push(`openTool:${what}`);
+
 			return { ok: true };
 		},
 		cleanupMeasure: () => {
 			sysOps.push("cleanupMeasure");
-			if (!extras.settings.cleanup || extras.cleanup.phase !== "idle") return { started: false };
+
+			if (!extras.settings.cleanup || extras.cleanup.phase !== "idle") {
+				return { started: false };
+			}
+
 			void runMeasure();
+
 			return { started: true };
 		},
 		cleanupReview: ({ picks }) => {
 			sysOps.push(`cleanupReview:${picks.map((p) => p.id).join(",")}`);
 			const r = fixtureReview(extras.cleanup.items, picks);
+
 			return r.parts === 0
 				? { bytes: 0, commands: [], reason: MESSAGES.cleanNothing() }
 				: { bytes: r.bytes, commands: r.commands };
 		},
 		cleanupRun: ({ picks, commands, typed }) => {
 			sysOps.push(`cleanupRun:${picks.map((p) => p.id).join(",")}`);
-			if (extras.cleanup.phase !== "idle") return { started: false, reason: MESSAGES.reasonBusy() };
+
+			if (extras.cleanup.phase !== "idle") {
+				return { started: false, reason: MESSAGES.reasonBusy() };
+			}
+
 			const r = fixtureReview(extras.cleanup.items, picks);
-			if (JSON.stringify(r.commands) !== JSON.stringify(commands))
+
+			if (JSON.stringify(r.commands) !== JSON.stringify(commands)) {
 				return { started: false, reason: MESSAGES.cleanListChanged() };
-			if (r.items.includes("autoremove") && typed?.trim() !== "remove")
+			}
+
+			if (r.items.includes("autoremove") && typed?.trim() !== "remove") {
 				return { started: false, reason: MESSAGES.cleanTypeFirst("remove") };
+			}
+
 			void runClean(picks, r.items);
+
 			return { started: true };
 		},
 		systemPlan: ({ ids }) => {
 			sysOps.push(`systemPlan:${ids.join(",")}`);
 			const commands = fixturePlan(extras.system, ids);
+
 			return commands.length > 0 ? { commands } : { commands, reason: MESSAGES.systemNothing() };
 		},
 		systemSnapshotAnswer: ({ go }) => {
 			sysOps.push(`systemSnapshotAnswer:${go}`);
-			if (!snapshotAnswer) return { ok: false };
+
+			if (!snapshotAnswer) {
+				return { ok: false };
+			}
+
 			snapshotAnswer(go);
+
 			return { ok: true };
 		},
 		systemInstall: ({ ids, commands }) => {
 			sysOps.push(`systemInstall:${ids.join(",")}`);
-			if (extras.system.phase !== "idle") return { started: false, reason: MESSAGES.reasonBusy() };
+
+			if (extras.system.phase !== "idle") {
+				return { started: false, reason: MESSAGES.reasonBusy() };
+			}
+
 			setExtras({ ...extras.system, phase: "installing" });
 			void runSystemInstall(ids, commands);
+
 			return { started: true };
 		},
 		// The file dialogs answer at once in the fixture; the real ones are the desktop's.
@@ -1954,11 +2497,13 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 					},
 				};
 			}
+
 			// A file that names a notice address asks first, and keeps it once the person says Import.
 			if (opts.webhook === "import") {
 				const address = "https://ntfy.example.net/upkeep-home?tpl=yes";
+
 				// The ask carries where it sends, masked past its host, as the engine's maskAddress gives it.
-				if (!sure)
+				if (!sure) {
 					return {
 						ok: false,
 						ask: {
@@ -1969,11 +2514,14 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 							webhook: "https://ntfy.example.net/…",
 						},
 					};
+				}
+
 				webhookKept = address;
 			}
+
 			// The default file's settings have no release wait: with one set here, Import asks before taking it off.
 			if (variant !== "built" && settings.waitDays > 0) {
-				if (!sure)
+				if (!sure) {
 					return {
 						ok: false,
 						ask: {
@@ -1984,14 +2532,19 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 							waitDays: { from: settings.waitDays, to: 0 },
 						},
 					};
+				}
+
 				settings = { ...settings, waitDays: 0 };
 				settleRows(0);
 			}
+
 			emit({ type: "meta", rate, checkedAt, settings });
+
 			return variant === "built" ? { ok: true, apps: apps.length, autoOff: 1 } : { ok: true, apps: apps.length };
 		},
 		pickFile: async () => {
 			await sleep(200 / speed);
+
 			return { path: PICKED };
 		},
 	};
@@ -2000,14 +2553,17 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 		browser: opts.browser === true ? true : undefined,
 		async request(name, params) {
 			await sleep(0);
+
 			if (opts.fail === name) {
 				await sleep(300 / speed);
 				throw new Error(`${name} timed out`);
 			}
+
 			return handlers[name](params);
 		},
 		onEvent(listener) {
 			listeners.add(listener);
+
 			return () => {
 				listeners.delete(listener);
 			};
@@ -2017,9 +2573,18 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 
 /** What a row becomes when a re-check finishes. Finished or queued work settles; a row never goes backwards to the stale failure text. */
 function resolveCheck(app: AppState): AppState {
-	if (app.status === "done") return { ...app, status: "fresh" };
-	if (app.status === "ready" && app.detail?.startsWith(lastTryFailed(""))) return { ...app, detail: undefined };
-	if (app.status === "queued" || app.status === "working") return { ...app, status: "ready", downloaded: undefined };
+	if (app.status === "done") {
+		return { ...app, status: "fresh" };
+	}
+
+	if (app.status === "ready" && app.detail?.startsWith(lastTryFailed(""))) {
+		return { ...app, detail: undefined };
+	}
+
+	if (app.status === "queued" || app.status === "working") {
+		return { ...app, status: "ready", downloaded: undefined };
+	}
+
 	return app;
 }
 
@@ -2036,6 +2601,12 @@ function stageLog(app: AppState, stage: Stage): string {
 			return `Installing ${app.latest ?? ""}.`;
 		case "verify":
 			return "Probing the new version.";
+		default: {
+			// Every stage has its case above; a new one fails to type-check here.
+			const missing: never = stage;
+
+			return missing;
+		}
 	}
 }
 
@@ -2064,7 +2635,7 @@ const row = (
 });
 
 /** The canned runs the History view shows before the person does anything. */
-function pastHistory(): HistoryRow[] {
+function pastHistory(): Array<HistoryRow> {
 	return [
 		{ ...row("run-3", 2, "bat", "bat", "0.26.0", "0.26.1", 2400), checked: "size" },
 		row("run-3", 2, "claude", "Claude Code", "2.4.10", "2.4.12", 21_800),

@@ -5,16 +5,28 @@ test.use({ viewport: { width: 760, height: 520 } });
 
 async function noClipping(page: Page) {
 	const bad = await page.evaluate(() => {
-		const out: string[] = [];
-		if (document.documentElement.scrollWidth > innerWidth) out.push("horizontal scroll");
+		const out: Array<string> = [];
+
+		if (document.documentElement.scrollWidth > innerWidth) {
+			out.push("horizontal scroll");
+		}
+
 		// Row buttons are composite; the drive measures their cells one by one.
 		for (const b of document.querySelectorAll("button:not([data-row])")) {
 			const r = b.getBoundingClientRect();
-			if (r.width === 0) continue;
-			if (b.scrollWidth > b.clientWidth + 1) out.push(`clipped: ${b.textContent?.trim()}`);
+
+			if (r.width === 0) {
+				continue;
+			}
+
+			if (b.scrollWidth > b.clientWidth + 1) {
+				out.push(`clipped: ${b.textContent?.trim()}`);
+			}
 		}
+
 		return out;
 	});
+
 	expect(bad).toEqual([]);
 }
 

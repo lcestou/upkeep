@@ -9,6 +9,7 @@ import { cEnv, dropStrayIcuData, holdsIcuData, setCEnv, unsetCEnv } from "./icu"
 const libc = dlopen("libc.so.6", {
 	setenv: { args: [FFIType.cstring, FFIType.cstring, FFIType.i32], returns: FFIType.i32 },
 });
+
 const setC = (name: string, value: string) =>
 	libc.symbols.setenv(Buffer.from(`${name}\0`), Buffer.from(`${value}\0`), 1);
 

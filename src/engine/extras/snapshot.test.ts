@@ -28,18 +28,19 @@ import {
 } from "./snapshot";
 
 const exit = (code: number, stdout = "", stderr = ""): ProcessResult => ({ code, stdout, stderr, timedOut: false });
-const key = (argv: string[]) => argv.join(" ");
+const key = (argv: Array<string>) => argv.join(" ");
 
 /**
  * timeshift --list --scripted as Timeshift's AppConsole.vala prints it: print_status's device lines, then print_grid of
  * Num, an empty column holding ">", Name, Tags and Description, every cell padded to its column's widest plus two
  * spaces (the last column too), a rule of 78 dashes under the header, and a blank line after the rows.
  */
-function listing(rows: [string, string, string][]): string {
+function listing(rows: Array<[string, string, string]>): string {
 	const grid = [["Num", "", "Name", "Tags", "Description"], ...rows.map(([n, t, c], i) => [String(i), ">", n, t, c])];
 	const widths = [0, 1, 2, 3, 4].map((c) => Math.max(...grid.map((r) => (r[c] ?? "").length)));
-	const line = (r: string[]) => r.map((cell, c) => `${cell.padEnd(widths[c] ?? 0)}  `).join("");
+	const line = (r: Array<string>) => r.map((cell, c) => `${cell.padEnd(widths[c] ?? 0)}  `).join("");
 	const [head = [], ...body] = grid;
+
 	return [
 		"Mounted '/dev/sda2' at '/run/timeshift/1234/backup'",
 		"Device : /dev/sda2",
@@ -54,13 +55,15 @@ function listing(rows: [string, string, string][]): string {
 		"",
 	].join("\n");
 }
+
 /** The list as a successful run's answer. */
-const listed = (rows: [string, string, string][]) => ok(listing(rows));
+const listed = (rows: Array<[string, string, string]>) => ok(listing(rows));
+
 /** What Timeshift answers with no snapshot at all: the status lines, then "No snapshots found", exit 1. */
 const EMPTY = exit(1, "Device : /dev/sda2\nStatus : OK\n0 snapshots, 120.4 GB free\n\nNo snapshots found\n");
 
 // The owner's own snapshots (daily, a weekly, one with their own comment) and four of Upkeep's, mixed.
-const MIXED: [string, string, string][] = [
+const MIXED: Array<[string, string, string]> = [
 	["2026-11-01_06-00-01", "W", ""],
 	["2026-11-20_09-00-00", "O", SNAPSHOT_COMMENT],
 	["2026-11-21_09-00-00", "O", "before the GPU driver"],
@@ -74,10 +77,12 @@ const MIXED: [string, string, string][] = [
 test("detectSnapshot: Timeshift with a backup device, else Snapper with a root config, else none", async () => {
 	const machine = (answers: Map<string, ProcessResult>) => strictRun((argv) => answers.get(key(argv)) ?? exit(127)).run;
 	const tsConfig = (body: Record<string, string>) => ok(JSON.stringify(body));
+
 	const ts = new Map([
 		[key(TIMESHIFT_VERSION), ok("Timeshift 25.12.4\n")],
 		[key(TIMESHIFT_READ_CONFIG), tsConfig({ backup_device_uuid: "u", btrfs_mode: "false" })],
 	]);
+
 	expect(await detectSnapshot(machine(ts))).toEqual({ tool: "timeshift", btrfs: false });
 	ts.set(key(TIMESHIFT_READ_CONFIG), tsConfig({ backup_device_uuid: "u", btrfs_mode: "true" }));
 	expect(await detectSnapshot(machine(ts))).toEqual({ tool: "timeshift", btrfs: true });
@@ -86,10 +91,12 @@ test("detectSnapshot: Timeshift with a backup device, else Snapper with a root c
 	expect(await detectSnapshot(machine(ts))).toBeNull();
 	ts.set(key(TIMESHIFT_READ_CONFIG), exit(1, "", "cat: /etc/timeshift/timeshift.json: No such file or directory"));
 	expect(await detectSnapshot(machine(ts))).toBeNull();
+
 	const sp = new Map([
 		[key(SNAPPER_VERSION), ok("snapper 0.11.0\n")],
 		[key(SNAPPER_HAS_ROOT), ok()],
 	]);
+
 	expect(await detectSnapshot(machine(sp))).toEqual({ tool: "snapper", btrfs: true });
 	sp.set(key(SNAPPER_HAS_ROOT), exit(1));
 	expect(await detectSnapshot(machine(sp))).toBeNull();
@@ -117,6 +124,7 @@ test("parseTimeshiftList reads names, tags and comments by the header's columns"
 
 test("parseTimeshiftList tells no snapshots from a list it cannot read", () => {
 	expect(parseTimeshiftList(EMPTY)).toEqual([]);
+
 	// Translated headings, no rule, a row that is not a snapshot, a failure or a time-out: none is a list.
 	for (const r of [
 		ok(listing(MIXED).replace("Description", "Beschreibung")),
@@ -125,8 +133,9 @@ test("parseTimeshiftList tells no snapshots from a list it cannot read", () => {
 		ok("Device : /dev/sda2\n"),
 		exit(1, "", "E: Failed to mount device"),
 		{ ...listed(MIXED), timedOut: true },
-	])
+	]) {
 		expect(parseTimeshiftList(r)).toBeNull();
+	}
 });
 
 test("the 6-hour rule: the newest snapshot of any kind under 6 hours old counts", () => {
@@ -150,6 +159,7 @@ test("prune deletes only snapshots Upkeep recorded, with its exact comment, past
 	expect(toPrune(list, OWNED)).toEqual(["2026-11-20_09-00-00"]);
 	// Unrecorded, even with Upkeep's exact comment (or what pads to it, a trailing space): never.
 	expect(toPrune(list, [])).toEqual([]);
+
 	const padded = parseTimeshiftList(
 		listed([
 			...MIXED,
@@ -158,6 +168,7 @@ test("prune deletes only snapshots Upkeep recorded, with its exact comment, past
 			["2026-11-17_09-00-00", "O", "Upkeep before system updates, mine"],
 		]),
 	);
+
 	expect(toPrune(padded ?? [], OWNED)).toEqual(["2026-11-20_09-00-00"]);
 	// Recorded, but its comment no longer Upkeep's (the owner changed it, or the row starts with a tag letter): kept.
 	const changed = [...OWNED, "2026-11-18_09-00-00", "2026-11-17_09-00-00", "2026-11-23_09-00-00"];
@@ -224,25 +235,42 @@ test("the argv of every snapshot command, each through sudo -n", () => {
 /** A Timeshift machine: the list before and after a create, which succeeds unless told otherwise. */
 function timeshift(before: ProcessResult, after: ProcessResult, over: Map<string, ProcessResult> = new Map()) {
 	let made = false;
+
 	return strictRun((argv) => {
 		const k = key(argv);
 		const o = over.get(k);
-		if (o) return o;
-		if (k === key(TIMESHIFT_LIST)) return made ? after : before;
+
+		if (o) {
+			return o;
+		}
+
+		if (k === key(TIMESHIFT_LIST)) {
+			return made ? after : before;
+		}
+
 		if (k === key(TIMESHIFT_CREATE)) {
 			made = true;
+
 			return ok("Tagged snapshot '2026-11-26_10-00-00': ondemand\n");
 		}
-		if (argv[2] === "timeshift" && argv[3] === "--delete") return ok();
+
+		if (argv[2] === "timeshift" && argv[3] === "--delete") {
+			return ok();
+		}
+
 		return undefined;
 	});
 }
-const lines: string[] = [];
+
+const lines: Array<string> = [];
 let state = "";
+
 beforeEach(() => {
 	state = mkdtempSync(join(tmpdir(), "upkeep-snapshot-"));
 });
+
 afterEach(() => rmSync(state, { recursive: true, force: true }));
+
 const ctxOf = (run: ReturnType<typeof strictRun>["run"], at = new Date(2026, 10, 26, 10, 0)) => ({
 	run,
 	now: () => at,
@@ -251,8 +279,9 @@ const ctxOf = (run: ReturnType<typeof strictRun>["run"], at = new Date(2026, 10,
 	},
 	state,
 });
+
 /** Records names as Upkeep's own Timeshift snapshots, as an earlier run would have. */
-const own = (names: string[]) => writeFileSync(join(state, "timeshift-snapshots.json"), JSON.stringify(names));
+const own = (names: Array<string>) => writeFileSync(join(state, "timeshift-snapshots.json"), JSON.stringify(names));
 const NEW: [string, string, string] = ["2026-11-26_10-00-00", "O", SNAPSHOT_COMMENT];
 
 test("Timeshift: takes one with Upkeep's comment, then deletes only Upkeep's own past the newest 3, newest first", async () => {
@@ -318,10 +347,12 @@ test("Timeshift: skips when the newest is under 6 hours old, but never in btrfs 
 
 test("Timeshift: a failed list or create is a failure with its reason; a failed delete is not", async () => {
 	const noRoot = exit(1, "", "sudo: a password is required");
+
 	const r1 = await takeSnapshot(
 		{ tool: "timeshift", btrfs: false },
 		ctxOf(timeshift(EMPTY, EMPTY, new Map([[key(TIMESHIFT_LIST), noRoot]])).run),
 	);
+
 	expect(r1).toEqual({
 		status: "failed",
 		tool: "timeshift",
@@ -336,38 +367,46 @@ test("Timeshift: a failed list or create is a failure with its reason; a failed 
 	});
 	expect(odd.calls.some((c) => c.argv.includes("--create"))).toBe(false);
 	const full = exit(1, "", "E: Not enough disk space on the backup device\n");
+
 	const r2 = await takeSnapshot(
 		{ tool: "timeshift", btrfs: false },
 		ctxOf(timeshift(EMPTY, EMPTY, new Map([[key(TIMESHIFT_CREATE), full]])).run),
 	);
+
 	expect(r2).toEqual({
 		status: "failed",
 		tool: "timeshift",
 		reason: MESSAGES.snapshotFailed("E: Not enough disk space on the backup device"),
 	});
 	const slow = { ...exit(137), timedOut: true };
+
 	const r3 = await takeSnapshot(
 		{ tool: "timeshift", btrfs: false },
 		ctxOf(timeshift(EMPTY, EMPTY, new Map([[key(TIMESHIFT_CREATE), slow]])).run),
 	);
+
 	expect(r3.status === "failed" && r3.reason).toBe(
 		MESSAGES.snapshotFailed(MESSAGES.systemTimedOut(key(TIMESHIFT_CREATE))),
 	);
 	const silent = exit(3);
+
 	const r4 = await takeSnapshot(
 		{ tool: "timeshift", btrfs: false },
 		ctxOf(timeshift(EMPTY, EMPTY, new Map([[key(TIMESHIFT_CREATE), silent]])).run),
 	);
+
 	expect(r4.status === "failed" && r4.reason).toBe(
 		MESSAGES.snapshotFailed(MESSAGES.commandExited(key(TIMESHIFT_CREATE), 3)),
 	);
 	// A delete that fails is logged and stays recorded; the snapshot still counts.
 	own(OWNED);
+
 	const stuck = timeshift(
 		listed(MIXED),
 		listed([...MIXED, NEW]),
 		new Map([[key(timeshiftDelete("2026-11-20_09-00-00")), exit(1)]]),
 	);
+
 	expect((await takeSnapshot({ tool: "timeshift", btrfs: false }, ctxOf(stuck.run))).status).toBe("taken");
 	expect(lines).toContain("Could not delete 2026-11-20_09-00-00; it stays");
 	expect(readOwned(state)).toContain("2026-11-20_09-00-00");
@@ -375,10 +414,17 @@ test("Timeshift: a failed list or create is a failure with its reason; a failed 
 
 test("Snapper: a pre snapshot before, a post one paired with it after, and no prune or 6-hour skip", async () => {
 	const box = strictRun((argv) => {
-		if (key(argv) === key(SNAPPER_PRE)) return ok("41\n");
-		if (key(argv) === key(snapperPost(41))) return ok("42\n");
+		if (key(argv) === key(SNAPPER_PRE)) {
+			return ok("41\n");
+		}
+
+		if (key(argv) === key(snapperPost(41))) {
+			return ok("42\n");
+		}
+
 		return undefined;
 	});
+
 	const ctx = ctxOf(box.run);
 	const r = await takeSnapshot({ tool: "snapper", btrfs: true }, ctx);
 	expect(r).toEqual({ status: "taken", tool: "snapper", name: "41", pre: 41 });
@@ -391,14 +437,17 @@ test("Snapper: a pre snapshot before, a post one paired with it after, and no pr
 	expect(lines).toContain("Snapper post snapshot failed; pre snapshot 7 stays unpaired");
 	// Nothing to pair: Timeshift, a skip, a failure, or no snapshot at all.
 	const none = strictRun(() => undefined);
+
 	for (const res of [
 		{ status: "taken", tool: "timeshift", name: "x" },
 		{ status: "skipped", tool: "timeshift", name: "x" },
 		{ status: "failed", tool: "snapper", reason: "r" },
 		null,
-	] as const)
+	] as const) {
 		// oxlint-disable-next-line no-await-in-loop -- each result on its own
 		await finishSnapshot(res, ctxOf(none.run));
+	}
+
 	expect(none.calls).toEqual([]);
 	// A pre that prints no number is taken, unnamed, and nothing pairs with it.
 	const mute = strictRun((argv) => (key(argv) === key(SNAPPER_PRE) ? ok("") : undefined));

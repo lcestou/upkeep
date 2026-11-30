@@ -107,6 +107,7 @@ test("in a browser, the window-only parts are gone and each says where it is", a
 		"Opening the app list, Export and Import work only in Upkeep's window on the PC.",
 	);
 	await expect(page.getByTestId("uninstall-elsewhere")).toHaveText("Uninstall Upkeep from its window on the PC.");
+
 	for (const id of [
 		"setting-browser",
 		"setting-login",
@@ -117,8 +118,10 @@ test("in a browser, the window-only parts are gone and each says where it is", a
 		"import-setup",
 		"open-manifest",
 		"uninstall",
-	])
+	]) {
 		await expect(page.getByTestId(id)).toHaveCount(0);
+	}
+
 	await expect(page.getByTestId("setting-language-label")).toBeVisible();
 });
 

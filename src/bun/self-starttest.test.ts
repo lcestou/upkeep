@@ -16,12 +16,14 @@ beforeEach(() => {
 	writeFileSync(join(real().config, "apps.toml"), "the person's list");
 	writeFileSync(join(real().state, "state.json"), '{"settings":{}}');
 });
+
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 /** A stand-in for a staged build's launcher: a shell script with the test's environment. */
 function launcher(body: string): string {
 	const file = join(dir, "launcher");
 	writeFileSync(file, `#!/bin/sh\n${body}\n`, { mode: 0o755 });
+
 	return file;
 }
 
@@ -41,6 +43,7 @@ function run(file: string, timeoutMs = 3000, env: Record<string, string | undefi
 function alive(pid: number): boolean {
 	try {
 		process.kill(pid, 0);
+
 		return true;
 	} catch {
 		return false;
@@ -49,11 +52,13 @@ function alive(pid: number): boolean {
 
 test("a build that answers is heard, reads copies of the person's files, and leaves nothing behind", async () => {
 	const out = join(dir, "seen");
+
 	const file = launcher(
 		`{ cat "$XDG_CONFIG_HOME/upkeep/apps.toml"; echo; cat "$XDG_STATE_HOME/upkeep/state.json"; echo; ls "$XDG_STATE_HOME/upkeep"; } > "${out}"
 echo "changed by the new build" > "$XDG_CONFIG_HOME/upkeep/apps.toml"
 [ -d "$XDG_RUNTIME_DIR" ] && echo "ok abc 3" > "$UPKEEP_SELFTEST"`,
 	);
+
 	expect(await run(file)).toBe("ok abc 3");
 	// It saw the list and the state; extras.json does not exist yet and was simply not copied.
 	expect(readFileSync(out, "utf8")).toBe('the person\'s list\n{"settings":{}}\nstate.json\n');
@@ -103,6 +108,7 @@ test("a launcher that is not there or cannot run is a failed test, not an except
 test("a test that cannot even be set up is a failed test, and leaves nothing behind", async () => {
 	// The scratch folder's place is taken by a file, so no temp folder can be made.
 	writeFileSync(join(dir, "blocked"), "");
+
 	const answer = await runStartTest({
 		launcher: launcher('echo ok > "$UPKEEP_SELFTEST"'),
 		env: { PATH: process.env.PATH },
@@ -111,6 +117,7 @@ test("a test that cannot even be set up is a failed test, and leaves nothing beh
 		timeoutMs: 1000,
 		pollMs: 20,
 	});
+
 	expect(answer).toBeNull();
 });
 
@@ -118,12 +125,14 @@ test("the build gets a short environment: no library paths from the running laun
 	const file = launcher(
 		'echo "${LD_PRELOAD:-none} ${LD_LIBRARY_PATH:-none} ${UPKEEP_BACKGROUND:-none} $LANG" > "$UPKEEP_SELFTEST"',
 	);
+
 	const answer = await run(file, 3000, {
 		LD_PRELOAD: "/old/app/bin/libasar.so",
 		LD_LIBRARY_PATH: "/old/app/bin",
 		UPKEEP_BACKGROUND: "1",
 		LANG: "pl_PL.UTF-8",
 	});
+
 	expect(answer).toBe("none none none pl_PL.UTF-8");
 });
 

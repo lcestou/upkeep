@@ -41,7 +41,7 @@ const flatpak = (
 	running = false,
 ): SystemRow => ({ id: `flatpak:${ref}`, source: "flatpak", name, type, installed, latest, running });
 
-export const APT_ROWS: SystemRow[] = [
+export const APT_ROWS: Array<SystemRow> = [
 	apt("google-chrome-stable", "package", "157.0.8103.38-1", "157.0.8103.50-1"),
 	apt("libgphoto2", "security", "2.5.31-2.1ubuntu1.1", "2.5.31-2.1ubuntu1.2"),
 	apt("libsoup3", "security", "3.4.4-5ubuntu0.10", "3.4.4-5ubuntu0.11"),
@@ -51,7 +51,7 @@ export const APT_ROWS: SystemRow[] = [
 	apt("nvidia-driver-580", "driver", "580.178.04-0ubuntu1", "580.182.02-0ubuntu1", "update-manager-only"),
 ];
 
-export const FLATPAK_ROWS: SystemRow[] = [
+export const FLATPAK_ROWS: Array<SystemRow> = [
 	// Display names, as the engine now sends them; the full ref stays in the id.
 	flatpak("com.discordapp.Discord", "Discord", "app", "1.0.168", "1.0.169", true),
 	flatpak("org.gimp.GIMP", "GIMP", "app", "3.2.8", "3.2.8"),
@@ -59,7 +59,7 @@ export const FLATPAK_ROWS: SystemRow[] = [
 ];
 
 /** A Cinnamon spice with an update, as the spice updater lists it. */
-export const SPICE_ROWS: SystemRow[] = [
+export const SPICE_ROWS: Array<SystemRow> = [
 	{
 		id: "cinnamon:extension:CinnamonBurnMyWindows@klangman",
 		source: "cinnamon",
@@ -72,7 +72,7 @@ export const SPICE_ROWS: SystemRow[] = [
 ];
 
 /** fwupd's rows as this machine listed them: two UEFI updates that take effect after a restart, and a dock that does not. */
-export const FIRMWARE_ROWS: SystemRow[] = [
+export const FIRMWARE_ROWS: Array<SystemRow> = [
 	{
 		id: "firmware:0000000000000000000000000000000000000003",
 		source: "firmware",
@@ -105,6 +105,7 @@ export function systemFor(variant: SystemVariant, checkedAt: string): SystemStat
 		glMissing: null,
 		packages: "mint",
 	};
+
 	switch (variant) {
 		case "off":
 			return { ...base, mode: "off", phase: "off", rows: [], checkedAt: null };
@@ -158,6 +159,12 @@ export function systemFor(variant: SystemVariant, checkedAt: string): SystemStat
 		case "firmware":
 		case "snapshot-fail":
 			return { ...base, rows: [...base.rows, ...FIRMWARE_ROWS], snapshotSetup: { tool: "timeshift", btrfs: false } };
+		default: {
+			// Every variant has its case above; a new one fails to type-check here.
+			const missing: never = variant;
+
+			return missing;
+		}
 	}
 }
 
@@ -171,11 +178,12 @@ const RPM_RESTART = /^(kernel|.*nvidia)/;
  * The engine's rule, faked: never a kernel or driver, packages from Update Manager, plain apt, dnf or zypper (never a
  * kernel or NVIDIA package by name there), never pacman's, and Flatpak, Snap, Cinnamon and firmware.
  */
-export function fixtureInstallable(state: SystemState): string[] {
+export function fixtureInstallable(state: SystemState): Array<string> {
 	const pkg = (r: SystemRow) =>
 		r.source === "apt"
 			? state.packages === "mint" || (state.packages === "apt" && !RESTART.test(r.name))
 			: state.packages === r.source && !RPM_RESTART.test(r.name);
+
 	return state.rows
 		.filter(
 			(r) =>
@@ -190,13 +198,14 @@ export function fixtureInstallable(state: SystemState): string[] {
 }
 
 /** The commands the engine would show for these rows, built the same way; the fixture never runs any of them. */
-export function fixturePlan(state: SystemState, ids: string[]): string[][] {
+export function fixturePlan(state: SystemState, ids: Array<string>): Array<Array<string>> {
 	const ticked = new Set(ids);
 	const can = new Set(fixtureInstallable(state));
 	const picked = state.rows.filter((r) => ticked.has(r.id) && can.has(r.id));
-	const commands: string[][] = [];
+	const commands: Array<Array<string>> = [];
 	const aptRows = picked.filter((r) => r.source === "apt");
-	if (aptRows.length > 0 && state.packages === "apt")
+
+	if (aptRows.length > 0 && state.packages === "apt") {
 		commands.push([
 			"sudo",
 			"-n",
@@ -212,22 +221,35 @@ export function fixturePlan(state: SystemState, ids: string[]): string[][] {
 			"Dpkg::Options::=--force-confold",
 			...aptRows.map((r) => r.name),
 		]);
-	else if (aptRows.length > 0) {
+	} else if (aptRows.length > 0) {
 		const unticked = state.rows.filter((r) => r.source === "apt" && !picked.includes(r)).map((r) => r.name);
 		const ignore = ["linux", "linux-signed*", "linux-meta*", "linux-hwe*", "nvidia-graphics-drivers-*", ...unticked];
 		commands.push(["sudo", "-n", "mintupdate-cli", "upgrade", "-y", "--keep-configuration", "-i", ignore.join(",")]);
 	}
+
 	const dnf = picked.filter((r) => r.source === "dnf").map((r) => r.id.slice("dnf:".length));
-	if (dnf.length > 0)
+
+	if (dnf.length > 0) {
 		commands.push(["sudo", "-n", "dnf", "upgrade", "-y", "--exclude=kernel*", "--exclude=*nvidia*", ...dnf]);
+	}
+
 	const zypper = picked.filter((r) => r.source === "zypper").map((r) => r.id.slice("zypper:".length));
-	if (zypper.length > 0)
+
+	if (zypper.length > 0) {
 		commands.push(["sudo", "-n", "zypper", "--non-interactive", "update", "--no-recommends", ...zypper]);
+	}
+
 	const refs = picked.filter((r) => r.source === "flatpak").map((r) => r.id.slice("flatpak:".length));
-	if (refs.length > 0) commands.push(["flatpak", "update", "-y", "--noninteractive", ...refs]);
-	for (const type of new Set(picked.filter((r) => r.source === "cinnamon").map((r) => r.type)))
+
+	if (refs.length > 0) {
+		commands.push(["flatpak", "update", "-y", "--noninteractive", ...refs]);
+	}
+
+	for (const type of new Set(picked.filter((r) => r.source === "cinnamon").map((r) => r.type))) {
 		commands.push(["cinnamon-spice-updater", "--update", type]);
-	for (const r of picked.filter((x) => x.source === "firmware"))
+	}
+
+	for (const r of picked.filter((x) => x.source === "firmware")) {
 		commands.push([
 			"fwupdmgr",
 			"update",
@@ -240,12 +262,18 @@ export function fixturePlan(state: SystemState, ids: string[]): string[][] {
 			"--no-security-fix",
 			"--no-device-prompt",
 		]);
+	}
+
 	return commands;
 }
 
 /** One row's line in a fake install's result; detail is an engine sentence, left out when there is none. */
 export function fixtureOutcome(r: SystemRow, status: SystemOutcome["status"], detail?: string): SystemOutcome {
 	const o: SystemOutcome = { id: r.id, name: r.name, from: r.installed, to: r.latest, status };
-	if (detail) o.detail = detail;
+
+	if (detail) {
+		o.detail = detail;
+	}
+
 	return o;
 }

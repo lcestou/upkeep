@@ -52,30 +52,39 @@ export type StartOpts = { stopMs?: number };
  * Every process the engine starts goes through one of these, so tests can pass a recording fake.
  * start is for a process the caller reads and then stops; a runner without it cannot start one.
  */
-export type Run = ((argv: string[], opts?: RunOpts) => Promise<ProcessResult>) & {
-	start?: (argv: string[], opts?: StartOpts) => Started;
+export type Run = ((argv: Array<string>, opts?: RunOpts) => Promise<ProcessResult>) & {
+	start?: (argv: Array<string>, opts?: StartOpts) => Started;
 };
 
 /** Child pids of every process under procRoot whose parent is pid. */
-function children(pid: number, procRoot: string): number[] {
-	const out: number[] = [];
-	let entries: string[];
+function children(pid: number, procRoot: string): Array<number> {
+	const out: Array<number> = [];
+	let entries: Array<string>;
+
 	try {
 		entries = readdirSync(procRoot);
 	} catch {
 		return out;
 	}
+
 	for (const e of entries) {
-		if (!/^\d+$/.test(e)) continue;
+		if (!/^\d+$/.test(e)) {
+			continue;
+		}
+
 		try {
 			const stat = readFileSync(join(procRoot, e, "stat"), "utf8");
 			// comm may hold spaces and parens, so fields are counted from the last ")".
 			const ppid = Number(stat.slice(stat.lastIndexOf(")") + 2).split(" ")[1]);
-			if (ppid === pid) out.push(Number(e));
+
+			if (ppid === pid) {
+				out.push(Number(e));
+			}
 		} catch {
 			// the process ended while we read
 		}
 	}
+
 	return out;
 }
 
@@ -84,17 +93,24 @@ function children(pid: number, procRoot: string): number[] {
  * Never a process group: under autostart that is the whole session.
  */
 export function killTree(pid: number, procRoot = "/proc"): void {
-	const all: number[] = [];
+	const all: Array<number> = [];
+
 	const walk = (p: number) => {
 		try {
 			process.kill(p, "SIGSTOP");
 		} catch {
 			return;
 		}
+
 		all.push(p);
-		for (const c of children(p, procRoot)) walk(c);
+
+		for (const c of children(p, procRoot)) {
+			walk(c);
+		}
 	};
+
 	walk(pid);
+
 	for (const p of all.toReversed()) {
 		try {
 			process.kill(p, "SIGKILL");
@@ -117,6 +133,7 @@ export function killGroup(pid: number, graceMs = 5000): void {
 			// the group is gone, or holds only processes this user may not signal
 		}
 	};
+
 	send("SIGTERM");
 	setTimeout(() => send("SIGKILL"), graceMs).unref();
 }
@@ -125,9 +142,10 @@ export function killGroup(pid: number, graceMs = 5000): void {
 function groupAlive(pid: number): boolean {
 	try {
 		process.kill(-pid, 0);
+
 		return true;
-	} catch (err) {
-		return err instanceof Error && "code" in err && err.code === "EPERM";
+	} catch (error) {
+		return error instanceof Error && "code" in error && error.code === "EPERM";
 	}
 }
 
@@ -144,33 +162,52 @@ export async function endGroup(pid: number, graceMs = 5000): Promise<void> {
 			// the group is gone, or holds only processes this user may not signal
 		}
 	};
+
 	const goneWithin = async (ms: number) => {
 		const until = Date.now() + ms;
+
 		while (groupAlive(pid)) {
-			if (Date.now() >= until) return false;
+			if (Date.now() >= until) {
+				return false;
+			}
+
 			// oxlint-disable-next-line no-await-in-loop -- polling until the group is gone
 			await Bun.sleep(50);
 		}
+
 		return true;
 	};
+
 	send("SIGTERM");
-	if (await goneWithin(graceMs)) return;
+
+	if (await goneWithin(graceMs)) {
+		return;
+	}
+
 	send("SIGKILL");
 	await goneWithin(graceMs);
 }
 
 /** argv past an `env` prefix (its NAME=value and option words), so the program that runs comes first. */
-function pastEnv(argv: string[]): string[] {
-	if (basename(argv[0] ?? "") !== "env") return argv;
+function pastEnv(argv: Array<string>): Array<string> {
+	if (basename(argv[0] ?? "") !== "env") {
+		return argv;
+	}
+
 	let i = 1;
-	while (i < argv.length && /^(-|[A-Za-z_][A-Za-z0-9_]*=)/.test(argv[i] ?? "")) i += 1;
+
+	while (i < argv.length && /^(-|[A-Za-z_][A-Za-z0-9_]*=)/.test(argv[i] ?? "")) {
+		i += 1;
+	}
+
 	return argv.slice(i);
 }
 
 /** True for a shell step (`bash -c`, `sh -c`, by name or full path) and its script. */
-function shellScript(argv: string[]): string | null {
+function shellScript(argv: Array<string>): string | null {
 	const [prog = "", flag, script] = argv;
 	const name = basename(prog);
+
 	return (name === "bash" || name === "sh") && flag === "-c" && script !== undefined ? script : null;
 }
 
@@ -179,9 +216,13 @@ function shellScript(argv: string[]): string | null {
  * script calls sudo. Stop now never cuts one: sudo cannot hand a KILL on to the root command, so a cut would only
  * orphan it. A program that becomes root some other way (pkexec, a setuid helper) is not seen.
  */
-export function runsAsRoot(argv: string[]): boolean {
+export function runsAsRoot(argv: Array<string>): boolean {
 	const words = pastEnv(argv);
-	if (basename(words[0] ?? "") === "sudo") return true;
+
+	if (basename(words[0] ?? "") === "sudo") {
+		return true;
+	}
+
 	return /\bsudo\b/.test(shellScript(words) ?? "");
 }
 
@@ -190,20 +231,35 @@ export function runsAsRoot(argv: string[]): boolean {
  * up to two plain subcommand words ("claude plugin marketplace", "make install"); a shell step is named by its own
  * script. sudo's option words are skipped; one that takes a value (sudo -u name) is not understood.
  */
-export function stepName(argv: string[]): string {
+export function stepName(argv: Array<string>): string {
 	let words = pastEnv(argv);
+
 	if (basename(words[0] ?? "") === "sudo") {
 		words = words.slice(1);
-		while (words[0]?.startsWith("-")) words = words.slice(1);
+
+		while (words[0]?.startsWith("-")) {
+			words = words.slice(1);
+		}
+
 		words = pastEnv(words);
 	}
+
 	const script = shellScript(words);
-	if (script) return stepName(script.trim().split(/\s+/));
-	const sub: string[] = [];
+
+	if (script) {
+		return stepName(script.trim().split(/\s+/));
+	}
+
+	const sub: Array<string> = [];
+
 	for (const w of words.slice(1, 3)) {
-		if (!/^[a-z][a-z-]*$/.test(w)) break;
+		if (!/^[a-z][a-z-]*$/.test(w)) {
+			break;
+		}
+
 		sub.push(w);
 	}
+
 	return [basename(words[0] ?? ""), ...sub].join(" ");
 }
 
@@ -216,12 +272,14 @@ export function createRunner(home: string, tmpDir: string, basePath: string): Ru
 	const path = [join(home, ".local/bin"), join(home, ".bun/bin"), basePath].filter(Boolean).join(":");
 	let seq = 0;
 	const envFor = (extra?: Record<string, string>) => ({ ...process.env, PATH: path, ...extra });
-	const start = (argv: string[], opts: StartOpts = {}): Started => {
+
+	const start = (argv: Array<string>, opts: StartOpts = {}): Started => {
 		mkdirSync(tmpDir, { recursive: true });
 		seq += 1;
 		const outFile = join(tmpDir, `start-${process.pid}-${seq}.out`);
 		const fd = openSync(outFile, "w", 0o600);
 		let proc: ReturnType<typeof Bun.spawn> | null = null;
+
 		try {
 			proc = Bun.spawn(
 				asRootArgv(argv).map((a) => expandHome(a, home)),
@@ -232,7 +290,9 @@ export function createRunner(home: string, tmpDir: string, basePath: string): Ru
 		} finally {
 			closeSync(fd);
 		}
+
 		const p = proc;
+
 		return {
 			failed: p === null,
 			alive: () => p !== null && p.exitCode === null && p.signalCode === null,
@@ -246,32 +306,44 @@ export function createRunner(home: string, tmpDir: string, basePath: string): Ru
 			stop: async () => {
 				// The whole group it leads, so a child it started (systemd-inhibit's command) goes with it. A process stuck
 				// in the kernel (FUSE in D state) may never exit: endGroup stops waiting anyway.
-				if (p) await endGroup(p.pid, opts.stopMs ?? 3000);
+				if (p) {
+					await endGroup(p.pid, opts.stopMs ?? 3000);
+				}
+
 				rmSync(outFile, { force: true });
 			},
 		};
 	};
-	const run = async (argv: string[], opts: RunOpts = {}): Promise<ProcessResult> => {
+
+	const run = async (argv: Array<string>, opts: RunOpts = {}): Promise<ProcessResult> => {
 		// A root step is never cut, whatever its caller asked.
 		const cut = opts.cuttable === true && !runsAsRoot(argv) ? opts.cancel : undefined;
-		if (cut?.aborted) return { code: 143, stdout: "", stderr: "", timedOut: false, stopped: true };
+
+		if (cut?.aborted) {
+			return { code: 143, stdout: "", stderr: "", timedOut: false, stopped: true };
+		}
+
 		const cmd = asRootArgv(argv).map((a) => expandHome(a, home));
 		const env = envFor(opts.env);
 		const stream = opts.onLine !== undefined;
 		let outFile = "";
 		let errFile = "";
-		const fds: number[] = [];
+		const fds: Array<number> = [];
+
 		if (!stream) {
 			mkdirSync(tmpDir, { recursive: true });
 			seq += 1;
 			outFile = join(tmpDir, `run-${process.pid}-${seq}.out`);
 			fds.push(openSync(outFile, "w", 0o600));
+
 			if (!opts.merge) {
 				errFile = join(tmpDir, `run-${process.pid}-${seq}.err`);
 				fds.push(openSync(errFile, "w", 0o600));
 			}
 		}
+
 		let proc: ReturnType<typeof Bun.spawn>;
+
 		try {
 			proc = Bun.spawn(cmd, {
 				cwd: opts.cwd,
@@ -283,53 +355,90 @@ export function createRunner(home: string, tmpDir: string, basePath: string): Ru
 				stdout: stream ? "pipe" : (fds[0] ?? "ignore"),
 				stderr: stream ? "pipe" : (fds[1] ?? fds[0] ?? "ignore"),
 			});
-		} catch (err) {
-			if (outFile) rmSync(outFile, { force: true });
-			if (errFile) rmSync(errFile, { force: true });
-			return { code: 127, stdout: "", stderr: err instanceof Error ? err.message : String(err), timedOut: false };
+		} catch (error) {
+			if (outFile) {
+				rmSync(outFile, { force: true });
+			}
+
+			if (errFile) {
+				rmSync(errFile, { force: true });
+			}
+
+			return { code: 127, stdout: "", stderr: error instanceof Error ? error.message : String(error), timedOut: false };
 		} finally {
 			// The child holds its own copies; ours would only keep the files open.
-			for (const fd of fds) closeSync(fd);
+			for (const fd of fds) {
+				closeSync(fd);
+			}
 		}
+
 		opts.onStart?.(proc.pid);
 		let timedOut = false;
+
 		const timer =
 			opts.timeoutMs === undefined
 				? undefined
 				: setTimeout(() => {
 						timedOut = true;
-						if (opts.group) killGroup(proc.pid);
-						else if (opts.killTree) killTree(proc.pid);
-						else proc.kill("SIGKILL");
+
+						if (opts.group) {
+							killGroup(proc.pid);
+						} else if (opts.killTree) {
+							killTree(proc.pid);
+						} else {
+							proc.kill("SIGKILL");
+						}
 					}, opts.timeoutMs);
+
 		let stopped = false;
-		let ending: Promise<void> | null = null;
+		// A holder, not a let: the cut assigns it from a listener, which a narrowed let would read as never set.
+		const stop: Stop = { ending: null };
+
 		const onCancel = () => {
 			stopped = true;
-			ending = endGroup(proc.pid);
+			stop.ending = endGroup(proc.pid);
 		};
+
 		cut?.addEventListener("abort", onCancel, { once: true });
 		const sinks = [{ text: "" }, { text: "" }];
-		const readers: Promise<void>[] = [];
+		const readers: Array<Promise<void>> = [];
 		// Once the run has returned, a grandchild's late line must not reach the caller.
 		let open = true;
+
 		const onLine = (l: string) => {
-			if (open) opts.onLine?.(l);
+			if (open) {
+				opts.onLine?.(l);
+			}
 		};
+
 		if (stream) {
 			[proc.stdout, proc.stderr].forEach((s, i) => {
 				const sink = sinks[i];
-				if (s instanceof ReadableStream && sink) readers.push(readLines(s, sink, onLine));
+
+				if (isPipe(s) && sink) {
+					readers.push(readLines(s, sink, onLine));
+				}
 			});
 		}
+
 		const code = await proc.exited;
-		if (timer) clearTimeout(timer);
+
+		if (timer) {
+			clearTimeout(timer);
+		}
+
 		cut?.removeEventListener("abort", onCancel);
-		let stdout = "";
-		let stderr = "";
+		let stdout: string;
+		let stderr: string;
+
 		if (stream) {
 			// A grandchild that kept the pipe open must not hold the run: give it two seconds.
-			await Promise.race([Promise.all(readers), new Promise((r) => setTimeout(r, 2000))]);
+			await Promise.race([
+				Promise.all(readers),
+				new Promise((r) => {
+					setTimeout(r, 2000);
+				}),
+			]);
 			open = false;
 			stdout = sinks[0]?.text ?? "";
 			stderr = sinks[1]?.text ?? "";
@@ -337,15 +446,30 @@ export function createRunner(home: string, tmpDir: string, basePath: string): Ru
 			stdout = await readAndRemove(outFile);
 			stderr = errFile ? await readAndRemove(errFile) : "";
 		}
+
 		// The leader may exit while a member that ignored TERM still writes: return only once the whole group is gone.
 		if (stopped) {
-			await ending;
+			await stop.ending;
+
 			return { code: 143, stdout, stderr, timedOut, stopped };
 		}
+
 		return { code: timedOut ? 137 : code, stdout, stderr, timedOut };
 	};
+
 	return Object.assign(run, { start });
 }
+
+/** A pipe Bun opened for the output, not a file descriptor or nothing: spawn's options type stdout as any of the three. */
+function isPipe(s: SpawnOut): s is Exclude<SpawnOut, number | undefined> {
+	return s !== undefined && !Number.isInteger(s);
+}
+
+/** What a spawned process's stdout is: a pipe, the file descriptor it writes to, or nothing. */
+type SpawnOut = ReturnType<typeof Bun.spawn>["stdout"];
+
+/** The end of a cut process group, once Stop now has asked for one. */
+type Stop = { ending: Promise<void> | null };
 
 /** A missing or unreadable capture file reads as empty output. The file is deleted either way. */
 async function readAndRemove(file: string): Promise<string> {
@@ -367,28 +491,42 @@ async function readLines(
 	const decoder = new TextDecoder();
 	let rest = "";
 	const reader = stream.getReader();
+
 	for (;;) {
 		// oxlint-disable-next-line no-await-in-loop -- a stream is read one chunk at a time
 		const { done, value } = await reader.read();
-		if (done) break;
+
+		if (done) {
+			break;
+		}
+
 		const text = decoder.decode(value, { stream: true });
 		sink.text += text;
 		rest += text;
 		const lines = rest.split("\n");
 		rest = lines.pop() ?? "";
-		for (const l of lines) onLine(l);
+
+		for (const l of lines) {
+			onLine(l);
+		}
 	}
-	if (rest) onLine(rest);
+
+	if (rest) {
+		onLine(rest);
+	}
 }
 
 /** Prefixes sudo -n when the step needs root, so a password prompt can never wait. */
-export function asRoot(argv: string[], sudo: boolean | undefined): string[] {
+export function asRoot(argv: Array<string>, sudo: boolean | undefined): Array<string> {
 	return sudo ? ["sudo", "-n", ...argv] : argv;
 }
 
 /** A table's own argv that begins with sudo gets -n, so a password prompt can never wait. A full path such as /usr/bin/sudo is not seen. */
-export function asRootArgv(argv: string[]): string[] {
-	if (argv[0] !== "sudo" || argv[1] === "-n") return argv;
+export function asRootArgv(argv: Array<string>): Array<string> {
+	if (argv[0] !== "sudo" || argv[1] === "-n") {
+		return argv;
+	}
+
 	return ["sudo", "-n", ...argv.slice(1)];
 }
 
@@ -412,9 +550,18 @@ export async function installAside(
 ): Promise<ProcessResult> {
 	const next = `${to}.upkeep-new`;
 	let r = await run(asRoot(["install", "-m", mode, src, next], sudo), { timeoutMs: 120_000 });
-	if (r.code === 0 && !(existsSync(next) && statSync(next).size === statSync(src).size))
+
+	if (r.code === 0 && !(existsSync(next) && statSync(next).size === statSync(src).size)) {
 		r = { ...r, code: 1, stderr: MESSAGES.sizeDiffersAfterCopy() };
-	if (r.code === 0) r = await run(asRoot(["mv", "-f", next, to], sudo), { timeoutMs: 60_000 });
-	if (r.code !== 0 && !sudoNeedsPassword(r)) await run(asRoot(["rm", "-f", next], sudo), { timeoutMs: 60_000 });
+	}
+
+	if (r.code === 0) {
+		r = await run(asRoot(["mv", "-f", next, to], sudo), { timeoutMs: 60_000 });
+	}
+
+	if (r.code !== 0 && !sudoNeedsPassword(r)) {
+		await run(asRoot(["rm", "-f", next], sudo), { timeoutMs: 60_000 });
+	}
+
 	return r;
 }

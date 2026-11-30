@@ -3,7 +3,7 @@
 
 	// Entries fallow cannot infer: the main process Electrobun starts (electrobun.config.ts),
 	// the command line, the scripts run by hand or through package.json, and the lint plugin
-	// (loaded by path from .oxlintrc.json).
+	// (loaded by path from oxlint.config.ts).
 	"entry": [
 		"src/bun/index.ts",
 		"src/mainview/main.ts",
@@ -19,11 +19,15 @@
 		"src/mainview/locales/*.loader*.js"
 	],
 
-	"ignorePatterns": [".hutch/**", "src/mainview/locales/.wuchale/**", "src/mainview/locales/data.js", "src/mainview/locales/plural.js"],
+	"ignorePatterns": [
+		".hutch/**",
+		// Deliberate slop that tools/oxlint/layers.test.ts lints; nothing imports it.
+		"tools/oxlint/probe/**",
+		 "src/mainview/locales/.wuchale/**", "src/mainview/locales/data.js", "src/mainview/locales/plural.js"],
 
-	// System tools the engine and the drive script start: GNOME's settings reader, Linux Mint's
-	// Update Manager, and iproute2's socket list.
-	"ignoreBinaries": ["gsettings", "mintupdate", "ss"],
+	// System tools the engine and the drive script start: GNOME's and Xfce's settings readers, Linux
+	// Mint's Update Manager, and iproute2's socket list.
+	"ignoreBinaries": ["gsettings", "xfconf-query", "mintupdate", "ss"],
 
 	"ignoreExportsUsedInFile": true,
 

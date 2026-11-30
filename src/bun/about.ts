@@ -39,9 +39,13 @@ export function systemLine(osRelease: string, env: Record<string, string | undef
 		.exec(osRelease)?.[1]
 		?.trim()
 		.replace(/^(["'])(.*)\1$/, "$2");
-	const parts = [pretty, env.XDG_CURRENT_DESKTOP, env.XDG_SESSION_TYPE]
-		.map((p) => (p ?? "").replace(/\s+/g, " ").trim().slice(0, PART_MAX))
-		.filter((p) => p);
+
+	const parts = [pretty, env.XDG_CURRENT_DESKTOP, env.XDG_SESSION_TYPE].flatMap((p) => {
+		const part = (p ?? "").replaceAll(/\s+/g, " ").trim().slice(0, PART_MAX);
+
+		return part === "" ? [] : [part];
+	});
+
 	return parts.length > 0 ? parts.join(", ") : "Linux";
 }
 
@@ -50,8 +54,14 @@ export function systemLine(osRelease: string, env: Record<string, string | undef
  * system, so the person does not have to look them up; nothing else about the machine goes in.
  */
 export function aboutUrl(what: AboutLink, info: AboutInfo): string {
-	if (what === "repo") return HOME;
-	if (what === "changelog") return `${HOME}/blob/main/CHANGELOG.md`;
+	if (what === "repo") {
+		return HOME;
+	}
+
+	if (what === "changelog") {
+		return `${HOME}/blob/main/CHANGELOG.md`;
+	}
+
 	const body = [
 		"**What happened**",
 		"",
@@ -63,5 +73,6 @@ export function aboutUrl(what: AboutLink, info: AboutInfo): string {
 		`Upkeep ${info.version} (${info.arch})`,
 		systemLine(info.osRelease, info.env),
 	].join("\n");
+
 	return `${HOME}/issues/new?body=${encodeURIComponent(body)}`;
 }

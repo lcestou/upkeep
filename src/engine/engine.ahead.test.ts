@@ -9,8 +9,12 @@ import { realRun, recordingRun, script, tempHome } from "./testkit";
 
 /** Waits until cond holds, every 5 ms for up to 2 s: under load the run reaches its first fetch later than a fixed sleep. */
 const until = async (cond: () => boolean, left = 400): Promise<void> => {
-	if (cond() || left === 0) return;
+	if (cond() || left === 0) {
+		return;
+	}
+
 	await Bun.sleep(5);
+
 	return until(cond, left - 1);
 };
 
@@ -31,13 +35,16 @@ asset = 'x86_64-unknown-linux-gnu\\.tar\\.gz$'
 dest = "~/.local/bin/fd"
 bins = ["fd"]
 `;
+
 const ASSET = "fd-v10.5.2-x86_64-unknown-linux-gnu.tar.gz";
 
 let t: ReturnType<typeof tempHome>;
+
 beforeEach(() => {
 	t = tempHome("engine-ahead");
 	mkdirSync(join(t.dir, "proc"));
 });
+
 afterEach(() => t.cleanup());
 
 /** The engine over a temp home. fd's file is served at once, or held until its fetch is aborted when hold is set. */
@@ -53,13 +60,17 @@ async function setup(hold = false) {
 	const tarball = join(t.dir, "fd.tar.gz");
 	await realRun(t.paths)(["tar", "czf", tarball, "-C", join(t.dir, "tar-fd"), "."]);
 	const tar = new Uint8Array(readFileSync(tarball));
-	const fetched: { slowWorking: boolean }[] = [];
+	const fetched: Array<{ slowWorking: boolean }> = [];
 	/** Whether slow was still working when each held fetch was aborted. */
-	const aborted: boolean[] = [];
+	const aborted: Array<boolean> = [];
 	let slowWorking = false;
+
 	const fetch: FetchLike = async (url, init) => {
-		if (url.includes("registry.npmjs.org")) return Response.json({ version: "1.1.0" });
-		if (url.endsWith("/releases/latest"))
+		if (url.includes("registry.npmjs.org")) {
+			return Response.json({ version: "1.1.0" });
+		}
+
+		if (url.endsWith("/releases/latest")) {
 			return Response.json({
 				tag_name: "v10.5.2",
 				html_url: "https://github.com/sharkdp/fd/releases/tag/v10.5.2",
@@ -67,20 +78,35 @@ async function setup(hold = false) {
 				body: "",
 				assets: [{ name: ASSET, browser_download_url: `https://dl.test/${ASSET}`, size: tar.length, digest: null }],
 			});
-		if (url !== `https://dl.test/${ASSET}`) return new Response("missing", { status: 404 });
+		}
+
+		if (url !== `https://dl.test/${ASSET}`) {
+			return new Response("missing", { status: 404 });
+		}
+
 		fetched.push({ slowWorking });
-		if (!hold) return new Response(tar);
+
+		if (!hold) {
+			return new Response(tar);
+		}
+
 		return new Promise<Response>((_, reject) => {
 			const signal = init?.signal;
+
 			const stop = () => {
 				aborted.push(slowWorking);
 				reject(new DOMException("aborted", "AbortError"));
 			};
+
 			// As a real fetch does, a signal aborted before the call rejects at once.
-			if (signal?.aborted) stop();
-			else signal?.addEventListener("abort", stop);
+			if (signal?.aborted) {
+				stop();
+			} else {
+				signal?.addEventListener("abort", stop);
+			}
 		});
 	};
+
 	const { run } = recordingRun(t.paths, (argv) =>
 		argv[0] === "gh"
 			? { code: 1, stdout: "", stderr: "", timedOut: false }
@@ -88,6 +114,7 @@ async function setup(hold = false) {
 				? { code: 127, stdout: "", stderr: "", timedOut: false }
 				: undefined,
 	);
+
 	const engine = createEngine({
 		paths: t.paths,
 		seedManifest: join(t.dir, "seed.toml"),
@@ -100,13 +127,23 @@ async function setup(hold = false) {
 		version: "9.9.9",
 		freeBytes: () => 1e12,
 	});
-	const fd: AppState[] = [];
+
+	const fd: Array<AppState> = [];
 	engine.subscribe((e: EngineEvent) => {
-		if (e.type !== "app") return;
-		if (e.app.key === "slow") slowWorking = e.app.status === "working";
-		if (e.app.key === "fd") fd.push(e.app);
+		if (e.type !== "app") {
+			return;
+		}
+
+		if (e.app.key === "slow") {
+			slowWorking = e.app.status === "working";
+		}
+
+		if (e.app.key === "fd") {
+			fd.push(e.app);
+		}
 	});
 	await engine.check();
+
 	return { engine, fetched, fd, aborted, file: dlPath(t.paths, "fd", ASSET) };
 }
 
@@ -187,22 +224,27 @@ dest = "~/.local/bin/fd"
 	const bin = join(t.paths.home, ".local/bin");
 	script(join(bin, "boom"), 'echo "boom 1.0.0"');
 	script(join(bin, "fd"), 'echo "fd 10.5.1"');
+
 	const files: Record<string, Uint8Array<ArrayBuffer>> = {
 		// The new boom takes 0.3 s to answer its version, so its verify stage lasts that long.
 		boom: new TextEncoder().encode('#!/bin/sh\nsleep 0.3\necho "boom 1.1.0"\n'),
 		fd: new TextEncoder().encode('#!/bin/sh\necho "fd 10.5.2"\n'),
 	};
+
 	const tags: Record<string, string> = { boom: "v1.1.0", fd: "v10.5.2" };
 	let letBoom = () => {};
-	const asked: string[] = [];
+	const asked: Array<string> = [];
 	/** boom's status and stage at the moment fd's file is asked for. */
 	let boomNow = "";
-	const boomAtFd: string[] = [];
+	const boomAtFd: Array<string> = [];
+
 	const fetch: FetchLike = async (url) => {
 		const latest = /repos\/o\/(\w+)\/releases\/latest$/.exec(url);
+
 		if (latest) {
 			const name = latest[1] ?? "";
 			const body = files[name] ?? new Uint8Array();
+
 			return Response.json({
 				tag_name: tags[name],
 				html_url: `https://github.com/o/${name}/releases/tag/${tags[name]}`,
@@ -211,14 +253,29 @@ dest = "~/.local/bin/fd"
 				assets: [{ name, browser_download_url: `https://dl.test/${name}`, size: body.length, digest: null }],
 			});
 		}
+
 		const name = url.replace("https://dl.test/", "");
 		const body = files[name];
-		if (!body) return new Response("missing", { status: 404 });
+
+		if (!body) {
+			return new Response("missing", { status: 404 });
+		}
+
 		asked.push(name);
-		if (name === "fd") boomAtFd.push(boomNow);
-		if (name === "boom") await new Promise<void>((r) => (letBoom = r));
+
+		if (name === "fd") {
+			boomAtFd.push(boomNow);
+		}
+
+		if (name === "boom") {
+			await new Promise<void>((r) => {
+				letBoom = r;
+			});
+		}
+
 		return new Response(body);
 	};
+
 	const { run } = recordingRun(t.paths, (argv) =>
 		argv[0] === "gh"
 			? { code: 1, stdout: "", stderr: "", timedOut: false }
@@ -226,6 +283,7 @@ dest = "~/.local/bin/fd"
 				? { code: 127, stdout: "", stderr: "", timedOut: false }
 				: undefined,
 	);
+
 	const engine = createEngine({
 		paths: t.paths,
 		seedManifest: join(t.dir, "seed.toml"),
@@ -238,9 +296,12 @@ dest = "~/.local/bin/fd"
 		version: "9.9.9",
 		freeBytes: () => 1e12,
 	});
+
 	await engine.check();
 	engine.subscribe((e) => {
-		if (e.type === "app" && e.app.key === "boom") boomNow = `${e.app.status} ${e.app.stage ?? ""}`.trim();
+		if (e.type === "app" && e.app.key === "boom") {
+			boomNow = `${e.app.status} ${e.app.stage ?? ""}`.trim();
+		}
 	});
 	expect(await engine.install(["boom", "fd"])).toEqual({ started: true });
 	await until(() => asked.length > 0);

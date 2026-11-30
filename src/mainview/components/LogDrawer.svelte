@@ -9,9 +9,11 @@
 
 	let scroller = $state<HTMLElement | null>(null);
 	const names = $derived(new Map(model.apps.map((a) => [a.key, a.name])));
+
 	// Following the newest line is on when the drawer opens, even with lines already in it; scrolling up to read an
 	// older line pauses it, and so does the Pause button.
 	let following = $state(true);
+
 	// Where Upkeep's own move left the list, so the scroll event that follows a frame later is not read as the reader's.
 	let ours: number | null = null;
 
@@ -22,13 +24,19 @@
 	function toBottom(el: HTMLElement): void {
 		const was = el.scrollTop;
 		el.scrollTop = el.scrollHeight;
-		if (el.scrollTop !== was) ours = el.scrollTop;
+
+		if (el.scrollTop !== was) {
+			ours = el.scrollTop;
+		}
 	}
 
 	$effect(() => {
 		void model.log.length;
 		const el = scroller;
-		if (el && following) toBottom(el);
+
+		if (el && following) {
+			toBottom(el);
+		}
 	});
 
 	/**
@@ -39,17 +47,27 @@
 	 */
 	function scrolled(): void {
 		const el = scroller;
-		if (!el) return;
+
+		if (!el) {
+			return;
+		}
+
 		const mine = ours !== null && el.scrollTop === ours;
 		ours = null;
-		if (!mine) following = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+
+		if (!mine) {
+			following = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+		}
 	}
 
 	/** Pauses following where the reader is, or follows again from the newest line. */
 	function toggleFollow(): void {
 		following = !following;
 		const el = scroller;
-		if (following && el) toBottom(el);
+
+		if (following && el) {
+			toBottom(el);
+		}
 	}
 </script>
 

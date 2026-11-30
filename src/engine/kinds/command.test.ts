@@ -9,11 +9,13 @@ import type { KindCtx } from "./context";
 import { checkCommand, installCommand, tagOf } from "./command";
 
 let t: ReturnType<typeof tempHome>;
-let lines: string[] = [];
+let lines: Array<string> = [];
+
 beforeEach(() => {
 	t = tempHome("command");
 	lines = [];
 });
+
 afterEach(() => t.cleanup());
 
 const npm: FetchLike = async (url) =>
@@ -51,7 +53,7 @@ function ctx(): KindCtx {
 	};
 }
 
-const claude = (update: string[]): AppSpec => ({
+const claude = (update: Array<string>): AppSpec => ({
 	key: "claude",
 	name: "Claude Code",
 	kind: "command",
@@ -66,6 +68,7 @@ function fakeClaude(version: string): string {
 	const state = join(t.dir, "claude-version");
 	writeFileSync(state, version);
 	script(join(t.paths.home, ".local/bin/claude"), `echo "$(cat ${state}) (Claude Code)"`);
+
 	return state;
 }
 
@@ -184,11 +187,13 @@ test("without a restore command a tool that will not start says so, and no point
 		join(t.paths.home, ".local/bin/claude"),
 		`v=$(cat ${state}); [ "$v" = broken ] && exit 1; echo "$v (Claude Code)"`,
 	);
+
 	const outcome = await installCommand(
 		claude(["~/.local/bin/claude-up"]),
 		{ from: "2.1.322", version: "2.1.400", tag: "2.1.400" },
 		ctx(),
 	);
+
 	expect(outcome).toMatchObject({
 		result: "failed",
 		detail: "Would not start after the update. Its table has no restore command.",
@@ -232,6 +237,7 @@ test("the update runs in the home directory, whatever folder Upkeep was started 
 /** ctx() with Stop now wired in, as the engine passes it. */
 function stoppable(stop: AbortController): KindCtx {
 	const c = ctx();
+
 	return { ...c, run: withCancel(c.run, stop.signal), cancel: stop.signal };
 }
 
@@ -335,15 +341,21 @@ test("Stop now during the check after the update puts the settings back with the
 	script(join(t.paths.home, ".local/bin/claude-back"), `printf "$1" > ${state}`);
 	const stop = new AbortController();
 	const c = stoppable(stop);
+
 	const run: KindCtx["run"] = (argv, opts) => {
-		if (argv[0] === "claude" && readFileSync(state, "utf8") === "2.1.400") stop.abort();
+		if (argv[0] === "claude" && readFileSync(state, "utf8") === "2.1.400") {
+			stop.abort();
+		}
+
 		return c.run(argv, opts);
 	};
+
 	const spec = {
 		...claude(["~/.local/bin/claude-up"]),
 		restore: ["~/.local/bin/claude-back", "{version}"],
 		keep_with_restore: ["~/.claude-test"],
 	};
+
 	const outcome = await installCommand(spec, { from: "2.1.322", version: "2.1.400", tag: "2.1.400" }, { ...c, run });
 	expect(outcome).toMatchObject({ result: "stopped", installed: "2.1.322" });
 	expect(readFileSync(cfg, "utf8")).toBe("old");
@@ -358,16 +370,23 @@ test("Stop now after the update command finished, before its check, puts the set
 	script(join(t.paths.home, ".local/bin/claude-back"), `printf "$1" > ${state}`);
 	const stop = new AbortController();
 	const c = stoppable(stop);
+
 	const run: KindCtx["run"] = async (argv, opts) => {
 		const res = await c.run(argv, opts);
-		if (argv[0]?.endsWith("claude-up")) stop.abort();
+
+		if (argv[0]?.endsWith("claude-up")) {
+			stop.abort();
+		}
+
 		return res;
 	};
+
 	const spec = {
 		...claude(["~/.local/bin/claude-up"]),
 		restore: ["~/.local/bin/claude-back", "{version}"],
 		keep_with_restore: ["~/.claude-test"],
 	};
+
 	const outcome = await installCommand(spec, { from: "2.1.322", version: "2.1.400", tag: "2.1.400" }, { ...c, run });
 	expect(outcome).toMatchObject({ result: "stopped", installed: "2.1.322" });
 	expect(readFileSync(cfg, "utf8")).toBe("old");

@@ -13,12 +13,26 @@ export type KdeRead = (file: string, group: string, key: string) => string | nul
  * xfceLightPanel; a light panel on another desktop (MATE, LXQt) still gets the light set.
  */
 export function lightPanel(env: Record<string, string | undefined>, read: KdeRead): boolean {
-	if (!onPlasma(env)) return false;
+	if (!onPlasma(env)) {
+		return false;
+	}
+
 	const theme = read("plasmarc", "Theme", "name") ?? "";
-	if (/dark/i.test(theme)) return false;
-	if (/light/i.test(theme)) return true;
+
+	if (/dark/i.test(theme)) {
+		return false;
+	}
+
+	if (/light/i.test(theme)) {
+		return true;
+	}
+
 	const rgb = /^(\d+),(\d+),(\d+)/.exec(read("kdeglobals", "Colors:Window", "BackgroundNormal") ?? "");
-	if (rgb) return 0.2126 * Number(rgb[1]) + 0.7152 * Number(rgb[2]) + 0.0722 * Number(rgb[3]) > 127.5;
+
+	if (rgb) {
+		return 0.2126 * Number(rgb[1]) + 0.7152 * Number(rgb[2]) + 0.0722 * Number(rgb[3]) > 127.5;
+	}
+
 	return !/dark/i.test(read("kdeglobals", "General", "ColorScheme") ?? "");
 }
 
@@ -36,11 +50,15 @@ export function kreadconfig(file: string, group: string, key: string): string | 
 				stdin: "ignore",
 				stderr: "ignore",
 			});
-			if (out.exitCode === 0) return out.stdout.toString().trim() || null;
+
+			if (out.exitCode === 0) {
+				return out.stdout.toString().trim() || null;
+			}
 		} catch {
 			// Not installed: try the next one.
 		}
 	}
+
 	return null;
 }
 
@@ -58,7 +76,10 @@ export function xfceLightPanel(
 	darkMode: string | null,
 	hasDark: (theme: string) => boolean,
 ): boolean {
-	if (/dark/i.test(theme ?? "")) return false;
+	if (/dark/i.test(theme ?? "")) {
+		return false;
+	}
+
 	return !(darkMode === "true" && theme !== null && hasDark(theme));
 }
 
@@ -72,6 +93,7 @@ export function xfconfQuery(channel: string, property: string): string | null {
 			stdin: "ignore",
 			stderr: "ignore",
 		});
+
 		return out.exitCode === 0 ? out.stdout.toString().trim() || null : null;
 	} catch {
 		return null;
@@ -87,6 +109,7 @@ export function themeHasDark(env: Record<string, string | undefined>, theme: str
 	const dataHome = env.XDG_DATA_HOME || join(home, ".local/share");
 	const dataDirs = (env.XDG_DATA_DIRS || "/usr/local/share:/usr/share").split(":").filter(Boolean);
 	const roots = [join(home, ".themes"), ...[dataHome, ...dataDirs].map((d) => join(d, "themes"))];
+
 	return roots.some((r) => existsSync(join(r, theme, "gtk-3.0", "gtk-dark.css")));
 }
 
@@ -95,8 +118,14 @@ export function themeHasDark(env: Record<string, string | undefined>, theme: str
  * xfconf-query and the GTK theme folders; every other desktop counts as dark.
  */
 export function panelIsLight(env: Record<string, string | undefined>): boolean {
-	if (lightPanel(env, kreadconfig)) return true;
-	if (!onXfce(env)) return false;
+	if (lightPanel(env, kreadconfig)) {
+		return true;
+	}
+
+	if (!onXfce(env)) {
+		return false;
+	}
+
 	return xfceLightPanel(
 		xfconfQuery("xsettings", "/Net/ThemeName"),
 		xfconfQuery("xfce4-panel", "/panels/dark-mode"),

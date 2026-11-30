@@ -1,10 +1,14 @@
 import { expect, test } from "bun:test";
-import { lift } from "./manifest";
+import { isRecord, lift } from "./manifest";
 
 const table = (toml: string, key: string) => {
-	const doc = Bun.TOML.parse(toml) as { apps: Record<string, Record<string, unknown>> };
-	return lift(key, doc.apps[key] ?? {});
+	const doc: unknown = Bun.TOML.parse(toml);
+	const apps = isRecord(doc) ? doc["apps"] : undefined;
+	const app = isRecord(apps) ? apps[key] : undefined;
+
+	return lift(key, isRecord(app) ? app : {});
 };
+
 const base = { name: "X", kind: "source", build: ["make"], check: ["x", "--version"], repo: "o/x" };
 const withField = (extra: Record<string, unknown>) => lift("x", { ...base, ...extra });
 
@@ -50,6 +54,7 @@ test = [{ name = "starts", run = ["build/bin/w", "--help"], timeout_s = 30 }]
 `,
 		"w",
 	);
+
 	expect(whisper).toEqual({
 		key: "w",
 		name: "W",
@@ -62,6 +67,7 @@ test = [{ name = "starts", run = ["build/bin/w", "--help"], timeout_s = 30 }]
 		build: ["cmake --build build -j 6"],
 		test: [{ name: "starts", run: ["build/bin/w", "--help"], timeout_s: 30 }],
 	});
+
 	const llama = table(
 		`[apps.l]
 name = "L"
@@ -101,8 +107,13 @@ required = false
 `,
 		"l",
 	);
+
 	expect(typeof llama).toBe("object");
-	if (typeof llama === "string") throw new Error(llama);
+
+	if (typeof llama === "string") {
+		throw new Error(llama);
+	}
+
 	expect(llama.serve).toEqual([
 		{
 			name: "s",
@@ -186,6 +197,7 @@ test("a placeholder that does not exist is refused; shell variables and JSON bod
 
 test("keep, hold and prune outside dir, and a stage that is home, dir or a live copy, are refused when read", () => {
 	const inDir = { dir: "~/x" };
+
 	for (const [field, v] of [
 		["keep", [".."]],
 		["keep", ["."]],
@@ -194,18 +206,28 @@ test("keep, hold and prune outside dir, and a stage that is home, dir or a live 
 		["hold", ["/etc"]],
 		["prune", ["~/*"]],
 		["prune", ["~/x"]],
-	] as const)
+	] as const) {
 		expect(withField({ ...inDir, [field]: v })).toBe(`x: ${field} must stay inside dir`);
+	}
+
 	expect(withField({ stage: "~/.local/share/x.next", keep: ["engine"] })).toBe("x: keep must stay inside dir");
-	for (const stage of ["~", "~/", "/", ".", "~/a/../b", "rel"])
+
+	for (const stage of ["~", "~/", "/", ".", "~/a/../b", "rel"]) {
 		expect(withField({ stage })).toBe("x: stage cannot be the home directory or the live copy");
-	for (const stage of [".", "~/x", "~/x/", "~"])
+	}
+
+	for (const stage of [".", "~/x", "~/x/", "~"]) {
 		expect(withField({ ...inDir, stage })).toBe("x: stage cannot be the home directory or the live copy");
+	}
+
 	expect(withField({ ...inDir, stage: "." })).toBe("x: stage cannot be the home directory or the live copy");
-	for (const to of ["~/Documents", "~/.local", "~/.config/"])
+
+	for (const to of ["~/Documents", "~/.local", "~/.config/"]) {
 		expect(withField({ stage: "~/st", place: [{ from: "{stage}", to }] })).toBe(
 			"x: place to cannot be a folder directly in the home directory",
 		);
+	}
+
 	expect(withField({ stage: "~/share", place: [{ from: "{stage}", to: "~/share/pkg" }] })).toBe(
 		"x: stage cannot be the home directory or the live copy",
 	);

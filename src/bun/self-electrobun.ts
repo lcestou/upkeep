@@ -7,13 +7,15 @@ import { loadManifest } from "../engine/manifest";
 import { appendHistory, loadState, lockHeld, updateState } from "../engine/store";
 import { treeBytes } from "./self-shim";
 import { runStartTest, stagedLauncher } from "./self-starttest";
-import { applyAndWait, type SelfPorts } from "./self-update";
+import { applyAndWait } from "./self-update";
+import type { SelfPorts } from "./self-update";
 
 /** How many apps the list at this config folder holds, counted the same way by the running Upkeep and a test start. */
 export const countApps = (config: string) => loadManifest(join(config, "apps.toml")).apps.length;
 
 /** How long a staged build has to come up as a test. */
 const START_TEST_MS = 60_000;
+
 /** The self-update log is kept under this size; past it, the older half is dropped. */
 const LOG_MAX = 200_000;
 
@@ -34,19 +36,23 @@ export type SelfHost = {
 export function selfPorts(host: SelfHost): SelfPorts {
 	const { paths } = host.deps;
 	const logFile = join(paths.state, "self-update.log");
+
 	/** One line in the self-update log, which a bug report can carry. */
 	const log = (line: string) => {
 		try {
 			mkdirSync(paths.state, { recursive: true });
+
 			if (existsSync(logFile) && statSync(logFile).size > LOG_MAX) {
 				const text = readFileSync(logFile, "utf8");
 				writeFileSync(logFile, text.slice(text.indexOf("\n", text.length / 2) + 1));
 			}
+
 			appendFileSync(logFile, `${host.deps.now().toISOString()} ${line}\n`);
 		} catch {
 			// A log that cannot be written must not stop an update or a start.
 		}
 	};
+
 	// The framework has one listener slot. Every status is logged, and the one waiting on an apply hears them too.
 	let waiting: ((status: string) => void) | null = null;
 	Updater.onStatusChange((entry) => {
@@ -55,13 +61,19 @@ export function selfPorts(host: SelfHost): SelfPorts {
 	});
 	// The channel root, learned at the first local(): where the framework keeps its record of a staged build.
 	let stagedRoot = "";
+
 	return {
 		async local() {
 			try {
 				const info = await Updater.getLocalInfo();
+
 				// A dev build, or one built before Upkeep had an address to update from.
-				if (info.channel === "dev" || !info.baseUrl) return null;
+				if (info.channel === "dev" || !info.baseUrl) {
+					return null;
+				}
+
 				stagedRoot = await Updater.appDataFolder();
+
 				return { version: info.version, hash: info.hash, root: stagedRoot };
 			} catch {
 				// Not started from a managed install.
@@ -70,11 +82,13 @@ export function selfPorts(host: SelfHost): SelfPorts {
 		},
 		async check() {
 			const found = await Updater.checkForUpdate();
+
 			return { version: found.version, hash: found.hash, available: found.updateAvailable, error: found.error };
 		},
 		async download() {
 			await Updater.downloadUpdate();
 			const info = Updater.updateInfo();
+
 			return { ready: info.updateReady, error: info.error };
 		},
 		stagedHash() {
@@ -83,16 +97,25 @@ export function selfPorts(host: SelfHost): SelfPorts {
 			try {
 				const record = readFileSync(join(stagedRoot, "self-extraction", ".electrobun-prepared-update.json"), "utf8");
 				const hash = /"hash"\s*:\s*"([a-z0-9]{1,13})"/.exec(record)?.[1];
-				if (hash && existsSync(join(stagedRoot, `app.prepared-${hash}`))) return hash;
+
+				if (hash && existsSync(join(stagedRoot, `app.prepared-${hash}`))) {
+					return hash;
+				}
 			} catch {
 				// No record: nothing is staged, unless the framework says otherwise below.
 			}
+
 			const info = Updater.updateInfo();
+
 			return info.updateReady ? info.hash : null;
 		},
 		async startTest(root, hash) {
 			const launcher = stagedLauncher(root, hash);
-			if (!launcher) return null;
+
+			if (!launcher) {
+				return null;
+			}
+
 			return runStartTest({
 				launcher,
 				env: host.env,
@@ -106,6 +129,7 @@ export function selfPorts(host: SelfHost): SelfPorts {
 				() => Updater.applyUpdate(),
 				(heard) => {
 					waiting = heard;
+
 					return () => {
 						waiting = null;
 					};
@@ -115,6 +139,7 @@ export function selfPorts(host: SelfHost): SelfPorts {
 		hasShell: () => existsSync("/bin/sh"),
 		freeBytes(dir) {
 			const fs = statfsSync(dir);
+
 			return fs.bavail * fs.bsize;
 		},
 		appBytes: treeBytes,
@@ -122,6 +147,7 @@ export function selfPorts(host: SelfHost): SelfPorts {
 		busy() {
 			const run = host.engine.snapshot().run.phase;
 			const extras = host.extras.snapshot();
+
 			return (
 				run === "checking" ||
 				run === "installing" ||

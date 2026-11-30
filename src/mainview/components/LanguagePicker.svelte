@@ -7,8 +7,10 @@ It is a listbox: the arrows, Home and End move, Enter or Space picks, Escape, Ta
 focus returns to the button. Each language is named in itself and marked with its own `lang`.
 -->
 <script lang="ts">
-	import { LANGUAGES, type LanguageSetting } from "../../shared/languages";
+	import { LANGUAGES } from '../../shared/languages';
+import type { LanguageSetting } from '../../shared/languages';
 	import { TEXT } from "../lib/copy";
+	import { isNode } from "../lib/dom";
 
 	let {
 		value,
@@ -22,16 +24,18 @@ focus returns to the button. Each language is named in itself and marked with it
 	} = $props();
 
 	// $derived: the "Same as the system" label follows a language switch.
-	const options: { v: LanguageSetting; label: string; lang: string | undefined }[] = $derived([
+	const options: Array<{ v: LanguageSetting; label: string; lang: string | undefined }> = $derived([
 		{ v: "system", label: TEXT.languageSystem, lang: undefined },
 		...LANGUAGES.map((l) => ({ v: l.code, label: l.name, lang: l.code })),
 	]);
+
 	const shown = $derived(options.find((o) => o.v === value) ?? options[0]);
 
 	let open = $state(false);
 	let active = $state(0);
 	let button: HTMLButtonElement | undefined = $state();
 	let list: HTMLUListElement | undefined = $state();
+
 	/** Where the list sits, in the window's coordinates: under the button, or over it when the window ends first. */
 	let place = $state({ top: 0, right: 0, up: false });
 
@@ -40,7 +44,10 @@ focus returns to the button. Each language is named in itself and marked with it
 
 	/** Opens the list on the chosen language and places it where it fits. */
 	function show() {
-		if (!button) return;
+		if (!button) {
+			return;
+		}
+
 		const r = button.getBoundingClientRect();
 		const height = Math.min(options.length, MAX) * ROW + 8;
 		const up = r.bottom + 4 + height > window.innerHeight && r.top - 4 - height > 0;
@@ -65,7 +72,10 @@ focus returns to the button. Each language is named in itself and marked with it
 	/** Picks an option, closes the list, and tells the row. */
 	function pick(v: LanguageSetting) {
 		hide();
-		if (v !== value) onpick(v);
+
+		if (v !== value) {
+			onpick(v);
+		}
 	}
 
 	/**
@@ -82,12 +92,14 @@ focus returns to the button. Each language is named in itself and marked with it
 	/** Moves through the list, picks, or closes it; Escape and Tab close it with focus back on the button. */
 	function onlist(e: KeyboardEvent) {
 		const last = options.length - 1;
+
 		const to = new Map([
 			["ArrowDown", Math.min(last, active + 1)],
 			["ArrowUp", Math.max(0, active - 1)],
 			["Home", 0],
 			["End", last],
 		]).get(e.key);
+
 		if (to !== undefined) {
 			e.preventDefault();
 			active = to;
@@ -95,7 +107,10 @@ focus returns to the button. Each language is named in itself and marked with it
 		} else if (e.key === "Enter" || e.key === " ") {
 			e.preventDefault();
 			const o = options[active];
-			if (o) pick(o.v);
+
+			if (o) {
+				pick(o.v);
+			}
 		} else if (e.key === "Escape" || e.key === "Tab") {
 			// Tab too: the list leaves the page before the browser would move focus, so focus goes back to the button,
 			// as a native select keeps it.
@@ -106,8 +121,14 @@ focus returns to the button. Each language is named in itself and marked with it
 
 	/** A press anywhere outside the button and the list closes it, as a menu does. */
 	function outside(e: PointerEvent) {
-		if (!open || !(e.target instanceof Node)) return;
-		if (button?.contains(e.target) || list?.contains(e.target)) return;
+		if (!open || !isNode(e.target)) {
+			return;
+		}
+
+		if (button?.contains(e.target) || list?.contains(e.target)) {
+			return;
+		}
+
 		open = false;
 	}
 </script>

@@ -7,11 +7,13 @@ import type { KindCtx } from "./context";
 import { checkClaudePlugins, installClaudePlugins } from "./plugins";
 
 let t: ReturnType<typeof tempHome>;
-let lines: string[] = [];
+let lines: Array<string> = [];
+
 beforeEach(() => {
 	t = tempHome("plugins");
 	lines = [];
 });
+
 afterEach(() => t.cleanup());
 
 const ok = (stdout: string, code = 0) => ({ code, stdout, stderr: "", timedOut: false });
@@ -20,7 +22,7 @@ const ok = (stdout: string, code = 0) => ({ code, stdout, stderr: "", timedOut: 
 type Install = { scope?: string; projectPath?: string; version?: string; gitCommitSha?: string };
 
 /** Writes Claude Code's registry with these plugins and their installs. */
-function registry(plugins: Record<string, Install[]>): void {
+function registry(plugins: Record<string, Array<Install>>): void {
 	const dir = join(t.paths.home, ".claude/plugins");
 	mkdirSync(dir, { recursive: true });
 	writeFileSync(join(dir, "installed_plugins.json"), JSON.stringify({ version: 2, plugins }));
@@ -39,14 +41,16 @@ function ctx(run: KindCtx["run"]): KindCtx {
 }
 
 /** Writes a marketplace clone at Claude Code's default folder: its marketplace.json and each plugin.json named. */
-function market(name: string, plugins: Record<string, unknown>[], manifests: Record<string, string> = {}): string {
+function market(name: string, plugins: Array<Record<string, unknown>>, manifests: Record<string, string> = {}): string {
 	const dir = join(t.paths.home, ".claude/plugins/marketplaces", name);
 	mkdirSync(join(dir, ".claude-plugin"), { recursive: true });
 	writeFileSync(join(dir, ".claude-plugin/marketplace.json"), JSON.stringify({ name, plugins }));
+
 	for (const [source, version] of Object.entries(manifests)) {
 		mkdirSync(join(dir, source, ".claude-plugin"), { recursive: true });
 		writeFileSync(join(dir, source, ".claude-plugin/plugin.json"), JSON.stringify({ version }));
 	}
+
 	return dir;
 }
 
@@ -93,16 +97,19 @@ test("a plugin whose marketplace holds a newer version, or new commits in its ow
 		],
 		{ new: "1.1.0", same: "2.0.0", nover: "9.0.0" },
 	);
+
 	const commits = market("c", [
 		{ name: "sha", source: "./sha" },
 		{ name: "still", source: "./still" },
 		{ name: "nosha", source: "./nosha" },
 	]);
+
 	// The refresh fails, and what the clones already hold is still compared.
 	// git diff --quiet answers 1 when the folder changed and 0 when it did not.
 	const { run, calls } = recordingRun(t.paths, (argv) =>
 		argv[0] === "git" ? { ...ok(""), code: argv.at(-1) === "./sha" ? 1 : 0 } : { ...ok(""), code: 1 },
 	);
+
 	expect(await checkClaudePlugins(ctx(run))).toMatchObject({
 		status: "ready",
 		installed: null,
@@ -121,6 +128,7 @@ test("a plugin whose marketplace holds a newer version, or new commits in its ow
 
 test("a clone named in known_marketplaces.json is read there; a git that cannot answer reports nothing", async () => {
 	registry({ "a@elsewhere": [{ version: "1.0.0" }], "b@elsewhere": [{ gitCommitSha: "abc" }] });
+
 	const dir = market(
 		"moved",
 		[
@@ -129,6 +137,7 @@ test("a clone named in known_marketplaces.json is read there; a git that cannot 
 		],
 		{ a: "1.0.1" },
 	);
+
 	writeFileSync(
 		join(t.paths.home, ".claude/plugins/known_marketplaces.json"),
 		JSON.stringify({ elsewhere: { installLocation: dir } }),
@@ -148,6 +157,7 @@ test("each install is updated in its own scope and folder, never with -y; one ba
 		"d@m": [{ scope: "user" }],
 		"e@m": [{ scope: "user" }],
 	});
+
 	const answers: Record<string, string> = {
 		"a@m": 'noise\n{"updateOutcome":"up_to_date"}\n',
 		"b@m": '{"updateOutcome":"updated","message":"b@m updated to 2.0"}',
@@ -155,11 +165,14 @@ test("each install is updated in its own scope and folder, never with -y; one ba
 		"d@m": "not json at all",
 		"e@m": "",
 	};
+
 	const errs: Record<string, string> = { "e@m": "Error: plugin e@m not found in marketplace\n" };
+
 	// The marketplace refresh fails, and the updates still run.
 	const { run, calls } = recordingRun(t.paths, (argv) =>
 		argv[2] === "marketplace" ? ok("", 1) : { ...ok(answers[argv[3] ?? ""] ?? ""), stderr: errs[argv[3] ?? ""] ?? "" },
 	);
+
 	const out = await installClaudePlugins(ctx(run));
 	expect(out).toMatchObject({ result: "failed", detail: "Could not update d@m, e@m. See the log." });
 	expect(calls.every((c) => !c.argv.includes("-y"))).toBe(true);
@@ -180,9 +193,11 @@ test("each install is updated in its own scope and folder, never with -y; one ba
 
 test("every plugin up to date or updated is done, saying how many changed", async () => {
 	registry({ "a@m": [{}], "b@m": [{}] });
+
 	const { run } = recordingRun(t.paths, (argv) =>
 		ok(argv[3] === "a@m" ? '{"updateOutcome":"updated"}' : '{"updateOutcome":"up_to_date"}'),
 	);
+
 	expect(await installClaudePlugins(ctx(run))).toMatchObject({
 		result: "done",
 		installed: null,
@@ -198,9 +213,11 @@ test("every plugin up to date or updated is done, saying how many changed", asyn
 
 test("an update stopped at its time limit fails, whatever it printed first", async () => {
 	registry({ "a@m": [{}] });
+
 	const { run } = recordingRun(t.paths, (argv) =>
 		argv[2] === "update" ? { ...ok('{"updateOutcome":"updated"}', 137), timedOut: true } : ok(""),
 	);
+
 	expect(await installClaudePlugins(ctx(run))).toMatchObject({
 		result: "failed",
 		detail: "Could not update a@m. See the log.",
@@ -211,15 +228,19 @@ test("an update stopped at its time limit fails, whatever it printed first", asy
 test("Stop now waits out the plugin being updated and skips the rest", async () => {
 	registry({ "a@m": [{ scope: "user" }], "b@m": [{ scope: "user" }] });
 	const stop = new AbortController();
+
 	const { run, calls } = recordingRun(t.paths, async (argv) => {
 		if (argv[2] === "update" && argv[3] === "a@m") {
 			// The press lands while the first plugin updates; that one is never cut.
 			stop.abort();
 			await Bun.sleep(50);
+
 			return ok('{"updateOutcome":"updated","message":"a@m updated"}');
 		}
+
 		return ok("");
 	});
+
 	const outcome = await installClaudePlugins({ ...ctx(withCancel(run, stop.signal)), cancel: stop.signal });
 	expect(outcome).toMatchObject({ result: "stopped", detail: "Updated 1. New sessions pick them up." });
 	expect(calls.map((c) => c.argv.slice(2, 4).join(" "))).toEqual(["marketplace update", "update a@m"]);

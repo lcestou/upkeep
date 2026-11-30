@@ -15,11 +15,13 @@ import {
 import { dirname, join } from "node:path";
 import type { AppSpec } from "../../shared/types";
 import type { RunOpts, ProcessResult } from "../run";
-import { ok, strictRun, tempHome } from "../testkit";
-import { expandGlob, notePlaced, restoreTree, revertFiles, safePath, takeTree, type TreeCtx } from "./tree";
+import { failure, ok, strictRun, tempHome } from "../testkit";
+import { expandGlob, notePlaced, restoreTree, revertFiles, safePath, takeTree } from "./tree";
+import type { TreeCtx } from "./tree";
 
 let t: ReturnType<typeof tempHome>;
 let app = "";
+
 beforeEach(() => {
 	t = tempHome("tree");
 	app = join(t.paths.home, "app");
@@ -30,12 +32,14 @@ beforeEach(() => {
 	put(join(t.paths.home, "bin/srv"), "srv 1");
 	put(join(t.paths.home, "share/pkg/index.js"), "pkg 1");
 });
+
 afterEach(() => t.cleanup());
 
 function put(file: string, text: string): void {
 	mkdirSync(dirname(file), { recursive: true });
 	writeFileSync(file, text);
 }
+
 const read = (f: string) => readFileSync(f, "utf8");
 
 const spec = (extra: Partial<AppSpec> = {}): AppSpec => ({
@@ -58,32 +62,52 @@ const done = (stdout = ""): ProcessResult => ok(stdout);
 
 /** The fake box: cp, ln, install, mv, rm and git act on the temp tree; anything else throws. */
 function fakeBox() {
-	return strictRun((argv: string[], opts: RunOpts) => {
+	return strictRun((argv: Array<string>, opts: RunOpts) => {
 		const [cmd, ...rest] = argv;
+
 		if (cmd === "cp" && rest[0] === "-a") {
 			cpSync(rest[1] ?? "", rest[2] ?? "", { recursive: true, verbatimSymlinks: true });
+
 			return done();
 		}
+
 		if (cmd === "ln" && rest[0] === "-sfn") {
 			rmSync(rest[2] ?? "", { force: true });
 			symlinkSync(rest[1] ?? "", rest[2] ?? "");
+
 			return done();
 		}
+
 		if (cmd === "install") {
 			cpSync(rest[2] ?? "", rest[3] ?? "");
+
 			return done();
 		}
+
 		if (cmd === "mv" && rest[0] === "-f") {
 			renameSync(rest[1] ?? "", rest[2] ?? "");
+
 			return done();
 		}
-		if (cmd === "rm") return done();
-		if (cmd === "git" && rest[2] === "rev-parse") return done("c0ffee\n");
-		if (cmd === "git") return done();
+
+		if (cmd === "rm") {
+			return done();
+		}
+
+		if (cmd === "git" && rest[2] === "rev-parse") {
+			return done("c0ffee\n");
+		}
+
+		if (cmd === "git") {
+			return done();
+		}
+
 		if (cmd === "bash") {
 			opts.onStart?.(4242);
+
 			return done();
 		}
+
 		return undefined;
 	});
 }
@@ -109,18 +133,23 @@ function expectOld(): void {
 	expect(read(join(app, ".venv/lib.so"))).toBe("venv 1");
 	expect(read(join(app, "cfg-a.json"))).toBe('{"port":1}');
 	expect(readlinkSync(join(app, "active.json"))).toBe("cfg-a.json");
-	for (const p of ["engine", ".venv"])
-		for (const suffix of [".upkeep-live", ".upkeep-failed", ".upkeep-new"])
+
+	for (const p of ["engine", ".venv"]) {
+		for (const suffix of [".upkeep-live", ".upkeep-failed", ".upkeep-new"]) {
 			expect(existsSync(join(app, p + suffix))).toBe(false);
+		}
+	}
 }
 
 test("a restore point keeps a directory, a file and a link, with HEAD and the place target", async () => {
 	const { run } = fakeBox();
+
 	const { point, tree } = await takeTree(spec(), ctx(run), {
 		version: "1.0",
 		at: "2026-11-11T00:00:00Z",
 		vars: { stage: "/s" },
 	});
+
 	expect(tree.kept).toEqual([
 		{ rel: "engine", link: false },
 		{ rel: ".venv", link: false },
@@ -166,6 +195,7 @@ test("restoreTree run twice is the same as once", async () => {
 test("a revert stopped after each of its renames finishes on the next run, and nothing is ever left missing", async () => {
 	const pkg = join(t.paths.home, "share/pkg");
 	const placeDir = spec({ place: [{ from: "{stage}/pkg", to: "~/share/pkg" }] });
+
 	for (let stopAt = 1; stopAt <= 8; stopAt++) {
 		t.cleanup();
 		t = tempHome("tree");
@@ -185,11 +215,17 @@ test("a revert stopped after each of its renames finishes on the next run, and n
 		notePlaced(point, { to: pkg, name: "placed-0" });
 		put(join(pkg, "index.js"), "pkg 2");
 		let n = 0;
+
 		const failing = (a: string, b: string) => {
 			n += 1;
-			if (n === stopAt) throw new Error("power cut");
+
+			if (n === stopAt) {
+				throw new Error("power cut");
+			}
+
 			renameSync(a, b);
 		};
+
 		// oxlint-disable-next-line no-await-in-loop -- each stop point is its own scenario
 		await restoreTree(point, ctx(run, { rename: failing })).catch(() => {});
 		// oxlint-disable-next-line no-await-in-loop -- each stop point is its own scenario
@@ -201,7 +237,7 @@ test("a revert stopped after each of its renames finishes on the next run, and n
 });
 
 test("an undo step reports its pid, and paths and globs stay under the engine's home", async () => {
-	const pids: number[] = [];
+	const pids: Array<number> = [];
 	const { run } = fakeBox();
 	const { point } = await takeTree(spec(), ctx(run), { version: "1.0", at: "x", vars: {} });
 	await revertFiles(point, ctx(run, { onStart: (pid) => pids.push(pid) }));
@@ -215,7 +251,8 @@ test("a copy that fails takes no restore point and leaves no half-written one", 
 	const { run } = strictRun((argv) =>
 		argv[0] === "cp" ? { code: 1, stdout: "", stderr: "No space left on device", timedOut: false } : undefined,
 	);
-	await expect(takeTree(spec(), ctx(run), { version: "1.0", at: "x", vars: {} })).rejects.toThrow(
+
+	expect(await failure(takeTree(spec(), ctx(run), { version: "1.0", at: "x", vars: {} }))).toContain(
 		"cp engine: No space left on device",
 	);
 	expect(existsSync(join(t.paths.data, "backups/app/1.0"))).toBe(false);
@@ -227,12 +264,19 @@ const engineFiles = () =>
 	["a", "b", "c", "bin"].map((f) => (existsSync(join(app, "engine", f)) ? read(join(app, "engine", f)) : null));
 
 test("a cut while .upkeep-live was being deleted: restoreTree puts back the kept copy, and a second run changes nothing", async () => {
-	for (const f of ["a", "b", "c"]) put(join(app, "engine", f), `${f} 1`);
+	for (const f of ["a", "b", "c"]) {
+		put(join(app, "engine", f), `${f} 1`);
+	}
+
 	const { run } = fakeBox();
 	const { point } = await takeTree(spec(), ctx(run), { version: "1.0", at: "x", vars: {} });
 	changeEverything();
+
 	// The delete of the held copy ran at step starting and was cut after removing two of its files.
-	for (const f of ["a", "b"]) rmSync(join(app, "engine.upkeep-live", f));
+	for (const f of ["a", "b"]) {
+		rmSync(join(app, "engine.upkeep-live", f));
+	}
+
 	await restoreTree(point, ctx(run));
 	expect(engineFiles()).toEqual(["a 1", "b 1", "c 1", "engine 1"]);
 	await restoreTree(point, ctx(run));
@@ -257,37 +301,51 @@ test("before the stop, revertFiles renames the held copy back and keep skips it;
 test("a put-back stopped just before its last delete leaves a stale .upkeep-failed, and the next run still finishes", async () => {
 	const pkg = join(t.paths.home, "share/pkg");
 	const { run } = fakeBox();
+
 	const { point } = await takeTree(spec({ place: [{ from: "{stage}/pkg", to: "~/share/pkg" }] }), ctx(run), {
 		version: "1.0",
 		at: "x",
 		vars: {},
 	});
+
 	changeEverything();
 	renameSync(pkg, join(point, "placed-0"));
 	notePlaced(point, { to: pkg, name: "placed-0" });
 	put(join(pkg, "index.js"), "pkg 2");
+
 	// The state a cut leaves after a rename put the path back but before the moved-aside copy was deleted.
-	for (const p of [join(app, ".venv"), join(app, "engine"), pkg]) put(join(`${p}.upkeep-failed`, "stale"), "x");
+	for (const p of [join(app, ".venv"), join(app, "engine"), pkg]) {
+		put(join(`${p}.upkeep-failed`, "stale"), "x");
+	}
+
 	await restoreTree(point, ctx(run));
 	expectOld();
 	expect(read(join(pkg, "index.js"))).toBe("pkg 1");
-	for (const p of [join(app, ".venv"), join(app, "engine"), pkg]) expect(existsSync(`${p}.upkeep-failed`)).toBe(false);
+
+	for (const p of [join(app, ".venv"), join(app, "engine"), pkg]) {
+		expect(existsSync(`${p}.upkeep-failed`)).toBe(false);
+	}
 });
 
 test("keep or hold outside dir, a record path and a version that names a folder are refused before anything is copied", async () => {
 	const { run, calls } = fakeBox();
 	const o = { at: "x", vars: {} };
-	await expect(takeTree(spec({ keep: [".."] }), ctx(run), { ...o, version: "1.0" })).rejects.toThrow("Refused");
-	await expect(takeTree(spec({ keep: ["~/bin"] }), ctx(run), { ...o, version: "1.0" })).rejects.toThrow("Refused");
-	await expect(takeTree(spec({ keep: ["."] }), ctx(run), { ...o, version: "1.0" })).rejects.toThrow("Refused");
+	expect(await failure(takeTree(spec({ keep: [".."] }), ctx(run), { ...o, version: "1.0" }))).toContain("Refused");
+	expect(await failure(takeTree(spec({ keep: ["~/bin"] }), ctx(run), { ...o, version: "1.0" }))).toContain("Refused");
+	expect(await failure(takeTree(spec({ keep: ["."] }), ctx(run), { ...o, version: "1.0" }))).toContain("Refused");
 	expect(calls.filter((c) => c.argv[0] === "cp")).toEqual([]);
-	await expect(
-		takeTree(spec({ keep: [], record: [{ file: "../../x", run: ["v"] }] }), ctx(run), { ...o, version: "1.0" }),
-	).rejects.toThrow("not a plain file name");
+	expect(
+		await failure(
+			takeTree(spec({ keep: [], record: [{ file: "../../x", run: ["v"] }] }), ctx(run), { ...o, version: "1.0" }),
+		),
+	).toContain("not a plain file name");
 	expect(existsSync(join(t.paths.home, "x"))).toBe(false);
-	for (const version of ["..", ".", "", "a/b"])
+
+	for (const version of ["..", ".", "", "a/b"]) {
 		// oxlint-disable-next-line no-await-in-loop -- one version at a time
-		await expect(takeTree(spec(), ctx(run), { ...o, version })).rejects.toThrow("cannot name a restore point");
+		expect(await failure(takeTree(spec(), ctx(run), { ...o, version }))).toContain("cannot name a restore point");
+	}
+
 	expect(readdirSync(join(t.paths.data, "backups/app"))).toEqual([]);
 	expect(() => safePath(t.paths.home, t.paths, { dir: null })).toThrow("Refused");
 	expect(() => safePath(dirname(t.paths.home), t.paths, { dir: null })).toThrow("Refused");
@@ -302,8 +360,11 @@ test("a path through a link that leads outside dir is refused, and a link named 
 	symlinkSync(outside, join(app, "link"));
 	const inApp = { dir: app, under: [app], not: [app] };
 	expect(() => safePath(join(app, "link/victim"), t.paths, inApp)).toThrow("a link inside it leads outside");
-	for (const found of expandGlob("link/*", t.paths, app))
+
+	for (const found of expandGlob("link/*", t.paths, app)) {
 		expect(() => safePath(found, t.paths, inApp)).toThrow("Refused");
+	}
+
 	expect(safePath(join(app, "link"), t.paths, inApp)).toBe(join(app, "link"));
 	expect(safePath(join(app, "new/sub"), t.paths, inApp)).toBe(join(app, "new/sub"));
 	symlinkSync(join(t.paths.home, "nothing-here"), join(app, "dangling"));
@@ -325,11 +386,13 @@ test("a source point carries keep_with_restore: revertFiles leaves settings alon
 	const cfg = join(t.paths.home, ".config/app/app.toml");
 	put(cfg, "port = 1");
 	const { run } = fakeBox();
+
 	const { point } = await takeTree(spec({ keep_with_restore: ["~/.config/app"] }), ctx(run), {
 		version: "1.0",
 		at: "x",
 		vars: {},
 	});
+
 	expect(read(join(point, "upkeep-config/0/app.toml"))).toBe("port = 1");
 	changeEverything();
 	writeFileSync(cfg, "port = 2");
@@ -353,11 +416,13 @@ test("a source point carries keep_with_restore: revertFiles leaves settings alon
 	expect(readdirSync(aside)).toEqual(first);
 	expect(read(join(aside, first[0] ?? "", "0/app.toml"))).toBe("port = 2");
 	// A record may not take the folder the settings live in.
-	await expect(
-		takeTree(spec({ record: [{ file: "upkeep-config", run: ["v"] }] }), ctx(run), {
-			version: "2.0",
-			at: "x",
-			vars: {},
-		}),
-	).rejects.toThrow();
+	expect(
+		await failure(
+			takeTree(spec({ record: [{ file: "upkeep-config", run: ["v"] }] }), ctx(run), {
+				version: "2.0",
+				at: "x",
+				vars: {},
+			}),
+		),
+	).toContain("record upkeep-config: not a plain file name");
 });

@@ -5,9 +5,11 @@ import { dropsSettled, dropTree, sweepTrash } from "./drop";
 import { tempHome } from "./testkit";
 
 let t: ReturnType<typeof tempHome>;
+
 beforeEach(() => {
 	t = tempHome("drop");
 });
+
 afterEach(() => {
 	chmodSync(t.dir, 0o755);
 	t.cleanup();
@@ -17,6 +19,7 @@ afterEach(() => {
 function tree(at: string): string {
 	mkdirSync(join(at, "a/b"), { recursive: true });
 	writeFileSync(join(at, "a/b/f"), "x");
+
 	return at;
 }
 

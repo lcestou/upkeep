@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { CHECK_EVERY_MS, checkDue, startSchedule } from "./schedule";
 
-const H = 3600_000;
+const H = 3_600_000;
 
 test("a check is due once either clock passes the interval, never with Only when I ask", () => {
 	const last = { wall: 0, mono: 0 };

@@ -10,7 +10,7 @@ export function commandFile(home: string): string {
 }
 
 /** A path as one single-quoted shell word; a quote inside it closes the word, adds an escaped quote and reopens. */
-const shellWord = (s: string) => `'${s.replaceAll("'", "'\\''")}'`;
+const shellWord = (s: string) => `'${s.replaceAll("'", String.raw`'\''`)}'`;
 
 /**
  * The `upkeep` script for the install at `root` (the folder that holds `app`). It runs the command line with the
@@ -40,21 +40,39 @@ export function commandScript(root: string): string {
 export function syncCommand(home: string, on: boolean, root: string): boolean {
 	const file = commandFile(home);
 	const stat = lstatSync(file, { throwIfNoEntry: false });
+
 	// Upkeep writes a plain file, so a link (a dangling one included) or a folder there is someone else's.
-	if (stat && !stat.isFile()) return false;
+	if (stat && !stat.isFile()) {
+		return false;
+	}
+
 	const current = stat ? readFileSync(file, "utf8") : null;
-	if (current !== null && !current.includes(MARK)) return false;
+
+	if (current !== null && !current.includes(MARK)) {
+		return false;
+	}
+
 	if (!on) {
-		if (current === null) return false;
+		if (current === null) {
+			return false;
+		}
+
 		rmSync(file);
+
 		return true;
 	}
+
 	const wanted = commandScript(root);
-	if (current === wanted) return false;
+
+	if (current === wanted) {
+		return false;
+	}
+
 	mkdirSync(dirname(file), { recursive: true });
 	const temp = `${file}.upkeep-new`;
 	writeFileSync(temp, wanted);
 	chmodSync(temp, 0o755);
 	renameSync(temp, file);
+
 	return true;
 }

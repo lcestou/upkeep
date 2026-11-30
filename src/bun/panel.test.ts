@@ -14,6 +14,7 @@ import {
 } from "./panel";
 
 const kde = { XDG_CURRENT_DESKTOP: "KDE" };
+
 const reads = (values: Record<string, string>) => (file: string, group: string, key: string) =>
 	values[`${file}/${group}/${key}`] ?? null;
 
@@ -55,8 +56,10 @@ test("GNOME, Cinnamon and an unknown desktop keep the light pictures, and nothin
 	const never = () => {
 		throw new Error("read on a desktop that is not Plasma");
 	};
-	for (const desktop of ["ubuntu:GNOME", "X-Cinnamon", undefined])
+
+	for (const desktop of ["ubuntu:GNOME", "X-Cinnamon", undefined]) {
 		expect(lightPanel({ XDG_CURRENT_DESKTOP: desktop }, never)).toBe(false);
+	}
 });
 
 test("no kreadconfig answers null rather than throwing", () => {
@@ -78,6 +81,7 @@ test("Xfce's panel is dark only with dark mode on and a theme that has a dark va
 
 test("a theme's dark variant is found in ~/.themes or a data folder, by gtk-3.0/gtk-dark.css", () => {
 	const dir = mkdtempSync(join(tmpdir(), "upkeep-theme-"));
+
 	try {
 		mkdirSync(join(dir, "home/.themes/Mine/gtk-3.0"), { recursive: true });
 		writeFileSync(join(dir, "home/.themes/Mine/gtk-3.0/gtk-dark.css"), "");
@@ -97,6 +101,7 @@ test("a theme's dark variant is found in ~/.themes or a data folder, by gtk-3.0/
 test("xfconfQuery answers null where there is no xfconf-query or the setting is unset", () => {
 	const dir = mkdtempSync(join(tmpdir(), "upkeep-xfconf-"));
 	const path = process.env.PATH;
+
 	try {
 		writeFileSync(
 			join(dir, "xfconf-query"),
@@ -118,11 +123,13 @@ test("xfconfQuery answers null where there is no xfconf-query or the setting is 
 function withTools(tools: Record<string, string>, fn: (dir: string) => void) {
 	const dir = mkdtempSync(join(tmpdir(), "upkeep-tools-"));
 	const path = process.env.PATH;
+
 	try {
 		for (const [name, body] of Object.entries(tools)) {
 			writeFileSync(join(dir, name), `#!/bin/sh\n${body}\n`);
 			chmodSync(join(dir, name), 0o755);
 		}
+
 		process.env.PATH = `${dir}:${path}`;
 		fn(dir);
 	} finally {

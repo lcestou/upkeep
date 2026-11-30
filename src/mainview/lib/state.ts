@@ -37,13 +37,24 @@ export function isStruck(app: Pick<AppState, "status" | "skipped">): boolean {
 
 /** The app's progress through its own stages, 0 to 1, weighting each stage by its measured share. */
 export function progressOf(app: AppState): number {
-	if (app.status === "done") return 1;
-	if (app.status !== "working") return 0;
+	if (app.status === "done") {
+		return 1;
+	}
+
+	if (app.status !== "working") {
+		return 0;
+	}
+
 	let sum = 0;
+
 	for (const { id, weight } of app.stages) {
-		if (id === app.stage) return (sum + (weight * (app.stagePct ?? 50)) / 100) / 100;
+		if (id === app.stage) {
+			return (sum + (weight * (app.stagePct ?? 50)) / 100) / 100;
+		}
+
 		sum += weight;
 	}
+
 	return sum / 100;
 }
 

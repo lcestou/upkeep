@@ -14,16 +14,17 @@
 export interface Entry {
 	english: string;
 	translation: string;
-	files: string[];
+	files: Array<string>;
 	plural?: string;
-	forms?: string[];
+	forms?: Array<string>;
 }
 
 /** The text of a `msgid` or `msgstr`, which a `.po` file may wrap over several quoted lines, with its backslash escapes read. */
 function unquote(lines: string): string {
 	const quoted = [...lines.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map(([, text]) => text);
+
 	// One pass, so an escaped backslash followed by an n stays a backslash and an n, never a line break.
-	return quoted.join("").replace(/\\(.)/g, (_, c: string) => (c === "n" ? "\n" : c));
+	return quoted.join("").replaceAll(/\\(.)/g, (_, c: string) => (c === "n" ? "\n" : c));
 }
 
 /**
@@ -31,23 +32,31 @@ function unquote(lines: string): string {
  * @param text The contents of a `.po` file
  * @returns Its entries in file order
  */
-export function parseCatalog(text: string): Entry[] {
+export function parseCatalog(text: string): Array<Entry> {
 	return text
 		.split("\n\n")
 		.slice(1)
 		.flatMap((block) => {
 			const files = [...block.matchAll(/^#: (.+)$/gm)].flatMap(([, list]) => (list ?? "").split(" "));
 			const count = /^msgid ([\s\S]*?)\nmsgid_plural ([\s\S]*?)\n(msgstr\[0\] [\s\S]*)$/m.exec(block);
+
 			if (count) {
 				const forms = (count[3] ?? "")
 					.split(/^msgstr\[\d+\] /m)
 					.slice(1)
 					.map(unquote);
+
 				const translation = forms.every((form) => form.trim()) ? forms.join("\n") : "";
+
 				return [{ english: unquote(count[1] ?? ""), plural: unquote(count[2] ?? ""), translation, forms, files }];
 			}
+
 			const parts = /^msgid ([\s\S]*?)\nmsgstr ([\s\S]*)$/m.exec(block);
-			if (!parts) return [];
+
+			if (!parts) {
+				return [];
+			}
+
 			return [{ english: unquote(parts[1] ?? ""), translation: unquote(parts[2] ?? ""), files }];
 		});
 }

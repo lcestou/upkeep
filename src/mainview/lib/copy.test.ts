@@ -330,6 +330,7 @@ test("every label in the copy tables is words, read through its getter", () => {
 		PACKAGES_FROM,
 		CHECK_EVERY,
 	];
+
 	const labels = [...JSON.stringify(tables).matchAll(/:"((?:[^"\\]|\\.)*)"/g)].map((m) => m[1] ?? "");
 	expect(labels.length).toBeGreaterThan(150);
 	expect(labels.filter((l) => !/\p{L}/u.test(l))).toEqual([]);
@@ -499,6 +500,7 @@ test("browser access's words, every one a sentence or a label, and its three lin
 		const value = text.get?.();
 		expect(typeof value === "string" && value.length > 0, key).toBe(true);
 	}
+
 	expect(BROWSER.group).toBe("Browser access");
 	expect(BROWSER.showQr).toBe("Show QR code");
 	expect(browserPortTaken(8753)).toBe("Port 8753 is in use by another program. Pick another port.");

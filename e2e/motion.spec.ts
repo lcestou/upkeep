@@ -3,14 +3,17 @@ import { expect, load, sentence, test } from "./helpers";
 test("with reduced motion every state is still reached", async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: "reduce" });
 	await load(page, "fixture&speed=4");
+
 	const sweep = await page.evaluate(() => {
 		const el = document.createElement("div");
 		el.className = "btn";
 		document.body.append(el);
 		const d = getComputedStyle(el).transitionDuration;
 		el.remove();
+
 		return d;
 	});
+
 	expect(Number.parseFloat(sweep)).toBeLessThan(0.01);
 	await page.getByTestId("open-fd").click();
 	await expect(page.getByTestId("detail-fd")).toBeVisible();

@@ -1,9 +1,13 @@
 {
-	"extends": "./.hutch/devkit/tsconfig.json",
 	"compilerOptions": {
-		// Electrobun's generated .hutch/devkit/tsconfig.json sets baseUrl, which TypeScript 6 deprecates and 7
-		// removes. This silences 6; moving to 7 waits on Electrobun dropping it.
-		"ignoreDeprecations": "6.0",
+		// Electrobun's generated .hutch/devkit/tsconfig.json sets baseUrl, which TypeScript 7 removes, and tsrs
+		// (TypeScript 7, the type-aware lint's backend) rejects the whole config over it. So this file does not
+		// extend that one: it maps the three entries Upkeep imports to the same files the generated paths name.
+		"paths": {
+			"electrobun": ["./.hutch/devkit/api/sdks/main/index.ts"],
+			"electrobun/main": ["./.hutch/devkit/api/sdks/main/index.ts"],
+			"electrobun/view": ["./.hutch/devkit/api/browser/index.ts"]
+		},
 		"target": "ESNext",
 		"module": "ESNext",
 		"moduleResolution": "bundler",
@@ -26,6 +30,6 @@
 		"allowImportingTsExtensions": true,
 		"skipLibCheck": true
 	},
-	"include": ["src", "scripts", "e2e", "tools", "electrobun.config.ts", "vite.config.ts", "playwright.config.ts"],
+	"include": ["src", "scripts", "e2e", "tools", "electrobun.config.ts", "vite.config.ts", "playwright.config.ts", "oxlint.config.ts"],
 	"exclude": ["node_modules", "dist", "build", "artifacts"]
 }

@@ -23,10 +23,12 @@ health = "http://127.0.0.1:9/health"
 const HOUR = 3_600_000;
 
 let t: ReturnType<typeof tempHome>;
+
 beforeEach(() => {
 	t = tempHome("engine-probation");
 	mkdirSync(join(t.dir, "proc"));
 });
+
 afterEach(() => t.cleanup());
 
 /**
@@ -40,48 +42,66 @@ async function setup() {
 	writeFileSync(version, "1.0.0");
 	script(join(bin, "tool"), `read -r v < "${version}"; echo "tool $v"`);
 	script(join(bin, "tool-set"), `echo "$1" > "${version}"`);
+
 	const m = {
 		latest: "1.1.0",
 		clock: Date.parse("2026-11-20T12:00:00Z"),
-		crashes: [] as number[],
+		crashes: [] as Array<number>,
 		active: "active",
 		restarts: 2,
 		healthy: true,
-		reads: [] as string[],
+		reads: [] as Array<string>,
 	};
+
 	// The update writes the version the last check was offered.
 	const offered = join(t.dir, "tool-offered");
 	script(join(bin, "tool-up"), `cp "${offered}" "${version}"`);
 	const dest = join(bin, "tool");
+
 	const fetch: FetchLike = async (url) => {
 		if (url.includes("registry.npmjs.org")) {
 			writeFileSync(offered, m.latest);
+
 			return Response.json({ version: m.latest });
 		}
+
 		if (url === "http://127.0.0.1:9/health") {
 			m.reads.push("health");
+
 			return new Response("", { status: m.healthy ? 200 : 503 });
 		}
+
 		return new Response("missing", { status: 404 });
 	};
+
 	const { run } = recordingRun(t.paths, (argv) => {
 		if (argv[0] === "journalctl") {
 			m.reads.push("journal");
+
 			return ok(
 				m.crashes
 					.map((at) => JSON.stringify({ COREDUMP_EXE: dest, __REALTIME_TIMESTAMP: String(at * 1000) }))
 					.join("\n"),
 			);
 		}
+
 		if (argv[0] === "systemctl") {
 			m.reads.push(argv.join(" "));
+
 			return ok(`ActiveState=${m.active}\nNRestarts=${m.restarts}\n`);
 		}
-		if (argv[0] === "gh") return { code: 1, stdout: "", stderr: "", timedOut: false };
-		if (["flatpak", "snap", "apt-cache"].includes(argv[0] ?? ""))
+
+		if (argv[0] === "gh") {
+			return { code: 1, stdout: "", stderr: "", timedOut: false };
+		}
+
+		if (["flatpak", "snap", "apt-cache"].includes(argv[0] ?? "")) {
 			return { code: 127, stdout: "", stderr: "", timedOut: false };
+		}
+
 		return undefined;
 	});
+
 	const engine = createEngine({
 		paths: t.paths,
 		seedManifest: join(t.dir, "seed.toml"),
@@ -93,11 +113,15 @@ async function setup() {
 		version: "9.9.9",
 		freeBytes: () => 1e12,
 	});
-	const logs: string[] = [];
+
+	const logs: Array<string> = [];
 	engine.subscribe((e) => {
-		if (e.type === "log") logs.push(e.line.text);
+		if (e.type === "log") {
+			logs.push(e.line.text);
+		}
 	});
 	await engine.check();
+
 	return { engine, m, logs, run, fetch };
 }
 
@@ -135,6 +159,7 @@ test("an update starts a probation with the unit's restart count, and a crash af
 	await engine.check();
 	expect(row(engine)?.watch).toEqual({ sign: "crash", from: "1.0.0", to: "1.1.0", at: rec?.at ?? "", crashes: 1 });
 	expect(logs).toContain("Watching Tool: crash sign since 1.1.0");
+
 	// The sign is kept in state, so a new engine (the next start) shows it from its first check.
 	const again = createEngine({
 		paths: t.paths,
@@ -145,6 +170,7 @@ test("an update starts a probation with the unit's restart count, and a crash af
 		now: () => new Date(m.clock),
 		version: "9.9.9",
 	});
+
 	await again.check();
 	expect(row(again)?.watch?.sign).toBe("crash");
 });
@@ -284,9 +310,11 @@ test("turning Watch updated apps off takes every sign down at once, and on puts 
 	await update(engine);
 	m.active = "failed";
 	await engine.check();
-	const seen: (string | undefined)[] = [];
+	const seen: Array<string | undefined> = [];
 	engine.subscribe((e) => {
-		if (e.type === "app" && e.app.key === "tool") seen.push(e.app.watch?.sign);
+		if (e.type === "app" && e.app.key === "tool") {
+			seen.push(e.app.watch?.sign);
+		}
 	});
 	engine.setSettings({ watchUpdates: false });
 	expect(row(engine)?.watch).toBeUndefined();

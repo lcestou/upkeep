@@ -1,13 +1,13 @@
 import type { Settings, WindowButton, WindowChrome } from "../shared/types";
 
-const KNOWN: WindowButton[] = ["close", "minimize", "maximize"];
+const KNOWN: Array<WindowButton> = ["close", "minimize", "maximize"];
 
-export type SystemLayout = { side: "left" | "right"; order: WindowButton[] };
+export type SystemLayout = { side: "left" | "right"; order: Array<WindowButton> };
 
 const DEFAULT_LAYOUT: SystemLayout = { side: "right", order: ["minimize", "maximize", "close"] };
 
 /** Keeps only the button names the app knows, in the order given; anything else (such as `appmenu`) is dropped. */
-function pick(part: string): WindowButton[] {
+function pick(part: string): Array<WindowButton> {
 	return part
 		.split(",")
 		.map((p) => p.trim())
@@ -19,15 +19,32 @@ function pick(part: string): WindowButton[] {
  * The side that holds the close button is the side the owner reaches for, so that side wins.
  */
 export function parseButtonLayout(raw: string): SystemLayout {
-	const text = raw.trim().replace(/^'|'$/g, "");
-	if (!text.includes(":")) return DEFAULT_LAYOUT;
+	const text = raw.trim().replaceAll(/^'|'$/g, "");
+
+	if (!text.includes(":")) {
+		return DEFAULT_LAYOUT;
+	}
+
 	const [left = "", right = ""] = text.split(":");
 	const l = pick(left);
 	const r = pick(right);
-	if (l.includes("close")) return { side: "left", order: l };
-	if (r.includes("close")) return { side: "right", order: r };
-	if (l.length > 0) return { side: "left", order: l };
-	if (r.length > 0) return { side: "right", order: r };
+
+	if (l.includes("close")) {
+		return { side: "left", order: l };
+	}
+
+	if (r.includes("close")) {
+		return { side: "right", order: r };
+	}
+
+	if (l.length > 0) {
+		return { side: "left", order: l };
+	}
+
+	if (r.length > 0) {
+		return { side: "right", order: r };
+	}
+
 	return DEFAULT_LAYOUT;
 }
 
@@ -40,8 +57,7 @@ const KDE_BUTTONS = new Map<string, WindowButton>([
 
 /** The button names for a run of KWin's letters, in their order, joined as gsettings joins them. */
 const kdeNames = (letters: string) =>
-	[...letters]
-		.map((c) => KDE_BUTTONS.get(c))
+	Array.from(letters, (c) => KDE_BUTTONS.get(c))
 		.filter((b) => b !== undefined)
 		.join(",");
 
@@ -54,7 +70,7 @@ export function kdeButtonLayout(left: string | null, right: string | null): stri
 }
 
 /** The same buttons mirrored for the other side: close stays nearest the window's edge. */
-function mirrored(order: WindowButton[]): WindowButton[] {
+function mirrored(order: Array<WindowButton>): Array<WindowButton> {
 	return order.toReversed();
 }
 
@@ -71,5 +87,6 @@ export function windowChrome(
 	const side = settings.buttons === "auto" ? system.side : settings.buttons;
 	const order = side === system.side ? system.order : mirrored(system.order);
 	const own = settings.frame === "own";
+
 	return { own, side, order, maximized, rounded: own && settings.corners === "rounded", gpuAtStart };
 }

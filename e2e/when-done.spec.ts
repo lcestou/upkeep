@@ -2,7 +2,7 @@ import type { Page } from "playwright/test";
 import { expect, load, test } from "./helpers";
 
 /** What the fixture recorded of the window's presses; a power action at zero only lands here. */
-const ops = (page: Page) => page.evaluate(() => (globalThis as { upkeepOps?: string[] }).upkeepOps ?? []);
+const ops = (page: Page) => page.evaluate(() => (globalThis as { upkeepOps?: Array<string> }).upkeepOps ?? []);
 
 /** The labels the when-done box offers, in order. */
 const offered = (page: Page) => page.getByTestId("when-done").locator("option").allTextContents();

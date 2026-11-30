@@ -20,13 +20,18 @@ export function signinValue(token: string): string {
 export function sameSecret(a: string, b: string): boolean {
 	const x = Buffer.from(a);
 	const y = Buffer.from(b);
+
 	return x.length === y.length && timingSafeEqual(x, y);
 }
 
 /** The sign-in a WebSocket offered in Sec-WebSocket-Protocol, or null when it did not also offer SUBPROTOCOL. */
 export function signinFromProtocols(header: string | null): string | null {
 	const offered = (header ?? "").split(",").map((p) => p.trim());
-	if (!offered.includes(SUBPROTOCOL)) return null;
+
+	if (!offered.includes(SUBPROTOCOL)) {
+		return null;
+	}
+
 	return offered.find((p) => p.startsWith("s."))?.slice(2) ?? null;
 }
 
@@ -37,7 +42,10 @@ export function hostAllowed(host: string | null, allowed: ReadonlySet<string>): 
 
 /** Whether the Origin header is exactly one of the allowed origins. Absent, "null" and anything that is not an origin are false. */
 export function originAllowed(origin: string | null, allowed: ReadonlySet<string>): boolean {
-	if (origin === null) return false;
+	if (origin === null) {
+		return false;
+	}
+
 	try {
 		return new URL(origin).origin === origin && allowed.has(origin.toLowerCase());
 	} catch {
@@ -50,8 +58,9 @@ export function originAllowed(origin: string | null, allowed: ReadonlySet<string
  * because behind a proxy every request has the proxy's address; so one person's wrong links pause everyone's.
  */
 export function createThrottle(max: number, windowMs: number, pauseMs: number, now: () => number) {
-	let fails: number[] = [];
+	let fails: Array<number> = [];
 	let until = 0;
+
 	return {
 		/** True while sign-ins are paused; a paused try is not counted again. */
 		paused: () => now() < until,
@@ -59,6 +68,7 @@ export function createThrottle(max: number, windowMs: number, pauseMs: number, n
 		fail(): void {
 			const t = now();
 			fails = [...fails.filter((f) => t - f < windowMs), t];
+
 			if (fails.length >= max) {
 				until = t + pauseMs;
 				fails = [];

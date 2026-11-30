@@ -38,6 +38,7 @@ test("a bug report opens a new issue with the version and the system filled in, 
 		osRelease: 'PRETTY_NAME="Odd & Name #1"\n',
 		env: { XDG_CURRENT_DESKTOP: "GNOME", XDG_SESSION_TYPE: "wayland" },
 	});
+
 	expect(url.startsWith(`${HOME}/issues/new?body=`)).toBe(true);
 	// Nothing in the system's own name can end the body or start another parameter.
 	expect(url.slice(url.indexOf("?") + 1)).not.toMatch(/[&#\s]/);

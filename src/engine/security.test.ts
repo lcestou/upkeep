@@ -13,9 +13,12 @@ import {
 } from "./security";
 import { tempHome } from "./testkit";
 
-const homes: string[] = [];
+const homes: Array<string> = [];
+
 afterEach(() => {
-	for (const h of homes.splice(0)) rmSync(h, { recursive: true, force: true });
+	for (const h of homes.splice(0)) {
+		rmSync(h, { recursive: true, force: true });
+	}
 });
 
 test("notes name CVE and GHSA IDs once each, in one spelling, note by note", () => {
@@ -23,6 +26,7 @@ test("notes name CVE and GHSA IDs once each, in one spelling, note by note", () 
 		"- Fix a path bug (cve-2026-12345, GHSA-ABCD-2345-wxyz)\n- See CVE-2026-12345 again",
 		"Also CVE-2025-1234567.",
 	]);
+
 	expect(r.ids).toEqual(["CVE-2026-12345", "GHSA-abcd-2345-wxyz", "CVE-2025-1234567"]);
 	expect(r.words).toBe(false);
 });
@@ -36,8 +40,10 @@ test("the words count only when they clearly mean a security fix", () => {
 		"Several security vulnerabilities fixed",
 		"See the security advisory",
 		"Important security update",
-	])
+	]) {
 		expect(scanNotes([line]).words, line).toBe(true);
+	}
+
 	for (const line of [
 		"## Security",
 		"Updated the security policy",
@@ -46,8 +52,9 @@ test("the words count only when they clearly mean a security fix", () => {
 		"Non-security update to the docs",
 		"No known vulnerabilities in this release",
 		"Works with security software installed",
-	])
+	]) {
 		expect(scanNotes([line]).words, line).toBe(false);
+	}
 });
 
 const ADVISORIES = [
@@ -85,6 +92,7 @@ test("an OSV vulnerability counts when it is fixed at or below latest, and a GIT
 			{ id: "NO-RANGES", affected: [{}] },
 		],
 	};
+
 	expect(osvIds(body, "1.3.0", "1.5.0")).toEqual(["PYSEC-2026-1"]);
 	expect(osvIds({}, "1.3.0", "1.5.0")).toEqual([]);
 });
@@ -106,13 +114,16 @@ test("packages, repos and pages each source answers for", () => {
 });
 
 /** A fake network that answers each URL from answers, and records what was asked. */
-function fakeFetch(answers: Record<string, () => Response>): { fetch: FetchLike; asked: string[] } {
-	const asked: string[] = [];
+function fakeFetch(answers: Record<string, () => Response>): { fetch: FetchLike; asked: Array<string> } {
+	const asked: Array<string> = [];
+
 	const fetch: FetchLike = (url) => {
 		asked.push(url);
 		const answer = Object.entries(answers).find(([k]) => url.startsWith(k))?.[1];
+
 		return answer ? Promise.resolve(answer()) : Promise.reject(new Error("offline"));
 	};
+
 	return { fetch, asked };
 }
 
@@ -122,6 +133,7 @@ const API = "https://api.example.test";
 function github(fetch: FetchLike) {
 	const t = tempHome("upkeep-sec-");
 	homes.push(t.dir);
+
 	return { cacheDir: t.paths.cache, fetch, api: API };
 }
 
@@ -129,10 +141,12 @@ test("the sources combine, with notes first and each ID once", async () => {
 	const { fetch, asked } = fakeFetch({
 		[`${API}/repos/o/r/security-advisories`]: () => Response.json(ADVISORIES),
 	});
+
 	const r = await lookSecurity({ repo: "o/r" }, "1.1.0", "1.2.0", ["Fixes CVE-2026-0001"], {
 		fetch,
 		github: github(fetch),
 	});
+
 	expect(r).toEqual({
 		complete: true,
 		fix: {
@@ -147,8 +161,10 @@ test("the sources combine, with notes first and each ID once", async () => {
 
 test("OSV is asked with the installed version for a package source", async () => {
 	let sent = "";
+
 	const fetch: FetchLike = (url, init) => {
-		sent = `${url} ${String(init?.body)}`;
+		sent = `${url} ${typeof init?.body === "string" ? init.body : ""}`;
+
 		return Promise.resolve(
 			Response.json({
 				vulns: [
@@ -157,6 +173,7 @@ test("OSV is asked with the installed version for a package source", async () =>
 			}),
 		);
 	};
+
 	const r = await lookSecurity({ latest: "npm:wrangler" }, "4.0.0", "4.2.0", [], { fetch, github: null });
 	expect(sent).toBe(`${OSV_QUERY} {"package":{"ecosystem":"npm","name":"wrangler"},"version":"4.0.0"}`);
 	expect(r.fix?.ids.map((i) => i.id)).toEqual(["GHSA-pppp-qqqq-rrrr"]);
@@ -191,10 +208,12 @@ test("an unreachable source is no flag and an incomplete look; an error answer c
 		fix: null,
 		complete: false,
 	});
+
 	const refused = fakeFetch({
 		[`${API}/repos/o/r/`]: () => new Response("Not Found", { status: 404 }),
 		[OSV_QUERY]: () => new Response("bad", { status: 400 }),
 	});
+
 	expect(
 		await lookSecurity({ repo: "o/r", latest: "pypi:x" }, "1.0", "1.1", [], {
 			fetch: refused.fetch,

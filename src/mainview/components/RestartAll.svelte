@@ -5,7 +5,7 @@
 	import type { Model } from "../lib/model.svelte";
 	import { tick } from "svelte";
 
-	let { apps, model }: { apps: AppState[]; model: Model } = $props();
+	let { apps, model }: { apps: Array<AppState>; model: Model } = $props();
 
 	const can = $derived(apps.filter((a) => a.canRestart));
 	const closing = $derived(can.filter((a) => a.closes).map((a) => a.name));
@@ -16,7 +16,10 @@
 
 	/** Asks first when a desktop app would close, else restarts straight away. */
 	async function start() {
-		if (closing.length === 0) return restart();
+		if (closing.length === 0) {
+			return restart();
+		}
+
 		asking = true;
 		await tick();
 		notNowBtn?.focus();
@@ -30,21 +33,27 @@
 		asking = false;
 		busy = true;
 		problem = null;
-		const done: string[] = [];
+		const done: Array<string> = [];
+
 		try {
 			for (const a of can) {
 				// oxlint-disable-next-line no-await-in-loop -- one restart at a time is the point
 				const res = await model.send("restartApp", { key: a.key });
+
 				if (!res?.ok) {
 					problem = res?.detail ?? null;
 					break;
 				}
+
 				done.push(a.name);
 			}
 		} finally {
 			busy = false;
 		}
-		if (done.length > 0) model.flash("notice", restartedNote(done));
+
+		if (done.length > 0) {
+			model.flash("notice", restartedNote(done));
+		}
 	}
 </script>
 

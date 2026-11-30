@@ -4,14 +4,19 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { claimInstance } from "./instance";
 
-const dirs: string[] = [];
+const dirs: Array<string> = [];
+
 function socketPath(): string {
 	const dir = mkdtempSync(join(tmpdir(), "upkeep-instance-"));
 	dirs.push(dir);
+
 	return join(dir, "upkeep.sock");
 }
+
 afterEach(() => {
-	for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+	for (const dir of dirs.splice(0)) {
+		rmSync(dir, { recursive: true, force: true });
+	}
 });
 
 test("the first claim is primary, the second asks it to show and steps aside", async () => {

@@ -4,7 +4,8 @@ import type { AppSpec, Watch, WatchSign } from "../shared/types";
 import type { FetchLike } from "./github";
 import { installedFiles } from "./kinds/release";
 import { isRecord } from "./manifest";
-import { expandHome, type Paths } from "./paths";
+import { expandHome } from "./paths";
+import type { Paths } from "./paths";
 import type { Run } from "./run";
 
 /** How long an app stays on probation after Upkeep updated it. */
@@ -31,7 +32,7 @@ export type Probation = {
 	from: string | null;
 	to: string | null;
 	restarts: Record<string, number>;
-	failed: string[];
+	failed: Array<string>;
 	misses: number;
 	sign?: WatchSign;
 	crashes?: number;
@@ -45,17 +46,27 @@ export type Unit = { name: string; user: boolean };
  * `[sudo [-n]] systemctl [flags] <verb> [flags] <unit>`. The unit is the last word that is not a flag. A table that
  * restarts its service some other way (a script, a container tool) names none, and its service is not watched.
  */
-export function unitsOf(spec: AppSpec): Unit[] {
+export function unitsOf(spec: AppSpec): Array<Unit> {
 	const out = new Map<string, Unit>();
+
 	for (const argv of [spec.restart, ...(spec.serve ?? []).map((s) => s.active)]) {
 		const words = (argv ?? []).filter((w) => w !== "sudo" && w !== "-n");
-		if (basename(words[0] ?? "") !== "systemctl") continue;
+
+		if (basename(words[0] ?? "") !== "systemctl") {
+			continue;
+		}
+
 		const name = words.slice(1).findLast((w) => !w.startsWith("-"));
 		const verb = words.slice(1).find((w) => !w.startsWith("-"));
-		if (!name || name === verb) continue;
+
+		if (!name || name === verb) {
+			continue;
+		}
+
 		const user = words.includes("--user");
 		out.set(`${user ? "user" : "system"}:${name}`, { name, user });
 	}
+
 	return [...out.values()];
 }
 
@@ -72,10 +83,18 @@ export async function readUnit(run: Run, u: Unit): Promise<{ active: string; res
 			["systemctl", ...(u.user ? ["--user"] : []), "show", "-p", "ActiveState", "-p", "NRestarts", u.name],
 			{ timeoutMs: 5000 },
 		);
-		if (r.code !== 0) return null;
+
+		if (r.code !== 0) {
+			return null;
+		}
+
 		const field = (k: string) => new RegExp(`^${k}=(.*)$`, "m").exec(r.stdout)?.[1]?.trim() ?? "";
 		const restarts = field("NRestarts");
-		if (!/^\d+$/.test(restarts)) return null;
+
+		if (!/^\d+$/.test(restarts)) {
+			return null;
+		}
+
 		return { active: field("ActiveState"), restarts: Number(restarts) };
 	} catch {
 		return null;
@@ -90,13 +109,22 @@ export async function restartBaseline(run: Run, spec: AppSpec): Promise<Pick<Pro
 	const units = unitsOf(spec);
 	const read = await Promise.all(units.map((u) => readUnit(run, u)));
 	const restarts: Record<string, number> = {};
-	const failed: string[] = [];
+	const failed: Array<string> = [];
+
 	for (const [i, u] of units.entries()) {
 		const r = read[i];
-		if (!r) continue;
+
+		if (!r) {
+			continue;
+		}
+
 		restarts[unitKey(u)] = r.restarts;
-		if (r.active === "failed") failed.push(unitKey(u));
+
+		if (r.active === "failed") {
+			failed.push(unitKey(u));
+		}
 	}
+
 	return { restarts, failed };
 }
 
@@ -109,8 +137,9 @@ export type Crash = { exe: string; at: number };
  * Anything the journal cannot give (journalctl missing, no access to the system journal, nothing logged) is no
  * crashes, never an error. A field the journal stores as bytes (not UTF-8) is skipped with its entry.
  */
-export async function readCrashes(run: Run, sinceMs: number): Promise<Crash[]> {
-	let stdout = "";
+export async function readCrashes(run: Run, sinceMs: number): Promise<Array<Crash>> {
+	let stdout: string;
+
 	try {
 		const r = await run(
 			[
@@ -126,25 +155,44 @@ export async function readCrashes(run: Run, sinceMs: number): Promise<Crash[]> {
 			],
 			{ timeoutMs: 10_000 },
 		);
-		if (r.code !== 0) return [];
+
+		if (r.code !== 0) {
+			return [];
+		}
+
 		stdout = r.stdout;
 	} catch {
 		return [];
 	}
-	const out: Crash[] = [];
+
+	const out: Array<Crash> = [];
+
 	for (const line of stdout.split("\n")) {
 		let e: unknown;
+
 		try {
 			e = JSON.parse(line);
 		} catch {
 			continue;
 		}
-		if (!isRecord(e)) continue;
+
+		if (!isRecord(e)) {
+			continue;
+		}
+
 		const { COREDUMP_EXE: exe, COREDUMP_CMDLINE: cmdline, __REALTIME_TIMESTAMP: at } = e;
-		if (typeof exe !== "string" || typeof at !== "string" || !/^\d+$/.test(at)) continue;
-		if (typeof cmdline === "string" && /(^|\s)--type=/.test(cmdline)) continue;
+
+		if (typeof exe !== "string" || typeof at !== "string" || !/^\d+$/.test(at)) {
+			continue;
+		}
+
+		if (typeof cmdline === "string" && /(^|\s)--type=/.test(cmdline)) {
+			continue;
+		}
+
 		out.push({ exe, at: Math.floor(Number(at) / 1000) });
 	}
+
 	return out;
 }
 
@@ -154,42 +202,56 @@ export async function readCrashes(run: Run, sinceMs: number): Promise<Crash[]> {
  * shortcut: an AppImage runs from its own mount under /tmp, so its crashes never match dest; matching the mount needs
  * the dump's environment, which is large to read on every check.
  */
-export function crashPaths(spec: AppSpec, paths: Pick<Paths, "home">): string[] {
-	if (!spec.dest) return [];
+export function crashPaths(spec: AppSpec, paths: Pick<Paths, "home">): Array<string> {
+	if (!spec.dest) {
+		return [];
+	}
+
 	const dest = expandHome(spec.dest, paths.home);
 	const out = new Set<string>();
+
 	for (const f of installedFiles(spec, dest, paths.home)) {
 		out.add(f);
+
 		try {
 			out.add(realpathSync(f));
 		} catch {
 			// gone or unreadable: its written path is all there is
 		}
 	}
+
 	return [...out];
 }
 
 /** Whether a crashed program is one of these paths or sits under one of them. */
-export const isOwn = (exe: string, own: string[]) => own.some((p) => exe === p || exe.startsWith(`${p}/`));
+export const isOwn = (exe: string, own: Array<string>) => own.some((p) => exe === p || exe.startsWith(`${p}/`));
 
 /**
  * Whether the app crashed more since the update than in the same length of time before it: 0 before and 1 after is
  * a sign, 2 and 2 is not. Returns the count since the update too.
  */
 export function crashSign(
-	crashes: Crash[],
-	own: string[],
+	crashes: Array<Crash>,
+	own: Array<string>,
 	updatedAt: number,
 	now: number,
 ): { after: number; sign: boolean } {
 	const span = now - updatedAt;
 	let before = 0;
 	let after = 0;
+
 	for (const c of crashes) {
-		if (!isOwn(c.exe, own)) continue;
-		if (c.at >= updatedAt && c.at <= now) after += 1;
-		else if (c.at >= updatedAt - span && c.at < updatedAt) before += 1;
+		if (!isOwn(c.exe, own)) {
+			continue;
+		}
+
+		if (c.at >= updatedAt && c.at <= now) {
+			after += 1;
+		} else if (c.at >= updatedAt - span && c.at < updatedAt) {
+			before += 1;
+		}
 	}
+
 	return { after, sign: after > before };
 }
 
@@ -211,6 +273,7 @@ export function serviceSign(
 export async function healthAnswers(fetch: FetchLike, url: string, timeoutMs = HEALTH_TIMEOUT_MS): Promise<boolean> {
 	try {
 		const res = await fetch(url, { method: "GET", signal: AbortSignal.timeout(timeoutMs) });
+
 		return res.ok;
 	} catch {
 		return false;
@@ -228,26 +291,48 @@ export type LookDeps = { run: Run; fetch: FetchLike; paths: Pick<Paths, "home">;
  * crash count is refreshed, and a health miss counts toward two in a row (an answer resets it). The first sign found
  * is the one kept; crashes are looked at first.
  */
-export async function look(spec: AppSpec, p: Probation, crashes: Crash[], deps: LookDeps): Promise<Probation> {
+export async function look(spec: AppSpec, p: Probation, crashes: Array<Crash>, deps: LookDeps): Promise<Probation> {
 	const next: Probation = { ...p, restarts: { ...p.restarts }, failed: [...p.failed] };
 	const at = Date.parse(p.at);
 	const c = crashSign(crashes, crashPaths(spec, deps.paths), at, deps.now.getTime());
-	if (c.after > 0) next.crashes = c.after;
-	if (c.sign) next.sign ??= "crash";
+
+	if (c.after > 0) {
+		next.crashes = c.after;
+	}
+
+	if (c.sign) {
+		next.sign ??= "crash";
+	}
+
 	const units = unitsOf(spec);
 	const read = await Promise.all(units.map((u) => readUnit(deps.run, u)));
+
 	for (const [i, u] of units.entries()) {
 		const r = read[i];
-		if (!r) continue;
-		if (serviceSign(r, p.restarts[unitKey(u)], p.failed.includes(unitKey(u)))) next.sign ??= "service";
+
+		if (!r) {
+			continue;
+		}
+
+		if (serviceSign(r, p.restarts[unitKey(u)], p.failed.includes(unitKey(u)))) {
+			next.sign ??= "service";
+		}
+
 		// Seen out of failed since the update: a later failure is the new version's, so it counts.
-		if (r.active !== "failed") next.failed = next.failed.filter((k) => k !== unitKey(u));
+		if (r.active !== "failed") {
+			next.failed = next.failed.filter((k) => k !== unitKey(u));
+		}
 	}
+
 	if (spec.health) {
 		const ok = await healthAnswers(deps.fetch, spec.health, deps.healthTimeoutMs);
 		next.misses = ok ? 0 : p.misses + 1;
-		if (next.misses >= 2) next.sign ??= "health";
+
+		if (next.misses >= 2) {
+			next.sign ??= "health";
+		}
 	}
+
 	return next;
 }
 
@@ -256,8 +341,15 @@ export async function look(spec: AppSpec, p: Probation, crashes: Crash[], deps: 
  * record kept past them until the next check shows nothing); versions and times as the record keeps them.
  */
 export function watchOf(p: Probation | undefined, now: Date): Watch | undefined {
-	if (!p?.sign || expired(p, now)) return undefined;
+	if (!p?.sign || expired(p, now)) {
+		return undefined;
+	}
+
 	const w: Watch = { sign: p.sign, from: p.from, to: p.to, at: p.at };
-	if (p.sign === "crash" && p.crashes) w.crashes = p.crashes;
+
+	if (p.sign === "crash" && p.crashes) {
+		w.crashes = p.crashes;
+	}
+
 	return w;
 }

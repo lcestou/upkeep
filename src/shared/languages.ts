@@ -31,16 +31,20 @@ export function isLanguage(v: string | null | undefined): v is LanguageCode {
  * The first of the preferred tags Upkeep has, by its primary subtag (`es-MX` and `es_MX.UTF-8` count as `es`);
  * English when none is. A tag of `C` or `POSIX`, as a bare system has, is skipped.
  */
-export function pickLanguage(preferred: readonly string[]): LanguageCode {
+export function pickLanguage(preferred: ReadonlyArray<string>): LanguageCode {
 	for (const tag of preferred) {
 		const base = tag.toLowerCase().split(/[-_.@]/)[0];
-		if (isLanguage(base)) return base;
+
+		if (isLanguage(base)) {
+			return base;
+		}
 	}
+
 	return "en";
 }
 
 /** The language shown for a setting: the pick itself, or for "system" the first preferred tag Upkeep has. */
-export function resolveLanguage(setting: LanguageSetting, preferred: readonly string[]): LanguageCode {
+export function resolveLanguage(setting: LanguageSetting, preferred: ReadonlyArray<string>): LanguageCode {
 	return setting === "system" ? pickLanguage(preferred) : setting;
 }
 
@@ -48,11 +52,16 @@ export function resolveLanguage(setting: LanguageSetting, preferred: readonly st
  * The desktop's languages from the environment, most preferred first, as gettext reads them: LANGUAGE (a colon
  * list), then LC_ALL, LC_MESSAGES and LANG.
  */
-export function systemLanguages(env: Record<string, string | undefined>): string[] {
+export function systemLanguages(env: Record<string, string | undefined>): Array<string> {
 	const list = (env.LANGUAGE ?? "").split(":").filter(Boolean);
+
 	for (const name of ["LC_ALL", "LC_MESSAGES", "LANG"]) {
 		const v = env[name];
-		if (v) list.push(v);
+
+		if (v) {
+			list.push(v);
+		}
 	}
+
 	return list;
 }

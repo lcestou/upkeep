@@ -3,35 +3,44 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { cannotRun, cpuLevel, hostGlibc } from "./preflight";
 import type { ProcessResult } from "./run";
-import { elfFile, type ElfFixture, ok, strictRun, tempHome } from "./testkit";
+import { elfFile, ok, strictRun, tempHome } from "./testkit";
+import type { ElfFixture } from "./testkit";
 
 let t: ReturnType<typeof tempHome>;
 let proc = "";
-let lines: string[] = [];
+let lines: Array<string> = [];
+
 beforeEach(() => {
 	t = tempHome("preflight");
 	proc = join(t.dir, "proc");
 	mkdirSync(proc);
 	lines = [];
 });
+
 afterEach(() => t.cleanup());
 
 const V2 = "cx16 lahf_lm popcnt sse4_1 sse4_2 ssse3";
 const V3 = `${V2} avx avx2 bmi1 bmi2 f16c fma abm movbe xsave`;
 const V4 = `${V3} avx512f avx512bw avx512cd avx512dq avx512vl`;
 const cpu = (flags: string) => writeFileSync(join(proc, "cpuinfo"), `processor\t: 0\nflags\t\t: fpu sse2 ${flags}\n\n`);
+
 const glibc = (answer: ProcessResult) =>
 	strictRun((argv) => (argv.join(" ") === "getconf GNU_LIBC_VERSION" ? answer : undefined));
+
 const prog = (name: string, f: ElfFixture) => {
 	const file = join(t.dir, name);
 	writeFileSync(file, elfFile(f));
+
 	return file;
 };
+
 const loader = () => {
 	const file = join(t.dir, "ld.so");
 	writeFileSync(file, "");
+
 	return file;
 };
+
 const app = { name: "Bat", version: "0.25.0" };
 
 test("the CPU level is the highest whose flags are all there", () => {
@@ -62,10 +71,12 @@ test("a program that needs a newer glibc than the system's is refused, and an ol
 	const ld = loader();
 	const { run } = glibc(ok("glibc 2.35\n"));
 	const ctx = { run, procRoot: proc, log: (l: string) => lines.push(l) };
+
 	const files = [
 		prog("a", { interp: ld, versions: ["GLIBC_2.17"] }),
 		prog("b", { interp: ld, versions: ["GLIBC_2.39"] }),
 	];
+
 	expect(await cannotRun(files, app, ctx)).toBe(
 		"Bat 0.25.0 needs glibc 2.39; this system has 2.35, so nothing was installed.",
 	);

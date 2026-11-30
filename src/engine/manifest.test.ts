@@ -13,16 +13,23 @@ let dir = "";
 beforeEach(() => {
 	dir = mkdtempSync(join(tmpdir(), "upkeep-manifest-"));
 });
+
 afterEach(() => {
 	rmSync(dir, { recursive: true, force: true });
 });
 
 test("every catalogue asset pattern compiles, and rtk and rustdesk are anchored", () => {
 	const { apps } = loadCatalogue(CATALOGUE);
-	for (const a of apps) if (a.asset) expect(() => new RegExp(a.asset ?? "")).not.toThrow();
+
+	for (const a of apps) {
+		if (a.asset) {
+			expect(() => new RegExp(a.asset ?? "")).not.toThrow();
+		}
+	}
+
 	const asset = (key: string) => apps.find((a) => a.key === key)?.asset;
-	expect(asset("rtk")).toBe("^rtk-oss-x86_64-unknown-linux-musl\\.tar\\.gz$");
-	expect(asset("rustdesk")).toBe("^rustdesk-[0-9.]+-x86_64\\.deb$");
+	expect(asset("rtk")).toBe(String.raw`^rtk-oss-x86_64-unknown-linux-musl\.tar\.gz$`);
+	expect(asset("rustdesk")).toBe(String.raw`^rustdesk-[0-9.]+-x86_64\.deb$`);
 	expect(apps.find((a) => a.key === "lrcget")?.meta_path).toBe("usr/share/metainfo/lrcget.metainfo.xml");
 });
 
@@ -50,7 +57,11 @@ test("the catalogue loads 3218 apps, one per file, none of them installing witho
 	expect(errors).toEqual([]);
 	expect(apps.length).toBe(3218);
 	const counts: Record<string, number> = {};
-	for (const a of apps) counts[a.kind] = (counts[a.kind] ?? 0) + 1;
+
+	for (const a of apps) {
+		counts[a.kind] = (counts[a.kind] ?? 0) + 1;
+	}
+
 	expect(counts).toEqual({ appimage: 1825, archive: 1128, file: 256, deb: 2, source: 2, command: 5 });
 	expect(apps.filter((a) => a.auto)).toEqual([]);
 	const fd = apps.find((a) => a.key === "fd");
@@ -59,8 +70,8 @@ test("the catalogue loads 3218 apps, one per file, none of them installing witho
 		name: "fd",
 		kind: "archive",
 		repo: "sharkdp/fd",
-		asset: "x86_64-unknown-linux-gnu\\.tar\\.gz$",
-		asset_aarch64: "aarch64-unknown-linux-gnu\\.tar\\.gz$",
+		asset: String.raw`x86_64-unknown-linux-gnu\.tar\.gz$`,
+		asset_aarch64: String.raw`aarch64-unknown-linux-gnu\.tar\.gz$`,
 		dest: "~/.local/bin/fd",
 		bins: ["fd"],
 	});
@@ -119,8 +130,10 @@ test("an invalid table is left out and reported, the rest load", () => {
 
 test("a dest with a .. part is refused: it could read as under home and resolve anywhere", () => {
 	const file = join(dir, "apps.toml");
+
 	const table = (key: string, dest: string) =>
 		[`[apps.${key}]`, 'name = "X"', 'kind = "file"', 'repo = "a/b"', 'asset = "x"', `dest = "${dest}"`].join("\n");
+
 	writeFileSync(
 		file,
 		[table("up", "~/../../../usr/bin/x"), table("mid", "~/bin/../x"), table("dots", "~/bin/x..y")].join("\n"),
@@ -341,6 +354,7 @@ kind = "file"
 name = "C"
 kind = "file"
 `;
+
 	expect(cutTable(text, "b")).toBe(`# My apps
 # keep this header
 
@@ -390,12 +404,13 @@ test("a written table holds only the spec's fields and parses back to the same s
 		name: 'Tab\t"q" \\',
 		kind: "archive" as const,
 		repo: "o/x",
-		asset: "^x-.*\\.tar\\.gz$",
+		asset: String.raw`^x-.*\.tar\.gz$`,
 		dest: "~/.local/bin/x",
 		bins: ["x", 'a"b'],
 		sudo: false,
 		install_if_missing: true,
 	};
+
 	writeFileSync(join(dir, "m.toml"), tomlTable(spec));
 	expect(loadManifest(join(dir, "m.toml")).apps).toEqual([spec]);
 	expect(tomlTable({ key: "y", name: "Y", kind: "file", asset: "it's" })).toBe(`[apps.y]
@@ -420,6 +435,7 @@ name = "answers"
 name = "B"
 kind = "file"
 `;
+
 	expect(cutTable(text, "a")).toBe(`[apps.b]
 name = "B"
 kind = "file"
@@ -454,6 +470,7 @@ test("a catalogue file must hold one table named like the file; a broken one is 
 
 test("an rpm table loads with repo, asset and dest, and is refused without an asset as a deb is", () => {
 	const file = join(dir, "apps.toml");
+
 	const row = (key: string, kind: string, asset: boolean) =>
 		[
 			`[apps.${key}]`,
@@ -463,6 +480,7 @@ test("an rpm table loads with repo, asset and dest, and is refused without an as
 			...(asset ? ['asset = "x"'] : []),
 			`dest = "/usr/bin/${key}"`,
 		].join("\n");
+
 	writeFileSync(file, [row("good", "rpm", true), row("bad", "rpm", false), row("old", "deb", false)].join("\n"));
 	const { apps, errors } = loadManifest(file);
 	expect(apps.map((a) => a.key)).toEqual(["good"]);
@@ -470,8 +488,9 @@ test("an rpm table loads with repo, asset and dest, and is refused without an as
 });
 
 /** The one table's spec, or the one refusal, of an [apps.x] table holding these lines. */
-function one(...lines: string[]) {
+function one(...lines: Array<string>) {
 	const r = parseManifest(["[apps.x]", 'name = "X"', ...lines].join("\n"), "apps.toml");
+
 	return r.errors[0] ?? r.apps[0];
 }
 
@@ -482,8 +501,12 @@ test("repo forms: GitHub's owner/name, a known host, a self-hosted forge that na
 	expect(one(...file, 'repo = "codeberg.org/forgejo/forgejo"')).toMatchObject({ repo: "codeberg.org/forgejo/forgejo" });
 	const own = one(...file, 'repo = "git.example.org/me/tool"', 'forge = "gitea"');
 	expect(own).toMatchObject({ repo: "git.example.org/me/tool", forge: "gitea" });
+
 	// Written back, the forge stays beside its repo.
-	if (typeof own === "string" || own === undefined) throw new Error(String(own));
+	if (typeof own === "string" || own === undefined) {
+		throw new Error(String(own));
+	}
+
 	expect(tomlTable(own)).toContain('repo = "git.example.org/me/tool"\nforge = "gitea"\n');
 	expect(one(...file, 'repo = "git.example.org/me/tool"')).toBe(
 		"x: forge must say gitlab or gitea for a repo on git.example.org",
@@ -495,10 +518,14 @@ test("repo forms: GitHub's owner/name, a known host, a self-hosted forge that na
 	expect(one(...file, 'repo = "o/r"', 'forge = "gitea"')).toBe(
 		"x: forge is only for a repo on a host other than github.com, gitlab.com or codeberg.org",
 	);
+
 	const form =
 		"x: repo must be owner/name on GitHub, or host/owner/name such as gitlab.com/group/name or codeberg.org/owner/name";
-	for (const bad of ["a/b/c", "gitlab.com/one", "codeberg.org/a/b/c", "o/../r", "https://github.com/o/r"])
+
+	for (const bad of ["a/b/c", "gitlab.com/one", "codeberg.org/a/b/c", "o/../r", "https://github.com/o/r"]) {
 		expect(one(...file, `repo = "${bad}"`)).toBe(form);
+	}
+
 	expect(one(...file)).toBe("x: repo or a links: latest is required for kind file");
 });
 
@@ -506,7 +533,7 @@ test("a links: latest is an https page with an asset pattern, on a kind that ins
 	expect(
 		one(
 			'kind = "archive"',
-			"asset = '^hello-.*\\.tar\\.gz$'",
+			String.raw`asset = '^hello-.*\.tar\.gz$'`,
 			'dest = "~/.local/bin/hello"',
 			'bins = ["hello"]',
 			'latest = "links:https://ftp.gnu.org/gnu/hello/"',
@@ -552,7 +579,11 @@ test("asset_aarch64: either pattern satisfies a release kind, each must compile,
 	).toMatchObject({
 		latest: "links:https://example.org/d/",
 	});
-	if (typeof arm === "string" || arm === undefined) throw new Error(String(arm));
+
+	if (typeof arm === "string" || arm === undefined) {
+		throw new Error(String(arm));
+	}
+
 	expect(tomlTable(arm)).toBe(`[apps.x]
 name = "X"
 kind = "file"
@@ -567,8 +598,11 @@ test("a folder app's folder is a folder of its own under home, never home, a top
 	expect(one(...archive, 'folder = "~/.local/share/x"')).toMatchObject({ folder: "~/.local/share/x" });
 	expect(one(...archive, 'folder = "~/Apps/x"')).toMatchObject({ folder: "~/Apps/x" });
 	const refused = "x: folder must be a folder of its own under home, such as ~/.local/share/x";
-	for (const bad of ["~", "~/", "~/.local", "~/.local/share", "/opt/x", "~/a/../../etc", "~/../other/x"])
+
+	for (const bad of ["~", "~/", "~/.local", "~/.local/share", "/opt/x", "~/a/../../etc", "~/../other/x"]) {
 		expect(one(...archive, `folder = "${bad}"`)).toBe(refused);
+	}
+
 	// An install as root would write it.
 	expect(one(...archive, 'folder = "~/.local/share/x"', "sudo = true")).toBe(refused);
 });
@@ -626,6 +660,7 @@ test("keep_with_restore takes an app's own paths under home, on a kind that keep
 		keep_with_restore: ["~/.config/x", "~/.x", "~/.local/share/x/db", "~/.cache/x", "~/Documents/x"],
 	});
 	const path = "x: keep_with_restore takes paths of their own under home, such as ~/.config/<app>";
+
 	for (const bad of [
 		"/etc/x",
 		"~",
@@ -648,8 +683,10 @@ test("keep_with_restore takes an app's own paths under home, on a kind that keep
 		"~/.ssh",
 		"~/.gnupg",
 		"~/.local/share/keyrings",
-	])
+	]) {
 		expect(one(...file, `keep_with_restore = ["${bad}"]`)).toBe(path);
+	}
+
 	expect(one(...file, "keep_with_restore = [1]")).toBe("x: keep_with_restore must be a list of strings");
 	const kind = "x: keep_with_restore needs an app that keeps restore points";
 	const manual = ['kind = "manual"', 'check = ["v"]', 'latest = "npm:x"', 'run = "x"'];
@@ -666,6 +703,7 @@ test("keep_with_restore takes an app's own paths under home, on a kind that keep
 
 test("an app key that could name a file elsewhere is refused, and every shipped table's key passes", () => {
 	const table = (key: string) => `[apps.${key}]\nname = "X"\nkind = "file"\nrepo = "a/b"\nasset = "x"\ndest = "~/x"\n`;
+
 	const { apps, errors } = parseManifest(
 		[
 			table('"../../../x"'),
@@ -677,6 +715,7 @@ test("an app key that could name a file elsewhere is refused, and every shipped 
 		].join("\n"),
 		"apps",
 	);
+
 	expect(errors).toEqual(
 		['"../../../x"', '"a/b"', '".hidden"', '"a b"'].map(
 			(k) =>
@@ -684,7 +723,11 @@ test("an app key that could name a file elsewhere is refused, and every shipped 
 		),
 	);
 	expect(apps.map((a) => a.key)).toEqual(["zen-browser", "a.b_c"]);
-	for (const f of [EXAMPLES, SEED]) expect(parseManifest(readFileSync(f, "utf8"), "apps").errors).toEqual([]);
+
+	for (const f of [EXAMPLES, SEED]) {
+		expect(parseManifest(readFileSync(f, "utf8"), "apps").errors).toEqual([]);
+	}
+
 	expect(loadCatalogue(CATALOGUE).errors).toEqual([]);
 });
 
@@ -697,6 +740,7 @@ test("a line break in a path field is refused; a note may wrap", () => {
 		].join("\n"),
 		"apps",
 	);
+
 	expect(errors).toEqual([
 		"a: dest may not contain a line break or other control character",
 		"c: dir may not contain a line break or other control character",
@@ -706,7 +750,8 @@ test("a line break in a path field is refused; a note may wrap", () => {
 
 test("bad_versions loads with its reason, is refused without one, and is written back", () => {
 	const file = join(dir, "apps.toml");
-	const table = (key: string, extra: string[]) => [
+
+	const table = (key: string, extra: Array<string>) => [
 		`[apps.${key}]`,
 		`name = "${key}"`,
 		'kind = "file"',
@@ -715,6 +760,7 @@ test("bad_versions loads with its reason, is refused without one, and is written
 		`dest = "~/${key}"`,
 		...extra,
 	];
+
 	writeFileSync(
 		file,
 		[
@@ -732,7 +778,11 @@ test("bad_versions loads with its reason, is refused without one, and is written
 	]);
 	const ok = apps.find((a) => a.key === "ok");
 	expect(ok).toMatchObject({ bad_versions: ["1.2.0", "1.2.1"], bad_reason: "loses settings" });
-	if (!ok) throw new Error("no ok");
+
+	if (!ok) {
+		throw new Error("no ok");
+	}
+
 	expect(tomlTable(ok)).toContain('bad_reason = "loses settings"');
 	expect(tomlTable(ok)).toContain('bad_versions = ["1.2.0", "1.2.1"]');
 });

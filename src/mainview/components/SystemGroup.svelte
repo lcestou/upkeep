@@ -21,6 +21,7 @@
 	// Folded by default, like Fresh; the choice lasts for the session. A filter opens it while it is active.
 	const OPEN_KEY = "upkeep.systemOpen";
 	let open = $state(readOpen());
+
 	/** The fold state kept for this session; false when storage is blocked. */
 	function readOpen(): boolean {
 		try {
@@ -29,27 +30,34 @@
 			return false;
 		}
 	}
+
 	/** Folds or unfolds the group and remembers it; a blocked storage only costs the memory, not the fold. */
 	function toggle() {
 		open = !open;
+
 		try {
 			sessionStorage.setItem(OPEN_KEY, open ? "1" : "0");
 		} catch {
 			// Storage can be blocked; the fold still works for this page.
 		}
 	}
+
 	const shown = $derived(open || model.filter.trim() !== "");
 
 	let now = $state(Date.now());
+
 	$effect(() => {
 		const id = setInterval(() => (now = Date.now()), 15_000);
+
 		return () => clearInterval(id);
 	});
 
 	const sys = $derived(model.extras?.system ?? null);
+
 	// Only Linux Mint's Update Manager has a window to open; the other package lists are commands.
 	const mint = $derived(sys?.packages === "mint");
 	const checking = $derived(sys?.phase === "checking");
+
 	const sub = $derived(
 		systemChecked(
 			checking ? null : sys?.checkedAt ? relativeTime(sys.checkedAt, now) : null,
@@ -57,12 +65,14 @@
 			systemSources(sys?.packages ?? null, sys?.rows ?? []),
 		),
 	);
+
 	// A tool this system does not have is not a fault: one quiet line, no warning glyph.
 	const absent = $derived(sys ? systemAbsent(sys.problem) : null);
 	const problem = $derived(sys?.problem && !absent ? systemProblem(sys.problem) : null);
 	const gl = $derived(sys?.glMissing ? glLine(sys.glMissing) : null);
 	const warning = $derived([problem, gl].filter((s) => s !== null).join(" "));
 	const rows = $derived(model.systemShown);
+
 	// Firmware is a part of its own under the other rows, under its own heading.
 	const packageRows = $derived(rows.filter((r) => r.source !== "firmware"));
 	const firmwareRows = $derived(rows.filter((r) => r.source === "firmware"));
@@ -73,13 +83,16 @@
 	const can = $derived(model.systemCan);
 	const installing = $derived(sys?.phase === "installing");
 	const install = $derived(sys?.install ?? null);
+
 	// A result is shown until Done, by the time it started; a new install shows its own.
 	const fresh = $derived(install !== null && install.at !== model.systemSeen);
 	const refused = $derived(fresh && install?.refused ? install.refused : model.systemReason);
 	const outcomes = $derived(installing && install ? new Map(install.outcomes.map((o) => [o.id, o])) : new Map());
 	const results = $derived(fresh && !installing && install && !install.refused ? install.outcomes : []);
+
 	// The snapshot before the steps, while it is taken or while a failed one waits for the person's answer.
 	const snapshot = $derived(installing ? (install?.snapshot ?? null) : null);
+
 	// A package row Upkeep cannot install (pacman's, or a kernel or driver row from apt, dnf or zypper) names the
 	// system's own tool; the rows Upkeep can install carry no such note.
 	const toolNote = $derived(
