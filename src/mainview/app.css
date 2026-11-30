@@ -107,6 +107,19 @@ body {
 	outline-offset: 2px;
 }
 
+/* The browser's own outline never shows: focus is drawn by the ring above, or not at all. */
+:focus:not(:focus-visible) {
+	outline: none;
+}
+
+/*
+ * After a tap or a click no ring shows, even where the browser would draw one for focus Upkeep moved by script (lib/input.ts
+ * marks the root). The next key brings it back. A text box keeps its ring, as the browsers draw it on a click too.
+ */
+:root[data-input="pointer"] :focus-visible:not(input:not([type="checkbox"]), textarea) {
+	outline: none;
+}
+
 /* Controls take the page's type, word space and tracking instead of the browser's control defaults. */
 button,
 input,
