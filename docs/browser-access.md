@@ -26,9 +26,9 @@ Links to web pages (release notes, advisories, About) open in the browser.
 
 The browser keeps its sign-in in its own storage for that address. Nothing is sent to other sites, or to other services on the same PC. A sign-in lasts until you press **New link**, turn browser access off, or clear the site's data in the browser.
 
-**New link** makes a new link and signs out every browser that used the old one. Turning browser access off forgets the link, so turning it on again makes a new one.
+**New link** makes a new link and signs out every browser, yours included. Upkeep's window on the PC is not a browser and stays as it is. Press it when a link may have leaked, such as one shared in a chat or on a phone you lost, then open the new link on each device you still want. Turning browser access off forgets the link, so turning it on again makes a new one.
 
-The link's token stays wherever the link went: the browser's history and its sync, a clipboard manager (Copy link goes through the PC's clipboard), a chat app's link preview, a proxy's access log. Once your devices are signed in, press **New link**.
+The link's token stays wherever the link went: the browser's history and its sync, a clipboard manager (Copy link goes through the PC's clipboard), a chat app's link preview, a proxy's access log. If any of those copies worries you, press **New link** and sign your devices in again with the new one.
 
 Ten wrong links in ten minutes stop all sign-ins for ten minutes. Only links a person opens count (typed, pasted, scanned or clicked); a web page that opens wrong links by itself does not. Browsers already signed in keep working, and New link ends the pause.
 

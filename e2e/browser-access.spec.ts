@@ -38,7 +38,7 @@ test("on, Settings shows the link masked, copies it whole, and New link replaces
 	expect(await copied()).toBe("http://127.0.0.1:8753/?token=FIXTURE0TOKEN0FOR0SPECS0ONLY0000000000000");
 	await expect(page.getByTestId("browser-link-new")).toHaveText("New link");
 	await expect(page.getByTestId("browser-link-new-help")).toHaveText(
-		"Makes a new sign-in link and signs out every browser that used the old one. Press it once your devices are signed in.",
+		"Makes a new sign-in link and signs out every browser, yours included; this window stays. Press it when the link may have leaked, such as in a chat or on a lost phone, then open the new link on each device you still want.",
 	);
 	await page.getByTestId("browser-link-new").click();
 	await expect(page.getByTestId("browser-link-copied")).toHaveCount(0);

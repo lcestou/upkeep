@@ -3561,10 +3561,6 @@ msgid "New link"
 msgstr "新しいリンク"
 
 #: src/mainview/lib/copy.ts
-msgid "Makes a new sign-in link and signs out every browser that used the old one. Press it once your devices are signed in."
-msgstr "新しいサインインリンクを作り、古いリンクを使ったすべてのブラウザーをサインアウトします。機器のサインインが済んだら押してください。"
-
-#: src/mainview/lib/copy.ts
 msgid "Change browser access in Upkeep's window on the PC."
 msgstr "ブラウザーからのアクセスは PC 上の Upkeep のウィンドウで変更してください。"
 
@@ -3638,3 +3634,7 @@ msgstr "グラフィックカードでウィンドウを描画します。オフ
 #: src/mainview/lib/copy.ts
 msgid "Quit Upkeep and open it again to use this."
 msgstr "反映するには Upkeep を終了して、もう一度開いてください。"
+
+#: src/mainview/lib/copy.ts
+msgid "Makes a new sign-in link and signs out every browser, yours included; this window stays. Press it when the link may have leaked, such as in a chat or on a lost phone, then open the new link on each device you still want."
+msgstr "新しいサインインリンクを作り、自分のものも含めてすべてのブラウザーをサインアウトします。このウィンドウはそのままです。チャットに貼った、スマートフォンをなくしたなど、リンクが漏れたかもしれないときに押し、使い続けたい各機器で新しいリンクを開いてください。"

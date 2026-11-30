@@ -3586,10 +3586,6 @@ msgid "New link"
 msgstr "Neuer Link"
 
 #: src/mainview/lib/copy.ts
-msgid "Makes a new sign-in link and signs out every browser that used the old one. Press it once your devices are signed in."
-msgstr "Erstellt einen neuen Anmeldelink und meldet jeden Browser ab, der den alten benutzt hat. Drücke darauf, sobald deine Geräte angemeldet sind."
-
-#: src/mainview/lib/copy.ts
 msgid "Change browser access in Upkeep's window on the PC."
 msgstr "Ändere den Browserzugriff im Fenster von Upkeep auf dem PC."
 
@@ -3663,3 +3659,7 @@ msgstr "Zeichnet das Fenster mit der Grafikkarte. Aus: Upkeep nutzt den Prozesso
 #: src/mainview/lib/copy.ts
 msgid "Quit Upkeep and open it again to use this."
 msgstr "Beende Upkeep und öffne es erneut, damit das gilt."
+
+#: src/mainview/lib/copy.ts
+msgid "Makes a new sign-in link and signs out every browser, yours included; this window stays. Press it when the link may have leaked, such as in a chat or on a lost phone, then open the new link on each device you still want."
+msgstr "Erstellt einen neuen Anmeldelink und meldet jeden Browser ab, auch deine eigenen; dieses Fenster bleibt. Drücke darauf, wenn der Link nach außen gelangt sein könnte, etwa in einem Chat oder mit einem verlorenen Handy, und öffne dann den neuen Link auf jedem Gerät, das du weiter nutzen willst."

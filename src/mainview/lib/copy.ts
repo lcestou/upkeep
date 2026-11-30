@@ -1171,7 +1171,7 @@ export const BROWSER = {
 		return "Change this in Upkeep's window on the PC.";
 	},
 	get newLinkHelp() {
-		return "Makes a new sign-in link and signs out every browser that used the old one. Press it once your devices are signed in.";
+		return "Makes a new sign-in link and signs out every browser, yours included; this window stays. Press it when the link may have leaked, such as in a chat or on a lost phone, then open the new link on each device you still want.";
 	},
 	get elsewhere() {
 		return "Change browser access in Upkeep's window on the PC.";

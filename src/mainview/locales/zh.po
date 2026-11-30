@@ -3561,10 +3561,6 @@ msgid "New link"
 msgstr "新链接"
 
 #: src/mainview/lib/copy.ts
-msgid "Makes a new sign-in link and signs out every browser that used the old one. Press it once your devices are signed in."
-msgstr "生成新的登录链接，并让使用旧链接的所有浏览器退出登录。在你的设备都登录后点一下。"
-
-#: src/mainview/lib/copy.ts
 msgid "Change browser access in Upkeep's window on the PC."
 msgstr "请在电脑上的 Upkeep 窗口中更改浏览器访问。"
 
@@ -3638,3 +3634,7 @@ msgstr "用显卡绘制窗口。关闭时，Upkeep 使用处理器，把显卡�
 #: src/mainview/lib/copy.ts
 msgid "Quit Upkeep and open it again to use this."
 msgstr "退出 Upkeep 再重新打开即可生效。"
+
+#: src/mainview/lib/copy.ts
+msgid "Makes a new sign-in link and signs out every browser, yours included; this window stays. Press it when the link may have leaked, such as in a chat or on a lost phone, then open the new link on each device you still want."
+msgstr "生成新的登录链接，并让所有浏览器退出登录，包括你自己的；此窗口不受影响。当链接可能已泄露时（比如发到了聊天里或手机丢了）点一下，然后在你还要使用的每台设备上打开新链接。"
