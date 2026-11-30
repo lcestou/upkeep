@@ -51,3 +51,43 @@ for (const locale of ["en-US", "de-DE"])
 					expect(found).toEqual([]);
 				});
 			});
+
+// A phone through browser access: the narrow layout, in each language and theme, with every view and open state.
+for (const locale of ["en-US", "de-DE"])
+	for (const colorScheme of ["dark", "light"] as const)
+		test.describe(`${locale}, ${colorScheme}, phone 390x844`, () => {
+			test.use({
+				locale,
+				colorScheme,
+				viewport: { width: 390, height: 844 },
+				isMobile: true,
+				hasTouch: true,
+				contextOptions: { reducedMotion: "reduce" },
+			});
+
+			test("the phone layout: list, detail sheet, log, each tab, a run and a sign-in page", async ({ page }) => {
+				const found: string[] = [];
+				await load(page, "fixture&browser=on&cleanup=on&system=show");
+				found.push(...(await scan(page, "list")));
+				await page.getByTestId("open-fd").tap();
+				await page.getByTestId("inspector").waitFor();
+				found.push(...(await scan(page, "detail sheet")));
+				await page.getByTestId("inspector-close").tap();
+				await page.getByTestId("log-toggle").tap();
+				found.push(...(await scan(page, "log open")));
+				await page.getByTestId("log-toggle").tap();
+				for (const tab of ["history", "settings", "cleanup"]) {
+					await page.getByTestId(`tab-${tab}`).tap();
+					await expect(page.getByTestId(`tab-${tab}`)).toHaveAttribute("aria-selected", "true");
+					found.push(...(await scan(page, tab)));
+				}
+				await page.getByTestId("tab-updates").tap();
+				await page.getByTestId("install").tap();
+				await page.getByTestId("stop").waitFor();
+				found.push(...(await scan(page, "run")));
+				await page.goto("/?signin=wrong-link");
+				await page.getByTestId("signin").waitFor();
+				found.push(...(await scan(page, "sign-in")));
+				expect(found).toEqual([]);
+			});
+		});
