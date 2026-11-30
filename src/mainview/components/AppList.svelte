@@ -9,6 +9,7 @@
 	import AppRow from "./AppRow.svelte";
 	import SelfRow from "./SelfRow.svelte";
 	import Mark from "./Mark.svelte";
+	import Garden from "./Garden.svelte";
 	import { isHtmlElement } from "../lib/dom";
 	import RestartAll from "./RestartAll.svelte";
 	import SystemGroup from "./SystemGroup.svelte";
@@ -59,6 +60,17 @@
 
 	const filtering = $derived(model.filter.trim() !== "");
 	const freshShown = $derived(freshOpen || filtering);
+
+	// Nothing to do and nothing on show: the garden grows behind the list. A pending restart, a System update,
+	// Upkeep's own update or an open Fresh group is something on screen, so it waits.
+	const calm = $derived(
+		!freshShown &&
+			model.run.phase === "idle" &&
+			(model.apps.length === 0 || model.allFresh) &&
+			model.restarts.length === 0 &&
+			model.systemShown.length === 0 &&
+			model.self.phase === "none",
+	);
 
 	const items: Array<Item> = $derived.by(() => {
 		const out: Array<Item> = [];
@@ -273,6 +285,7 @@
 </script>
 
 <div class="wrap">
+	{#if calm}<Garden />{/if}
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div class="list" bind:this={root} {onkeydown} {onfocusin} data-testid="app-list" {@attach shade} {@attach cutoff}>
 		<div class="ledger">
@@ -404,6 +417,8 @@
 <style>
 	.wrap {
 		position: relative;
+		/* Its own stacking context, so the garden's z-index -1 puts it behind the list and above the shell. */
+		isolation: isolate;
 		height: 100%;
 		min-width: 0;
 		--cut: 0px;
