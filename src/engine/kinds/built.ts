@@ -805,6 +805,32 @@ function dropHeld(spec: AppSpec, ctx: KindCtx, dir: string | null): void {
 const testName = (t: Test) => t.name ?? t.url ?? t.run?.[0] ?? MESSAGES.aTestLabel();
 
 /**
+ * The url tests that fail now, against the version still running, before anything is stopped. A url test asks the
+ * running service, so one that fails here fails for a reason outside the new build (a model file the service's own
+ * config names is gone, say), and failing again after the update says nothing about the new version. A command test
+ * may run the new build's files, so it is never tried early. Nothing is asked when no service in serve runs.
+ */
+async function failingBefore(spec: AppSpec, built: Built, ctx: KindCtx): Promise<Set<Test>> {
+	const failing = new Set<Test>();
+
+	if (built.active.length === 0) {
+		return failing;
+	}
+
+	const tests = [...built.active.flatMap((a) => a.svc.test ?? []), ...(spec.test ?? [])].filter((x) => x.url);
+
+	for (const test of tests) {
+		// oxlint-disable-next-line no-await-in-loop -- tests run in order, as after the update
+		if (!(await passes(test, ctx, built, spec))) {
+			ctx.log(`Test fails before the update, against the running version: ${testName(test)}`);
+			failing.add(test);
+		}
+	}
+
+	return failing;
+}
+
+/**
  * After a verified update: build directories prune names, except what needs prints now (live) and what any kept
  * restore point names. Skipped, with a log line, when needs fails, prints nothing or names a missing directory:
  * deleting the live build would be far worse than leaving old ones.
@@ -1022,6 +1048,22 @@ export async function installBuilt(spec: AppSpec, target: Target, ctx: KindCtx):
 	};
 
 	clock.start("install");
+	const failing = await failingBefore(spec, built, ctx);
+	// Tests that failed before the update and again after it: the update stays, and the row names them.
+	const stillFailing: Array<string> = [];
+
+	/** Whether a failed test is one the running version failed too, noted so the row can say so. */
+	const alreadyFailing = (test: Test): boolean => {
+		if (!failing.has(test)) {
+			return false;
+		}
+
+		ctx.log(`Test did not pass, as before the update, so it is not held against ${target.version}: ${testName(test)}`);
+		stillFailing.push(testName(test));
+
+		return true;
+	};
+
 	marker.step("stopping");
 
 	if (stopPressed(ctx)) {
@@ -1124,7 +1166,7 @@ export async function installBuilt(spec: AppSpec, target: Target, ctx: KindCtx):
 
 			if (test.required === false) {
 				ctx.log(`Test did not pass (not required): ${testName(test)}`);
-			} else {
+			} else if (!alreadyFailing(test)) {
 				return rollBack(MESSAGES.failedTest(testName(test), from));
 			}
 		}
@@ -1143,7 +1185,7 @@ export async function installBuilt(spec: AppSpec, target: Target, ctx: KindCtx):
 
 		if (test.required === false) {
 			ctx.log(`Test did not pass (not required): ${testName(test)}`);
-		} else {
+		} else if (!alreadyFailing(test)) {
 			return rollBack(MESSAGES.failedTest(testName(test), from));
 		}
 	}
@@ -1172,7 +1214,12 @@ export async function installBuilt(spec: AppSpec, target: Target, ctx: KindCtx):
 	return finish({
 		result: "done",
 		installed,
-		detail: stopped.length === 0 && (spec.serve?.length ?? 0) > 0 ? MESSAGES.updatedWithoutRestart() : undefined,
+		detail:
+			stillFailing.length > 0
+				? MESSAGES.updatedTestFailedBefore(stillFailing.join(", "))
+				: stopped.length === 0 && (spec.serve?.length ?? 0) > 0
+					? MESSAGES.updatedWithoutRestart()
+					: undefined,
 		restartToApply: false,
 	});
 }

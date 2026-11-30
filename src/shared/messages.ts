@@ -262,6 +262,8 @@ export const MESSAGES = {
 	failedTest: (v0: Value, v1: Value) => `Failed its test after the update: ${v0}. Restored ${v1}.`,
 	/** kinds/built.ts */
 	updatedWithoutRestart: () => `Updated without a restart: none of its services was running.`,
+	updatedTestFailedBefore: (v0: Value) =>
+		`Updated, but its test still fails: ${v0}. It failed before the update too, so the new version was kept.`,
 	/** kinds/built.ts. {0} unit name */
 	noAnswerAfterRestore: (v0: Value) => `${v0} did not answer after the restore. See the log.`,
 	/** kinds/command.ts. {0} restore point version */

@@ -3638,3 +3638,8 @@ msgstr "退出 Upkeep 再重新打开即可生效。"
 #: src/mainview/lib/copy.ts
 msgid "Makes a new sign-in link and signs out every browser, yours included; this window stays. Press it when the link may have leaked, such as in a chat or on a lost phone, then open the new link on each device you still want."
 msgstr "生成新的登录链接，并让所有浏览器退出登录，包括你自己的；此窗口不受影响。当链接可能已泄露时（比如发到了聊天里或手机丢了）点一下，然后在你还要使用的每台设备上打开新链接。"
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "Updated, but its test still fails: {0}. It failed before the update too, so the new version was kept."
+msgstr "已更新，但测试仍未通过：{0}。更新前就已失败，因此保留了新版本。"
