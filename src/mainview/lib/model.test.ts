@@ -111,6 +111,7 @@ describe("events", () => {
 				webhookReady: true,
 				webhookRun: false,
 				watchUpdates: true,
+				hardwareAcceleration: false,
 			},
 			rate: null,
 			checkedAt: null,
@@ -349,7 +350,14 @@ describe("engine events", () => {
 		const m = await started("empty");
 		m.apply({
 			type: "chrome",
-			chrome: { own: false, side: "right", order: ["minimize", "maximize", "close"], maximized: false, rounded: false },
+			chrome: {
+				own: false,
+				side: "right",
+				order: ["minimize", "maximize", "close"],
+				maximized: false,
+				rounded: false,
+				gpuAtStart: false,
+			},
 		});
 		expect(m.chrome?.own).toBe(false);
 		m.apply({

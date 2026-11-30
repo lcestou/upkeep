@@ -3503,3 +3503,15 @@ msgstr "Não foi possível ler a lista de snapshots do Timeshift"
 #: src/mainview/lib/engine-text.ts
 msgid "Upkeep was quitting, so this was not installed."
 msgstr "O Upkeep estava fechando, então isto não foi instalado."
+
+#: src/mainview/lib/copy.ts
+msgid "Use hardware acceleration"
+msgstr "Usar aceleração por hardware"
+
+#: src/mainview/lib/copy.ts
+msgid "Draws the window with the graphics card. Off, Upkeep uses the processor and leaves the graphics card's memory to other apps. Takes effect the next time Upkeep starts."
+msgstr "Desenha a janela com a placa de vídeo. Desligado, o Upkeep usa o processador e deixa a memória da placa de vídeo para outros apps. Vale a partir da próxima vez que o Upkeep iniciar."
+
+#: src/mainview/lib/copy.ts
+msgid "Quit Upkeep and open it again to use this."
+msgstr "Feche o Upkeep e abra-o de novo para aplicar."

@@ -3,7 +3,7 @@ import { dlopen, FFIType } from "bun:ffi";
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { cEnv, dropStrayIcuData, holdsIcuData } from "./icu";
+import { cEnv, dropStrayIcuData, holdsIcuData, setCEnv, unsetCEnv } from "./icu";
 
 /** The launcher sets ICU_DATA with libc's setenv; process.env in Bun does not reach libc, so the test does the same. */
 const libc = dlopen("libc.so.6", {
@@ -47,4 +47,12 @@ test("a stray ICU_DATA is cleared where libc sees it; one that holds data, or no
 	rmSync(dir, { recursive: true, force: true });
 	// The folder is gone, so the value is stray again, and the test process is left as it found it.
 	expect(dropStrayIcuData()).toBe(true);
+});
+
+test("setCEnv and unsetCEnv reach libc and leave process.env alone", () => {
+	expect(setCEnv("UPKEEP_ICU_TEST_SET", "1")).toBe(true);
+	expect(cEnv("UPKEEP_ICU_TEST_SET")).toBe("1");
+	expect(process.env.UPKEEP_ICU_TEST_SET).toBeUndefined();
+	unsetCEnv("UPKEEP_ICU_TEST_SET");
+	expect(cEnv("UPKEEP_ICU_TEST_SET")).toBeNull();
 });

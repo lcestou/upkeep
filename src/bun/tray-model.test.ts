@@ -51,6 +51,7 @@ function snap(ready: number, run: RunState = idle): Snapshot {
 			webhookReady: true,
 			webhookRun: false,
 			watchUpdates: true,
+			hardwareAcceleration: false,
 		},
 		rate: null,
 		checkedAt: null,

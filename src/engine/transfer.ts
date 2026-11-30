@@ -193,7 +193,8 @@ const EXTRA_SWITCHES = ["system", "systemInstall", "snapshotBeforeSystem", "clea
 /**
  * Each setting and extra the import would turn on that is off on this machine, judged on the values as they would
  * land (through the same clamps), so a value the clamp throws away never counts. Turning something off, or changing
- * a neutral choice (language, frame, check interval, restore points to keep), is not listed: it starts nothing.
+ * a neutral choice (language, frame, hardware acceleration, check interval, restore points to keep), is not listed:
+ * it starts nothing.
  */
 function switchesOn(
 	paths: Paths,

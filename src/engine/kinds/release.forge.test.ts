@@ -70,6 +70,7 @@ function ctx(run: Run = realRun(t.paths)): KindCtx {
 			webhookReady: true,
 			webhookRun: false,
 			watchUpdates: true,
+			hardwareAcceleration: false,
 		},
 		log: (l) => lines.push(l),
 		stage: () => {},

@@ -3453,3 +3453,15 @@ msgstr "Timeshift のスナップショット一覧を読み取れませんで�
 #: src/mainview/lib/engine-text.ts
 msgid "Upkeep was quitting, so this was not installed."
 msgstr "Upkeep が終了中だったため、これはインストールされませんでした。"
+
+#: src/mainview/lib/copy.ts
+msgid "Use hardware acceleration"
+msgstr "ハードウェアアクセラレーションを使う"
+
+#: src/mainview/lib/copy.ts
+msgid "Draws the window with the graphics card. Off, Upkeep uses the processor and leaves the graphics card's memory to other apps. Takes effect the next time Upkeep starts."
+msgstr "グラフィックカードでウィンドウを描画します。オフにすると Upkeep はプロセッサを使い、グラフィックカードのメモリをほかのアプリに残します。次に Upkeep を起動したときから有効になります。"
+
+#: src/mainview/lib/copy.ts
+msgid "Quit Upkeep and open it again to use this."
+msgstr "反映するには Upkeep を終了して、もう一度開いてください。"

@@ -1045,6 +1045,15 @@ export const WIN = {
 	get cornersHelp() {
 		return "A rounded window has no shadow from the desktop.";
 	},
+	get acceleration() {
+		return "Use hardware acceleration";
+	},
+	get accelerationHint() {
+		return "Draws the window with the graphics card. Off, Upkeep uses the processor and leaves the graphics card's memory to other apps. Takes effect the next time Upkeep starts.";
+	},
+	get accelerationRestart() {
+		return "Quit Upkeep and open it again to use this.";
+	},
 	get about() {
 		return "About";
 	},
