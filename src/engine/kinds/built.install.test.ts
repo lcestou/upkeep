@@ -756,6 +756,72 @@ test("the early try covers url tests only, and only while a service in serve run
 	expect(order).toEqual([]);
 });
 
+test("a table url test that fails before and after keeps the update; a command test is never tried early", async () => {
+	const box = fakeBox();
+	const ran: Array<string> = [];
+	let asked = 0;
+
+	const broken: KindCtx["fetch"] = async (url, init) => {
+		if (url.endsWith("/c")) {
+			asked += 1;
+
+			return new Response("down", { status: 500 });
+		}
+
+		return box.fetch(url, init);
+	};
+
+	const s = spec({
+		test: [
+			{ name: "starts", run: ["self-test"] },
+			{ name: "the answer", url: "http://127.0.0.1:1/c", body: "{}" },
+		],
+	});
+
+	const o = await installBuilt(s, target, {
+		...ctx(box),
+		fetch: broken,
+		run: async (argv, opts) => {
+			if (argv[0] === "self-test") {
+				ran.push(box.svc.servedVersion);
+
+				return { code: 0, stdout: "", stderr: "", timedOut: false };
+			}
+
+			return box.run(argv, opts);
+		},
+	});
+
+	expect(o).toMatchObject({ result: "done", installed: "a1b2c3d4e" });
+	expect(o.detail).toContain("the answer");
+	expect(asked).toBe(2);
+	// The command test ran once, after the update.
+	expect(ran).toEqual(["a1b2c3d4e"]);
+});
+
+test("a unit that went down during the build is not tested early, so a failing test after the update rolls back", async () => {
+	const box = fakeBox({ onBuild: () => (box.svc.running = false) });
+	let asked = 0;
+
+	const broken: KindCtx["fetch"] = async (url, init) => {
+		if (url.endsWith("/c")) {
+			asked += 1;
+
+			return new Response("down", { status: 500 });
+		}
+
+		return box.fetch(url, init);
+	};
+
+	const s = spec({ serve: [{ ...SERVE, test: [{ name: "the answer", url: "http://127.0.0.1:1/c", body: "{}" }] }] });
+	const o = await installBuilt(s, target, { ...ctx(box), fetch: broken });
+	expect(o).toMatchObject({
+		result: "rolled_back",
+		detail: "Failed its test after the update: the answer. Restored f2918cabb.",
+	});
+	expect(asked).toBe(1);
+});
+
 /** Resets the temp home to the starting tree, then runs one update with the given move and returns its git argv. */
 async function moveCommand(move: "reset" | "detach" | "ff"): Promise<string> {
 	t.cleanup();

@@ -817,6 +817,17 @@ async function failingBefore(spec: AppSpec, built: Built, ctx: KindCtx): Promise
 		return failing;
 	}
 
+	// built.active was read before the build. A unit that went down since would fail every test now for that reason
+	// alone, so nothing is tried early and a failure after the update rolls back as it always did.
+	for (const a of built.active) {
+		// oxlint-disable-next-line no-await-in-loop -- one unit at a time
+		if (!(await isActive(ctx.run, a.svc))) {
+			ctx.log(`${a.svc.name} is not running now, so its tests are not tried before the update.`);
+
+			return failing;
+		}
+	}
+
 	const tests = [...built.active.flatMap((a) => a.svc.test ?? []), ...(spec.test ?? [])].filter((x) => x.url);
 
 	for (const test of tests) {
@@ -916,7 +927,9 @@ export async function tagStillAt(target: Target, dir: string, rev: string, ctx: 
 /**
  * Installs a built app from a checkout or a stage: prepareBuilt, then stop, place, start, verify. A failure
  * after the first stop puts the restore point back and starts the old version; when that start fails too, every
- * unit that was running is started anyway and the row says the putting back failed.
+ * unit that was running is started anyway and the row says the putting back failed. One failure is not held
+ * against the update: a url test that already failed against the running version before the stop (failingBefore)
+ * and fails again after it keeps the new version, and the row names the test.
  */
 export async function installBuilt(spec: AppSpec, target: Target, ctx: KindCtx): Promise<Outcome> {
 	const clock = stageClock(ctx);
