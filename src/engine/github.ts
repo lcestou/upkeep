@@ -59,8 +59,8 @@ export type ReleaseOpts = {
 export const GITHUB_API = "https://api.github.com";
 
 /** Tells a failure from a result by its failure field, which no result type carries. */
-export function isFailure<T extends object>(v: T | Failure): v is Failure {
-	return "failure" in v;
+export function isFailure(v: unknown): v is Failure {
+	return isObject(v) && "failure" in v;
 }
 
 /** Anything that is not a string reads as empty, so a missing field and a wrong-typed one are the same. */
@@ -80,8 +80,12 @@ export function jsonVersion(text: string): string | undefined {
 
 /** A JSON value read as a table of fields. Anything that is not an object, null included, reads as an empty one. */
 export function record(v: unknown): Record<string, unknown> {
-	// SAFETY: v is a non-null object, and reading any key of one gives a value or undefined, never a throw.
-	return typeof v === "object" && v !== null ? (v as Record<string, unknown>) : {};
+	return isObject(v) ? v : {};
+}
+
+/** Any non-null object, an array included: reading any key of one gives a value or undefined, never a throw. */
+function isObject(v: unknown): v is Record<string, unknown> {
+	return typeof v === "object" && v !== null;
 }
 
 /**
@@ -583,7 +587,7 @@ async function jsonRelease(url: string, opts: ReleaseOpts): Promise<{ version: s
 		return { failure: "http", detail: MESSAGES.urlAnswered(url, res.status) };
 	}
 
-	let body: unknown = null;
+	let body: unknown;
 
 	try {
 		body = await res.json();
@@ -594,7 +598,7 @@ async function jsonRelease(url: string, opts: ReleaseOpts): Promise<{ version: s
 	const b = record(body);
 	const version = str(b.version);
 	const download = str(b.downloadUrl);
-	let at: URL | null = null;
+	let at: URL | null;
 
 	try {
 		at = download ? new URL(download) : null;
@@ -642,7 +646,7 @@ export async function latestFromSource(
 
 	if (scheme === "text") {
 		// The first line of a plain answer, read as a vendor's own updater reads it, so the two never disagree.
-		let text = "";
+		let text: string;
 
 		try {
 			const res = await opts.fetch(name, { headers: { Accept: "text/plain" } });

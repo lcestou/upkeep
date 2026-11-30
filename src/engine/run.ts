@@ -391,11 +391,12 @@ export function createRunner(home: string, tmpDir: string, basePath: string): Ru
 					}, opts.timeoutMs);
 
 		let stopped = false;
-		let ending: Promise<void> | null = null;
+		// A holder, not a let: the cut assigns it from a listener, which a narrowed let would read as never set.
+		const stop: Stop = { ending: null };
 
 		const onCancel = () => {
 			stopped = true;
-			ending = endGroup(proc.pid);
+			stop.ending = endGroup(proc.pid);
 		};
 
 		cut?.addEventListener("abort", onCancel, { once: true });
@@ -414,7 +415,7 @@ export function createRunner(home: string, tmpDir: string, basePath: string): Ru
 			[proc.stdout, proc.stderr].forEach((s, i) => {
 				const sink = sinks[i];
 
-				if (s instanceof ReadableStream && sink) {
+				if (isPipe(s) && sink) {
 					readers.push(readLines(s, sink, onLine));
 				}
 			});
@@ -427,12 +428,14 @@ export function createRunner(home: string, tmpDir: string, basePath: string): Ru
 		}
 
 		cut?.removeEventListener("abort", onCancel);
-		let stdout = "";
-		let stderr = "";
+		let stdout: string;
+		let stderr: string;
 
 		if (stream) {
 			// A grandchild that kept the pipe open must not hold the run: give it two seconds.
-			await Promise.race([Promise.all(readers), new Promise((r) => setTimeout(r, 2000))]);
+			await Promise.race([Promise.all(readers), new Promise((r) => {
+				setTimeout(r, 2000);
+			})]);
 			open = false;
 			stdout = sinks[0]?.text ?? "";
 			stderr = sinks[1]?.text ?? "";
@@ -443,7 +446,7 @@ export function createRunner(home: string, tmpDir: string, basePath: string): Ru
 
 		// The leader may exit while a member that ignored TERM still writes: return only once the whole group is gone.
 		if (stopped) {
-			await ending;
+			await stop.ending;
 
 			return { code: 143, stdout, stderr, timedOut, stopped };
 		}
@@ -453,6 +456,17 @@ export function createRunner(home: string, tmpDir: string, basePath: string): Ru
 
 	return Object.assign(run, { start });
 }
+
+/** A pipe Bun opened for the output, not a file descriptor or nothing: spawn's options type stdout as any of the three. */
+function isPipe(s: SpawnOut): s is Exclude<SpawnOut, number | undefined> {
+	return s !== undefined && !Number.isInteger(s);
+}
+
+/** What a spawned process's stdout is: a pipe, the file descriptor it writes to, or nothing. */
+type SpawnOut = ReturnType<typeof Bun.spawn>["stdout"];
+
+/** The end of a cut process group, once Stop now has asked for one. */
+type Stop = { ending: Promise<void> | null };
 
 /** A missing or unreadable capture file reads as empty output. The file is deleted either way. */
 async function readAndRemove(file: string): Promise<string> {
