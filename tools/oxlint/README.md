@@ -32,6 +32,7 @@ All exemptions are in `oxlint.config.ts` under `overrides`, each with its reason
   - `src/bun/web-access.ts` (the browser access settings file, /proc/net/route and the PC's network addresses)
   - `src/bun/web-server.ts` (the frames a browser sends over the WebSocket)
   - `src/bun/framework-event.ts` (the event objects Electrobun hands its handlers (close, before-quit, tray-clicked), whose `response` and `data` fields its types leave out)
+  - `src/mainview/lib/web-bridge.ts` (the /hello answer and the replies and pushes Upkeep's server sends a browser over the WebSocket)
   - the plugin's `no-runtime-typeof` and `require-safety-comment-for-type-assertion` rules (their options arrive from the lint config as untyped JSON)
 
   Code anywhere else gets typed values from these files. Add a new one to the override when it is written.
