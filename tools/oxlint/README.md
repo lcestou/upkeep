@@ -31,12 +31,14 @@ All exemptions are in `oxlint.config.ts` under `overrides`, each with its reason
   - `src/bun/dev-script.ts` (a development build's scripted steps)
   - `src/bun/web-access.ts` (the browser access settings file, /proc/net/route and the PC's network addresses)
   - `src/bun/web-server.ts` (the frames a browser sends over the WebSocket)
+  - `src/bun/framework-event.ts` (the event objects Electrobun hands its handlers (close, before-quit, tray-clicked), whose `response` and `data` fields its types leave out)
   - the plugin's `no-runtime-typeof` and `require-safety-comment-for-type-assertion` rules (their options arrive from the lint config as untyped JSON)
 
   Code anywhere else gets typed values from these files. Add a new one to the override when it is written.
 
 - **Tests and browser specs** (`**/*.test.ts`, `e2e/**`) build partial fakes, so they skip the assertion, unknown, dictionary, mocking, shadowing and function-scoping rules. The preset relaxes some of its own `no-unsafe-*` rules for test files too. The specs also await in loops on purpose, one step of a person's input after another.
 - **Command-line scripts.** Everything under `scripts/` and `tools/` reports to the terminal, so `no-console` is off there.
+- **The log module.** `src/bun/log.ts` is the one place the main process and the command line write to the console, so `no-console` is off there and nowhere else in `src/`.
 - **Svelte runes** (`$state`, `$derived`, `$effect`, `$props`, `$bindable`, `$inspect`, `$host`) are declared as globals in components and `.svelte.ts` modules.
 - **Ignored folders**: `vendor/` (code Upkeep carries from elsewhere), what wuchale writes under `src/mainview/locales/`, and `anti-slop/vendor/`, upstream's copy of eslint-stylistic's padding rule. That copy is left as written apart from the import path, so it is neither linted nor formatted (`.oxfmtrc.json`).
 
