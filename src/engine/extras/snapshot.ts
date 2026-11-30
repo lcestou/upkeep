@@ -221,8 +221,7 @@ export function toPrune(list: Array<TimeshiftSnapshot>, owned: Array<string>): A
 	const mine = new Set(owned);
 
 	return list
-		.filter((s) => mine.has(s.name) && s.comment === SNAPSHOT_COMMENT)
-		.map((s) => s.name)
+		.flatMap((s) => (mine.has(s.name) && s.comment === SNAPSHOT_COMMENT ? [s.name] : []))
 		.toSorted()
 		.toReversed()
 		.slice(KEEP);

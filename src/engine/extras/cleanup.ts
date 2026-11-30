@@ -226,13 +226,13 @@ async function measureAll(roots: Array<string>): Promise<Sig> {
 }
 
 /** A path the delete would not touch: a link out, another folder, another file system. Its message is the sentence. */
-class Refused extends Error {}
+class RefusedError extends Error {}
 
 /** The fields of an lstat that say which entry a path names, and what kind it is. */
 type Seen = Awaited<ReturnType<typeof lstat>>;
 
 /**
- * Throws Refused unless path still names the entry first saw: same device and inode, still a directory or still not
+ * Throws RefusedError unless path still names the entry first saw: same device and inode, still a directory or still not
  * one, still a link or still not one, and the real folder holding it still at or below realRoot. Called right before
  * each readdir, unlink and rmdir, so a folder swapped for a link, or a parent swapped for one, is caught there.
  */
@@ -247,7 +247,7 @@ export async function stillBelow(path: string, first: Seen, realRoot: string): P
 		now.isSymbolicLink() !== first.isSymbolicLink() ||
 		(parent !== realRoot && !insideRoot(realRoot, parent))
 	) {
-		throw new Refused(MESSAGES.cleanRefusedPath(path));
+		throw new RefusedError(MESSAGES.cleanRefusedPath(path));
 	}
 }
 
@@ -263,7 +263,7 @@ export async function removeTree(path: string, dev: number, realRoot: string): P
 	const first = await lstat(path);
 
 	if (first.dev !== dev) {
-		throw new Refused(MESSAGES.cleanRefusedPath(path));
+		throw new RefusedError(MESSAGES.cleanRefusedPath(path));
 	}
 
 	await stillBelow(path, first, realRoot);
@@ -314,7 +314,7 @@ export async function removeBelow(root: string, path: string): Promise<string | 
 
 		return null;
 	} catch (error) {
-		if (error instanceof Refused) {
+		if (error instanceof RefusedError) {
 			return error.message;
 		}
 
@@ -532,7 +532,7 @@ async function leftovers(ctx: CleanupCtx): Promise<Found> {
 
 	for (const dir of dirs) {
 		// oxlint-disable-next-line no-await-in-loop -- one folder at a time keeps the part order stable
-		const names = (await readdir(dir).catch(() => [])).toSorted();
+		const names = (await readdir(dir).catch((): Array<string> => [])).toSorted();
 
 		for (const name of names) {
 			const live = LEFTOVER.exec(name)?.[1];
@@ -576,9 +576,9 @@ async function restorePoints(ctx: CleanupCtx): Promise<Found> {
 	const parts: Array<CleanupPart> = [];
 	const targets: Array<[string, Target]> = [];
 
-	for (const key of (await readdir(root).catch(() => [])).toSorted()) {
+	for (const key of (await readdir(root).catch((): Array<string> => [])).toSorted()) {
 		// oxlint-disable-next-line no-await-in-loop -- one app at a time keeps the part order stable
-		const versions = (await readdir(join(root, key)).catch(() => [])).toSorted();
+		const versions = (await readdir(join(root, key)).catch((): Array<string> => [])).toSorted();
 
 		for (const version of versions) {
 			if (version.includes(".upkeep-")) {

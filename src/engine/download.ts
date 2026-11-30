@@ -27,10 +27,10 @@ export type DownloadOpts = {
 export type DownloadResult = { bytes: number; sha256: string; sha512?: string };
 
 /** Marks a download that went quiet, so download() does not retry it as a network error. */
-class Stalled extends Error {}
+class StalledError extends Error {}
 
 /** A download the server answered with an error status; download() reads the status to try the signed-in way. */
-class HttpFailed extends Error {
+class HttpFailedError extends Error {
 	/** Keeps the status beside the message the person reads. */
 	constructor(readonly status: number) {
 		super(MESSAGES.downloadHttpFailed(status));
@@ -79,7 +79,7 @@ async function attempt(
 		}
 
 		if (!res.ok || !res.body) {
-			throw new HttpFailed(res.status);
+			throw new HttpFailedError(res.status);
 		}
 
 		const length = Number(res.headers.get("content-length"));
@@ -119,7 +119,7 @@ async function attempt(
 		return hasher512 ? { bytes, sha256, sha512: hasher512.digest("hex") } : { bytes, sha256 };
 	} catch (error) {
 		if (stalled) {
-			throw new Stalled(MESSAGES.downloadStalled());
+			throw new StalledError(MESSAGES.downloadStalled());
 		}
 
 		throw error;
@@ -146,7 +146,7 @@ async function fetchTo(
 	try {
 		return await attempt(url, file, opts, started, headers);
 	} catch (error) {
-		if (error instanceof Stalled || started.any || opts.signal?.aborted) {
+		if (error instanceof StalledError || started.any || opts.signal?.aborted) {
 			throw error;
 		}
 
@@ -181,7 +181,7 @@ export async function download(url: string, file: string, opts: DownloadOpts): P
 		return await fetchTo(url, file, opts);
 	} catch (error) {
 		const signed = opts.signedIn;
-		const isPrivate = error instanceof HttpFailed && error.status === 404 && signed?.url.startsWith(`${GITHUB_API}/`);
+		const isPrivate = error instanceof HttpFailedError && error.status === 404 && signed?.url.startsWith(`${GITHUB_API}/`);
 
 		if (!isPrivate || !signed || opts.signal?.aborted) {
 			throw error;

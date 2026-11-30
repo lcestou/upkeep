@@ -190,23 +190,25 @@ export function createExtras(deps: ExtrasDeps): Extras {
 		generation += 1;
 		const mine = generation;
 		const current = () => mine === generation && system.mode === "show";
-		running = Promise.all([checkSystem({ run: deps.run }), detectSnapshot(deps.run).catch(() => null)])
-			.then(([found, snapshotSetup]) => {
-				if (!current()) {
-					return;
-				}
+		running = (async () => {
+			try {
+				const [found, snapshotSetup] = await Promise.all([
+					checkSystem({ run: deps.run }),
+					detectSnapshot(deps.run).catch(() => null),
+				]);
 
-				system = { ...system, ...found, snapshotSetup, phase: "idle", checkedAt: deps.now().toISOString() };
-			})
-			.catch((error: Error) => {
-				if (!current()) {
-					return;
+				if (current()) {
+					system = { ...system, ...found, snapshotSetup, phase: "idle", checkedAt: deps.now().toISOString() };
 				}
-
-				const detail = error instanceof Error ? error.message : String(error);
-				system = { ...system, phase: "idle", problem: { code: "failed", command: "", detail } };
-			})
-			.finally(emit);
+			} catch (error) {
+				if (current()) {
+					const detail = error instanceof Error ? error.message : String(error);
+					system = { ...system, phase: "idle", problem: { code: "failed", command: "", detail } };
+				}
+			} finally {
+				emit();
+			}
+		})();
 
 		return { started: true };
 	}
@@ -465,28 +467,29 @@ export function createExtras(deps: ExtrasDeps): Extras {
 		cleanup = { ...cleanup, phase: "measuring", items: [] };
 		emit();
 
-		const done = measureCandidates(cleanupCtx(quiet), (items) => {
-			if (!current()) {
-				return;
-			}
+		const done = (async () => {
+			try {
+				const m = await measureCandidates(cleanupCtx(quiet), (items) => {
+					if (!current()) {
+						return;
+					}
 
-			cleanup = { ...cleanup, items };
-			emit();
-		})
-			.then((m) => {
-				if (!current()) {
-					return;
+					cleanup = { ...cleanup, items };
+					emit();
+				});
+
+				if (current()) {
+					measured = m;
+					cleanup = { ...cleanup, phase: "idle", items: m.items, measuredAt: deps.now().toISOString() };
 				}
-
-				measured = m;
-				cleanup = { ...cleanup, phase: "idle", items: m.items, measuredAt: deps.now().toISOString() };
-			})
-			.catch(() => {
+			} catch {
 				if (current()) {
 					cleanup = { ...cleanup, phase: "idle", measuredAt: deps.now().toISOString() };
 				}
-			})
-			.finally(emit);
+			} finally {
+				emit();
+			}
+		})();
 
 		running = Promise.all([running, done]).then(() => undefined);
 
@@ -683,8 +686,8 @@ export function createExtras(deps: ExtrasDeps): Extras {
 				install: { at: now.toISOString(), commands, outcomes: queued, refused: null },
 			};
 			emit();
-			running = install(ids, commands, log, runId).catch((error: Error) => {
-				const reason = error instanceof Error ? error.message : String(error);
+			running = install(ids, commands, log, runId).catch((cause: unknown) => {
+				const reason = cause instanceof Error ? cause.message : String(cause);
 				refuse(commands, reason);
 			});
 

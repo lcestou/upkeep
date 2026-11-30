@@ -186,7 +186,7 @@ export const zypperTrialArgv = (names: Array<string>) => [
  * name. A ticked kernel or driver row is not installed, so it is named here as well as matched by the globs.
  */
 export function aptIgnore(rows: Array<SystemRow>, installing: Set<string>): string {
-	const unticked = rows.filter((r) => r.source === "apt" && !installing.has(r.id)).map((r) => r.name);
+	const unticked = rows.flatMap((r) => (r.source === "apt" && !installing.has(r.id) ? [r.name] : []));
 
 	return [...KERNEL_AND_DRIVER_IGNORE, ...unticked].join(",");
 }
@@ -344,7 +344,7 @@ export function trialPackages(stdout: string): Array<string> {
 
 /** A ticked Flatpak row's polkit actions: updating an app and updating a runtime are separate permissions. */
 function polkitActions(rows: Array<SystemRow>, step: Step): Array<string> {
-	const types = new Set(rows.filter((r) => step.ids.includes(r.id)).map((r) => r.type));
+	const types = new Set(rows.flatMap((r) => (step.ids.includes(r.id) ? [r.type] : [])));
 	const actions: Array<string> = [];
 
 	if (types.has("app")) {
@@ -431,7 +431,7 @@ export async function preflight(steps: Array<Step>, rows: Array<SystemRow>, ctx:
 	}
 
 	const fresh = new Set(parseMintList(list.stdout).map((u) => u.source));
-	const shown = new Set(rows.filter((r) => r.source === "apt").map((r) => r.name));
+	const shown = new Set(rows.flatMap((r) => (r.source === "apt" ? [r.name] : [])));
 
 	if (fresh.size !== shown.size || [...fresh].some((s) => !shown.has(s))) {
 		return MESSAGES.systemListChanged();
@@ -483,7 +483,7 @@ async function aptGetPreflight(step: Step, rows: Array<SystemRow>, ctx: InstallC
 	}
 
 	const fresh = new Set(parseAptList(list.stdout).map((r) => r.id));
-	const shown = new Set(rows.filter((r) => r.source === "apt").map((r) => r.id));
+	const shown = new Set(rows.flatMap((r) => (r.source === "apt" ? [r.id] : [])));
 
 	if (fresh.size !== shown.size || [...fresh].some((id) => !shown.has(id))) {
 		return MESSAGES.systemListChanged();
@@ -601,7 +601,7 @@ async function rpmPreflight(step: Step, rows: Array<SystemRow>, ctx: InstallCtx)
 	}
 
 	const fresh = new Set((dnf ? parseDnfList(list.stdout, new Map()) : parseZypperList(list.stdout)).map((r) => r.id));
-	const shown = new Set(rows.filter((r) => r.source === step.kind).map((r) => r.id));
+	const shown = new Set(rows.flatMap((r) => (r.source === step.kind ? [r.id] : [])));
 
 	if (fresh.size !== shown.size || [...fresh].some((id) => !shown.has(id))) {
 		return MESSAGES.systemListChanged();
