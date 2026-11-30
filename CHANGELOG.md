@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- In a browser, Upkeep's tab shows its icon, and a phone that adds the page to its home screen uses the app icon.
+- A tap or a click no longer leaves a blue focus ring behind. On a phone, opening an app's details lit up Back to list, and going back lit up the app's card; now the ring shows only after a key press, as with Tab, Enter or Escape.
 - Upkeep's own update no longer puts back a desktop shortcut you deleted, and a kept one starts Upkeep the same way the menu entry does.
 - On a phone, browser access now lays the view out for the screen instead of showing the whole window shrunk to fit. The tabs run across the full width, each app is a card with its versions and status, an app's pane opens over the list with Back to list, and Install, Stop and Done sit in a full-width bar at the bottom. Text is at least 14 px and every button and tick is at least 44 px square, so nothing needs a pinch to read or press. The window on the PC looks as before at its usual sizes; dragged narrower than 760 px, it uses the same narrow layout.
 - Settings, Browser access opens Upkeep in a web browser, on this PC or from another device on your network, with a sign-in link (and its QR code) that Settings shows and can replace. A browser can check, install and restore the apps in the list; adding apps and changes to how Upkeep runs on the PC stay in the window. Off until you turn it on. [Browser access](docs/browser-access.md) has the details.

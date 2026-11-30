@@ -179,7 +179,7 @@ The palette is a night bench: tinted green-black grounds, a tag-white text ramp,
 
 ### Care colours
 
-- **Water** (`water`): working. The working band, stem fill, live caption, check progress bar, link text in release notes, the Add pane's busy line and the arc of Upkeep's own spinner. It is also the focus ring. Water words never stand alone without a bar or spinner beside them: Upkeep's own row at work says its sentence in `text` beside the spinner, since a lone water line reads as a link.
+- **Water** (`water`): working. The working band, stem fill, live caption, check progress bar, link text in release notes, the Add pane's busy line and the arc of Upkeep's own spinner. It is also the focus ring, which shows after a key only: after a tap or a click no button, tab or row draws a ring (text fields keep theirs, to show where typing goes), and the browser's own outline never shows (`lib/input.ts` marks the last input, a pointer until the first key). Water words never stand alone without a bar or spinner beside them: Upkeep's own row at work says its sentence in `text` beside the spinner, since a lone water line reads as a link.
 - **Leaf** (`leaf`): fresh and done. Fresh and done bands, completed stem nodes and leaves, the restore point tick, the "Updated to" result, the drop veil's dashed border, the all-fresh mark.
 - **Rust** (`rust`): Needs a look. The problem band and status word. It is not the failure colour.
 - **Fail** (`fail`): failed and rolled back. Its own red, apart from rust; `e2e/polish.spec.ts` asserts the two computed colours differ. Also the Remove confirm button. The close button's hover ground is a deeper red, `oklch(0.54 0.19 25)`, so its cross holds 4.5:1.

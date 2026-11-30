@@ -19,6 +19,7 @@ import type { SigninReason } from './lib/signin';
 	import { ms } from "./lib/motion";
 	import { shade } from "./lib/shade";
 	import { isTypingField } from "./lib/dom";
+	import { focusOptions } from "./lib/input";
 	import { tick } from "svelte";
 	import { fly } from "svelte/transition";
 
@@ -49,7 +50,9 @@ import type { SigninReason } from './lib/signin';
 		if (sheet && opened && key !== "+add") {
 			// preventScroll: focusing inside the overflow-hidden bench would otherwise scroll it sideways.
 			void tick().then(() =>
-				document.querySelector<HTMLElement>('[data-testid="inspector-close"]')?.focus({ preventScroll: true }),
+				document
+					.querySelector<HTMLElement>('[data-testid="inspector-close"]')
+					?.focus({ ...focusOptions(), preventScroll: true }),
 			);
 		}
 	});
@@ -108,7 +111,7 @@ import type { SigninReason } from './lib/signin';
 	/** Focuses a list row by its app key; does nothing when the key is null or the row is not drawn. */
 	function focusRow(key: string | null) {
 		if (key) {
-			document.querySelector<HTMLElement>(`[data-row="${CSS.escape(key)}"]`)?.focus();
+			document.querySelector<HTMLElement>(`[data-row="${CSS.escape(key)}"]`)?.focus(focusOptions());
 		}
 	}
 
@@ -125,7 +128,7 @@ import type { SigninReason } from './lib/signin';
 		await tick();
 
 		if (wasAdding) {
-			document.querySelector<HTMLElement>('[data-testid="add-app"]')?.focus();
+			document.querySelector<HTMLElement>('[data-testid="add-app"]')?.focus(focusOptions());
 		} else {
 			focusRow(key);
 		}
@@ -281,9 +284,9 @@ import type { SigninReason } from './lib/signin';
 		}
 
 		focused = true;
-		// SAFETY: `focusVisible` is a real option in current WebKit and Chromium, but the DOM typings do not list it yet.
-		const quiet = { preventScroll: true, focusVisible: false } as FocusOptions;
-		void tick().then(() => document.querySelector<HTMLElement>("[data-row]")?.focus(quiet));
+		void tick().then(() =>
+			document.querySelector<HTMLElement>("[data-row]")?.focus({ ...focusOptions(), preventScroll: true }),
+		);
 	});
 
 	$effect(() => {
