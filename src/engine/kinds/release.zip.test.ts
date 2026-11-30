@@ -64,6 +64,7 @@ const ctx = (): KindCtx => ({
 		webhookReady: true,
 		webhookRun: false,
 		watchUpdates: true,
+		hardwareAcceleration: false,
 	},
 	log: () => {},
 	stage: () => {},

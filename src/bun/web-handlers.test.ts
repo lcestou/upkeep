@@ -42,7 +42,14 @@ function setup() {
 	const hooks = {
 		onSettings: () => void did.push("settings applied"),
 		applyEntries: () => void did.push("entries"),
-		chrome: () => ({ own: true, side: "right" as const, order: ["close" as const], maximized: false, rounded: true }),
+		chrome: () => ({
+			own: true,
+			side: "right" as const,
+			order: ["close" as const],
+			maximized: false,
+			rounded: true,
+			gpuAtStart: false,
+		}),
 		windowOp: (op: string) => void did.push(`window ${op}`),
 		languages: () => ["de_DE.UTF-8"],
 		extras: {
@@ -118,7 +125,14 @@ test("what changes how Upkeep runs on the PC is refused and never reaches the ma
 test("a browser sees no link and no window frame, and a web link comes back for it to open", async () => {
 	const { r, did, desktop } = setup();
 	expect(await r.browserAccess({})).toEqual({ ...VIEW, link: null });
-	expect(await r.chrome({})).toEqual({ own: false, side: "right", order: [], maximized: false, rounded: false });
+	expect(await r.chrome({})).toEqual({
+		own: false,
+		side: "right",
+		order: [],
+		maximized: false,
+		rounded: false,
+		gpuAtStart: false,
+	});
 	const page = await r.open({ what: "changelog" });
 	expect(page.ok).toBe(true);
 	expect(page.url?.startsWith("https://")).toBe(true);

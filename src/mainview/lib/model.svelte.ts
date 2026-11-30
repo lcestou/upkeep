@@ -118,6 +118,7 @@ export class Model {
 		webhookReady: true,
 		webhookRun: false,
 		watchUpdates: true,
+		hardwareAcceleration: false,
 	});
 	/** How the window is dressed; null until the main process answers (a system frame then). */
 	chrome = $state<WindowChrome | null>(null);

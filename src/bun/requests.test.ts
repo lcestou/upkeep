@@ -75,7 +75,14 @@ function setup(over: Partial<Desktop> = {}) {
 			applied.push(`entries, upkeepCommand ${engine.snapshot().settings.upkeepCommand}`);
 			throw new Error("no login entry here");
 		},
-		chrome: () => ({ own: true, side: "right" as const, order: [], maximized: false, rounded: true }),
+		chrome: () => ({
+			own: true,
+			side: "right" as const,
+			order: [],
+			maximized: false,
+			rounded: true,
+			gpuAtStart: false,
+		}),
 		windowOp: (op: string) => void did.push(`window ${op}`),
 		languages: () => ["de_DE.UTF-8"],
 		extras: createExtras({ paths: t.paths, run, now: deps.now }),

@@ -437,6 +437,11 @@ export type Settings = {
 	webhookRun: boolean;
 	/** For 3 days after an update, each check reads the app's crash reports, service state and health address. */
 	watchUpdates: boolean;
+	/**
+	 * The window draws with the graphics card. Off, WebKit composites on the processor and holds no graphics memory.
+	 * Read once at start, before the first window: a change takes effect the next time Upkeep starts.
+	 */
+	hardwareAcceleration: boolean;
 };
 
 /**
@@ -465,6 +470,8 @@ export type WindowChrome = {
 	maximized: boolean;
 	/** True when the window was built see-through so the view can round its own corners. Never true with the desktop's frame. */
 	rounded: boolean;
+	/** The hardware acceleration setting as this run read it at start; the window draws that way until Upkeep starts again. */
+	gpuAtStart: boolean;
 };
 
 export type Snapshot = {

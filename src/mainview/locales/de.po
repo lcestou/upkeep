@@ -3651,3 +3651,15 @@ msgstr "Ändere das im Fenster von Upkeep auf dem PC."
 #: src/mainview/lib/engine-text.ts
 msgid "Only Upkeep's window on the PC can do this."
 msgstr "Das geht nur im Fenster von Upkeep auf dem PC."
+
+#: src/mainview/lib/copy.ts
+msgid "Use hardware acceleration"
+msgstr "Hardwarebeschleunigung verwenden"
+
+#: src/mainview/lib/copy.ts
+msgid "Draws the window with the graphics card. Off, Upkeep uses the processor and leaves the graphics card's memory to other apps. Takes effect the next time Upkeep starts."
+msgstr "Zeichnet das Fenster mit der Grafikkarte. Aus: Upkeep nutzt den Prozessor und lässt den Speicher der Grafikkarte anderen Apps. Gilt ab dem nächsten Start von Upkeep."
+
+#: src/mainview/lib/copy.ts
+msgid "Quit Upkeep and open it again to use this."
+msgstr "Beende Upkeep und öffne es erneut, damit das gilt."

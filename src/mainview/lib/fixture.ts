@@ -846,6 +846,7 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 		webhookReady: true,
 		webhookRun: false,
 		watchUpdates: true,
+		hardwareAcceleration: false,
 	};
 	let chrome: WindowChrome = {
 		own: settings.frame === "own" && !opts.browser,
@@ -853,6 +854,7 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 		order: orderFor(opts.buttons ?? "left"),
 		maximized: false,
 		rounded: settings.frame === "own" && settings.corners === "rounded" && !opts.browser,
+		gpuAtStart: settings.hardwareAcceleration,
 	};
 	let run: RunState = {
 		id: null,

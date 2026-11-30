@@ -14,7 +14,8 @@ import { syncAutostart, syncMenuExec } from "./autostart";
 import { syncCommand } from "./command";
 import { kdeButtonLayout, parseButtonLayout, type SystemLayout, windowChrome } from "./chrome";
 import { createCoalescer } from "./coalesce";
-import { dropStrayIcuData } from "./icu";
+import { applyAcceleration } from "./compositing";
+import { cEnv, dropStrayIcuData, setCEnv, unsetCEnv } from "./icu";
 import { kwinButtons, onPlasma, onXfce, panelIsLight } from "./panel";
 import { createRaiser, openX11 } from "./raise";
 import { type LanguageCode, resolveLanguage, systemLanguages } from "../shared/languages";
@@ -69,6 +70,14 @@ const deps = {
 	),
 	version: VERSION,
 };
+
+// Before the first window, which is when WebKit reads it: off, the window composites on the processor and leaves the
+// graphics card's memory to other apps. The setting is read once; a change shows from the next start.
+const gpuAtStart = applyAcceleration(() => loadState(deps.paths).settings.hardwareAcceleration, {
+	get: cEnv,
+	set: setCEnv,
+	unset: unsetCEnv,
+});
 
 let win: BrowserWindow | null = null;
 let quitting = false;
@@ -161,7 +170,7 @@ const systemLayout = readSystemLayout();
 
 /** The frame state the view should draw now: the settings, the desktop layout and whether the window is maximised. */
 function chrome(): WindowChrome {
-	return windowChrome(engine.snapshot().settings, systemLayout, win?.isMaximized() ?? false);
+	return windowChrome(engine.snapshot().settings, systemLayout, win?.isMaximized() ?? false, gpuAtStart);
 }
 
 let toldChrome = "";

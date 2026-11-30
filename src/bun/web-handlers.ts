@@ -91,6 +91,7 @@ export const SETTING_PLACE = {
 	corners: "pc",
 	selfAuto: "pc",
 	upkeepCommand: "pc",
+	hardwareAcceleration: "pc",
 } as const satisfies Record<keyof Settings, "browser" | "pc">;
 
 /** The extras a browser may change: never the switches that let Upkeep run root steps, which only the window turns on. */

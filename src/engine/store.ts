@@ -195,6 +195,7 @@ export const DEFAULT_SETTINGS: Settings = {
 	webhookReady: true,
 	webhookRun: false,
 	watchUpdates: true,
+	hardwareAcceleration: false,
 };
 
 /** The waits Settings offers, in days. */
@@ -225,6 +226,8 @@ export function clampSettings(s: Partial<Settings>): Settings {
 		webhookReady: typeof s.webhookReady === "boolean" ? s.webhookReady : DEFAULT_SETTINGS.webhookReady,
 		webhookRun: typeof s.webhookRun === "boolean" ? s.webhookRun : DEFAULT_SETTINGS.webhookRun,
 		watchUpdates: typeof s.watchUpdates === "boolean" ? s.watchUpdates : DEFAULT_SETTINGS.watchUpdates,
+		hardwareAcceleration:
+			typeof s.hardwareAcceleration === "boolean" ? s.hardwareAcceleration : DEFAULT_SETTINGS.hardwareAcceleration,
 	};
 }
 

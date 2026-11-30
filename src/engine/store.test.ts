@@ -210,6 +210,7 @@ test("state defaults, and updateState merges one change into what is on disk", (
 			webhookReady: true,
 			webhookRun: false,
 			watchUpdates: true,
+			hardwareAcceleration: false,
 		},
 		notified: "",
 		restart: {},

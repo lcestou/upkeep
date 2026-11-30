@@ -3626,3 +3626,15 @@ msgstr "请在电脑上的 Upkeep 窗口中更改此项。"
 #: src/mainview/lib/engine-text.ts
 msgid "Only Upkeep's window on the PC can do this."
 msgstr "只有电脑上的 Upkeep 窗口可以执行此操作。"
+
+#: src/mainview/lib/copy.ts
+msgid "Use hardware acceleration"
+msgstr "使用硬件加速"
+
+#: src/mainview/lib/copy.ts
+msgid "Draws the window with the graphics card. Off, Upkeep uses the processor and leaves the graphics card's memory to other apps. Takes effect the next time Upkeep starts."
+msgstr "用显卡绘制窗口。关闭时，Upkeep 使用处理器，把显卡内存留给其他应用。下次启动 Upkeep 时生效。"
+
+#: src/mainview/lib/copy.ts
+msgid "Quit Upkeep and open it again to use this."
+msgstr "退出 Upkeep 再重新打开即可生效。"
