@@ -37,7 +37,9 @@ test("many updates for one app inside a window become one, the latest", () => {
 	const sent: Array<EngineEvent> = [];
 	const t = manualTimers();
 	const c = createCoalescer((e) => sent.push(e), 50, t.timers);
-	c.push(app("fd", 10), app("fd", 40), app("fd", 90));
+	c.offer(app("fd", 10));
+	c.offer(app("fd", 40));
+	c.offer(app("fd", 90));
 	expect(sent).toEqual([]);
 	t.fire();
 	expect(sent).toEqual([app("fd", 90)]);
@@ -47,7 +49,9 @@ test("each app keeps its own latest state", () => {
 	const sent: Array<EngineEvent> = [];
 	const t = manualTimers();
 	const c = createCoalescer((e) => sent.push(e), 50, t.timers);
-	c.push(app("fd", 10), app("zen", 5), app("fd", 20));
+	c.offer(app("fd", 10));
+	c.offer(app("zen", 5));
+	c.offer(app("fd", 20));
 	t.fire();
 	expect(sent).toEqual([app("fd", 20), app("zen", 5)]);
 });
@@ -56,7 +60,8 @@ test("a run event flushes pending rows first, so the summary never overtakes the
 	const sent: Array<EngineEvent> = [];
 	const t = manualTimers();
 	const c = createCoalescer((e) => sent.push(e), 50, t.timers);
-	c.push(app("fd", 100), run);
+	c.offer(app("fd", 100));
+	c.offer(run);
 	expect(sent).toEqual([app("fd", 100), run]);
 	t.fire();
 	expect(sent).toHaveLength(2);
@@ -84,7 +89,10 @@ test("an extras event is never dropped and never overtakes the row updates sent 
 		},
 	};
 
-	c.push(app("fd", 10), app("fd", 40), extras, app("fd", 90));
+	c.offer(app("fd", 10));
+	c.offer(app("fd", 40));
+	c.offer(extras);
+	c.offer(app("fd", 90));
 	fire();
 	expect(sent).toEqual([app("fd", 40), extras, app("fd", 90)]);
 });
@@ -92,7 +100,8 @@ test("an extras event is never dropped and never overtakes the row updates sent 
 test("with the real timers, a burst of updates for one app reaches the view as the latest one", async () => {
 	const sent: Array<EngineEvent> = [];
 	const c = createCoalescer((e) => sent.push(e), 5);
-	c.push(app("fd", 10), app("fd", 70));
+	c.offer(app("fd", 10));
+	c.offer(app("fd", 70));
 	expect(sent).toEqual([]);
 	await Bun.sleep(40);
 	expect(sent).toEqual([app("fd", 70)]);
@@ -101,7 +110,7 @@ test("with the real timers, a burst of updates for one app reaches the view as t
 test("a flush cancels the waiting timer, so nothing is sent twice", async () => {
 	const sent: Array<EngineEvent> = [];
 	const c = createCoalescer((e) => sent.push(e), 5);
-	c.push(app("fd", 10));
+	c.offer(app("fd", 10));
 	c.flush();
 	await Bun.sleep(30);
 	expect(sent).toEqual([app("fd", 10)]);

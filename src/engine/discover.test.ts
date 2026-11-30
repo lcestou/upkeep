@@ -38,7 +38,7 @@ import zenRelease from "./fixtures/zen-browser_desktop.json";
 import codebergRelease from "./fixtures/codeberg_forgejo_forgejo.json";
 import gitlabRelease from "./fixtures/gitlab-org_gitlab-runner.json";
 import catalogueAssets from "./fixtures/catalogue-assets.json";
-import type { Asset, FetchLike } from "./github";
+import type { FetchLike } from "./github";
 import { ok, realRun, recordingRun, script, tempHome } from "./testkit";
 
 type Fixture = { tag_name: string; assets: Array<{ name: string; size: number }> };

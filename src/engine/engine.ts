@@ -1701,6 +1701,7 @@ export function createEngine(deps: EngineDeps): Engine {
 			finishApp(app, outcome);
 
 			if (outcome.result === "done") {
+				// oxlint-disable-next-line no-await-in-loop -- the baseline is read right after this app's own install
 				await startProbation(spec, from, outcome.installed);
 			}
 
@@ -1711,6 +1712,7 @@ export function createEngine(deps: EngineDeps): Engine {
 
 			// After Stop now nothing more is started, the entry's refresh included: the old entry still starts dest.
 			if (outcome.result === "done" && !run.stoppingNow) {
+				// oxlint-disable-next-line no-await-in-loop -- the entry follows its own app's install, before the next starts
 				await refreshMenu(spec);
 			}
 

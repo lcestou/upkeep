@@ -228,6 +228,22 @@ test("busy is asked before the pause and again after it", async () => {
 	expect(all.some((a) => a.startsWith("git"))).toBe(false);
 });
 
+test("a busy process stops the update before the pause, and a stopped-only entry waits for the pause", async () => {
+	liveProc(4242, 100);
+	writeFileSync(join(proc, "4242", "cmdline"), "python3\0/srv/queue/worker.py\0");
+
+	const busy = [
+		{ when: "stopped" as const, run: ["after-pause"], say: "Not asked yet." },
+		{ process: "queue/worker.py", say: "The worker has a job." },
+	];
+
+	const b = box({});
+	const r = await prepareBuilt(spec({ busy }), target, ctx(b.run), clock);
+	expect(r).toEqual({ failed: "The worker has a job. Nothing was changed." });
+	const all = argvs(b.calls);
+	expect(all.some((a) => a === "after-pause" || a.startsWith("stop") || a.startsWith("git"))).toBe(false);
+});
+
 test("a refused sudo preflight changes nothing and runs no git", async () => {
 	const b = box({ "sudo -n -l stop srv": fail("a password is required") });
 	expect(await prepareBuilt(spec(), target, ctx(b.run), clock)).toEqual({

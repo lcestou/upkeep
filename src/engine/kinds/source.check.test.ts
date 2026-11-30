@@ -190,6 +190,7 @@ test("the check's first line is the version as written: prereleases compare in f
 	});
 
 	for (const out of ["\n0.2.2", "   \n0.2.2", "  "]) {
+		// oxlint-disable-next-line no-await-in-loop -- one case at a time, each with its own runner
 		expect(await checkSource(spec, ctx({ [PROBE.join(" ")]: out }).c)).toMatchObject({
 			installed: null,
 			status: "problem",

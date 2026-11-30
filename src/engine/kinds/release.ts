@@ -859,6 +859,7 @@ export async function installRelease(spec: AppSpec, target: Target, ctx: KindCtx
 
 			for (const bin of spec.folder ? [] : bins) {
 				if (stopPressed(ctx)) {
+					// oxlint-disable-next-line no-await-in-loop -- the loop ends here
 					return finish(await putBack(spec, ctx, backupVersion, added));
 				}
 

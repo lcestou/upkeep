@@ -1310,6 +1310,7 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 			});
 
 			while (!run.stoppingNow) {
+				// oxlint-disable-next-line no-await-in-loop -- the scripted stall waits for the press
 				await sleep(50);
 			}
 

@@ -31,6 +31,7 @@ async function startApp(): Promise<string> {
 	await Bun.spawn(["bash", "-c", `"${dest}" >/dev/null 2>&1 &`]).exited;
 
 	for (let i = 0; i < 50 && runningPids({ kind: "file", process: name }).length === 0; i++) {
+		// oxlint-disable-next-line no-await-in-loop -- polling until the process shows up is the point
 		await Bun.sleep(20);
 	}
 
@@ -108,6 +109,7 @@ test("terminate ignores a pid that has gone, and launch starts argv on its own",
 
 	// oxlint-disable-next-line no-await-in-loop -- polling until the file shows up is the point
 	for (let i = 0; i < 50 && !(await Bun.file(mark).exists()); i++) {
+		// oxlint-disable-next-line no-await-in-loop -- polling until the file shows up is the point
 		await Bun.sleep(20);
 	}
 

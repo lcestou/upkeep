@@ -444,6 +444,7 @@ test("Snapper: a pre snapshot before, a post one paired with it after, and no pr
 		{ status: "failed", tool: "snapper", reason: "r" },
 		null,
 	] as const) {
+		// oxlint-disable-next-line no-await-in-loop -- each result on its own
 		await finishSnapshot(res, ctxOf(none.run));
 	}
 

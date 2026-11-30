@@ -273,6 +273,7 @@ export async function removeTree(path: string, dev: number, realRoot: string): P
 	}
 
 	for (const name of await readdir(path)) {
+		// oxlint-disable-next-line no-await-in-loop -- one entry at a time is the point: the first failure stops the delete
 		await removeTree(join(path, name), dev, realRoot);
 	}
 

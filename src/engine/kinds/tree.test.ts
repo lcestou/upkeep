@@ -340,6 +340,7 @@ test("keep or hold outside dir, a record path and a version that names a folder 
 	expect(existsSync(join(t.paths.home, "x"))).toBe(false);
 
 	for (const version of ["..", ".", "", "a/b"]) {
+		// oxlint-disable-next-line no-await-in-loop -- one version at a time
 		await expect(takeTree(spec(), ctx(run), { ...o, version })).rejects.toThrow("cannot name a restore point");
 	}
 

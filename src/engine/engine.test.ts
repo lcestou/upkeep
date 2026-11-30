@@ -1752,6 +1752,7 @@ test("quitting at once ends the step in progress when it is not root, and leaves
 			engine.stopNow();
 			quit.ended = (async () => {
 				while (!existsSync(pidFile)) {
+					// oxlint-disable-next-line no-await-in-loop -- polling until the step has written its pid
 					await Bun.sleep(20);
 				}
 

@@ -33,6 +33,7 @@ const exit = (code: number, stdout = "", stderr = ""): ProcessResult => ({ code,
 /** Waits until check holds, up to two seconds, then fails. */
 async function until(check: () => boolean): Promise<void> {
 	for (let i = 0; i < 400 && !check(); i++) {
+		// oxlint-disable-next-line no-await-in-loop -- polling waits one turn at a time
 		await Bun.sleep(5);
 	}
 

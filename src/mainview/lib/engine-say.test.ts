@@ -11,8 +11,8 @@ const sample = (n: number) => Array.from({ length: n }, (_, i) => `v${i}-q${i}x`
 
 test("the window words every engine sentence the same as the engine, in English", () => {
 	for (const id of ids) {
-		const engine = MESSAGES[id];
-		const window = ENGINE_COPY[id];
+		const engine: (...v: Array<string>) => string = MESSAGES[id];
+		const window: (...v: Array<string>) => string = ENGINE_COPY[id];
 		const values = sample(engine.length);
 		expect(`${id}: ${window(...values)}`).toBe(`${id}: ${engine(...values)}`);
 	}
@@ -22,7 +22,7 @@ test("every engine sentence is read back as its own template, with its values", 
 	const wrong: Array<string> = [];
 
 	for (const id of ids) {
-		const engine = MESSAGES[id];
+		const engine: (...v: Array<string>) => string = MESSAGES[id];
 		const values = sample(engine.length);
 		const found = match(engine(...values));
 

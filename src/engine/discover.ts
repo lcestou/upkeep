@@ -1823,6 +1823,7 @@ export async function scan(ctx: DiscoverCtx): Promise<{ suggestions: Array<Sugge
 
 	for (const f of files.slice(0, MAX_SCAN)) {
 		if (searchedLast) {
+			// oxlint-disable-next-line no-await-in-loop -- name searches run one at a time, with a pause between
 			await Bun.sleep(ctx.searchGapMs ?? 300);
 		}
 

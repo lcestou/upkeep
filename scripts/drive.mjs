@@ -3,8 +3,7 @@
 import { execFileSync, spawn } from "node:child_process";
 import { mkdirSync, readdirSync, rmSync } from "node:fs";
 import { connect } from "node:net";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import { chromium } from "playwright";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -618,6 +617,7 @@ async function captureSize(browser, [width, height], errors, table, { full }) {
 
 		// The version axis must hold over the problems list too.
 		if (variant === "problems") {
+			// oxlint-disable-next-line no-await-in-loop -- one page, one state at a time
 			await measured("problems");
 		}
 	}
@@ -768,11 +768,13 @@ async function sweepChips(browser, table) {
 
 			// oxlint-disable-next-line no-await-in-loop -- one width at a time
 			if (docked && (await page.getByTestId("inspector").count()) === 0) {
+				// oxlint-disable-next-line no-await-in-loop -- one width at a time
 				await page.getByTestId("open-fd").click();
 			}
 
 			// oxlint-disable-next-line no-await-in-loop -- one width at a time
 			if (!pane && (await page.getByTestId("inspector").count()) > 0) {
+				// oxlint-disable-next-line no-await-in-loop -- one width at a time
 				await page.keyboard.press("Escape");
 			}
 

@@ -33,7 +33,9 @@ export function createCoalescer(send: (event: EngineEvent) => void, windowMs = 5
 		pending.clear();
 	}
 
-	function push(event: EngineEvent): void {
+	// Named offer, not push: it takes one event, and unicorn/prefer-single-call merges consecutive push
+	// calls on any receiver into one call with several arguments.
+	function offer(event: EngineEvent): void {
 		if (event.type !== "app") {
 			flush();
 			send(event);
@@ -48,5 +50,5 @@ export function createCoalescer(send: (event: EngineEvent) => void, windowMs = 5
 		}
 	}
 
-	return { push, flush };
+	return { offer, flush };
 }

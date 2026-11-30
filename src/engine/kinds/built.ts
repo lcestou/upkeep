@@ -909,6 +909,7 @@ export async function installBuilt(spec: AppSpec, target: Target, ctx: KindCtx):
 
 	const startPaused = async () => {
 		for (const p of built.paused.toReversed()) {
+			// oxlint-disable-next-line no-await-in-loop -- in reverse order of the stops
 			if (p.start && !(await startService(ctx.run, { ...p, start: p.start }))) {
 				ctx.log(`Could not start ${p.name} again.`);
 			}
@@ -918,6 +919,7 @@ export async function installBuilt(spec: AppSpec, target: Target, ctx: KindCtx):
 	/** Before anything was placed: start what was stopped, put the files back, start what was paused. */
 	const undoStop = async (detail: string): Promise<Outcome> => {
 		for (const s of stopped) {
+			// oxlint-disable-next-line no-await-in-loop -- in table order
 			if (!(await startService(ctx.run, s.svc))) {
 				ctx.log(`Could not start ${s.svc.name} again.`);
 			}
@@ -950,7 +952,9 @@ export async function installBuilt(spec: AppSpec, target: Target, ctx: KindCtx):
 				ctx.log(`Could not stop ${s.svc.name} to put ${from} back.`);
 
 				for (const o of stopped) {
+					// oxlint-disable-next-line no-await-in-loop -- in table order
 					if (!(await isActive(ctx.run, o.svc))) {
+						// oxlint-disable-next-line no-await-in-loop -- in table order
 						await startService(ctx.run, o.svc);
 					}
 				}
@@ -1083,6 +1087,7 @@ export async function installBuilt(spec: AppSpec, target: Target, ctx: KindCtx):
 	marker.step("starting");
 
 	for (const s of stopped) {
+		// oxlint-disable-next-line no-await-in-loop -- services start in table order
 		if (!(await startService(ctx.run, s.svc, true))) {
 			return rollBack(MESSAGES.wouldNotStartRestored(from));
 		}
@@ -1287,6 +1292,7 @@ export async function recoverTree(m: Inflight, spec: AppSpec, ctx: RecoverCtx): 
 	}
 
 	for (const p of named(spec.pause, tree.paused).toReversed()) {
+		// oxlint-disable-next-line no-await-in-loop -- in reverse order of the stops
 		if (p.start && !(await startService(ctx.run, { ...p, start: p.start }))) {
 			ctx.log(`Could not start ${p.name} again.`);
 			ok = false;
@@ -1350,6 +1356,7 @@ export async function restoreBuilt(
 
 	const startPaused = async () => {
 		for (const p of paused.toReversed()) {
+			// oxlint-disable-next-line no-await-in-loop -- in reverse order of the stops
 			if (p.start && !(await startService(ctx.run, { ...p, start: p.start }))) {
 				ctx.log(`Could not start ${p.name} again.`);
 			}
@@ -1379,6 +1386,7 @@ export async function restoreBuilt(
 	const running: Array<Serve> = [];
 
 	for (const s of spec.serve ?? []) {
+		// oxlint-disable-next-line no-await-in-loop -- in table order
 		if (await isActive(ctx.run, s)) {
 			running.push(s);
 		}
@@ -1389,8 +1397,10 @@ export async function restoreBuilt(
 	marker.step("stopping");
 
 	for (const s of running) {
+		// oxlint-disable-next-line no-await-in-loop -- in table order
 		if (!(await stopService(ctx.run, s))) {
 			for (const r of running) {
+				// oxlint-disable-next-line no-await-in-loop -- the loop ends here
 				await startService(ctx.run, r);
 			}
 
@@ -1420,6 +1430,7 @@ export async function restoreBuilt(
 	marker.step("starting");
 
 	for (const s of toStart) {
+		// oxlint-disable-next-line no-await-in-loop -- in table order
 		if (!((await startService(ctx.run, s)) && (await healthy(s, ctx)))) {
 			detail ??= MESSAGES.noAnswerAfterRestore(s.name);
 		}

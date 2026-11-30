@@ -349,7 +349,7 @@ const whenDone = createWhenDone({
 	raise: () => openWindow(),
 	quit: () => quit(),
 	tell: (state) => {
-		toView.push({ type: "whenDone", whenDone: state });
+		toView.offer({ type: "whenDone", whenDone: state });
 		refreshTray();
 	},
 	log: (line) => console.log(line),
@@ -740,7 +740,7 @@ const schedule = startSchedule({
 
 // Through the same coalescer as the engine's events: a non-row event flushes pending rows first, so order holds.
 extras.subscribe((event) => {
-	toView.push(event);
+	toView.offer(event);
 	whenDone.system(extras.snapshot().system);
 	refreshTray();
 
@@ -750,7 +750,7 @@ extras.subscribe((event) => {
 });
 
 self?.subscribe((state) => {
-	toView.push({ type: "self", self: state });
+	toView.offer({ type: "self", self: state });
 	refreshTray();
 });
 
@@ -798,7 +798,7 @@ async function selfLook(): Promise<void> {
 const settled = createSettleWatch();
 
 engine.subscribe((event) => {
-	toView.push(event);
+	toView.offer(event);
 
 	// A release whose wait ran out turned Ready without a check: say so as a check would. During a run or its summary
 	// the notice waits for idle; while a login or scheduled check holds its notice, that check says it.

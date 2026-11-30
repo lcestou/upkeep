@@ -82,6 +82,7 @@ test("start reads a process's output while it runs, and stop kills one that igno
 	}
 
 	for (let i = 0; i < 40 && !p.output(); i++) {
+		// oxlint-disable-next-line no-await-in-loop -- polling for the first line
 		await Bun.sleep(25);
 	}
 

@@ -32,8 +32,8 @@ function patterns(): Array<Pattern> {
 
 	// SAFETY: Object.keys of the MESSAGES literal is exactly its ids.
 	const all = (Object.keys(MESSAGES) as Array<MessageId>).map((id) => {
-		// SAFETY: every template takes its values as strings or numbers and reads only the ones it names.
-		const fn = MESSAGES[id];
+		// Every template takes its values as strings or numbers and reads only the ones it names.
+		const fn: (...v: Array<string>) => string = MESSAGES[id];
 		const drawn = fn(...Array.from({ length: fn.length }, (_, i) => MARK(i)));
 		const order: Array<number> = [];
 		const split = drawn.split(/(\u{E000}\d+\u{E001})/u);
@@ -177,8 +177,8 @@ export function say(text: string | null | undefined, depth = 0): string {
 		return text;
 	}
 
-	// SAFETY: ENGINE_COPY has a function for every id, taking as many string values as the template matched.
-	const fn = ENGINE_COPY[found.id];
+	// ENGINE_COPY has a function for every id, taking as many string values as the template matched.
+	const fn: (...v: Array<string>) => string = ENGINE_COPY[found.id];
 
 	return fn(...found.values.map((v) => say(v, depth + 1)));
 }

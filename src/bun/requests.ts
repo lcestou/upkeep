@@ -362,7 +362,8 @@ export function upkeepRequests(
 		cleanupMeasure: () => hooks.extras.measureCleanup(),
 		cleanupReview: ({ picks }) => hooks.extras.reviewCleanup(picks),
 		cleanupRun: ({ picks, commands, typed }) => hooks.extras.runCleanup(picks, commands, typed),
-		uninstall: ({ purge }) => hooks.uninstall(purge),
+		// oxlint-disable-next-line typescript/no-unnecessary-boolean-literal-compare -- the request arrives unchecked from the view or a browser, and only the boolean true may purge
+		uninstall: ({ purge }) => hooks.uninstall(purge === true),
 		browserAccess: () => hooks.browser.view(),
 		setBrowserAccess: (patch) => hooks.browser.set(patch),
 		newBrowserLink: () => hooks.browser.newLink(),

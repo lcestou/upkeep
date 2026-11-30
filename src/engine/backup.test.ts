@@ -240,6 +240,7 @@ test("AppImages, packages, commands and what does not shrink stay plain, and a f
 	const { run, calls } = recordingRun(t.paths, () => undefined);
 
 	for (const key of ["img", "pkg", "cmd", "noise"]) {
+		// oxlint-disable-next-line no-await-in-loop -- one app at a time, as after each update
 		await packOlder(t.paths, key, run, () => {});
 	}
 
