@@ -2,7 +2,7 @@ import { afterEach, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { autostartEntry, autostartFile, syncAutostart, syncMenuExec } from "./autostart";
+import { autostartEntry, autostartFile, syncAutostart, syncMenuExec, tidyShortcuts } from "./autostart";
 import { entryArgv } from "./self-shim";
 
 const dirs: Array<string> = [];
@@ -156,4 +156,38 @@ test("a menu entry's own Exec line is replaced once; the person's line, other se
 
 	writeFileSync(file, "[Desktop Entry]\nName=Upkeep\n");
 	expect(sync(["sh"])).toBe(false);
+});
+
+test("after an update, a shortcut that was absent and starts Upkeep goes; a kept one is pointed at the start script", () => {
+	const dir = configDir();
+	mkdirSync(join(dir, "Desktop"), { recursive: true });
+	mkdirSync(join(dir, "Escritorio"), { recursive: true });
+	const launcher = "/h/stable/app/bin/launcher";
+	const command = ["sh", "-c", "upkeep-start.sh", "/h/stable"];
+	const ours = `[Desktop Entry]\nName=Upkeep\nExec=${launcher}\n`;
+	const created = join(dir, "Desktop", "Upkeep.desktop");
+	const kept = join(dir, "Escritorio", "Upkeep.desktop");
+	writeFileSync(created, ours);
+	writeFileSync(kept, ours);
+	const tidy = (absent: Array<string>) => tidyShortcuts([created, kept], absent, command, launcher, "upkeep-start.sh");
+
+	expect(tidy([created, "/elsewhere/Upkeep.desktop"])).toEqual([
+		`removed the desktop shortcut the update put back: ${created}`,
+		`pointed the desktop shortcut at the start script: ${kept}`,
+	]);
+	expect(existsSync(created)).toBe(false);
+	expect(readFileSync(kept, "utf8")).toContain('Exec="sh" "-c" "upkeep-start.sh" "/h/stable"\n');
+	// Already pointed, and nothing absent: nothing more to do.
+	expect(tidy([])).toEqual([]);
+
+	// No record of what was absent: a shortcut the framework wrote again is only pointed, never removed.
+	writeFileSync(created, ours);
+	expect(tidy([])).toEqual([`pointed the desktop shortcut at the start script: ${created}`]);
+	expect(existsSync(created)).toBe(true);
+
+	// A desktop file of the person's own, absent before or not, is never touched.
+	const theirs = "[Desktop Entry]\nName=Upkeep\nExec=env GDK_SCALE=2 /opt/my-upkeep\n";
+	writeFileSync(created, theirs);
+	expect(tidy([created])).toEqual([]);
+	expect(readFileSync(created, "utf8")).toBe(theirs);
 });

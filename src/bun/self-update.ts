@@ -46,6 +46,13 @@ export type SelfPorts = {
 	appCount: () => number;
 	/** The person's files a new version may rewrite: the app list, the state and the extras. */
 	configFiles: () => Array<string>;
+	/** Where the installer may have put its desktop shortcut. */
+	shortcuts: () => Array<string>;
+	/**
+	 * At every start of an installed build: removes the shortcuts in absent that the update wrote again and points the
+	 * rest at the start script under root.
+	 */
+	tidyShortcuts: (root: string, absent: Array<string>) => void;
 	/** settings.selfAuto. */
 	autoOn: () => boolean;
 	/** The hash automatic update skips, "" for none. */
@@ -417,6 +424,8 @@ export function createSelf(p: SelfPorts): Self {
 				toHash: want.hash,
 				window: p.windowOpen(),
 				startedAt: p.now().toISOString(),
+				// The framework's helper writes the installer's shortcut again; the version that comes up removes these.
+				absentShortcuts: p.shortcuts().filter((file) => !existsSync(file)),
 			});
 		} catch (error) {
 			p.log(`self-update: could not keep the running version: ${String(error)}`);
@@ -517,6 +526,8 @@ export function createSelf(p: SelfPorts): Self {
 			}
 		});
 		step("writing the start script", () => installShim(local.root));
+		// Only an attempt's own record removes a shortcut; without one, the shortcuts are only pointed at the script.
+		step("tidying the desktop shortcuts", () => p.tidyShortcuts(local.root, attempt?.absentShortcuts ?? []));
 
 		return window;
 	}

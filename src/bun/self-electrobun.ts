@@ -1,14 +1,16 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, statfsSync, statSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { Updater } from "electrobun/main";
 import type { Engine, EngineDeps } from "../engine/engine";
 import type { Extras } from "../engine/extras/extras";
 import { loadManifest } from "../engine/manifest";
 import { appendHistory, loadState, lockHeld, updateState } from "../engine/store";
-import { treeBytes } from "./self-shim";
+import { tidyShortcuts } from "./autostart";
+import { entryArgv, SELF_FILES, treeBytes } from "./self-shim";
 import { runStartTest, stagedLauncher } from "./self-starttest";
 import { applyAndWait } from "./self-update";
 import type { SelfPorts } from "./self-update";
+import { desktopShortcuts } from "./uninstall";
 
 /** How many apps the list at this config folder holds, counted the same way by the running Upkeep and a test start. */
 export const countApps = (config: string) => loadManifest(join(config, "apps.toml")).apps.length;
@@ -164,6 +166,15 @@ export function selfPorts(host: SelfHost): SelfPorts {
 			join(paths.state, "state.json"),
 			join(paths.state, "extras.json"),
 		],
+		shortcuts: () => desktopShortcuts(paths.home, dirname(paths.config)),
+		tidyShortcuts(root, absent) {
+			const files = desktopShortcuts(paths.home, dirname(paths.config));
+			const launcher = join(root, "app", "bin", "launcher");
+
+			for (const line of tidyShortcuts(files, absent, entryArgv(root), launcher, SELF_FILES.shim)) {
+				log(`self-update: ${line}`);
+			}
+		},
 		autoOn: () => loadState(paths).settings.selfAuto,
 		failedHash: () => loadState(paths).selfFailed,
 		setFailedHash(hash) {

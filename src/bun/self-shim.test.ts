@@ -412,3 +412,28 @@ test("an attempt is read back as written, and anything else reads as none", () =
 	writeFileSync(join(root, SELF_FILES.attempt), "{");
 	expect(readAttempt(root)).toBeNull();
 });
+
+test("an attempt's list of absent shortcuts is read back, and one that cannot be read is left out", () => {
+	const absentShortcuts = ["/h/Desktop/Upkeep.desktop", "/h/Escritorio (casa)/Upkeep.desktop"];
+	writeAttempt(root, { ...ATTEMPT, absentShortcuts });
+	expect(readAttempt(root)).toEqual({ ...ATTEMPT, absentShortcuts });
+	writeAttempt(root, { ...ATTEMPT, absentShortcuts: [] });
+	expect(readAttempt(root)).toEqual({ ...ATTEMPT, absentShortcuts: [] });
+	// The start script still reads the real hashes first: the list comes after them.
+	expect(readFileSync(join(root, SELF_FILES.attempt), "utf8").indexOf("absentShortcuts")).toBeGreaterThan(
+		readFileSync(join(root, SELF_FILES.attempt), "utf8").indexOf("toHash"),
+	);
+
+	// A path the reader cannot take as plain makes the list unreadable, and an unreadable list removes nothing.
+	writeAttempt(root, { ...ATTEMPT, absentShortcuts: ['/h/Odd "dir"/Upkeep.desktop'] });
+	expect(readAttempt(root)).toEqual(ATTEMPT);
+
+	// A list that does not parse, holds something else, or is cut by a ] in a path reads as no list at all.
+	writeAttempt(root, { ...ATTEMPT, absentShortcuts: [] });
+	const text = readFileSync(join(root, SELF_FILES.attempt), "utf8");
+
+	for (const bad of ['["/a", ', "[1, 2]", '["/a]b"]', '["/a" "/b"]']) {
+		writeFileSync(join(root, SELF_FILES.attempt), text.replace('"absentShortcuts": []', `"absentShortcuts": ${bad}`));
+		expect(readAttempt(root)).toEqual(ATTEMPT);
+	}
+});
