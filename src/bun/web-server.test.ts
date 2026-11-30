@@ -3,7 +3,7 @@ import { chmodSync, existsSync, mkdirSync, statSync, writeFileSync } from "node:
 import { connect } from "node:net";
 import type { NetworkInterfaceInfo } from "node:os";
 import { join } from "node:path";
-import { tempHome } from "../engine/testkit";
+import { failure, tempHome } from "../engine/testkit";
 import type { BrowserAccessView, RequestHandlers } from "../shared/types";
 import type { NetworkFacts } from "./web-access";
 import { signinValue } from "./web-auth";
@@ -157,7 +157,7 @@ test("a taken port retries, then says taken; off during the retries leaves nothi
 	b.set({ on: false });
 	holder.stop(true);
 	await wait(150);
-	await expect(fetch(`http://127.0.0.1:${port}/hello`)).rejects.toThrow();
+	await failure(fetch(`http://127.0.0.1:${port}/hello`));
 });
 
 test("a state folder that cannot be written is failed, never a throw", () => {
@@ -403,7 +403,7 @@ test("requests answer on their own socket, events reach every browser, and New l
 	expect(await three.opened).toBe(true);
 	a.set({ on: false });
 	expect(await three.closed).toBe(4401);
-	await expect(fetch(`${base}/hello`)).rejects.toThrow();
+	await failure(fetch(`${base}/hello`));
 	expect(a.view()).toMatchObject({ status: "off", link: null });
 });
 
@@ -444,7 +444,7 @@ test("a port change moves the server; a browser that stops reading is closed onc
 	const next = freePort();
 	a.set({ port: next });
 	expect((await fetch(`http://127.0.0.1:${next}/hello`)).status).toBe(200);
-	await expect(fetch(`${base}/hello`)).rejects.toThrow();
+	await failure(fetch(`${base}/hello`));
 });
 
 test("a broadcast with no server, and a subscriber that throws, do no harm", () => {

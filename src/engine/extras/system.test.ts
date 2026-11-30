@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { USR_MOUNT } from "../kinds/package";
-import { ok, strictRun, tempHome } from "../testkit";
+import { failure, ok, strictRun, tempHome } from "../testkit";
 import type { Call } from "../testkit";
 import type { ProcessResult } from "../run";
 import { createExtras } from "./extras";
@@ -483,7 +483,7 @@ test("shown: it checks at start, again when asked, never twice at once, and turn
 
 test("a strict runner refuses any argv it was not told about", async () => {
 	const { run } = strictRun(() => undefined);
-	await expect(run(["sudo", "true"])).rejects.toThrow("strictRun: no answer for sudo true");
+	expect(await failure(run(["sudo", "true"]))).toContain("strictRun: no answer for sudo true");
 });
 
 test("turning the area on checks at once, and a listener that throws does not stop the others", async () => {

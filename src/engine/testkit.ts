@@ -108,6 +108,27 @@ export function strictRun(
 	return { run, calls };
 }
 
+/**
+ * Waits for `work` to fail and hands back the message it failed with, for
+ * `expect(await failure(p)).toContain("...")`. Bun types `expect(p).rejects` as a plain matcher, so
+ * `await expect(p).rejects.toThrow()` reads as awaiting a value that is not a promise. Work that
+ * succeeds throws here, which fails the test the way `.rejects` does.
+ */
+export async function failure(work: Promise<unknown>): Promise<string> {
+	const succeeded = Symbol("succeeded");
+
+	const outcome = await work.then(
+		() => succeeded,
+		(cause: unknown) => cause,
+	);
+
+	if (outcome === succeeded) {
+		throw new Error("Expected the work to fail, and it succeeded.");
+	}
+
+	return Error.isError(outcome) ? outcome.message : String(outcome);
+}
+
 /** run with the run's Stop now on every call, as the engine's kind context passes it. Keeps start. */
 export function withCancel(run: Run, cancel: AbortSignal): Run {
 	const wrapped: Run = (argv, opts) => run(argv, { cancel, ...opts });

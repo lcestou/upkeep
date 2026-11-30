@@ -18,7 +18,7 @@ import { listBackups, restoreBackup, takeBackup } from "../backup";
 import type { FetchLike } from "../github";
 import type { Run } from "../run";
 import { readInflight } from "../store";
-import { elfFile, ok, realRun, recordingRun, script, tempHome, withCancel } from "../testkit";
+import { elfFile, failure, ok, realRun, recordingRun, script, tempHome, withCancel } from "../testkit";
 import type { KindCtx, Target } from "./context";
 import { canList, checkRelease, dlPath, installRelease, newestOf, probeInstalled, versionTarget } from "./release";
 
@@ -310,7 +310,7 @@ test("install: a checksum file naming the file with another hash changes nothing
 	const sums = new TextEncoder().encode(`${"0".repeat(64)}  zen.linux-x86_64.AppImage\n`);
 	publish("1.18.0b", { "zen.linux-x86_64.AppImage": file, "checksums.txt": sums }, false);
 	const c = ctx();
-	await expect(installRelease(zen(), await checkAndTarget(zen(), c), c)).rejects.toThrow(
+	expect(await failure(installRelease(zen(), await checkAndTarget(zen(), c), c))).toContain(
 		"Checksum does not match checksums.txt in the release, so nothing was installed. You can skip this version.",
 	);
 	expect(readFileSync(dest, "utf8")).toContain("zen 1.17.9b");
@@ -339,7 +339,9 @@ test("install: a download that fails a kept checksum reads the checksum file aga
 	const target = await checkAndTarget(zen(), c);
 	expect(target.asset?.sum?.hex).toBe(sha(first).slice(7));
 	oldRelease = { tag: "1.18.0b", files: { [name]: rebuilt, SHA256SUMS: sumsOf(first) } };
-	await expect(installRelease(zen(), target, c)).rejects.toThrow(`Checksum does not match SHA256SUMS in the release`);
+	expect(await failure(installRelease(zen(), target, c))).toContain(
+		`Checksum does not match SHA256SUMS in the release`,
+	);
 	expect(readFileSync(dest, "utf8")).toContain("zen 1.17.9b");
 	// Then the checksum file too: the install reads it again and checks the download against the new line.
 	oldRelease = { tag: "1.18.0b", files: { [name]: rebuilt, SHA256SUMS: sumsOf(rebuilt) } };
@@ -358,7 +360,7 @@ test("install: a checksum that does not match changes nothing", async () => {
 		target.asset.digest = "sha256:00";
 	}
 
-	await expect(installRelease(zen(), target, c)).rejects.toThrow("Checksum does not match the release.");
+	expect(await failure(installRelease(zen(), target, c))).toContain("Checksum does not match the release.");
 	expect(readFileSync(dest, "utf8")).toContain("zen 1.17.9b");
 	expect(readInflight(t.paths)).toBeNull();
 });
@@ -705,7 +707,7 @@ test("install: an unwritable bin directory throws, keeps the old copy and its re
 	chmodSync(join(t.paths.home, ".local/bin"), 0o555);
 
 	try {
-		await expect(installRelease(zen(), target, c)).rejects.toThrow("EACCES");
+		expect(await failure(installRelease(zen(), target, c))).toContain("EACCES");
 	} finally {
 		chmodSync(join(t.paths.home, ".local/bin"), 0o755);
 	}
@@ -811,7 +813,7 @@ test("install: a restore point that cannot be re-taken keeps the old one", async
 	const c = ctx();
 	const target = await checkAndTarget(spec, c);
 	chmodSync(join(BIN_UV(), "uvx"), 0o111);
-	await expect(installRelease(spec, target, c)).rejects.toThrow("EACCES");
+	expect(await failure(installRelease(spec, target, c))).toContain("EACCES");
 	expect(listBackups(t.paths, "uv")).toEqual([{ version: "0.9.1", at: "2026-10-01T00:00:00.000Z" }]);
 	expect(readdirSync(join(t.paths.data, "backups/uv"))).toEqual(["0.9.1"]);
 	expect(readFileSync(join(BIN_UV(), "uv"), "utf8")).toContain("uv 0.9.1");
@@ -920,7 +922,7 @@ test("an AppImage whose latest is a json: source checks and installs with no rep
 	}
 
 	// As a size mismatch does, it throws; the engine turns that into a failed row.
-	await expect(installRelease(spec, next.target, small)).rejects.toThrow("too small to be a release");
+	expect(await failure(installRelease(spec, next.target, small))).toContain("too small to be a release");
 	expect(await Bun.file(dest).text()).toContain("cursor 3.29.15");
 	// A latest that gives no download has nothing to install.
 	const versionOnly = { ...spec, latest: "npm:cursor" };

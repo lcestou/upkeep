@@ -3,6 +3,7 @@ import type { Bridge, EngineEvent, Requests } from "../../shared/types";
 import { helloHeaders, isSigninReason } from "./signin";
 import { openWeb } from "./web-bridge";
 import type { WebPage } from "./web-bridge";
+import { failure } from "../../engine/testkit";
 
 /** A socket the test drives: it records what is sent and fires what the test says the server did. */
 class FakeSocket {
@@ -126,10 +127,10 @@ test("requests wait for the socket, go out in order, and each reply resolves its
 	expect(await snap).toEqual([]);
 	const failing = b.request("stopNow", {});
 	s.fire("message", { data: JSON.stringify({ id: 3, ok: false, error: "boom" }) });
-	await expect(failing).rejects.toThrow("boom");
+	expect(await failure(failing)).toContain("boom");
 	s.fire("message", { data: "not json" });
 	s.fire("message", { data: JSON.stringify({ id: 99, ok: true, value: {} }) });
-	await expect(b.request("scan", {})).rejects.toThrow("scan timed out");
+	expect(await failure(b.request("scan", {}))).toContain("scan timed out");
 });
 
 test("events reach every listener until it unsubscribes", async () => {
@@ -185,7 +186,7 @@ test("a close says signed out for 4401 and lost for anything else, once, and end
 	out.sockets[0]?.fire("close", { code: 4401 });
 	out.sockets[0]?.fire("close", { code: 1006 });
 	expect(why).toEqual(["signed-out"]);
-	await expect(waiting).rejects.toThrow("connection closed");
+	expect(await failure(waiting)).toContain("connection closed");
 	const lost = page();
 	const b2 = await bridgeOf(lost.p);
 	const why2: Array<string> = [];

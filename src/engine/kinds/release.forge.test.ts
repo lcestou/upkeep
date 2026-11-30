@@ -5,7 +5,7 @@ import type { AppSpec } from "../../shared/types";
 import { listBackups } from "../backup";
 import type { FetchLike } from "../github";
 import type { Run } from "../run";
-import { ok, realRun, recordingRun, script, tempHome } from "../testkit";
+import { failure, ok, realRun, recordingRun, script, tempHome } from "../testkit";
 import type { KindCtx, Target } from "./context";
 import { checkRelease, installRelease } from "./release";
 
@@ -150,7 +150,7 @@ test("an AppImage on GitLab: checked and installed from the release's links, hel
 	files[url] = new TextEncoder().encode('#!/bin/bash\necho "tool 2.0.0"\n');
 	script(dest, 'echo "tool 1.0.0"');
 	const next = await target(spec, c);
-	await expect(installRelease(spec, next, c)).rejects.toThrow("Download is 30 bytes, too small to be a release.");
+	expect(await failure(installRelease(spec, next, c))).toContain("Download is 30 bytes, too small to be a release.");
 });
 
 test("a deb on GitLab keeps the installed version's package, read from the release of its tag", async () => {
@@ -239,7 +239,7 @@ test("an AppImage from a zsync: source: the header's file is checked, installed 
 	// A download that is not the size the header gives is refused.
 	files[zsync] = header(body.length + 1);
 	script(dest, 'echo "tool 1.0.0"');
-	await expect(installRelease(spec, await target(spec, c), c)).rejects.toThrow();
+	await failure(installRelease(spec, await target(spec, c), c));
 });
 
 test("on aarch64 a table's aarch64 pattern picks the file, and a table with none is refused before any lookup", async () => {

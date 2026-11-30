@@ -15,7 +15,7 @@ import {
 import { dirname, join } from "node:path";
 import type { AppSpec } from "../../shared/types";
 import type { RunOpts, ProcessResult } from "../run";
-import { ok, strictRun, tempHome } from "../testkit";
+import { failure, ok, strictRun, tempHome } from "../testkit";
 import { expandGlob, notePlaced, restoreTree, revertFiles, safePath, takeTree } from "./tree";
 import type { TreeCtx } from "./tree";
 
@@ -252,7 +252,7 @@ test("a copy that fails takes no restore point and leaves no half-written one", 
 		argv[0] === "cp" ? { code: 1, stdout: "", stderr: "No space left on device", timedOut: false } : undefined,
 	);
 
-	await expect(takeTree(spec(), ctx(run), { version: "1.0", at: "x", vars: {} })).rejects.toThrow(
+	expect(await failure(takeTree(spec(), ctx(run), { version: "1.0", at: "x", vars: {} }))).toContain(
 		"cp engine: No space left on device",
 	);
 	expect(existsSync(join(t.paths.data, "backups/app/1.0"))).toBe(false);
@@ -330,18 +330,20 @@ test("a put-back stopped just before its last delete leaves a stale .upkeep-fail
 test("keep or hold outside dir, a record path and a version that names a folder are refused before anything is copied", async () => {
 	const { run, calls } = fakeBox();
 	const o = { at: "x", vars: {} };
-	await expect(takeTree(spec({ keep: [".."] }), ctx(run), { ...o, version: "1.0" })).rejects.toThrow("Refused");
-	await expect(takeTree(spec({ keep: ["~/bin"] }), ctx(run), { ...o, version: "1.0" })).rejects.toThrow("Refused");
-	await expect(takeTree(spec({ keep: ["."] }), ctx(run), { ...o, version: "1.0" })).rejects.toThrow("Refused");
+	expect(await failure(takeTree(spec({ keep: [".."] }), ctx(run), { ...o, version: "1.0" }))).toContain("Refused");
+	expect(await failure(takeTree(spec({ keep: ["~/bin"] }), ctx(run), { ...o, version: "1.0" }))).toContain("Refused");
+	expect(await failure(takeTree(spec({ keep: ["."] }), ctx(run), { ...o, version: "1.0" }))).toContain("Refused");
 	expect(calls.filter((c) => c.argv[0] === "cp")).toEqual([]);
-	await expect(
-		takeTree(spec({ keep: [], record: [{ file: "../../x", run: ["v"] }] }), ctx(run), { ...o, version: "1.0" }),
-	).rejects.toThrow("not a plain file name");
+	expect(
+		await failure(
+			takeTree(spec({ keep: [], record: [{ file: "../../x", run: ["v"] }] }), ctx(run), { ...o, version: "1.0" }),
+		),
+	).toContain("not a plain file name");
 	expect(existsSync(join(t.paths.home, "x"))).toBe(false);
 
 	for (const version of ["..", ".", "", "a/b"]) {
 		// oxlint-disable-next-line no-await-in-loop -- one version at a time
-		await expect(takeTree(spec(), ctx(run), { ...o, version })).rejects.toThrow("cannot name a restore point");
+		expect(await failure(takeTree(spec(), ctx(run), { ...o, version }))).toContain("cannot name a restore point");
 	}
 
 	expect(readdirSync(join(t.paths.data, "backups/app"))).toEqual([]);
@@ -414,11 +416,11 @@ test("a source point carries keep_with_restore: revertFiles leaves settings alon
 	expect(readdirSync(aside)).toEqual(first);
 	expect(read(join(aside, first[0] ?? "", "0/app.toml"))).toBe("port = 2");
 	// A record may not take the folder the settings live in.
-	await expect(
+	await failure(
 		takeTree(spec({ record: [{ file: "upkeep-config", run: ["v"] }] }), ctx(run), {
 			version: "2.0",
 			at: "x",
 			vars: {},
 		}),
-	).rejects.toThrow();
+	);
 });
