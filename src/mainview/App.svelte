@@ -18,6 +18,7 @@ import type { SigninReason } from './lib/signin';
 	import { ADD } from "./lib/copy";
 	import { ms } from "./lib/motion";
 	import { shade } from "./lib/shade";
+	import { isTypingField } from "./lib/dom";
 	import { tick } from "svelte";
 	import { fly } from "svelte/transition";
 
@@ -84,7 +85,10 @@ import type { SigninReason } from './lib/signin';
 		return Date.parse(r.resetAt) > Date.now() ? r : null;
 	});
 
-	void getBridge().then((bridge) => {
+	/** Opens the bridge and starts the model on it, or shows the sign-in page with the reason a browser could not connect. */
+	async function connect() {
+		const bridge = await getBridge();
+
 		if (isSigninReason(bridge)) {
 			signin = bridge;
 
@@ -95,8 +99,11 @@ import type { SigninReason } from './lib/signin';
 		const live = new Model(bridge);
 		model = live;
 
-		return live.start();
-	});
+		await live.start();
+	}
+
+	// oxlint-disable-next-line unicorn/prefer-top-level-await -- an await at the top of a component script needs Svelte's experimental async mode, which would hold the first paint until the bridge answers
+	void connect();
 
 	/** Focuses a list row by its app key; does nothing when the key is null or the row is not drawn. */
 	function focusRow(key: string | null) {
@@ -110,14 +117,18 @@ import type { SigninReason } from './lib/signin';
 		const key = model?.openKey ?? null;
 		const wasAdding = model?.adding ?? false;
 		model?.close();
-		// After the list wakes from inert, or focus has nowhere to land.
-		void tick().then(() => {
-			if (wasAdding) {
-				document.querySelector<HTMLElement>('[data-testid="add-app"]')?.focus();
-			} else {
-				focusRow(key);
-			}
-		});
+		void refocus(wasAdding, key);
+	}
+
+	/** Puts focus back on the add button or the row once the list wakes from inert, which it needs to land. */
+	async function refocus(wasAdding: boolean, key: string | null) {
+		await tick();
+
+		if (wasAdding) {
+			document.querySelector<HTMLElement>('[data-testid="add-app"]')?.focus();
+		} else {
+			focusRow(key);
+		}
 	}
 
 	// Drop a file (or a repo link) anywhere on the window to add it.
@@ -201,7 +212,7 @@ import type { SigninReason } from './lib/signin';
 
 	/** Window shortcuts: Ctrl+W closes a self-drawn window, `/` or Ctrl+F focuses the filter, Tab wraps at the ends, Escape closes the log, then the pane. */
 	function onkeydown(e: KeyboardEvent) {
-		const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement;
+		const typing = isTypingField(e.target);
 
 		if (e.key === "w" && e.ctrlKey && model?.chrome?.own) {
 			e.preventDefault();

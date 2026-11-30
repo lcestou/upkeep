@@ -26,6 +26,36 @@ type AnyResponse = Requests[keyof Requests]["response"];
 /** A reply or a push from the server, as it sends them. */
 type Frame = { id?: number; ok?: boolean; value?: AnyResponse; error?: string; event?: EngineEvent };
 
+/** A JSON object, as opposed to a list, a scalar or null. */
+function isObject(v: unknown): v is Record<string, unknown> {
+	return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+/**
+ * True for an object whose id, ok and error fields, where present, have their types. A reply's value and a push's
+ * event are the server's own contract and pass as they are, as they do over the window's channel.
+ */
+function isFrame(v: unknown): v is Frame {
+	return (
+		isObject(v) &&
+		(v.id === undefined || typeof v.id === "number") &&
+		(v.ok === undefined || typeof v.ok === "boolean") &&
+		(v.error === undefined || typeof v.error === "string")
+	);
+}
+
+/**
+ * True when the request is the one named `want`. request's signature pairs every name with its own params, so the
+ * name settles the params' type.
+ */
+function isCall<K extends keyof Requests>(
+	want: K,
+	name: keyof Requests,
+	_params: AnyParams,
+): _params is Requests[K]["params"] {
+	return name === want;
+}
+
 /** One request waiting for its reply. */
 type Waiting = { resolve: (v: AnyResponse) => void; reject: (e: Error) => void; timer: ReturnType<typeof setTimeout> };
 
@@ -73,15 +103,17 @@ export async function openWeb(
 		return "lost";
 	}
 
-	// SAFETY: /hello is Upkeep's own server; it answers this shape, and anything else reads as not signed in.
-	const said = (await hello.json().catch(() => ({}))) as { signedIn?: boolean; stale?: boolean };
+	// Anything but this shape reads as not signed in.
+	const said: unknown = await hello.json().catch(() => ({}));
+	const signedIn = isObject(said) && said.signedIn === true;
+	const stale = isObject(said) && said.stale === true;
 
 	if (fromHash) {
 		return fromHash;
 	}
 
-	if (said.signedIn !== true || value === null) {
-		return said.stale === true ? "signed-out" : "no-link";
+	if (!signedIn || value === null) {
+		return stale ? "signed-out" : "no-link";
 	}
 
 	return connect(page, value, timeoutFor);
@@ -110,14 +142,19 @@ function connect(page: WebPage, value: string, timeoutFor: (name: keyof Requests
 		}
 	});
 	ws.addEventListener("message", (e) => {
-		let f: Frame;
+		let raw: unknown;
 
 		try {
-			// SAFETY: Upkeep's own server sends only replies and pushes of this shape.
-			f = JSON.parse(String(e.data)) as Frame;
+			raw = JSON.parse(String(e.data));
 		} catch {
 			return;
 		}
+
+		if (!isFrame(raw)) {
+			return;
+		}
+
+		const f = raw;
 
 		if (f.event) {
 			for (const l of listeners) {
@@ -162,10 +199,10 @@ function connect(page: WebPage, value: string, timeoutFor: (name: keyof Requests
 	});
 
 	/** Sends one request and waits for its own reply, or its time limit. */
-	function send(name: keyof Requests, params: AnyParams): Promise<AnyResponse> {
+	function send<K extends keyof Requests>(name: K, params: Requests[K]["params"]): Promise<Requests[K]["response"]> {
 		const id = next++;
 
-		return new Promise((resolve, reject) => {
+		return new Promise<AnyResponse>((resolve, reject) => {
 			const timer = setTimeout(() => {
 				waiting.delete(id);
 				reject(new Error(`${name} timed out`));
@@ -185,8 +222,7 @@ function connect(page: WebPage, value: string, timeoutFor: (name: keyof Requests
 	/** A web link: the tab opens now, inside the click, and goes to the page the reply names, or closes. */
 	async function openLink(params: Requests["open"]["params"]): Promise<Requests["open"]["response"]> {
 		const tab = page.open();
-		// SAFETY: the server answers open with open's response.
-		const r = (await send("open", params).catch(() => ({ ok: false }))) as Requests["open"]["response"];
+		const r = await send("open", params).catch((): Requests["open"]["response"] => ({ ok: false }));
 
 		if (r.url && tab) {
 			tab.opener = null;
@@ -200,9 +236,8 @@ function connect(page: WebPage, value: string, timeoutFor: (name: keyof Requests
 
 	/** One request, answered in the page or sent. */
 	async function answer(name: keyof Requests, params: AnyParams): Promise<AnyResponse> {
-		if (name === "copy") {
-			// SAFETY: the name is copy, so the params are copy's.
-			const { text } = params as Requests["copy"]["params"];
+		if (isCall("copy", name, params)) {
+			const { text } = params;
 
 			return { ok: await page.copy(text) };
 		}
@@ -215,14 +250,11 @@ function connect(page: WebPage, value: string, timeoutFor: (name: keyof Requests
 			return { ok: false };
 		}
 
-		if (name === "open") {
-			// SAFETY: the name is open, so the params are open's.
-			const link = params as Requests["open"]["params"];
-
-			return openLink(link);
+		if (isCall("open", name, params)) {
+			return openLink(params);
 		}
 
-		return send(name, params);
+		return send<keyof Requests>(name, params);
 	}
 
 	return {

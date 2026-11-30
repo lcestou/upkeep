@@ -4,6 +4,7 @@
 	import { ms } from "../lib/motion";
 	import { fade } from "svelte/transition";
 	import Mark from "./Mark.svelte";
+	import { isElement } from "../lib/dom";
 	import StateSentence from "./StateSentence.svelte";
 	import WindowButtons from "./WindowButtons.svelte";
 
@@ -23,7 +24,7 @@
 
 	/** Double-click on the strip's empty area maximizes, as a desktop title bar does; never on a control, and only with the self-drawn frame. */
 	function ondblclick(e: MouseEvent) {
-		if (!own || (e.target instanceof Element && e.target.closest("button, input, select, a, [role=tab]"))) {
+		if (!own || (isElement(e.target) && e.target.closest("button, input, select, a, [role=tab]"))) {
 			return;
 		}
 

@@ -18,6 +18,11 @@ type Pattern = { id: MessageId; re: RegExp; order: Array<number>; pieces: Array<
 /** A RegExp source that matches the text literally. */
 const literal = (s: string) => s.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 
+/** True for a key of MESSAGES itself; Object.keys of the literal lists only these, but its type says string. */
+function isMessageId(key: string): key is MessageId {
+	return Object.hasOwn(MESSAGES, key);
+}
+
 /** The patterns, once built. */
 let built: Array<Pattern> | null = null;
 
@@ -30,8 +35,9 @@ function patterns(): Array<Pattern> {
 		return built;
 	}
 
-	// SAFETY: Object.keys of the MESSAGES literal is exactly its ids.
-	const all = (Object.keys(MESSAGES) as Array<MessageId>).map((id) => {
+	const ids: Array<MessageId> = Object.keys(MESSAGES).filter(isMessageId);
+
+	const all = ids.map((id) => {
 		// Every template takes its values as strings or numbers and reads only the ones it names.
 		const fn: (...v: Array<string>) => string = MESSAGES[id];
 		const drawn = fn(...Array.from({ length: fn.length }, (_, i) => MARK(i)));

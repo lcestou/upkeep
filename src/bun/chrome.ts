@@ -57,8 +57,7 @@ const KDE_BUTTONS = new Map<string, WindowButton>([
 
 /** The button names for a run of KWin's letters, in their order, joined as gsettings joins them. */
 const kdeNames = (letters: string) =>
-	[...letters]
-		.map((c) => KDE_BUTTONS.get(c))
+	Array.from(letters, (c) => KDE_BUTTONS.get(c))
 		.filter((b) => b !== undefined)
 		.join(",");
 

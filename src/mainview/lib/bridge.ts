@@ -157,6 +157,7 @@ export async function getBridge(): Promise<Bridge | SigninReason> {
 			const live = electroview.rpc ?? rpc;
 
 			// SAFETY: the framework types each request separately; the schema in UpkeepRPC gives every key this one signature.
+			// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the framework's request types are conditionals TypeScript cannot settle for a generic K, and the calls cannot be checked at run time
 			const call = live.request[name] as (
 				p: Requests[K]["params"],
 				options: { maxRequestTime: number },

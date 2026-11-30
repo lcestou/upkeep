@@ -19,6 +19,7 @@ import type { Engine, EngineDeps } from "./engine/engine";
 import { ensureManifest, loadManifest } from "./engine/manifest";
 import { realDeps } from "./engine/real";
 import { CATALOGUE_URL } from "./bun/about";
+import { logLine } from "./bun/log";
 import { heldLine, localDay, metricsText, securityNote, statusLines, statusOf, watchLine } from "./engine/status";
 import { claimLock, formatLogLine, loadState, lockHeld, readInflight, releaseLock } from "./engine/store";
 import { exportSetup, importSetup } from "./engine/transfer";
@@ -199,7 +200,8 @@ export function stopOnSignal(
 							? `Quit before ${name} was put back. ${left.step} runs as root and is still running; run upkeep recover once it ends.`
 							: `Quit before ${name} was put back. Run upkeep recover.`,
 				);
-				signals.exit(130);
+
+				return signals.exit(130);
 			});
 
 			return;
@@ -885,7 +887,7 @@ function importFrom(deps: EngineDeps, file: string, sure: boolean, json: boolean
 export async function main(
 	argv: Array<string>,
 	deps: EngineDeps,
-	out: Out = (l) => console.log(l),
+	out: Out = logLine,
 	signals: Signals = process,
 ): Promise<number> {
 	const [cmd, ...rest] = argv;

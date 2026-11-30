@@ -23,6 +23,7 @@ const cstr = (s: string) => Buffer.from(`${s}\0`);
 export function cEnv(name: string): string | null {
 	const p = libc?.symbols.getenv(cstr(name));
 
+	// oxlint-disable-next-line typescript/no-unnecessary-type-conversion -- bun-types call CString a string, but at run time it is a String object; toString makes the primitive
 	return p ? new CString(p).toString() : null;
 }
 

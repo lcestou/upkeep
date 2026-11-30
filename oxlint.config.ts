@@ -77,6 +77,13 @@ export default defineConfig({
 				"no-console": "off",
 			},
 		},
+		// The one place the main process and the command line write to the console.
+		{
+			files: ["src/bun/log.ts"],
+			rules: {
+				"no-console": "off",
+			},
+		},
 		// Tests and browser specs build partial fakes and feed the code shapes it has never seen.
 		{
 			files: ["**/*.test.ts", "e2e/**"],
@@ -125,6 +132,8 @@ export default defineConfig({
 				"src/bun/dev-script.ts",
 				"src/bun/web-access.ts",
 				"src/bun/web-server.ts",
+				"src/bun/framework-event.ts",
+				"src/mainview/lib/web-bridge.ts",
 				// Rule options arrive from the lint config as untyped JSON.
 				"tools/oxlint/anti-slop/rules/no-runtime-typeof.ts",
 				"tools/oxlint/anti-slop/rules/require-safety-comment-for-type-assertion.ts",

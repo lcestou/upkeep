@@ -40,9 +40,11 @@ export function systemLine(osRelease: string, env: Record<string, string | undef
 		?.trim()
 		.replace(/^(["'])(.*)\1$/, "$2");
 
-	const parts = [pretty, env.XDG_CURRENT_DESKTOP, env.XDG_SESSION_TYPE]
-		.map((p) => (p ?? "").replaceAll(/\s+/g, " ").trim().slice(0, PART_MAX))
-		.filter((p) => p);
+	const parts = [pretty, env.XDG_CURRENT_DESKTOP, env.XDG_SESSION_TYPE].flatMap((p) => {
+		const part = (p ?? "").replaceAll(/\s+/g, " ").trim().slice(0, PART_MAX);
+
+		return part === "" ? [] : [part];
+	});
 
 	return parts.length > 0 ? parts.join(", ") : "Linux";
 }

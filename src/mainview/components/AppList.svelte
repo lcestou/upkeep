@@ -9,6 +9,7 @@
 	import AppRow from "./AppRow.svelte";
 	import SelfRow from "./SelfRow.svelte";
 	import Mark from "./Mark.svelte";
+	import { isHtmlElement } from "../lib/dom";
 	import RestartAll from "./RestartAll.svelte";
 	import SystemGroup from "./SystemGroup.svelte";
 
@@ -109,7 +110,7 @@
 			e.preventDefault();
 			const dir = e.key === "PageDown" ? 1 : -1;
 			const rows = rowButtons();
-			const i = target instanceof HTMLElement ? rows.indexOf(target) : -1;
+			const i = isHtmlElement(target) ? rows.indexOf(target) : -1;
 
 			if (i < 0) {
 				root.scrollBy({ top: dir * root.clientHeight * 0.9 });
@@ -129,7 +130,7 @@
 			return;
 		}
 
-		if (!(target instanceof HTMLElement) || !target.dataset.row) {
+		if (!isHtmlElement(target) || !target.dataset.row) {
 			return;
 		}
 
@@ -201,7 +202,7 @@
 
 	/** Remembers the last focused row, so the list keeps one tab stop there. */
 	function onfocusin(e: FocusEvent) {
-		const key = e.target instanceof HTMLElement ? e.target.dataset.row : undefined;
+		const key = isHtmlElement(e.target) ? e.target.dataset.row : undefined;
 
 		if (key) {
 			focusKey = key;

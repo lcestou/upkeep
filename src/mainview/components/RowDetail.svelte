@@ -131,12 +131,18 @@ import type { Inline } from '../lib/notes';
 
 		const key = untrack(() => app.key);
 		let live = true;
-		void model.send("releaseNotes", { key }).then((res) => {
+
+		/** Shows the notes across the span while this effect is still current. */
+		async function loadSpan() {
+			const res = await model.send("releaseNotes", { key });
+
 			// A forge that cannot be read, or a request that ran out of time, keeps the latest release's notes.
 			if (live && res && !res.problem) {
 				span = res;
 			}
-		});
+		}
+
+		void loadSpan();
 
 		return () => (live = false);
 	});

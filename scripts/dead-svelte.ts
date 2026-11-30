@@ -174,6 +174,14 @@ function deadImports(statement: ts.ImportDeclaration, text: string, offset: numb
 	});
 }
 
+/**
+ * True when the parsed script body carries its own offsets, as whole numbers. Svelte's parser gives every node numeric start and end,
+ * the script's Program included, but its types reuse ESTree's Program, which leaves them off.
+ */
+function hasRange<T extends object>(node: T): node is T & { start: number; end: number } {
+	return "start" in node && "end" in node && Number.isInteger(node.start) && Number.isInteger(node.end);
+}
+
 /** Everything unused in one file's script blocks. */
 function findDead(text: string): Array<Cut> {
 	const root = parse(text, { modern: true });
@@ -186,9 +194,12 @@ function findDead(text: string): Array<Cut> {
 
 		// The parsed body's own range: searching for the tag's ">" would stop inside an attribute
 		// that holds one, such as generics="T extends Map<string, number>"
-		// SAFETY: Svelte's parser gives every node numeric start and end offsets, the script's Program
-		// included; its types reuse ESTree's Program, which leaves them off.
-		const content = script.content as typeof script.content & { start: number; end: number };
+		const content = script.content;
+
+		if (!hasRange(content)) {
+			throw new Error("Svelte's parser gave a script no start and end offsets.");
+		}
+
 		const offset = content.start;
 		const body = text.slice(offset, content.end);
 		const source = ts.createSourceFile("script.ts", body, ts.ScriptTarget.Latest, true);

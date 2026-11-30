@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node
 import { hostname, networkInterfaces } from "node:os";
 import type { NetworkInterfaceInfo } from "node:os";
 import { join } from "node:path";
+import { isRecord } from "../engine/manifest";
 import type { Paths } from "../engine/paths";
 import type { BrowserAccessSettings } from "../shared/types";
 
@@ -39,8 +40,8 @@ export function addressOrigin(text: string): string | null {
  * off rather than as something wider.
  */
 export function clampBrowserAccess(raw: unknown): BrowserAccessSettings {
-	// SAFETY: raw is a non-null object, so any key reads as a value or undefined; every key read is compared, not trusted.
-	const r = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : {};
+	// Every key read is compared, not trusted; a list has none of these keys, so it reads as the defaults too.
+	const r = isRecord(raw) ? raw : {};
 	const port = r.port;
 
 	return {

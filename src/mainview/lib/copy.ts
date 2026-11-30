@@ -843,6 +843,11 @@ export function statusText(app: AppState): string {
 			return `Rolled back to ${app.installed ?? ""}`;
 		case "stopped":
 			return "Stopped";
+		default:
+			// Every status has its case above; one a newer engine adds reads as nothing.
+			app.status satisfies never;
+
+			return "";
 	}
 }
 
