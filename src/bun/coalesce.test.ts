@@ -1,12 +1,13 @@
 import { expect, test } from "bun:test";
-import type { AppState, EngineEvent, RunState } from "../shared/types";
+import type { EngineEvent } from "../shared/types";
+import { appState, runState } from "../engine/testkit";
 import { createCoalescer } from "./coalesce";
 
 function app(key: string, stagePct: number): EngineEvent {
-	return { type: "app", app: { key, stagePct } as AppState };
+	return { type: "app", app: appState({ key, stagePct }) };
 }
 
-const run: EngineEvent = { type: "run", run: { phase: "summary" } as RunState };
+const run: EngineEvent = { type: "run", run: runState({ phase: "summary" }) };
 
 function manualTimers() {
 	let pending: (() => void) | null = null;

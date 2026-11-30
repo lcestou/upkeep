@@ -55,6 +55,7 @@ function v4(address: string): NetworkInterfaceInfo {
 /** Handlers that answer a few requests and throw on one; the server never looks inside them. */
 function fakeHandlers(): RequestHandlers {
 	// SAFETY: the server only looks names up and calls them; the test calls only these three.
+	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a fake of three handlers stands in for all of them
 	return {
 		check: () => ({ started: true }),
 		stopNow: () => {
@@ -107,6 +108,7 @@ function socket(port: number, origin: string, protocols: Array<string>) {
 	const messages: Array<string> = [];
 
 	// SAFETY: Bun's WebSocket takes headers and protocols in its options object; the DOM type knows only the protocol list.
+	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the DOM's WebSocket type shadows Bun's, which takes headers in its options
 	const ws = new WebSocket(`ws://127.0.0.1:${port}/rpc`, {
 		headers: { origin },
 		protocols,

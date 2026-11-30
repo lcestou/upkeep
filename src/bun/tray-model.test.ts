@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import type { AppState, RunState, Snapshot, WhenDoneState } from "../shared/types";
+import { appState } from "../engine/testkit";
 import {
 	createSettleWatch,
 	failedNotice,
@@ -25,12 +26,9 @@ const idle: RunState = {
 };
 
 function snap(ready: number, run: RunState = idle): Snapshot {
-	const apps = Array.from({ length: ready + 2 }, (_, i) => ({
-		key: `app${i}`,
-		name: `App ${i}`,
-		latest: `1.${i}`,
-		status: i < ready ? "ready" : "fresh",
-	})) as Array<AppState>;
+	const apps = Array.from({ length: ready + 2 }, (_, i) =>
+		appState({ key: `app${i}`, name: `App ${i}`, latest: `1.${i}`, status: i < ready ? "ready" : "fresh" }),
+	);
 
 	return {
 		apps,
@@ -212,8 +210,7 @@ test("after a run, notices say what updated and each failure, and nothing for an
 
 test("the settle watch fires once when a waiting row turns Ready, and owes the notice to idle when it is quiet", () => {
 	const watch = createSettleWatch();
-	// SAFETY: the watch reads only key, status, settles and paused.
-	const row = (over: Partial<AppState>) => ({ key: "zen", status: "held", ...over }) as AppState;
+	const row = (over: Partial<AppState>) => appState({ key: "zen", status: "held", ...over });
 	const waiting = row({ settles: "2026-11-27T00:00:00.000Z" });
 	expect(watch.row(row({ status: "ready" }), false)).toBe(false);
 	expect(watch.row(waiting, false)).toBe(false);
@@ -244,7 +241,7 @@ test("a ready notice's body names the ready apps with their versions and the cou
 		host: "box",
 		version: "0.1.0",
 		counts: { apps: 4, upToDate: 2, ready: 1, manual: 0, held: 0, failing: 0, unchecked: 1 },
-		apps: [{ key: "app0", name: "App 0", installed: undefined, latest: "1.0" }],
+		apps: [{ key: "app0", name: "App 0", installed: null, latest: "1.0" }],
 	});
 });
 
