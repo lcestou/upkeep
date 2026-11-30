@@ -39,7 +39,7 @@ import codebergRelease from "./fixtures/codeberg_forgejo_forgejo.json";
 import gitlabRelease from "./fixtures/gitlab-org_gitlab-runner.json";
 import catalogueAssets from "./fixtures/catalogue-assets.json";
 import type { FetchLike } from "./github";
-import { ok, realRun, recordingRun, script, tempHome } from "./testkit";
+import { nth, ok, realRun, recordingRun, script, tempHome } from "./testkit";
 
 type Fixture = { tag_name: string; assets: Array<{ name: string; size: number }> };
 
@@ -377,7 +377,7 @@ test("a name, key or repo in the catalogue answers with its tested table, sure, 
 		spec: telegram,
 		source: "catalogue",
 	});
-	const listed = { ...ctx([CATALOGUE[1] as AppSpec]).c, catalogue: CATALOGUE };
+	const listed = { ...ctx([nth(CATALOGUE, 1)]).c, catalogue: CATALOGUE };
 	expect((await suggest("claude", listed)).suggestions[0]?.problem).toBe("Claude Code is already in the list.");
 });
 
@@ -1623,7 +1623,7 @@ test("on aarch64 the asset filter keeps only builds that name aarch64 or arm64, 
 });
 
 const FD_ARM: AppSpec = {
-	...(CATALOGUE[0] as AppSpec),
+	...nth(CATALOGUE, 0),
 	asset_aarch64: String.raw`aarch64-unknown-linux-gnu\.tar\.gz$`,
 };
 
@@ -1714,8 +1714,7 @@ test("scan takes a catalogue app found at its table's dest from the catalogue, a
 		tag_name: "v10.0.0",
 		assets: [{ name: "fd-v10.0.0-x86_64-unknown-linux-gnu.tar.gz", size: 2_000_000 }],
 	};
-	// SAFETY: CATALOGUE[0] is the fd table written above, so the spread holds every AppSpec field.
-	const entry = { ...CATALOGUE[0], bins: ["fd-x/fd", "fd-x/fdx"] } as AppSpec;
+	const entry: AppSpec = { ...nth(CATALOGUE, 0), bins: ["fd-x/fd", "fd-x/fdx"] };
 	elf(join(t.paths.home, ".local/bin/fd"));
 	elf(join(t.paths.home, ".local/bin/fdx"));
 	const { c, calls } = ctx();
@@ -1813,14 +1812,6 @@ test("a suggestion says what else keeps the app up to date, and can still be add
 });
 
 test("a package app apt also knows from a repository says the system's updates install it too", async () => {
-	const deb: AppSpec = {
-		key: "rustdesk",
-		name: "RustDesk",
-		kind: "deb",
-		repo: "rustdesk/rustdesk",
-		dest: "/usr/bin/rustdesk",
-	};
-
 	expect(copiesOf("rustdesk", "RustDesk", { flatpaks: [], snaps: [] })).toEqual({ flatpak: null, snap: null });
 	systemLists["apt-cache"] =
 		"rustdesk:\n  Installed: 1.5.3\n  Version table:\n *** 1.5.3 500\n        500 https://repo.test/apt stable/main amd64 Packages\n        100 /var/lib/dpkg/status\n";
@@ -1829,7 +1820,6 @@ test("a package app apt also knows from a repository says the system's updates i
 	systemLists["apt-cache"] =
 		"rustdesk:\n  Installed: 1.5.3\n  Version table:\n *** 1.5.3 100\n        100 /var/lib/dpkg/status\n";
 	expect(await aptRepoHas({ run }, "rustdesk")).toBe(false);
-	deb;
 });
 
 test("scan finds a catalogue package app installed outside home, at its table's dest", async () => {

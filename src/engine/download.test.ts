@@ -140,9 +140,9 @@ test("a private repo's file: the public link's 404 is asked again at GitHub's AP
 	const seen: Array<{ url: string; headers: Headers }> = [];
 
 	const gh: FetchLike = async (url, init) => {
-		seen.push({ url: String(url), headers: new Headers(init?.headers) });
+		seen.push({ url, headers: new Headers(init?.headers) });
 
-		return fetch(String(url) === api ? `${base()}/asset` : url, init);
+		return fetch(url === api ? `${base()}/asset` : url, init);
 	};
 
 	const r = await download(`${base()}/private`, join(dir, "private.bin"), {
@@ -183,7 +183,7 @@ test("the signed-in way keeps the retry, on both addresses, and a cancel stops i
 	const scripted =
 		(plan: Array<string>): FetchLike =>
 		async (url, init) => {
-			asked.push(String(url) === api ? "api" : "public");
+			asked.push(url === api ? "api" : "public");
 			const step = plan.shift();
 
 			if (step === "net") {

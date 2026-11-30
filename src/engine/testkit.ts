@@ -134,6 +134,17 @@ export function appState(over: Partial<AppState> & { key: string }): AppState {
 	};
 }
 
+/** The entry at `i` of a fixture list, failing the test when the list is shorter. */
+export function nth<T>(list: ReadonlyArray<T>, i: number): T {
+	const item = list[i];
+
+	if (item === undefined) {
+		throw new Error(`the list has no entry ${i}`);
+	}
+
+	return item;
+}
+
 /** A run with nothing in it, in the phase `over` names or idle. */
 export function runState(over: Partial<RunState> = {}): RunState {
 	return { id: null, phase: "idle", index: 0, total: 0, currentKey: null, stopping: false, results: [], retry: false, ...over };

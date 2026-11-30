@@ -16,7 +16,7 @@ afterEach(() => t.cleanup());
 /** elfNeeds of a crafted file written into the test's temp dir. */
 function read(f: ElfFixture | Uint8Array) {
 	const file = join(t.dir, "prog");
-	writeFileSync(file, f instanceof Uint8Array ? f : elfFile(f));
+	writeFileSync(file, ArrayBuffer.isView(f) ? f : elfFile(f));
 
 	return elfNeeds(file);
 }
