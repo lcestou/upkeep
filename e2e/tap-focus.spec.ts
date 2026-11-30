@@ -74,6 +74,17 @@ for (const size of SIZES) {
 			});
 		}
 
+		test("nothing draws a ring at start, and Tab after a tap brings the ring back", async ({ page }) => {
+			await load(page, BROWSER);
+			expect(await page.evaluate(() => document.documentElement.dataset.input)).toBe("pointer");
+			await expect.poll(async () => (await rings(page)).drawn).toEqual([]);
+			await (size.hasTouch ? page.getByTestId("open-fd").tap() : page.getByTestId("open-fd").click());
+			await expect(page.getByTestId("inspector")).toBeVisible();
+			await page.keyboard.press("Tab");
+			expect(await page.evaluate(() => document.documentElement.dataset.input)).toBe("key");
+			expect((await rings(page)).outline).toBe("solid 2px");
+		});
+
 		test("Enter on a row, then Escape, shows the ring", async ({ page }) => {
 			await load(page, BROWSER);
 			await page.getByTestId("open-fd").focus();
