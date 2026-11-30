@@ -133,6 +133,32 @@ export function syncMenuExec(file: string, command: Array<string>, launcher: str
 	return true;
 }
 
+/**
+ * After Upkeep's own update, for the desktop shortcuts in `files`: one listed in `absent` (not there before the swap,
+ * so the framework's update helper wrote it again) is removed when it starts Upkeep's launcher; any other shortcut of
+ * Upkeep's is pointed at `command`, as the menu entry is. A file that does not start Upkeep is never touched, and a
+ * path in `absent` that is not in `files` is ignored. Returns one English line per file changed, for the log.
+ */
+export function tidyShortcuts(
+	files: Array<string>,
+	absent: Array<string>,
+	command: Array<string>,
+	launcher: string,
+	script: string,
+): Array<string> {
+	const lines: Array<string> = [];
+
+	for (const file of files) {
+		if (absent.includes(file) && removeMenuEntry(file, launcher, script)) {
+			lines.push(`removed the desktop shortcut the update put back: ${file}`);
+		} else if (syncMenuExec(file, command, launcher, script)) {
+			lines.push(`pointed the desktop shortcut at the start script: ${file}`);
+		}
+	}
+
+	return lines;
+}
+
 /** Makes the login entry match the setting. Returns true when the file was written or removed. */
 export function syncAutostart(configDir: string, on: boolean, launcher: string | Array<string>, icon: string): boolean {
 	const file = autostartFile(configDir);

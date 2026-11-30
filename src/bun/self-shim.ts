@@ -45,6 +45,12 @@ export type Attempt = {
 	/** Whether the window was open, so the version that comes up shows it again or stays in the tray. */
 	window: boolean;
 	startedAt: string;
+	/**
+	 * The desktop shortcuts that were not there before the swap. The framework's update helper writes the installer's
+	 * shortcut again, so the version that comes up removes each of these it finds. Kept last, so the start script's
+	 * first match for a hash is never a path. Absent from an older attempt, which then removes nothing.
+	 */
+	absentShortcuts?: Array<string>;
 };
 
 /**
@@ -332,5 +338,20 @@ export function readAttempt(root: string): Attempt | null {
 		return null;
 	}
 
-	return { fromVersion, fromHash, toVersion, toHash, window: window === "true", startedAt };
+	const absentShortcuts = readPaths(/"absentShortcuts"\s*:\s*(\[[^\]]*\])/.exec(text)?.[1]);
+	const read = { fromVersion, fromHash, toVersion, toHash, window: window === "true", startedAt };
+
+	return absentShortcuts ? { ...read, absentShortcuts } : read;
+}
+
+/**
+ * A JSON list of plain paths, or undefined when it is missing or holds anything else. A path with a quote, a backslash
+ * or a `]` in it makes the whole list unreadable, which is the safe side: an unreadable list removes nothing.
+ */
+function readPaths(list: string | undefined): Array<string> | undefined {
+	if (list === undefined || !/^\[\s*(?:"[^"\\\]]*"\s*(?:,\s*"[^"\\\]]*"\s*)*)?\]$/.test(list)) {
+		return undefined;
+	}
+
+	return [...list.matchAll(/"([^"]*)"/g)].map((m) => m[1] ?? "");
 }
