@@ -39,6 +39,14 @@ test("the link signs in, leaves the address bar without the token, and shows the
 	expect(new URL(page.url()).search).toBe("");
 	expect(await page.evaluate(() => localStorage.getItem("upkeep-signin"))).toMatch(/^[A-Za-z0-9_-]{43}$/);
 	await expect(page.getByTestId("window-buttons")).toHaveCount(0);
+
+	// The tab's icon and a phone's home-screen icon are the app icon, served from the built view.
+	for (const [rel, type] of [["icon", "image/svg+xml"], ["apple-touch-icon", "image/png"]]) {
+		const href = await page.locator(`link[rel="${rel}"]`).getAttribute("href");
+		const answer = await page.request.get(new URL(href ?? "", page.url()).href);
+		expect(answer.status(), rel).toBe(200);
+		expect(answer.headers()["content-type"], rel).toContain(type);
+	}
 });
 
 test("the link signs in when clicked on another site, as a chat app opens it", async ({ page }) => {
