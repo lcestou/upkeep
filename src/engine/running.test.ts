@@ -133,5 +133,5 @@ test("the top processes are the app's own whose parent is not the app: the ones 
 	fakeProc(701, 700, "cursor", ["/tmp/.mount_c/cursor", "--type=renderer"]);
 	fakeProc(702, 701, "cursor", ["/tmp/.mount_c/cursor", "--type=utility"]);
 	fakeProc(710, 1, "cursor", ["/tmp/.mount_c/cursor", "--new-window"]);
-	expect(topPids({ kind: "appimage", process: "cursor" }, proc, 9).toSorted()).toEqual([700, 710]);
+	expect(topPids({ kind: "appimage", process: "cursor" }, proc, 9).toSorted((a, b) => a - b)).toEqual([700, 710]);
 });

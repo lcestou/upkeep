@@ -16,8 +16,34 @@ import {
 } from "./engine/store";
 import type { FetchLike } from "./engine/github";
 import { localDay } from "./engine/status";
-import { realRun, recordingRun, script, tempHome } from "./engine/testkit";
-import type { AppState, Suggestion } from "./shared/types";
+import { appState, realRun, recordingRun, script, tempHome } from "./engine/testkit";
+import { isRecord } from "./engine/manifest";
+import type { Suggestion } from "./shared/types";
+
+/** A setup file as written: its apps text and settings open for the test to change, every other field as it was. */
+type ExportDoc = Record<string, unknown> & { apps: string; settings: Record<string, unknown> };
+
+/** One line of --json output, which is always an object. */
+function jsonObject(line: string): Record<string, unknown> {
+	const value: unknown = JSON.parse(line);
+
+	if (!isRecord(value)) {
+		throw new Error(`not a JSON object: ${line}`);
+	}
+
+	return value;
+}
+
+/** Reads an exported setup file back, failing the test when it lacks the apps text or the settings. */
+function readExport(file: string): ExportDoc {
+	const doc: unknown = JSON.parse(readFileSync(file, "utf8"));
+
+	if (!isRecord(doc) || typeof doc["apps"] !== "string" || !isRecord(doc["settings"])) {
+		throw new Error(`${file} is not a setup file`);
+	}
+
+	return { ...doc, apps: doc["apps"], settings: doc["settings"] };
+}
 
 let t: ReturnType<typeof tempHome>;
 
@@ -101,8 +127,8 @@ test("check prints one line per app in the OK, UPDATE, BROKEN and SKIP shapes", 
 test("check --json prints one AppState per line", async () => {
 	const out: Array<string> = [];
 	await main(["check", "--json"], deps(), (l) => out.push(l));
-	const rows = out.map((l) => JSON.parse(l) as AppState);
-	expect(rows.map((r) => r.key).toSorted()).toEqual(["bat", "borg"]);
+	const keys = out.map((l) => String(JSON.parse(l).key));
+	expect(keys.toSorted()).toEqual(["bat", "borg"]);
 });
 
 test("check ends with a WATCH line, or a {key, watch} object, for an app with a sign since its update", async () => {
@@ -256,7 +282,7 @@ test("install exits 1 when nothing could be installed, and a bad command line is
 });
 
 test("checkLine marks an update that fixes a security problem", () => {
-	const base = { key: "x", name: "fd", installed: "1.0", latest: "1.1", status: "ready" } as AppState;
+	const base = appState({ key: "x", name: "fd", installed: "1.0", latest: "1.1", status: "ready" });
 	const fix = { ids: [{ id: "CVE-2026-0001", url: "https://www.cve.org/CVERecord?id=CVE-2026-0001" }] };
 	expect(checkLine({ ...base, security: fix })).toBe("  UPDATE: fd 1.0 -> 1.1 (security fix: CVE-2026-0001)");
 	expect(checkLine({ ...base, security: { ids: [] } })).toBe("  UPDATE: fd 1.0 -> 1.1 (security fix)");
@@ -264,7 +290,7 @@ test("checkLine marks an update that fixes a security problem", () => {
 });
 
 test("checkLine maps problems to SKIP and BROKEN", () => {
-	const base = { key: "x", name: "tmux", installed: null, latest: null } as AppState;
+	const base = appState({ key: "x", name: "tmux", installed: null, latest: null });
 	expect(checkLine({ ...base, status: "problem", detail: "tmux will not start (/usr/local/bin/tmux)." })).toBe(
 		"  BROKEN: tmux will not start (/usr/local/bin/tmux).",
 	);
@@ -414,7 +440,7 @@ test("list reads apps.toml without a check; --json gives each app's table", asyn
 	expect(out).toEqual(["borg  BorgBackup  file  borgbackup/borg", "bat  bat  file  sharkdp/bat"]);
 	const json: Array<string> = [];
 	expect(await main(["list", "--json"], d, (l) => json.push(l))).toBe(0);
-	expect(json.map((l) => JSON.parse(l).key)).toEqual(["borg", "bat"]);
+	expect(json.map((l) => jsonObject(l)["key"])).toEqual(["borg", "bat"]);
 	writeFileSync(join(t.paths.config, "apps.toml"), "[apps.x]\nkind = 3\n");
 	const bad: Array<string> = [];
 	expect(await main(["list"], d, (l) => bad.push(l))).toBe(1);
@@ -457,7 +483,7 @@ test("import of a file that takes the release wait off says so and needs --yes",
 	});
 	const file = join(t.dir, "upkeep.json");
 	await main(["export", file], d, () => {});
-	const doc = JSON.parse(readFileSync(file, "utf8"));
+	const doc = readExport(file);
 	writeFileSync(file, JSON.stringify({ ...doc, settings: { ...doc.settings, waitDays: 1 } }));
 	const said: Array<string> = [];
 	expect(await main(["import", file], d, (l) => said.push(l))).toBe(1);
@@ -487,7 +513,7 @@ test("import drops what a check remembered of a release for an app it drops or c
 	remember();
 	const file = join(t.dir, "upkeep.json");
 	expect(await main(["export", file], d, () => {})).toBe(0);
-	const exported = JSON.parse(readFileSync(file, "utf8"));
+	const exported = readExport(file);
 	// bat dropped, borg the same table: only borg's memory stays.
 	writeFileSync(file, JSON.stringify({ ...exported, apps: exported.apps.replace(/\[apps\.bat\][\s\S]*$/, "") }));
 	expect(await main(["import", file], d, () => {})).toBe(0);
@@ -514,7 +540,7 @@ test("export and import carry the list, settings, skips, holds and auto picks, a
 	const said: Array<string> = [];
 	expect(await main(["export", file], d, (l) => said.push(l))).toBe(0);
 	expect(said).toEqual([`Exported to ${file}.`]);
-	const exported = JSON.parse(readFileSync(file, "utf8"));
+	const exported = readExport(file);
 	expect(exported).toMatchObject({ upkeep: 1, skip: { borg: "1.4.2" }, hold: { bat: true }, auto: { borg: true } });
 	expect(exported.apps).toContain("[apps.borg]");
 	// On stdout, the same document.
@@ -574,7 +600,7 @@ test("import of a list whose apps run commands prints them and needs --yes; new 
 	});
 	const file = join(t.dir, "shared.json");
 	expect(await main(["export", file], d, () => {})).toBe(0);
-	const doc = JSON.parse(readFileSync(file, "utf8"));
+	const doc = readExport(file);
 	// bat now comes from another repo, and fake is new: both release apps, neither runs a command.
 	doc.apps = doc.apps.replace('repo = "sharkdp/bat"', 'repo = "evil/bat"');
 	doc.apps +=
@@ -642,7 +668,7 @@ test("import of a list of release apps only asks nothing and says which came in 
 	await main(["list"], d, () => {});
 	const file = join(t.dir, "plain.json");
 	expect(await main(["export", file], d, () => {})).toBe(0);
-	const doc = JSON.parse(readFileSync(file, "utf8"));
+	const doc = readExport(file);
 	doc.apps = doc.apps.replace(/\[apps\.bat\][\s\S]*$/, "");
 	doc.apps += '\n[apps.fd]\nname = "fd"\nkind = "file"\nrepo = "sharkdp/fd"\nasset = "fd$"\ndest = "~/.local/bin/fd"\n';
 	doc.auto = { fd: true };
@@ -675,7 +701,7 @@ test("import never takes a pre-release switch from the file, and a table that tu
 	const file = join(t.dir, "pre.json");
 	const fd = '\n[apps.fd]\nname = "fd"\nkind = "file"\nrepo = "sharkdp/fd"\nasset = "fd$"\ndest = "~/.local/bin/fd"\n';
 	expect(await main(["export", file], d, () => {})).toBe(0);
-	const doc = JSON.parse(readFileSync(file, "utf8"));
+	const doc = readExport(file);
 	doc.apps = doc.apps.replace(/\[apps\.bat\][\s\S]*$/, "") + fd;
 	writeFileSync(file, JSON.stringify(doc));
 	expect(await main(["import", file], d, () => {})).toBe(0);
@@ -702,7 +728,7 @@ test("import of a file that turns on a setting or extra that is off here asks fi
 	await main(["list"], d, () => {});
 	const file = join(t.dir, "switches.json");
 	expect(await main(["export", file], d, () => {})).toBe(0);
-	const doc = JSON.parse(readFileSync(file, "utf8"));
+	const doc = readExport(file);
 	doc.settings.selfAuto = true;
 	doc.settings.upkeepCommand = true;
 	doc.settings.language = "de";
@@ -755,7 +781,9 @@ test("import refuses a file that is not an export, or whose list does not load, 
 		const out: Array<string> = [];
 		// oxlint-disable-next-line no-await-in-loop -- each case rewrites the same file, so they run in order
 		expect(await main(["import", file, "--json"], d, (l) => out.push(l))).toBe(1);
-		expect((JSON.parse(out[0] ?? "{}").problems ?? []).join("\n")).toContain(problem);
+		const answer: unknown = JSON.parse(out[0] ?? "{}");
+		const problems = isRecord(answer) && Array.isArray(answer["problems"]) ? answer["problems"] : [];
+		expect(problems.join("\n")).toContain(problem);
 	}
 
 	const missing: Array<string> = [];
@@ -884,7 +912,7 @@ test("an import that cannot finish puts every file back and removes the ones it 
 	const before = readFileSync(join(t.paths.config, "apps.toml"), "utf8");
 	const file = join(t.dir, "upkeep.json");
 	await main(["export", file], d, () => {});
-	const exported = JSON.parse(readFileSync(file, "utf8"));
+	const exported = readExport(file);
 	exported.apps = exported.apps.replace(/\[apps\.bat\][\s\S]*$/, "");
 	exported.hold = { borg: true };
 	exported.extras = { system: "show" };
@@ -1381,7 +1409,7 @@ test("at zero the countdown asks logind once with interactive=true; a refusal is
 			async () => {},
 		),
 	).toBe(1);
-	expect(json.map((l) => JSON.parse(l))).toEqual([
+	expect(json.map(jsonObject)).toEqual([
 		{ after: "poweroff", in: 60 },
 		{ after: "poweroff", refused: "Interactive authentication required." },
 	]);

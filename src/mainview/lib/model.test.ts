@@ -1,4 +1,3 @@
-import "./runes-plugin";
 import { describe, expect, jest, test } from "bun:test";
 import type { AppState, Snapshot } from "../../shared/types";
 import { createFixture } from "./fixture";
@@ -15,7 +14,9 @@ const until = async (ok: () => boolean, ms = 8000) => {
 		}
 
 		// oxlint-disable-next-line no-await-in-loop -- polling
-		await new Promise((r) => setTimeout(r, 10));
+		await new Promise((r) => {
+			setTimeout(r, 10);
+		});
 	}
 };
 
@@ -640,7 +641,9 @@ describe("System rows in the footer's Install", () => {
 		await m.installTicked();
 		expect(m.systemPlan).toBeNull();
 		expect(m.systemReason).toBeNull();
-		await new Promise((r) => setTimeout(r, 50));
+		await new Promise((r) => {
+			setTimeout(r, 50);
+		});
 		expect(m.run.phase).toBe("idle");
 		expect(m.systemPicked).toEqual(["apt:perl"]);
 		expect(m.tickedApps.length).toBe(4);
@@ -678,7 +681,9 @@ describe("System rows in the footer's Install", () => {
 			const res = await answer(name, params);
 
 			if (name === "systemInstall") {
-				await new Promise((r) => setTimeout(r, 300));
+				await new Promise((r) => {
+					setTimeout(r, 300);
+				});
 			}
 
 			return res;

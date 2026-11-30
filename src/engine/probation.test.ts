@@ -193,7 +193,9 @@ test("the health address answers only with a 2xx in time; any fault is a miss", 
 
 	// A server that never answers runs out of time.
 	const hangs: FetchLike = (_url, init) =>
-		new Promise((_resolve, reject) => init?.signal?.addEventListener("abort", () => reject(new Error("timed out"))));
+		new Promise((_resolve, reject) => {
+			init?.signal?.addEventListener("abort", () => reject(new Error("timed out")));
+		});
 
 	expect(await healthAnswers(hangs, "http://127.0.0.1:9/health", 10)).toBe(false);
 });

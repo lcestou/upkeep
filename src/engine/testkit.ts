@@ -8,6 +8,8 @@ import { SNAPSHOT_PROBES } from "./extras/snapshot";
 import { USR_MOUNT } from "./kinds/package";
 import { createRunner } from "./run";
 import type { Run, RunOpts, ProcessResult } from "./run";
+import { DEFAULT_SETTINGS } from "./store";
+import type { AppState, RunState, Snapshot } from "../shared/types";
 
 /** A temp home with every Upkeep directory under it. Tests never touch the real one. */
 export function tempHome(prefix: string) {
@@ -106,6 +108,82 @@ export function strictRun(
 	};
 
 	return { run, calls };
+}
+
+/**
+ * An app row with every field a row must carry: an archive app named after its key, nothing installed or found, idle,
+ * no restore points. `over` sets the fields the test reads, so a fake no longer needs a cast to pass as a row.
+ */
+export function appState(over: Partial<AppState> & { key: string }): AppState {
+	return {
+		name: over.key,
+		kind: "archive",
+		installed: null,
+		latest: null,
+		status: "fresh",
+		running: false,
+		restartToApply: false,
+		restorePoints: [],
+		canRestore: false,
+		auto: false,
+		sudo: false,
+		versionless: false,
+		stages: [],
+		held: false,
+		...over,
+	};
+}
+
+/** The entry at `i` of a fixture list, failing the test when the list is shorter. */
+export function nth<T>(list: ReadonlyArray<T>, i: number): T {
+	const item = list[i];
+
+	if (item === undefined) {
+		throw new Error(`the list has no entry ${i}`);
+	}
+
+	return item;
+}
+
+/** A run with nothing in it, in the phase `over` names or idle. */
+export function runState(over: Partial<RunState> = {}): RunState {
+	return {
+		id: null,
+		phase: "idle",
+		index: 0,
+		total: 0,
+		currentKey: null,
+		stopping: false,
+		results: [],
+		retry: false,
+		...over,
+	};
+}
+
+/** A snapshot of `apps` under the default settings, with an idle run unless `over` gives one. */
+export function snapshotOf(apps: Array<AppState>, over: Partial<Snapshot> = {}): Snapshot {
+	return { apps, run: runState(), settings: DEFAULT_SETTINGS, rate: null, checkedAt: null, version: "0", ...over };
+}
+
+/**
+ * Waits for `work` to fail and hands back the message it failed with, for
+ * `expect(await failure(p)).toContain("...")`. Bun types `expect(p).rejects` as a plain matcher, so
+ * `await expect(p).rejects.toThrow()` reads as awaiting a value that is not a promise. Work that
+ * succeeds throws here, which fails the test the way `.rejects` does.
+ */
+export async function failure(work: Promise<unknown>): Promise<string> {
+	const succeeded = Symbol("succeeded");
+
+	const outcome = await work.then(
+		() => succeeded,
+		(cause: unknown) => cause,
+	);
+
+	if (outcome === succeeded) {
+		throw new Error("Expected the work to fail, and it succeeded.");
+	}
+
+	return Error.isError(outcome) ? outcome.message : String(outcome);
 }
 
 /** run with the run's Stop now on every call, as the engine's kind context passes it. Keeps start. */

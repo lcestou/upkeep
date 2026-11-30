@@ -9,7 +9,7 @@ import type { FetchLike } from "./github";
 import { SUM_KEEP_MS } from "./checksums";
 import { readMeta, takePoint } from "./backup";
 import { loadManifest } from "./manifest";
-import { claimLock, loadState, readInflight, updateState, writeInflight } from "./store";
+import { claimLock, loadState, readHistory, readInflight, updateState, writeInflight } from "./store";
 import { realRun, recordingRun, script, tempHome } from "./testkit";
 
 let t: ReturnType<typeof tempHome>;
@@ -444,8 +444,7 @@ test("a changed hash is not held for an immutable release, a switch of hash kind
 	const engine = createEngine(await deps());
 	const fdTar = releases["sharkdp/fd"]?.assets[fdAsset] ?? bytes("");
 	const fdRow = () => engine.snapshot().apps.find((a) => a.key === "fd");
-	const file = join(t.paths.state, "state.json");
-	const state = () => (existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : { seen: {}, changed: {} });
+	const state = () => loadState(t.paths);
 	const sha = (c: string) => `sha256:${c.repeat(64)}`;
 	// Immutable: nothing is remembered, so a later change cannot fire.
 	immutable = true;
@@ -454,7 +453,7 @@ test("a changed hash is not held for an immutable release, a switch of hash kind
 	digests = { [fdAsset]: sha("2") };
 	await engine.check(["fd"]);
 	expect(fdRow()?.status).toBe("ready");
-	expect(state().seen.fd).toBeUndefined();
+	expect(state().seen["fd"]).toBeUndefined();
 	immutable = false;
 	// A sha256 seen, then only electron-builder's sha512: another kind of hash, not a changed file.
 	await engine.check(["fd"]);
@@ -463,7 +462,7 @@ test("a changed hash is not held for an immutable release, a switch of hash kind
 	releases["sharkdp/fd"] = { tag: "v10.5.2", assets: { [fdAsset]: fdTar, "latest-linux.yml": bytes(yml) } };
 	await engine.check(["fd"]);
 	expect(fdRow()?.status).toBe("ready");
-	expect(state().seen.fd.hash).toBe(`sha512:${"e".repeat(128)}`);
+	expect(state().seen["fd"]?.hash).toBe(`sha512:${"e".repeat(128)}`);
 	// The same tag with the file under another name and another hash.
 	const renamed = "fd-10.5.2-x86_64-unknown-linux-gnu.tar.gz";
 	releases["sharkdp/fd"] = { tag: "v10.5.2", assets: { [renamed]: fdTar } };
@@ -969,7 +968,7 @@ async function depsRestartable(): Promise<EngineDeps> {
 	return d;
 }
 
-const restartEntry = () => JSON.parse(readFileSync(join(t.paths.state, "state.json"), "utf8")).restart?.fd;
+const restartEntry = () => loadState(t.paths).restart["fd"];
 
 test("a restart reminder outlives Done and a later check while the old process runs, and clears once it is gone", async () => {
 	const engine = createEngine(await depsRestartable());
@@ -1587,14 +1586,8 @@ test("Install now anyway joins a run under way; without it a settling row does n
 });
 
 /** The history file's rows, as appendHistory wrote them. */
-const historyRows = (): Array<{ key: string; result: string }> =>
-	existsSync(join(t.paths.data, "history.jsonl"))
-		? readFileSync(join(t.paths.data, "history.jsonl"), "utf8")
-				.trim()
-				.split("\n")
-				// SAFETY: appendHistory writes one HistoryRow per line, and each has a key and a result.
-				.map((l) => JSON.parse(l) as { key: string; result: string })
-		: [];
+/** Every history row, oldest first, as the file holds them. */
+const historyRows = () => readHistory(t.paths, Number.MAX_SAFE_INTEGER).toReversed();
 
 test("Stop now cuts the current app, leaves the rest ready, and history says stopped", async () => {
 	const d = await deps();
@@ -1869,13 +1862,13 @@ test("a waiting row mid-check whose moment passes does not keep setting the wait
 	const real = globalThis.setTimeout;
 	let rearms = 0;
 
-	const spy = ((fn: () => void, ms?: number) => {
+	const spy = (fn: () => void, ms?: number) => {
 		if (ms !== undefined && ms <= 50) {
 			rearms++;
 		}
 
 		return real(fn, ms);
-	}) as typeof setTimeout;
+	};
 
 	globalThis.setTimeout = Object.assign(spy, real);
 

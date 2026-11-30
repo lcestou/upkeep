@@ -666,7 +666,7 @@ test("a url test passes on a matching answer and rolls back on a fail_on match o
 	const box = fakeBox();
 
 	const unreachable: KindCtx["fetch"] = async (url, init) => {
-		if (String(url).endsWith("/c")) {
+		if (url.endsWith("/c")) {
 			throw new Error("connection refused");
 		}
 

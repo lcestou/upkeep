@@ -7,6 +7,9 @@ import { tempHome } from "./testkit";
 import { addressProblem, createNoticeSender, maskAddress, onHomeNetwork } from "./webhook";
 import type { NoticeBody } from "./webhook";
 
+/** The text a recorded call sent; a notice is always a JSON string, so anything else reads as empty. */
+const bodyOf = (init: RequestInit | undefined) => (typeof init?.body === "string" ? init.body : "");
+
 let t: ReturnType<typeof tempHome>;
 
 beforeEach(() => {
@@ -111,7 +114,7 @@ test("a notice is one JSON POST to the kept address, with no redirect followed",
 	expect(calls[0]?.init?.method).toBe("POST");
 	expect(calls[0]?.init?.redirect).toBe("error");
 	expect(new Headers(calls[0]?.init?.headers).get("content-type")).toBe("application/json");
-	expect(JSON.parse(String(calls[0]?.init?.body))).toEqual(BODY);
+	expect(JSON.parse(bodyOf(calls[0]?.init))).toEqual(BODY);
 });
 
 test("a notice with a security fix asks for high priority by header; any other sends none", async () => {
@@ -130,7 +133,7 @@ test("a notice with a security fix asks for high priority by header; any other s
 	await sender.send(urgent);
 	expect(new Headers(calls[0]?.init?.headers).get("x-priority")).toBeNull();
 	expect(new Headers(calls[1]?.init?.headers).get("x-priority")).toBe("high");
-	expect(JSON.parse(String(calls[1]?.init?.body))).toEqual(urgent);
+	expect(JSON.parse(bodyOf(calls[1]?.init))).toEqual(urgent);
 });
 
 test("no address, or one a hand edit made unsafe, sends nothing", async () => {
@@ -182,7 +185,9 @@ test("a receiver that never answers is given up after the timeout, never retried
 		fetch: (_url, init) => {
 			calls += 1;
 
-			return new Promise((_, reject) => init?.signal?.addEventListener("abort", () => reject(init.signal?.reason)));
+			return new Promise((_, reject) => {
+				init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+			});
 		},
 		log: (l) => lines.push(l),
 		timeoutMs: 20,

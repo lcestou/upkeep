@@ -14,7 +14,7 @@ import {
 } from "./power";
 import type { ProcessResult, Run } from "./run";
 import { join } from "node:path";
-import { ok, realRun, script, tempHome } from "./testkit";
+import { failure, ok, realRun, script, tempHome } from "./testkit";
 
 const fail: ProcessResult = { code: 1, stdout: "", stderr: "no such name", timedOut: false };
 
@@ -96,7 +96,7 @@ test("a lock whose process never started throws instead of returning a release",
 		start: () => ({ failed: true, output: () => "", stop: async () => undefined }),
 	});
 
-	await expect(holdSleep(dead, 1, "x", 0)).rejects.toThrow("its process did not start");
+	expect(await failure(holdSleep(dead, 1, "x", 0))).toContain("its process did not start");
 });
 
 test("a lock that ends at once (logind refused it) throws; one that stays up holds until released", async () => {
@@ -107,7 +107,7 @@ test("a lock that ends at once (logind refused it) throws; one that stays up hol
 		const fake = join(t.paths.home, ".local/bin/systemd-inhibit");
 		script(fake, "exit 1");
 		const run = realRun(t.paths);
-		await expect(holdSleep(run, process.pid, "x", 200)).rejects.toThrow("it ended at once");
+		expect(await failure(holdSleep(run, process.pid, "x", 200))).toContain("it ended at once");
 		script(fake, 'echo "$$"; exec sleep 30');
 		const release = await holdSleep(run, process.pid, "x", 200);
 		expect(release).not.toBeNull();

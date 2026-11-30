@@ -453,6 +453,7 @@ test("uninstall goes to the main process's hook with the purge choice, and only 
 	const { r, did } = setup();
 	expect(await r.uninstall({ purge: false })).toEqual({ ok: true });
 	// SAFETY: a malformed request from the view; only the boolean true may purge.
+	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the test sends a purge that is not a boolean, as a broken view could
 	expect(await r.uninstall({ purge: "yes" as unknown as boolean })).toEqual({ ok: true });
 	expect(await r.uninstall({ purge: true })).toEqual({ ok: true });
 	expect(did.filter((d) => d.startsWith("uninstall"))).toEqual([

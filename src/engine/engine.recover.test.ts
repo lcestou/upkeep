@@ -5,12 +5,13 @@ import { backupDir, packOlder } from "./backup";
 import { createEngine } from "./engine";
 import type { EngineDeps } from "./engine";
 import { REASON_UNRECOVERED } from "./kinds/context";
+import type { KindCtx } from "./kinds/context";
 import type { FetchLike } from "./github";
 import { installBuilt, restoreBuilt, SUDO_REFUSED } from "./kinds/built";
 import { loadManifest } from "./manifest";
 import type { RunOpts, ProcessResult } from "./run";
 import { DEFAULT_SETTINGS, readInflight, writeInflight } from "./store";
-import { ok, realRun, strictRun, tempHome } from "./testkit";
+import { failure, ok, realRun, strictRun, tempHome } from "./testkit";
 
 let t: ReturnType<typeof tempHome>;
 let dir = "";
@@ -221,7 +222,7 @@ const spec = () => {
 
 const target = { from: "f2918cabb", version: "0.9.0", tag: "v0.9.0" };
 
-const kindCtx = (box: ReturnType<typeof fakeBox>) => ({
+const kindCtx = (box: ReturnType<typeof fakeBox>): KindCtx => ({
 	paths: t.paths,
 	run: box.run,
 	fetch: box.fetch,
@@ -273,7 +274,7 @@ test("recover after a stop in the pause step starts the paused units and clears 
 test("recover ends a live build step first, restores, and starts every unit that was active, even one down now", async () => {
 	const box = fakeBox();
 	const d = deps(box);
-	await expect(installBuilt(spec(), target, kindCtx(fakeBox("sudo -n stop srv")) as never)).rejects.toThrow("killed");
+	expect(await failure(installBuilt(spec(), target, kindCtx(fakeBox("sudo -n stop srv"))))).toContain("killed");
 	// The build step's pid is still alive with the same start time.
 	const m = readInflight(t.paths);
 
@@ -314,7 +315,7 @@ test("a pid reused by another process is never signalled", async () => {
 
 test("a built restore stops what runs, puts the point back and starts it again", async () => {
 	const box = fakeBox();
-	expect(await installBuilt(spec(), target, kindCtx(box) as never)).toMatchObject({
+	expect(await installBuilt(spec(), target, kindCtx(box))).toMatchObject({
 		result: "done",
 		installed: "a1b2c3d4e",
 	});
@@ -357,13 +358,13 @@ test("an update never writes over another app's kept marker", async () => {
 	writeInflight(t.paths, other);
 	const file = join(t.paths.state, "inflight.json");
 	const before = readFileSync(file);
-	await expect(installBuilt(spec(), target, kindCtx(fakeBox()) as never)).rejects.toThrow(REASON_UNRECOVERED);
+	expect(await failure(installBuilt(spec(), target, kindCtx(fakeBox())))).toContain(REASON_UNRECOVERED);
 	expect(readFileSync(file)).toEqual(before);
 });
 
 test("a restore over a failed recovery's marker keeps it when a stop fails, and starts its paused units when it works", async () => {
 	const box = fakeBox(undefined, { stopFails: true });
-	expect(await installBuilt(spec(), target, kindCtx(fakeBox()) as never)).toMatchObject({ result: "done" });
+	expect(await installBuilt(spec(), target, kindCtx(fakeBox()))).toMatchObject({ result: "done" });
 	box.units.api = { running: false, starts: 1 };
 
 	const kept = {
@@ -376,14 +377,14 @@ test("a restore over a failed recovery's marker keeps it when a stop fails, and 
 	writeInflight(t.paths, kept);
 	const file = join(t.paths.state, "inflight.json");
 	const before = readFileSync(file);
-	expect(await restoreBuilt(spec(), "f2918cabb", kindCtx(box) as never)).toEqual({
+	expect(await restoreBuilt(spec(), "f2918cabb", kindCtx(box))).toEqual({
 		ok: false,
 		detail: "Could not stop srv. Nothing was changed.",
 	});
 	expect(readFileSync(file)).toEqual(before);
 	const works = fakeBox();
 	works.units.api = { running: false, starts: 1 };
-	expect(await restoreBuilt(spec(), "f2918cabb", kindCtx(works) as never)).toEqual({ ok: true });
+	expect(await restoreBuilt(spec(), "f2918cabb", kindCtx(works))).toEqual({ ok: true });
 	expect(works.units.api?.running).toBe(true);
 	expect(readInflight(t.paths)).toBeNull();
 });
@@ -422,7 +423,7 @@ test("end to end: a kill at each step, then recover(): the old tree is back, eve
 		const killer = fakeBox(kill);
 		writeFileSync(join(t.dir, "seed.toml"), SEED);
 		// oxlint-disable-next-line no-await-in-loop -- one kill point at a time, each on its own home
-		await expect(installBuilt(spec(), target, kindCtx(killer) as never)).rejects.toThrow("killed");
+		expect(await failure(installBuilt(spec(), target, kindCtx(killer)))).toContain("killed");
 		expect(readInflight(t.paths)?.tree).toBeDefined();
 		// The box after the kill is the same box: carry its unit state over to the recovering process.
 		const box = fakeBox();
@@ -442,7 +443,7 @@ test("end to end: a kill at each step, then recover(): the old tree is back, eve
 
 test("a recovery that fails stops Install and every other app's restore, and leaves its marker byte for byte", async () => {
 	const box = fakeBox();
-	expect(await installBuilt(spec(), target, kindCtx(box) as never)).toMatchObject({ result: "done" });
+	expect(await installBuilt(spec(), target, kindCtx(box))).toMatchObject({ result: "done" });
 	const d = deps(box);
 	writeFileSync(join(t.dir, "seed.toml"), `${SEED}\n${SEED.replaceAll("srv", "two")}`);
 	// The marker names a restore point that is not there, so the put-back fails and the marker is kept.
@@ -466,7 +467,7 @@ test("a recovery that fails stops Install and every other app's restore, and lea
 
 test("a kill during a pause stop leaves the unit on the marker, and recover starts it again", async () => {
 	const killer = fakeBox("stop api");
-	await expect(installBuilt(spec(), target, kindCtx(killer) as never)).rejects.toThrow("killed");
+	expect(await failure(installBuilt(spec(), target, kindCtx(killer)))).toContain("killed");
 	expect(readInflight(t.paths)?.tree).toMatchObject({ step: "pause", paused: ["api"] });
 	// The stop went through before the process died.
 	const box = fakeBox();
@@ -478,7 +479,7 @@ test("a kill during a pause stop leaves the unit on the marker, and recover star
 
 test("recovery never puts files back under a unit it could not stop, and keeps the marker", async () => {
 	const killer = fakeBox("print-version");
-	await expect(installBuilt(spec(), target, kindCtx(killer) as never)).rejects.toThrow("killed");
+	expect(await failure(installBuilt(spec(), target, kindCtx(killer)))).toContain("killed");
 	const marker = readFileSync(join(t.paths.state, "inflight.json"), "utf8");
 	const box = fakeBox(undefined, { stopFails: true });
 	expect(await createEngine(deps(box)).recover()).toMatchObject([{ key: "srv", ok: false }]);
@@ -488,16 +489,16 @@ test("recovery never puts files back under a unit it could not stop, and keeps t
 
 test("recovery counts a start only when since moved", async () => {
 	const killer = fakeBox("print-version");
-	await expect(installBuilt(spec(), target, kindCtx(killer) as never)).rejects.toThrow("killed");
+	expect(await failure(installBuilt(spec(), target, kindCtx(killer)))).toContain("killed");
 	const box = fakeBox(undefined, { sinceStuck: true });
 	expect(await createEngine(deps(box)).recover()).toMatchObject([{ key: "srv", ok: false }]);
 	expect(readInflight(t.paths)?.tree).toBeDefined();
 });
 
 test("a kill during a built restore leaves a marker, and recover finishes the restore", async () => {
-	expect(await installBuilt(spec(), target, kindCtx(fakeBox()) as never)).toMatchObject({ result: "done" });
+	expect(await installBuilt(spec(), target, kindCtx(fakeBox()))).toMatchObject({ result: "done" });
 	const killer = fakeBox("sudo -n start srv");
-	await expect(restoreBuilt(spec(), "f2918cabb", kindCtx(killer) as never)).rejects.toThrow("killed");
+	expect(await failure(restoreBuilt(spec(), "f2918cabb", kindCtx(killer)))).toContain("killed");
 	expect(readInflight(t.paths)).toMatchObject({
 		backupVersion: "f2918cabb",
 		tree: { step: "starting", active: ["srv"], paused: ["api"] },
@@ -514,7 +515,7 @@ test("a kill during a built restore leaves a marker, and recover finishes the re
 
 test("a built restore from a packed point unpacks it before anything stops, then puts the old tree back", async () => {
 	put(join(dir, "lib/data"), "kept data ".repeat(50_000));
-	expect(await installBuilt(spec(), target, kindCtx(fakeBox()) as never)).toMatchObject({ result: "done" });
+	expect(await installBuilt(spec(), target, kindCtx(fakeBox()))).toMatchObject({ result: "done" });
 	// A newer point makes f2918cabb an older one, which is packed.
 	const later = join(backupDir(t.paths, "srv"), "later");
 	put(
@@ -548,7 +549,7 @@ test("a built restore from a packed point unpacks it before anything stops, then
 });
 
 test("a built restore checks sudo -n -l before it stops anything", async () => {
-	expect(await installBuilt(spec(), target, kindCtx(fakeBox()) as never)).toMatchObject({ result: "done" });
+	expect(await installBuilt(spec(), target, kindCtx(fakeBox()))).toMatchObject({ result: "done" });
 	const box = fakeBox();
 
 	const run = async (argv: Array<string>, opts?: RunOpts) =>
@@ -581,7 +582,7 @@ test("recovery never signals init, this process or its parent, even when the sta
 
 test("recovery at step build removes the half-built stage", async () => {
 	const s = { ...spec(), stage: "~/stage-{tag}" };
-	await expect(installBuilt(s, target, kindCtx(fakeBox("bash -c make all")) as never)).rejects.toThrow("killed");
+	expect(await failure(installBuilt(s, target, kindCtx(fakeBox("bash -c make all"))))).toContain("killed");
 	const stage = join(t.paths.home, "stage-v0.9.0");
 	put(join(stage, "half.o"), "x");
 	expect(readInflight(t.paths)?.tree?.step).toBe("build");

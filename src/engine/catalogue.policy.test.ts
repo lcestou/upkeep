@@ -8,7 +8,7 @@ import { loadCatalogue } from "./manifest";
 // Every catalogue table is run on other people's machines after one review, so the gate holds it to what a
 // catalogue app needs: no field that stops services or writes outside its own install, nothing that installs
 // without asking, and no command that fetches and runs code of its own. A new need widens this list on purpose.
-const FIELDS = new Set<keyof AppSpec>([
+const FIELDS: ReadonlySet<string> = new Set<keyof AppSpec>([
 	"key",
 	"name",
 	"kind",
@@ -63,7 +63,7 @@ test("every catalogue table keeps to what a catalogue app may do", () => {
 
 	for (const a of apps) {
 		for (const f of Object.keys(a)) {
-			if (!FIELDS.has(f as keyof AppSpec)) {
+			if (!FIELDS.has(f)) {
 				broken.push(`${a.key}: field ${f}`);
 			}
 		}

@@ -119,11 +119,20 @@ test("a look that begins while the restart is still getting ready is waited out 
 	let looks = 0;
 
 	const { self, did } = setup({
-		local: () => (slow ? new Promise((r) => (release = r)) : Promise.resolve({ ...OLD, root })),
+		local: () =>
+			slow
+				? new Promise((r) => {
+						release = r;
+					})
+				: Promise.resolve({ ...OLD, root }),
 		check: () => {
 			looks += 1;
 
-			return looks === 1 ? Promise.resolve({ ...NEW, available: true, error: "" }) : new Promise((r) => (answer = r));
+			return looks === 1
+				? Promise.resolve({ ...NEW, available: true, error: "" })
+				: new Promise((r) => {
+						answer = r;
+					});
 		},
 	});
 
@@ -237,7 +246,12 @@ test("a restart waits for a check under way, so none of that check's statuses is
 	let slow = false;
 
 	const { self, did } = setup({
-		check: () => (slow ? new Promise((r) => (release = r)) : Promise.resolve({ ...NEW, available: true, error: "" })),
+		check: () =>
+			slow
+				? new Promise((r) => {
+						release = r;
+					})
+				: Promise.resolve({ ...NEW, available: true, error: "" }),
 	});
 
 	await self.prepare();
@@ -741,7 +755,14 @@ test("a build that failed its test on its own is not tried again automatically, 
 
 test("checks are ignored while preparing or restarting, and listeners can leave", async () => {
 	let release: (v: { ready: boolean; error: string }) => void = () => {};
-	const { self, seen } = setup({ download: () => new Promise((r) => (release = r)) });
+
+	const { self, seen } = setup({
+		download: () =>
+			new Promise((r) => {
+				release = r;
+			}),
+	});
+
 	await self.check();
 	const preparing = self.prepare();
 	await Bun.sleep(1);
@@ -767,7 +788,11 @@ function fakeUpdater() {
 	let heard: (status: string) => void = () => {};
 	let stopped = false;
 	let settle: { resolve: () => void; reject: (e: Error) => void } = { resolve: () => {}, reject: () => {} };
-	const apply = () => new Promise<void>((resolve, reject) => (settle = { resolve, reject }));
+
+	const apply = () =>
+		new Promise<void>((resolve, reject) => {
+			settle = { resolve, reject };
+		});
 
 	const subscribe = (cb: (status: string) => void) => {
 		heard = cb;

@@ -7,7 +7,6 @@ import { DEFAULT_SETTINGS, readInflight } from "../store";
 import type { Inflight } from "../store";
 import { ok, strictRun, tempHome } from "../testkit";
 import { prepareBuilt, rootArgvs, SUDO_REFUSED } from "./built";
-import type { Built } from "./built";
 import type { KindCtx } from "./context";
 
 let t: ReturnType<typeof tempHome>;
@@ -276,7 +275,11 @@ test("the fetch, a record step and a build step each put their pid in the marker
 	}
 
 	const b = box();
-	const r = (await prepareBuilt(spec(), target, ctx(b.run), clock)) as Built;
+	const r = await prepareBuilt(spec(), target, ctx(b.run), clock);
+
+	if ("failed" in r) {
+		throw new Error(r.failed);
+	}
 
 	const seen = (prefix: string) =>
 		b.markers.find((m) => m.argv.startsWith(prefix) && m.argv.endsWith("(started)"))?.marker?.tree?.build?.pid;

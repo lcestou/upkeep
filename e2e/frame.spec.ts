@@ -76,9 +76,9 @@ test("the strip is a drag region, every control in it is not, and a double-click
 	await expect(header).toHaveClass(/electrobun-webkit-app-region-drag/);
 
 	const missing = await header.evaluate((h) =>
-		[...h.querySelectorAll("button, input, select, a, [role=tab]")]
-			.filter((el) => !el.classList.contains("electrobun-webkit-app-region-no-drag"))
-			.map((el) => el.outerHTML.slice(0, 60)),
+		[...h.querySelectorAll("button, input, select, a, [role=tab]")].flatMap((el) =>
+			el.classList.contains("electrobun-webkit-app-region-no-drag") ? [] : [el.outerHTML.slice(0, 60)],
+		),
 	);
 
 	expect(missing).toEqual([]);

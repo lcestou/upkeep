@@ -163,7 +163,7 @@ test("OSV is asked with the installed version for a package source", async () =>
 	let sent = "";
 
 	const fetch: FetchLike = (url, init) => {
-		sent = `${url} ${String(init?.body)}`;
+		sent = `${url} ${typeof init?.body === "string" ? init.body : ""}`;
 
 		return Promise.resolve(
 			Response.json({

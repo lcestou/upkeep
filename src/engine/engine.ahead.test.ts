@@ -268,7 +268,9 @@ dest = "~/.local/bin/fd"
 		}
 
 		if (name === "boom") {
-			await new Promise<void>((r) => (letBoom = r));
+			await new Promise<void>((r) => {
+				letBoom = r;
+			});
 		}
 
 		return new Response(body);

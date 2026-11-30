@@ -3,7 +3,7 @@ import { chmodSync, existsSync, mkdirSync, statSync, writeFileSync } from "node:
 import { connect } from "node:net";
 import type { NetworkInterfaceInfo } from "node:os";
 import { join } from "node:path";
-import { tempHome } from "../engine/testkit";
+import { failure, tempHome } from "../engine/testkit";
 import type { BrowserAccessView, RequestHandlers } from "../shared/types";
 import type { NetworkFacts } from "./web-access";
 import { signinValue } from "./web-auth";
@@ -36,13 +36,16 @@ afterEach(() => {
 function freePort(): number {
 	const probe = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => new Response("") });
 	const port = probe.port ?? 0;
-	probe.stop(true);
+	void probe.stop(true);
 
 	return port;
 }
 
 /** Waits ms. */
-const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const wait = (ms: number) =>
+	new Promise((r) => {
+		setTimeout(r, ms);
+	});
 
 /** One IPv4 entry as networkInterfaces() gives it. */
 function v4(address: string): NetworkInterfaceInfo {
@@ -52,6 +55,7 @@ function v4(address: string): NetworkInterfaceInfo {
 /** Handlers that answer a few requests and throw on one; the server never looks inside them. */
 function fakeHandlers(): RequestHandlers {
 	// SAFETY: the server only looks names up and calls them; the test calls only these three.
+	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a fake of three handlers stands in for all of them
 	return {
 		check: () => ({ started: true }),
 		stopNow: () => {
@@ -104,6 +108,7 @@ function socket(port: number, origin: string, protocols: Array<string>) {
 	const messages: Array<string> = [];
 
 	// SAFETY: Bun's WebSocket takes headers and protocols in its options object; the DOM type knows only the protocol list.
+	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the DOM's WebSocket type shadows Bun's, which takes headers in its options
 	const ws = new WebSocket(`ws://127.0.0.1:${port}/rpc`, {
 		headers: { origin },
 		protocols,
@@ -155,9 +160,9 @@ test("a taken port retries, then says taken; off during the retries leaves nothi
 	const b = make({ tries: 5 }).a;
 	b.set({ on: true, port });
 	b.set({ on: false });
-	holder.stop(true);
+	void holder.stop(true);
 	await wait(150);
-	await expect(fetch(`http://127.0.0.1:${port}/hello`)).rejects.toThrow();
+	await failure(fetch(`http://127.0.0.1:${port}/hello`));
 });
 
 test("a state folder that cannot be written is failed, never a throw", () => {
@@ -332,7 +337,7 @@ test("a port another Bun server holds is taken, never shared; Try again binds on
 	a.set({ on: true, port });
 	await wait(80);
 	expect(a.view().status).toBe("taken");
-	hog.stop(true);
+	void hog.stop(true);
 	expect(a.set({}).status).toBe("listening");
 	expect((await fetch(`http://127.0.0.1:${port}/hello`)).status).toBe(200);
 });
@@ -403,7 +408,7 @@ test("requests answer on their own socket, events reach every browser, and New l
 	expect(await three.opened).toBe(true);
 	a.set({ on: false });
 	expect(await three.closed).toBe(4401);
-	await expect(fetch(`${base}/hello`)).rejects.toThrow();
+	await failure(fetch(`${base}/hello`));
 	expect(a.view()).toMatchObject({ status: "off", link: null });
 });
 
@@ -428,7 +433,9 @@ test("a port change moves the server; a browser that stops reading is closed onc
 		`GET /rpc HTTP/1.1\r\nHost: 127.0.0.1:${port}\r\nOrigin: ${base}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n` +
 			`Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Protocol: upkeep, s.${signin}\r\n\r\n`,
 	);
-	await new Promise((r) => raw.once("data", r));
+	await new Promise((r) => {
+		raw.once("data", r);
+	});
 	raw.pause();
 	await wait(30);
 	expect(a.view().browsers).toBe(1);
@@ -444,7 +451,7 @@ test("a port change moves the server; a browser that stops reading is closed onc
 	const next = freePort();
 	a.set({ port: next });
 	expect((await fetch(`http://127.0.0.1:${next}/hello`)).status).toBe(200);
-	await expect(fetch(`${base}/hello`)).rejects.toThrow();
+	await failure(fetch(`${base}/hello`));
 });
 
 test("a broadcast with no server, and a subscriber that throws, do no harm", () => {

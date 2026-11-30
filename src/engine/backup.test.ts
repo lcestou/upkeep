@@ -19,6 +19,7 @@ import {
 	packOlder,
 	prune,
 	putConfigBack,
+	readMeta,
 	restoreBackup,
 	takeBackup,
 	takePoint,
@@ -155,9 +156,9 @@ test("a package point restores through its own tool: rpm -U --oldpackage, and dp
 	writeFileSync(deb, "d");
 	takePoint(t.paths, { key: "r" }, "1.0.0", { package: "rpm", file: rpm });
 	takePoint(t.paths, { key: "d" }, "1.0.0", { package: "deb", file: deb });
-	const meta = (key: string) => JSON.parse(readFileSync(join(t.paths.data, `backups/${key}/1.0.0/meta.json`), "utf8"));
+	const meta = (key: string) => readMeta(join(t.paths.data, `backups/${key}/1.0.0`));
 	expect(meta("r")).toMatchObject({ rpm: true });
-	expect(meta("r").deb).toBeUndefined();
+	expect(meta("r")?.deb).toBeUndefined();
 	expect(meta("d")).toMatchObject({ deb: true });
 	const ok = recordingRun(t.paths, () => ({ code: 0, stdout: "", stderr: "", timedOut: false }));
 	expect(await restoreBackup(t.paths, { key: "r" }, "1.0.0", ok.run)).toEqual({ ok: true });

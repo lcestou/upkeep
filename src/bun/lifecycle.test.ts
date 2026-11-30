@@ -2,7 +2,8 @@ import { afterEach, expect, test } from "bun:test";
 import { mkdtempSync, rmSync, utimesSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { AppState, RunState, Snapshot } from "../shared/types";
+import type { RunState } from "../shared/types";
+import { appState, snapshotOf } from "../engine/testkit";
 import { isDevBuild } from "./dev-script";
 import { claimInstance, releaseInstance } from "./instance";
 import { trayIcon } from "./tray-model";
@@ -51,11 +52,11 @@ test("a run that ends with a rollback shows the failed icon", () => {
 		total: 1,
 		currentKey: null,
 		stopping: false,
-		results: [{ key: "a", name: "A", from: "1", to: "1", result: "rolled_back" }] as RunState["results"],
+		results: [{ key: "a", name: "A", from: "1", to: "1", result: "rolled_back", ms: 1 }],
 		retry: false,
 	};
 
-	const snapshot = { apps: [{ key: "a", name: "A", status: "rolled_back" } as AppState], run } as Snapshot;
+	const snapshot = snapshotOf([appState({ key: "a", name: "A", status: "rolled_back" })], { run });
 	expect(trayIcon(snapshot)).toBe("failed");
 });
 

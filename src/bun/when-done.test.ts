@@ -162,6 +162,7 @@ test("an unknown choice from the view is refused and changes nothing", async () 
 	const h = harness();
 	await h.control.probe();
 	// SAFETY: the test sends what a broken view could; the type is the very thing being checked at runtime.
+	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the test sends a choice outside the type, as a broken view could
 	expect(h.control.choose("bogus" as "nothing")).toBe(false);
 	expect(h.control.snapshot().choice).toBe("nothing");
 });

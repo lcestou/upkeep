@@ -184,6 +184,7 @@ test("every request a browser may not make as the window does is answered by the
 	const called: Array<string> = [];
 
 	// SAFETY: every handler only records its name and answers a placeholder; the test reads only which were called.
+	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- one placeholder answer cannot match every request's own response type
 	const base = Object.fromEntries(
 		Object.keys(REQUEST_PLACE).map((name) => [name, () => (called.push(name), { ok: true, link: "x", url: "x" })]),
 	) as unknown as RequestHandlers;
@@ -193,11 +194,16 @@ test("every request a browser may not make as the window does is answered by the
 		() => "",
 	);
 
-	// SAFETY: Object.keys of the record lists exactly the request names it was typed with.
-	const pcOnly = (Object.keys(REQUEST_PLACE) as Array<keyof Requests>).filter((n) => REQUEST_PLACE[n] === "pc");
+	const isRequestName = (name: string): name is keyof Requests => Object.hasOwn(REQUEST_PLACE, name);
+
+	const pcOnly = Object.keys(REQUEST_PLACE)
+		.filter(isRequestName)
+		.filter((n) => REQUEST_PLACE[n] === "pc");
+
 	expect(pcOnly.length).toBe(13);
-	// SAFETY: the placeholder handlers ignore their params.
 	// allSettled: a refusal that reads its params (Add app names each spec) may throw on the empty placeholder.
+	// SAFETY: the placeholder handlers ignore their params.
+	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- each handler takes its own params, and one empty object stands in for all
 	await Promise.allSettled(pcOnly.map(async (name) => (r[name] as (p: Record<string, never>) => void)({})));
 	expect(called.filter((c) => pcOnly.some((n) => n === c))).toEqual([]);
 });

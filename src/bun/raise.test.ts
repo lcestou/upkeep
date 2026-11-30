@@ -15,18 +15,38 @@ const ATOMS = new Map([
 
 const ROOT = 1n;
 
+/** Xlib's calls as plain functions: X11 without the brand dlopen puts on each symbol. */
+type XCalls = { [K in keyof X11]: (...a: Parameters<X11[K]>) => ReturnType<X11[K]> };
+
+/**
+ * The memory behind a pointer argument raise.ts hands Xlib, which is always a typed array; the fake reads and writes
+ * through it as Xlib would write through the pointer.
+ */
+function memory(arg: unknown): ArrayBufferView {
+	if (!ArrayBuffer.isView(arg)) {
+		throw new Error("the fake Xlib was handed a pointer that is not a typed array");
+	}
+
+	return arg;
+}
+
+/** The 64-bit words at a pointer argument, `n` of them, sharing its memory. */
+const longs = (arg: unknown, n = 1) => new BigUint64Array(memory(arg).buffer, memory(arg).byteOffset, n);
+
 /** A fake Xlib: windows and their 32-bit properties, served from real memory the way Xlib hands them back. */
 function fakeX(props: Map<string, Array<bigint>>, display = true) {
 	const kept: Array<BigUint64Array> = [];
 	const sent: Array<{ win: bigint; mask: number; ev: BigUint64Array }> = [];
 	const freed: Array<bigint> = [];
 
-	const x = {
+	const x: XCalls = {
 		XOpenDisplay: () => (display ? 7n : 0n),
 		XDefaultRootWindow: () => ROOT,
-		XInternAtom: (_d: unknown, name: Uint8Array) => ATOMS.get(Buffer.from(name).toString().replace("\0", "")) ?? 0n,
-		XGetWindowProperty: (...a: Array<unknown>) => {
-			const [win, prop] = [a[1] as bigint, a[2] as bigint];
+		XInternAtom: (_d, name) =>
+			ATOMS.get(
+				Buffer.from(memory(name).buffer, memory(name).byteOffset, memory(name).byteLength).toString().replace("\0", ""),
+			) ?? 0n,
+		XGetWindowProperty: (_d, win, prop, _o, _l, _del, _type, _typeOut, format, count, _after, data) => {
 			const items = props.get(`${win}:${prop}`);
 
 			if (!items) {
@@ -35,20 +55,21 @@ function fakeX(props: Map<string, Array<bigint>>, display = true) {
 
 			const buf = new BigUint64Array(items);
 			kept.push(buf);
-			(a[8] as Int32Array)[0] = 32;
-			(a[9] as BigUint64Array)[0] = BigInt(items.length);
-			(a[11] as BigUint64Array)[0] = BigInt(ptr(buf));
+			new Int32Array(memory(format).buffer, memory(format).byteOffset, 1)[0] = 32;
+			longs(count)[0] = BigInt(items.length);
+			longs(data)[0] = BigInt(ptr(buf));
 
 			return 0;
 		},
-		XFree: (p: bigint) => (freed.push(p), 1),
-		XSendEvent: (_d: unknown, win: bigint, _p: number, mask: number, ev: BigUint64Array) => (
-			sent.push({ win, mask, ev }),
+		XFree: (p) => (freed.push(BigInt(p)), 1),
+		XSendEvent: (_d, win, _p, mask, ev) => (
+			sent.push({ win: BigInt(win), mask: Number(mask), ev: longs(ev, memory(ev).byteLength / 8) }),
 			1
 		),
 		XFlush: () => 1,
 	};
 
+	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- an FFI symbol's type carries a brand only dlopen can give
 	return { x: x as unknown as X11, sent, freed };
 }
 

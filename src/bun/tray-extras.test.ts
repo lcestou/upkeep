@@ -1,19 +1,9 @@
 import { expect, test } from "bun:test";
-import type { RunState, Snapshot, SystemRow, SystemState } from "../shared/types";
+import type { SystemRow, SystemState } from "../shared/types";
+import { snapshotOf } from "../engine/testkit";
 import { selfNotice, trayIcon, trayMenu, trayTitle } from "./tray-model";
 
-const idle: RunState = {
-	id: null,
-	phase: "idle",
-	index: 0,
-	total: 0,
-	currentKey: null,
-	stopping: false,
-	results: [],
-	retry: false,
-};
-
-const snap = { apps: [], run: idle, settings: {}, rate: null, checkedAt: null, version: "0" } as unknown as Snapshot;
+const snap = snapshotOf([]);
 
 const row = (id: string): SystemRow => ({
 	id,

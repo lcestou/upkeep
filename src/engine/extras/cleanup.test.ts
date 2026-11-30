@@ -15,7 +15,7 @@ import { MESSAGES } from "../../shared/messages";
 import type { CleanupItem } from "../../shared/types";
 import type { ProcessResult } from "../run";
 import { claimLock, readHistory, releaseLock, writeInflight } from "../store";
-import { ok, strictRun, tempHome } from "../testkit";
+import { failure, ok, strictRun, tempHome } from "../testkit";
 import {
 	admits,
 	APT_CACHE_SIZES,
@@ -107,7 +107,7 @@ const thumbs = () => join(t.dir, "cache", "thumbnails");
 const itemOf = (items: Array<CleanupItem>, id: CleanupItem["id"]) => items.find((i) => i.id === id);
 
 const pickAll = (items: Array<CleanupItem>) =>
-	items.filter((i) => i.group !== "shown").map((i) => ({ id: i.id, partIds: i.parts.map((p) => p.id) }));
+	items.flatMap((i) => (i.group === "shown" ? [] : [{ id: i.id, partIds: i.parts.map((p) => p.id) }]));
 
 test("sole-link sizes: a hard-linked pair frees nothing, a file with one link counts", async () => {
 	const dir = join(t.dir, "cache", "uv");
@@ -159,7 +159,7 @@ test("the same-device rule: a tree on another device than the root's is left who
 	const dev = lstatSync(file).dev;
 
 	const err = await removeTree(join(t.dir, "cache", "thumbnails", "normal"), dev + 1, t.dir).catch(
-		(error: Error) => error,
+		(cause: unknown) => cause,
 	);
 
 	expect(err).toBeInstanceOf(Error);
@@ -521,18 +521,14 @@ test("a folder swapped for a link, or a parent swapped for a link out, fails the
 	await stillBelow(dir, firstDir, realRoot);
 	renameSync(dir, join(root, "moved"));
 	symlinkSync(outside, dir);
-	expect(await stillBelow(dir, firstDir, realRoot).catch((error: Error) => error.message)).toBe(
-		MESSAGES.cleanRefusedPath(dir),
-	);
+	expect(await failure(stillBelow(dir, firstDir, realRoot))).toBe(MESSAGES.cleanRefusedPath(dir));
 	// A real folder put in its place is not the folder first seen either.
 	const xl = join(root, "x-large");
 	mkdirSync(xl);
 	const firstXl = lstatSync(xl);
 	renameSync(xl, join(root, "x-large-moved"));
 	mkdirSync(xl);
-	expect(await stillBelow(xl, firstXl, realRoot).catch((error: Error) => error.message)).toBe(
-		MESSAGES.cleanRefusedPath(xl),
-	);
+	expect(await failure(stillBelow(xl, firstXl, realRoot))).toBe(MESSAGES.cleanRefusedPath(xl));
 	// The same file reached through a parent that now leads out: the inode matches, the parent does not.
 	const sub = join(root, "large");
 	put(join(sub, "c.png"), 3);
@@ -541,7 +537,7 @@ test("a folder swapped for a link, or a parent swapped for a link out, fails the
 	renameSync(sub, join(root, "large-moved"));
 	symlinkSync(outside, sub);
 	expect(lstatSync(join(sub, "c.png")).ino).toBe(firstFile.ino);
-	expect(await stillBelow(join(sub, "c.png"), firstFile, realRoot).catch((error: Error) => error.message)).toBe(
+	expect(await failure(stillBelow(join(sub, "c.png"), firstFile, realRoot))).toBe(
 		MESSAGES.cleanRefusedPath(join(sub, "c.png")),
 	);
 });
@@ -552,7 +548,7 @@ test("removeTree re-checks each entry against the real root: a tree outside it i
 	const dev = lstatSync(file).dev;
 
 	const err = await removeTree(join(t.dir, "elsewhere", "keep"), dev, realpathSync(thumbs())).catch(
-		(error: Error) => error,
+		(cause: unknown) => cause,
 	);
 
 	expect(err).toBeInstanceOf(Error);

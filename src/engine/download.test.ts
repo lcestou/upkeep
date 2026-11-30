@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { download, needsSha512, signedIn, statedSize, verifyAsset } from "./download";
 import type { FetchLike } from "./github";
+import { failure } from "./testkit";
 
 const PAYLOAD = new Uint8Array(200_000).map((_, i) => i % 251);
 const SHA = new Bun.CryptoHasher("sha256").update(PAYLOAD).digest("hex");
@@ -55,7 +56,7 @@ beforeAll(() => {
 });
 
 afterAll(() => {
-	server.stop(true);
+	void server.stop(true);
 });
 
 beforeEach(() => {
@@ -86,7 +87,7 @@ test("download streams to the file, reports progress and hashes", async () => {
 
 test("a download with no bytes for the stall limit is aborted", async () => {
 	const file = join(dir, "stall.bin");
-	await expect(download(`${base()}/stall`, file, { fetch, stallMs: 150 })).rejects.toThrow("Download stalled.");
+	expect(await failure(download(`${base()}/stall`, file, { fetch, stallMs: 150 }))).toContain("Download stalled.");
 });
 
 test("a network error before the first byte is retried once", async () => {
@@ -112,7 +113,7 @@ test("a network error before the first byte is retried once", async () => {
 		throw new TypeError("offline");
 	};
 
-	await expect(download(`${base()}/asset`, join(dir, "down.bin"), { fetch: down, retryMs: 10 })).rejects.toThrow(
+	expect(await failure(download(`${base()}/asset`, join(dir, "down.bin"), { fetch: down, retryMs: 10 }))).toContain(
 		"offline",
 	);
 	await Bun.sleep(30);
@@ -128,7 +129,7 @@ test("an HTTP error answer is not retried", async () => {
 		return fetch(url, init);
 	};
 
-	await expect(download(`${base()}/gone`, join(dir, "gone.bin"), { fetch: counted, retryMs: 10 })).rejects.toThrow(
+	expect(await failure(download(`${base()}/gone`, join(dir, "gone.bin"), { fetch: counted, retryMs: 10 }))).toContain(
 		"Download failed: the server answered 404.",
 	);
 	expect(calls).toBe(1);
@@ -139,9 +140,9 @@ test("a private repo's file: the public link's 404 is asked again at GitHub's AP
 	const seen: Array<{ url: string; headers: Headers }> = [];
 
 	const gh: FetchLike = async (url, init) => {
-		seen.push({ url: String(url), headers: new Headers(init?.headers) });
+		seen.push({ url, headers: new Headers(init?.headers) });
 
-		return fetch(String(url) === api ? `${base()}/asset` : url, init);
+		return fetch(url === api ? `${base()}/asset` : url, init);
 	};
 
 	const r = await download(`${base()}/private`, join(dir, "private.bin"), {
@@ -161,13 +162,15 @@ test("a private repo's file: the public link's 404 is asked again at GitHub's AP
 	await download(`${base()}/asset`, join(dir, "public.bin"), { fetch: gh, signedIn: { url: api, token: "tok" } });
 	expect(seen.map((s) => s.url)).toEqual([`${base()}/asset`]);
 	seen.length = 0;
-	await expect(
-		download(`${base()}/private`, join(dir, "elsewhere.bin"), {
-			fetch: gh,
-			retryMs: 10,
-			signedIn: { url: `${base()}/asset`, token: "tok" },
-		}),
-	).rejects.toThrow("Download failed: the server answered 404.");
+	expect(
+		await failure(
+			download(`${base()}/private`, join(dir, "elsewhere.bin"), {
+				fetch: gh,
+				retryMs: 10,
+				signedIn: { url: `${base()}/asset`, token: "tok" },
+			}),
+		),
+	).toContain("Download failed: the server answered 404.");
 	expect(seen.map((s) => s.url)).toEqual([`${base()}/private`]);
 });
 
@@ -180,7 +183,7 @@ test("the signed-in way keeps the retry, on both addresses, and a cancel stops i
 	const scripted =
 		(plan: Array<string>): FetchLike =>
 		async (url, init) => {
-			asked.push(String(url) === api ? "api" : "public");
+			asked.push(url === api ? "api" : "public");
 			const step = plan.shift();
 
 			if (step === "net") {
@@ -215,9 +218,11 @@ test("the signed-in way keeps the retry, on both addresses, and a cancel stops i
 		return new Response("Not Found", { status: 404 });
 	};
 
-	await expect(
-		download(`${base()}/private`, join(dir, "cancel.bin"), { fetch: cancelling, signal: ctl.signal, signedIn }),
-	).rejects.toThrow("Download failed: the server answered 404.");
+	expect(
+		await failure(
+			download(`${base()}/private`, join(dir, "cancel.bin"), { fetch: cancelling, signal: ctl.signal, signedIn }),
+		),
+	).toContain("Download failed: the server answered 404.");
 	expect(asked).toEqual(["public"]);
 });
 
@@ -280,9 +285,9 @@ test("a redirect from https to plain http is refused before a byte is written", 
 		return res;
 	};
 
-	await expect(
-		download("https://example.org/fd.tar.gz", join(dir, "x.bin"), { fetch: leaky, retryMs: 1 }),
-	).rejects.toThrow("The download was sent on to an address that is not https, so it was refused.");
+	expect(
+		await failure(download("https://example.org/fd.tar.gz", join(dir, "x.bin"), { fetch: leaky, retryMs: 1 })),
+	).toContain("The download was sent on to an address that is not https, so it was refused.");
 
 	const kept: FetchLike = async () => {
 		const res = new Response(PAYLOAD);
@@ -309,14 +314,14 @@ test("cancelling the caller's signal ends a download in flight, and it is not re
 	const ctl = new AbortController();
 	setTimeout(() => ctl.abort(), 50);
 	const started = Date.now();
-	await expect(
+	await failure(
 		download(`${base()}/stall`, join(dir, "cancel.bin"), {
 			fetch: counted,
 			signal: ctl.signal,
 			stallMs: 10_000,
 			retryMs: 10,
 		}),
-	).rejects.toThrow();
+	);
 	expect(Date.now() - started).toBeLessThan(5000);
 	expect(calls).toBe(1);
 });
@@ -372,9 +377,9 @@ test("a cancel during the wait before the retry stops it: the second try never s
 	setTimeout(() => ctl.abort(), 20);
 	const began = Date.now();
 	// The wait is long: the cancel ends it at once rather than after it.
-	await expect(
+	await failure(
 		download("https://x.test/asset", join(dir, "wait.bin"), { fetch: flaky, signal: ctl.signal, retryMs: 60_000 }),
-	).rejects.toThrow();
+	);
 	expect(calls).toBe(1);
 	expect(Date.now() - began).toBeLessThan(5000);
 });
@@ -390,8 +395,6 @@ test("a signal aborted before the call starts no download", async () => {
 
 	const ctl = new AbortController();
 	ctl.abort();
-	await expect(
-		download("https://x.test/asset", join(dir, "early.bin"), { fetch: counted, signal: ctl.signal }),
-	).rejects.toThrow();
+	await failure(download("https://x.test/asset", join(dir, "early.bin"), { fetch: counted, signal: ctl.signal }));
 	expect(calls).toBe(0);
 });

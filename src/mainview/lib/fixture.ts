@@ -689,7 +689,7 @@ function seedsFor(variant: FixtureVariant): Array<AppState> {
 
 	if (variant === "built") {
 		const built = new Map(BUILT_SEEDS.map((s) => [s.key, toApp(s)]));
-		const added = BUILT_SEEDS.filter((s) => !SEEDS.some((d) => d.key === s.key)).map(toApp);
+		const added = BUILT_SEEDS.flatMap((s) => (SEEDS.some((d) => d.key === s.key) ? [] : [toApp(s)]));
 
 		return [
 			...apps.map(
@@ -805,7 +805,10 @@ function selfStart(phase: FixtureOptions["self"]): SelfState {
 }
 
 /** Resolves after ms; the fixture's stand-in for engine work taking time. */
-const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+const sleep = (ms: number) =>
+	new Promise<void>((r) => {
+		setTimeout(r, ms);
+	});
 
 /** A deep copy, so a caller changing a reply cannot reach the fixture's own state. */
 const clone = <T>(v: T): T => structuredClone(v);
@@ -959,7 +962,9 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 			}
 
 			// oxlint-disable-next-line no-await-in-loop -- one turn per batch is the point: each is drawn before the next
-			await new Promise((r) => setTimeout(r, 0));
+			await new Promise((r) => {
+				setTimeout(r, 0);
+			});
 		}
 	};
 
@@ -1099,7 +1104,11 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 			if (opts.system === "snapshot-fail") {
 				const reason = MESSAGES.snapshotFailed("E: Not enough disk space on the backup device");
 				setExtras({ ...extras.system, install: { ...queued, snapshot: { phase: "asking", reason } } });
-				const go = await new Promise<boolean>((resolve) => (snapshotAnswer = resolve));
+
+				const go = await new Promise<boolean>((resolve) => {
+					snapshotAnswer = resolve;
+				});
+
 				snapshotAnswer = null;
 
 				if (!go) {
@@ -1212,7 +1221,7 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 			return void globalThis.upkeepOps?.push("quit");
 		}
 
-		const done = new Set(results.filter((r) => r.result === "updated").map((r) => r.key));
+		const done = new Set(results.flatMap((r) => (r.result === "updated" ? [r.key] : [])));
 
 		const why = results.some((r) => r.result === "failed" || r.result === "rolled_back")
 			? "failed"
@@ -2592,6 +2601,12 @@ function stageLog(app: AppState, stage: Stage): string {
 			return `Installing ${app.latest ?? ""}.`;
 		case "verify":
 			return "Probing the new version.";
+		default: {
+			// Every stage has its case above; a new one fails to type-check here.
+			const missing: never = stage;
+
+			return missing;
+		}
 	}
 }
 
