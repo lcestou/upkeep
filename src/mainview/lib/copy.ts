@@ -1096,8 +1096,139 @@ export const UNINSTALL = {
 	},
 };
 
+/** Settings, Browser access, and the lines a browser shows where a window-only control would be. */
+export const BROWSER = {
+	get group() {
+		return "Browser access";
+	},
+	get setting() {
+		return "Open Upkeep in a browser";
+	},
+	get hint() {
+		return "Lets a web browser on this PC or on another device show this window and do its update work, installs, restarts and administrator steps included. A browser needs the sign-in link below.";
+	},
+	get listen() {
+		return "Reachable from";
+	},
+	get local() {
+		return "This PC only";
+	},
+	get network() {
+		return "Devices on my network";
+	},
+	get networkWarn() {
+		return "Devices on your network connect over plain http, so anyone else on that network can read what passes, the sign-in link included. Use it on a network you trust, or reach Upkeep through a proxy with https.";
+	},
+	get port() {
+		return "Port";
+	},
+	get portProblem() {
+		return "Pick a port from 1024 to 65535.";
+	},
+	get starting() {
+		return "Starting…";
+	},
+	get address() {
+		return "Address through a proxy (optional)";
+	},
+	get addressHelp() {
+		return "The address a reverse proxy, or a name on your network, serves Upkeep at. Upkeep then accepts sign-ins from it. The proxy has to pass WebSockets through, and a proxy on another machine needs Devices on my network.";
+	},
+	get addressProblem() {
+		return "Give a whole address with no path, like https://upkeep.example.com.";
+	},
+	get link() {
+		return "Sign-in link";
+	},
+	get copyLink() {
+		return "Copy link";
+	},
+	get newLink() {
+		return "New link";
+	},
+	get showQr() {
+		return "Show QR code";
+	},
+	get hideQr() {
+		return "Hide QR code";
+	},
+	get qrLabel() {
+		return "QR code of the sign-in link";
+	},
+	get qrHint() {
+		return "Scan it with a phone's camera to open the link there. Anyone who sees it can sign in too.";
+	},
+	get tryAgain() {
+		return "Try again";
+	},
+	get newLinkFailed() {
+		return "The new link could not be saved, so the old one still works.";
+	},
+	get addElsewhere() {
+		return "Add apps in Upkeep's window on the PC.";
+	},
+	get menuElsewhere() {
+		return "Change this in Upkeep's window on the PC.";
+	},
+	get newLinkHelp() {
+		return "Makes a new sign-in link and signs out every browser, yours included; this window stays. Press it when the link may have leaked, such as in a chat or on a lost phone, then open the new link on each device you still want.";
+	},
+	get elsewhere() {
+		return "Change browser access in Upkeep's window on the PC.";
+	},
+	get generalElsewhere() {
+		return "Start at login and the upkeep command are set in Upkeep's window on the PC.";
+	},
+	get systemInstallElsewhere() {
+		return "Installing system updates from Upkeep is turned on or off in its window on the PC.";
+	},
+	get setupElsewhere() {
+		return "Opening the app list, Export and Import work only in Upkeep's window on the PC.";
+	},
+	get uninstallElsewhere() {
+		return "Uninstall Upkeep from its window on the PC.";
+	},
+};
+/** Browser access could not listen: another program holds the port. */
+export const browserPortTaken = (port: number) => `Port ${port} is in use by another program. Pick another port.`;
+/** Browser access could not start for another reason; detail is the system's error code, as data. */
+export const browserFailed = (detail: string) => `Browser access could not start: ${detail}`;
+/** How many browsers are connected right now. */
+export const browsersNow = (n: number) => `Browsers connected now: ${n}`;
+
+/** The page a browser shows when it is not signed in to Upkeep, one paragraph per reason. */
+export const SIGNIN = {
+	get title() {
+		return "Sign in to Upkeep";
+	},
+	get lostTitle() {
+		return "Upkeep is not answering";
+	},
+	get noLink() {
+		return "Open the sign-in link from Upkeep's Settings, under Browser access, on the PC where Upkeep runs. The link signs this browser in.";
+	},
+	get wrongLink() {
+		return "This link is not the current one. Someone pressed New link, or browser access was turned off and on again. Copy the link Settings shows now.";
+	},
+	get wait() {
+		return "Too many wrong links in a row. Upkeep takes no sign-ins for 10 minutes. Browsers already signed in keep working.";
+	},
+	get signedOut() {
+		return "This browser was signed out: a new sign-in link was made, or browser access was turned off. Open the current link from Upkeep's Settings.";
+	},
+	get unknownAddress() {
+		return "Upkeep does not accept sign-ins at this address. Use the link from Settings, or add this address in Settings, Browser access, Address through a proxy.";
+	},
+	get lost() {
+		return "Upkeep may have quit or restarted, or the PC may be asleep. This page tries again every few seconds and opens Upkeep when it answers.";
+	},
+};
+
 /** Upkeep's own update: the row above the list, and its switch in Settings. */
 export const SELF = {
+	get elsewhere() {
+		return "Update Upkeep from its window on the PC.";
+	},
 	get available() {
 		return "A new version of Upkeep is ready.";
 	},

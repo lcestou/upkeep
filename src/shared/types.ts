@@ -684,6 +684,30 @@ export type WhenDoneState = {
 	} | null;
 };
 
+/** Browser access as kept in browser-access.json. Apart from Settings so an export never carries it and an import never turns it on. */
+export type BrowserAccessSettings = {
+	/** Off until the person turns it on. Turning it off forgets the token, so the next on makes a new link. */
+	on: boolean;
+	/** 1024 to 65535; any other value reads as 8753. */
+	port: number;
+	/** "local": 127.0.0.1 only. "network": 0.0.0.0, every IPv4 address this PC has. */
+	listen: "local" | "network";
+	/** An origin a proxy or a network name serves Upkeep at, like https://upkeep.example.com, or null. Never a path. */
+	address: string | null;
+};
+
+/** Browser access as Settings shows it in the window. A browser asking gets link null and cannot change it. */
+export type BrowserAccessView = BrowserAccessSettings & {
+	/** starting: binding, with retries while a restarted Upkeep's old copy still holds the port. */
+	status: "off" | "starting" | "listening" | "taken" | "failed";
+	/** For failed: the error's code or message, as data. */
+	detail?: string;
+	/** The sign-in link with the token in it. Only the window sees it, and only while on. */
+	link: string | null;
+	/** Browsers connected now: open WebSocket connections. */
+	browsers: number;
+};
+
 export type ExtrasSnapshot = { settings: ExtrasSettings; system: SystemState; cleanup: CleanupState };
 
 export type EngineEvent =
@@ -695,7 +719,9 @@ export type EngineEvent =
 	| { type: "chrome"; chrome: WindowChrome }
 	| { type: "extras"; extras: ExtrasSnapshot }
 	| { type: "self"; self: SelfState }
-	| { type: "whenDone"; whenDone: WhenDoneState };
+	| { type: "whenDone"; whenDone: WhenDoneState }
+	/** Sent to the window only, never to a browser: it carries the sign-in link. */
+	| { type: "browser"; browser: BrowserAccessView };
 
 /** What the view can ask of the main process. */
 export type Requests = {
@@ -754,7 +780,8 @@ export type Requests = {
 			/** advisory: which of the app's security IDs to open. */
 			id?: string;
 		};
-		response: { ok: boolean };
+		/** url: in a browser, the web page the browser itself should open; the PC opens nothing. */
+		response: { ok: boolean; url?: string };
 	};
 	copy: { params: { text: string }; response: { ok: boolean } };
 	chrome: { params: Record<string, never>; response: WindowChrome };
@@ -814,6 +841,15 @@ export type Requests = {
 		params: { picks: CleanupPick[]; commands: string[][]; typed?: string };
 		response: { started: boolean; reason?: string };
 	};
+	/** Browser access as Settings shows it. A browser gets link null. */
+	browserAccess: { params: Record<string, never>; response: BrowserAccessView };
+	/** Changes browser access and starts, restarts or stops the server. Refused from a browser; a port or address that does not read as one changes nothing. */
+	setBrowserAccess: {
+		params: Partial<BrowserAccessSettings>;
+		response: BrowserAccessView & { problem?: "port" | "address" };
+	};
+	/** A new token: the old link stops working and every browser is signed out. Refused from a browser and while off. */
+	newBrowserLink: { params: Record<string, never>; response: BrowserAccessView & { problem?: "write" } };
 };
 
 /** One answer per request, each taking that request's params: the main process's and the fixture's. */
@@ -825,4 +861,8 @@ export type RequestHandlers = {
 export type Bridge = {
 	request<K extends keyof Requests>(name: K, params: Requests[K]["params"]): Promise<Requests[K]["response"]>;
 	onEvent(listener: (event: EngineEvent) => void): () => void;
+	/** True for the adapter a browser uses; the window's and the fixture's leave it out unless a spec asks. */
+	browser?: boolean;
+	/** In a browser: called once when the connection ends, signed out (a new link, or off) or lost (Upkeep quit or restarted, the PC slept, or the browser fell behind). */
+	onClosed?(listener: (why: "signed-out" | "lost") => void): void;
 };

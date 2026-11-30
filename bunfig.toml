@@ -8,5 +8,5 @@ coverageSkipTestFiles = true
 preload = ["./src/mainview/lib/runes-plugin.ts"]
 # Not app code: the view's fixtures feed the browser specs and the dev server, testkit builds the
 # unit tests' fakes, real.ts wires the real processes no test may start (CLAUDE.md), and src/mainview/locales
-# is what wuchale writes.
-coveragePathIgnorePatterns = ["src/mainview/lib/fixture*.ts", "src/engine/testkit.ts", "src/engine/real.ts", "src/mainview/locales/**"]
+# is what wuchale writes. vendor/ is code Upkeep carries from elsewhere; each folder's NOTICE.md says what and from where.
+coveragePathIgnorePatterns = ["src/mainview/lib/fixture*.ts", "src/engine/testkit.ts", "src/engine/real.ts", "src/mainview/locales/**", "vendor/**"]

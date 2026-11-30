@@ -32,6 +32,8 @@ export default {
 			"manifest/apps.toml": "manifest/apps.toml",
 			catalogue: "catalogue",
 			"assets/tray": "views/tray",
+			// The QR encoder's MIT notice, which the bundled view does not keep (vendor/qrcodegen/NOTICE.md).
+			"vendor/qrcodegen/NOTICE.md": "views/mainview/licenses/qrcodegen.md",
 		},
 		watchIgnore: ["dist/**"],
 		mac: { bundleCEF: false },

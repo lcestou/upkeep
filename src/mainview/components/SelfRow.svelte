@@ -36,6 +36,8 @@ once as a test beside this one; only then does Restart now appear, and only the 
 	});
 	// What the main button does in this phase, or nothing while Upkeep is at work on it.
 	const action = $derived.by(() => {
+		// A browser cannot update Upkeep itself; the window does.
+		if (model.inBrowser) return null;
 		if (self.phase === "available") return { id: "self-update", label: SELF.update, request: "selfUpdate" } as const;
 		if (self.phase === "failed" || self.phase === "rolled-back")
 			return { id: "self-update", label: SELF.again, request: "selfUpdate" } as const;
@@ -91,6 +93,9 @@ once as a test beside this one; only then does Restart now appear, and only the 
 					data-testid="self-notes"
 					onclick={() => model.send("open", { what: "self-notes" })}>{WIN.whatsNew}</button
 				>
+			{/if}
+			{#if model.inBrowser && (self.phase === "available" || bad || self.phase === "ready")}
+				<span class="elsewhere" data-testid="self-elsewhere">{SELF.elsewhere}</span>
 			{/if}
 			{#if action}
 				<button
@@ -173,5 +178,9 @@ once as a test beside this one; only then does Restart now appear, and only the 
 		flex-wrap: wrap;
 		justify-content: flex-end;
 		gap: var(--s2);
+	}
+	.elsewhere {
+		font-size: var(--fs-12);
+		color: var(--text-3);
 	}
 </style>

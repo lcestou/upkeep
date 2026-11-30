@@ -2464,6 +2464,7 @@ msgid "Update Upkeep"
 msgstr "更新 Upkeep"
 
 #: src/mainview/lib/copy.ts
+#: src/mainview/lib/copy.ts
 msgid "Try again"
 msgstr "重试"
 
@@ -3455,6 +3456,174 @@ msgid "Upkeep was quitting, so this was not installed."
 msgstr "Upkeep 正在退出，因此未安装此项。"
 
 #: src/mainview/lib/copy.ts
+#: src/mainview/lib/engine-text.ts
+msgid "Uninstall Upkeep from its window on the PC."
+msgstr "请在电脑上的 Upkeep 窗口中卸载 Upkeep。"
+
+#: src/mainview/lib/copy.ts
+msgid "Sign in to Upkeep"
+msgstr "登录 Upkeep"
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep is not answering"
+msgstr "Upkeep 没有响应"
+
+#: src/mainview/lib/copy.ts
+msgid "Open the sign-in link from Upkeep's Settings, under Browser access, on the PC where Upkeep runs. The link signs this browser in."
+msgstr "在运行 Upkeep 的电脑上，打开 Upkeep 设置中“浏览器访问”下的登录链接。该链接会让此浏览器登录。"
+
+#: src/mainview/lib/copy.ts
+msgid "This link is not the current one. Someone pressed New link, or browser access was turned off and on again. Copy the link Settings shows now."
+msgstr "这个链接不是当前的链接。有人点了“新链接”，或者浏览器访问被关闭后又重新打开。请复制设置中现在显示的链接。"
+
+#: src/mainview/lib/copy.ts
+msgid "Too many wrong links in a row. Upkeep takes no sign-ins for 10 minutes. Browsers already signed in keep working."
+msgstr "连续错误的链接太多。Upkeep 在 10 分钟内不接受登录。已经登录的浏览器可以继续使用。"
+
+#: src/mainview/lib/copy.ts
+msgid "This browser was signed out: a new sign-in link was made, or browser access was turned off. Open the current link from Upkeep's Settings."
+msgstr "此浏览器已退出登录：生成了新的登录链接，或者浏览器访问已关闭。请从 Upkeep 的设置中打开当前链接。"
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep does not accept sign-ins at this address. Use the link from Settings, or add this address in Settings, Browser access, Address through a proxy."
+msgstr "Upkeep 不接受通过此地址登录。请使用设置中的链接，或在“设置 > 浏览器访问 > 通过代理的地址”中添加此地址。"
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep may have quit or restarted, or the PC may be asleep. This page tries again every few seconds and opens Upkeep when it answers."
+msgstr "Upkeep 可能已退出或重启，或者电脑处于睡眠状态。此页面每隔几秒重试一次，Upkeep 响应后就会打开它。"
+
+#: src/mainview/lib/copy.ts
+msgid "Update Upkeep from its window on the PC."
+msgstr "请在电脑上的 Upkeep 窗口中更新 Upkeep。"
+
+#: src/mainview/lib/copy.ts
+msgid "Browser access"
+msgstr "浏览器访问"
+
+#: src/mainview/lib/copy.ts
+msgid "Open Upkeep in a browser"
+msgstr "在浏览器中打开 Upkeep"
+
+#: src/mainview/lib/copy.ts
+msgid "Lets a web browser on this PC or on another device show this window and do its update work, installs, restarts and administrator steps included. A browser needs the sign-in link below."
+msgstr "让此电脑或其他设备上的网页浏览器显示此窗口并完成其更新工作，包括安装、重启和管理员步骤。浏览器需要下方的登录链接。"
+
+#: src/mainview/lib/copy.ts
+msgid "Reachable from"
+msgstr "可访问范围"
+
+#: src/mainview/lib/copy.ts
+msgid "This PC only"
+msgstr "仅此电脑"
+
+#: src/mainview/lib/copy.ts
+msgid "Devices on my network"
+msgstr "我网络中的设备"
+
+#: src/mainview/lib/copy.ts
+msgid "Devices on your network connect over plain http, so anyone else on that network can read what passes, the sign-in link included. Use it on a network you trust, or reach Upkeep through a proxy with https."
+msgstr "你网络中的设备通过未加密的 http 连接，同一网络中的任何人都能读取传输的内容，包括登录链接。请在你信任的网络中使用，或通过带 https 的代理访问 Upkeep。"
+
+#: src/mainview/lib/copy.ts
+msgid "Port"
+msgstr "端口"
+
+#: src/mainview/lib/copy.ts
+msgid "Pick a port from 1024 to 65535."
+msgstr "请选择 1024 到 65535 之间的端口。"
+
+#: src/mainview/lib/copy.ts
+msgid "Starting…"
+msgstr "正在启动…"
+
+#: src/mainview/lib/copy.ts
+msgid "Address through a proxy (optional)"
+msgstr "通过代理的地址（可选）"
+
+#: src/mainview/lib/copy.ts
+msgid "The address a reverse proxy, or a name on your network, serves Upkeep at. Upkeep then accepts sign-ins from it. The proxy has to pass WebSockets through, and a proxy on another machine needs Devices on my network."
+msgstr "反向代理或你网络中的某个名称提供 Upkeep 的地址。Upkeep 会接受来自该地址的登录。代理必须放行 WebSocket，另一台机器上的代理需要选择“我网络中的设备”。"
+
+#: src/mainview/lib/copy.ts
+msgid "Give a whole address with no path, like https://upkeep.example.com."
+msgstr "请填写不带路径的完整地址，例如 https://upkeep.example.com。"
+
+#: src/mainview/lib/copy.ts
+msgid "Sign-in link"
+msgstr "登录链接"
+
+#: src/mainview/lib/copy.ts
+msgid "Copy link"
+msgstr "复制链接"
+
+#: src/mainview/lib/copy.ts
+msgid "New link"
+msgstr "新链接"
+
+#: src/mainview/lib/copy.ts
+msgid "Change browser access in Upkeep's window on the PC."
+msgstr "请在电脑上的 Upkeep 窗口中更改浏览器访问。"
+
+#: src/mainview/lib/copy.ts
+msgid "Start at login and the upkeep command are set in Upkeep's window on the PC."
+msgstr "登录时启动和 upkeep 命令在电脑上的 Upkeep 窗口中设置。"
+
+#: src/mainview/lib/copy.ts
+msgid "Installing system updates from Upkeep is turned on or off in its window on the PC."
+msgstr "从 Upkeep 安装系统更新的开关在电脑上的 Upkeep 窗口中。"
+
+#: src/mainview/lib/copy.ts
+msgid "Opening the app list, Export and Import work only in Upkeep's window on the PC."
+msgstr "打开应用列表、导出和导入只能在电脑上的 Upkeep 窗口中使用。"
+
+#. 0: port
+#: src/mainview/lib/copy.ts
+msgid "Port {0} is in use by another program. Pick another port."
+msgstr "端口 {0} 正被其他程序使用。请选择其他端口。"
+
+#. 0: detail
+#: src/mainview/lib/copy.ts
+msgid "Browser access could not start: {0}"
+msgstr "浏览器访问无法启动：{0}"
+
+#. 0: n
+#: src/mainview/lib/copy.ts
+msgid "Browsers connected now: {0}"
+msgstr "当前连接的浏览器：{0}"
+
+#: src/mainview/lib/copy.ts
+msgid "Show QR code"
+msgstr "显示二维码"
+
+#: src/mainview/lib/copy.ts
+msgid "Hide QR code"
+msgstr "隐藏二维码"
+
+#: src/mainview/lib/copy.ts
+msgid "QR code of the sign-in link"
+msgstr "登录链接的二维码"
+
+#: src/mainview/lib/copy.ts
+msgid "Scan it with a phone's camera to open the link there. Anyone who sees it can sign in too."
+msgstr "用手机相机扫描即可在手机上打开链接。看到它的人也都能登录。"
+
+#: src/mainview/lib/copy.ts
+msgid "The new link could not be saved, so the old one still works."
+msgstr "无法保存新链接，所以旧链接仍然有效。"
+
+#: src/mainview/lib/copy.ts
+msgid "Add apps in Upkeep's window on the PC."
+msgstr "请在电脑上的 Upkeep 窗口中添加应用。"
+
+#: src/mainview/lib/copy.ts
+msgid "Change this in Upkeep's window on the PC."
+msgstr "请在电脑上的 Upkeep 窗口中更改此项。"
+
+#: src/mainview/lib/engine-text.ts
+msgid "Only Upkeep's window on the PC can do this."
+msgstr "只有电脑上的 Upkeep 窗口可以执行此操作。"
+
+#: src/mainview/lib/copy.ts
 msgid "Use hardware acceleration"
 msgstr "使用硬件加速"
 
@@ -3465,3 +3634,7 @@ msgstr "用显卡绘制窗口。关闭时，Upkeep 使用处理器，把显卡�
 #: src/mainview/lib/copy.ts
 msgid "Quit Upkeep and open it again to use this."
 msgstr "退出 Upkeep 再重新打开即可生效。"
+
+#: src/mainview/lib/copy.ts
+msgid "Makes a new sign-in link and signs out every browser, yours included; this window stays. Press it when the link may have leaked, such as in a chat or on a lost phone, then open the new link on each device you still want."
+msgstr "生成新的登录链接，并让所有浏览器退出登录，包括你自己的；此窗口不受影响。当链接可能已泄露时（比如发到了聊天里或手机丢了）点一下，然后在你还要使用的每台设备上打开新链接。"

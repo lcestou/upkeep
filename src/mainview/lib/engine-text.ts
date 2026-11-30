@@ -45,6 +45,8 @@ export const ENGINE_COPY = {
 		`${v0} in the list already installs to the same place, so the two would overwrite each other.`,
 	notInstalledYet: (v0: string) => `It is not installed here yet: Upkeep keeps ${v0} up to date once it is.`,
 	uninstallInstalledOnly: () => `Only an installed Upkeep can uninstall itself.`,
+	uninstallFromWindow: () => `Uninstall Upkeep from its window on the PC.`,
+	onlyInWindow: () => `Only Upkeep's window on the PC can do this.`,
 	uninstallWaitRun: () => `Upkeep is installing something. Uninstall once it is done.`,
 	uninstallRefused: (v0: string) =>
 		`Upkeep is not installed where an uninstall expects it (${v0}), so nothing was removed.`,

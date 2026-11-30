@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
-import { writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { loadState, readToken, readWebhook, updateState, writeToken, writeWebhook } from "./store";
+import { loadState, readToken, readWebhook, updateState, writeBrowserToken, writeToken, writeWebhook } from "./store";
 import { tempHome } from "./testkit";
 import { commandsOf, exportSetup, importSetup } from "./transfer";
 
@@ -192,6 +192,28 @@ test("a pasted GitHub token never leaves in an export, and an import neither car
 		const doc = { ...out, token: `ghp_${"x".repeat(36)}`, settings: { ...out.settings, waitDays: 0 } };
 		expect(importSetup(t.paths, seed, JSON.stringify(doc), new Date()).ok).toBe(true);
 		expect(readToken(t.paths)).toBe(token);
+	} finally {
+		t.cleanup();
+	}
+});
+
+test("browser access never leaves in an export, and an import naming it does not turn it on", () => {
+	const t = tempHome("transfer-browser");
+	try {
+		const seed = join(t.dir, "seed.toml");
+		writeFileSync(seed, "");
+		const token = "B".repeat(43);
+		writeBrowserToken(t.paths, token);
+		mkdirSync(t.paths.state, { recursive: true });
+		const file = join(t.paths.state, "browser-access.json");
+		writeFileSync(file, JSON.stringify({ on: true, port: 8753, listen: "network", address: null }));
+		const out = JSON.stringify(exportSetup(t.paths, seed, new Date()));
+		expect(out).not.toContain(token);
+		expect(out).not.toContain("browser");
+		writeFileSync(file, JSON.stringify({ on: false }));
+		const doc = { ...JSON.parse(out), browserAccess: { on: true, listen: "network" } };
+		expect(importSetup(t.paths, seed, JSON.stringify(doc), new Date()).ok).toBe(true);
+		expect(JSON.parse(readFileSync(file, "utf8"))).toEqual({ on: false });
 	} finally {
 		t.cleanup();
 	}

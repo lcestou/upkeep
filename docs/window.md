@@ -88,6 +88,10 @@ A self-hosted server works the same (`http://192.168.1.10:2586/upkeep?tpl=yes&t=
 
 A receiver that takes JSON as it comes (Home Assistant's webhook trigger, n8n, a script of your own) needs nothing more than its address.
 
+## In a browser
+
+Settings, Browser access shows this window in a web browser, on the PC, on another device on your network or through a reverse proxy. It is off until you turn it on, and a browser cannot change how Upkeep runs on the PC. [Browser access](browser-access.md) has how to set it up and what it lets a browser do.
+
 ## Languages
 
 The window, the tray menu and the notifications speak English, Chinese (Simplified), Spanish, Portuguese (Brazil), German, French, Italian, Polish, Russian and Japanese. **Language** in Settings follows the desktop's language by default (`LANGUAGE`, then `LC_ALL`, `LC_MESSAGES` and `LANG`), falling back to English, or can be set to any of the ten. The switch shows at once, with no restart. What the engine reports (a row's problem, why an install failed, what Add app found) is translated too; a tool's own output, such as a compiler's error line, and the run log stay as the tool printed them. Right-to-left languages are not offered yet.

@@ -195,6 +195,7 @@ Every command takes `--json` and prints one JSON value per line, so a script or 
 | [The catalogue](docs/catalogue.md)                   | the ready-made app tables, and how to add one                           |
 | [What an install does](docs/how-an-install-works.md) | download, restore point, install, verify, and where files live          |
 | [The window](docs/window.md)                         | frame, buttons and corners, moving to another computer, languages       |
+| [Browser access](docs/browser-access.md)             | the window in a browser on your network or behind a proxy, and its risk |
 | [System updates](docs/system-updates.md)             | what the System group reads and what Upkeep will install                |
 | [Cleanup](docs/cleanup.md)                           | every item it measures and how each is deleted                          |
 | [Which Linux](docs/linux-support.md)                 | what each part needs, and the distributions it was run on               |

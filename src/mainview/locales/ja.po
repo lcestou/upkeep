@@ -2464,6 +2464,7 @@ msgid "Update Upkeep"
 msgstr "Upkeep を更新"
 
 #: src/mainview/lib/copy.ts
+#: src/mainview/lib/copy.ts
 msgid "Try again"
 msgstr "再試行"
 
@@ -3455,6 +3456,174 @@ msgid "Upkeep was quitting, so this was not installed."
 msgstr "Upkeep が終了中だったため、これはインストールされませんでした。"
 
 #: src/mainview/lib/copy.ts
+#: src/mainview/lib/engine-text.ts
+msgid "Uninstall Upkeep from its window on the PC."
+msgstr "Upkeep のアンインストールは PC 上の Upkeep のウィンドウから行ってください。"
+
+#: src/mainview/lib/copy.ts
+msgid "Sign in to Upkeep"
+msgstr "Upkeep にサインイン"
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep is not answering"
+msgstr "Upkeep が応答しません"
+
+#: src/mainview/lib/copy.ts
+msgid "Open the sign-in link from Upkeep's Settings, under Browser access, on the PC where Upkeep runs. The link signs this browser in."
+msgstr "Upkeep が動いている PC で、Upkeep の設定の「ブラウザーからのアクセス」にあるサインインリンクを開いてください。このリンクでこのブラウザーがサインインします。"
+
+#: src/mainview/lib/copy.ts
+msgid "This link is not the current one. Someone pressed New link, or browser access was turned off and on again. Copy the link Settings shows now."
+msgstr "このリンクは現在のものではありません。誰かが「新しいリンク」を押したか、ブラウザーからのアクセスがいったんオフにされてから再びオンにされました。設定にいま表示されているリンクをコピーしてください。"
+
+#: src/mainview/lib/copy.ts
+msgid "Too many wrong links in a row. Upkeep takes no sign-ins for 10 minutes. Browsers already signed in keep working."
+msgstr "間違ったリンクが続けて多すぎました。Upkeep は 10 分間サインインを受け付けません。すでにサインインしているブラウザーはそのまま使えます。"
+
+#: src/mainview/lib/copy.ts
+msgid "This browser was signed out: a new sign-in link was made, or browser access was turned off. Open the current link from Upkeep's Settings."
+msgstr "このブラウザーはサインアウトされました。新しいサインインリンクが作られたか、ブラウザーからのアクセスがオフにされました。Upkeep の設定から現在のリンクを開いてください。"
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep does not accept sign-ins at this address. Use the link from Settings, or add this address in Settings, Browser access, Address through a proxy."
+msgstr "Upkeep はこのアドレスでのサインインを受け付けません。設定のリンクを使うか、このアドレスを設定の「ブラウザーからのアクセス」の「プロキシ経由のアドレス」に追加してください。"
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep may have quit or restarted, or the PC may be asleep. This page tries again every few seconds and opens Upkeep when it answers."
+msgstr "Upkeep が終了したか再起動したか、PC がスリープしている可能性があります。このページは数秒ごとに再試行し、応答があれば Upkeep を開きます。"
+
+#: src/mainview/lib/copy.ts
+msgid "Update Upkeep from its window on the PC."
+msgstr "Upkeep の更新は PC 上の Upkeep のウィンドウから行ってください。"
+
+#: src/mainview/lib/copy.ts
+msgid "Browser access"
+msgstr "ブラウザーからのアクセス"
+
+#: src/mainview/lib/copy.ts
+msgid "Open Upkeep in a browser"
+msgstr "ブラウザーで Upkeep を開く"
+
+#: src/mainview/lib/copy.ts
+msgid "Lets a web browser on this PC or on another device show this window and do its update work, installs, restarts and administrator steps included. A browser needs the sign-in link below."
+msgstr "この PC や別の機器の Web ブラウザーでこのウィンドウを表示し、インストール、再起動、管理者の手順を含む更新作業を行えるようにします。ブラウザーには下のサインインリンクが必要です。"
+
+#: src/mainview/lib/copy.ts
+msgid "Reachable from"
+msgstr "アクセスできる範囲"
+
+#: src/mainview/lib/copy.ts
+msgid "This PC only"
+msgstr "この PC のみ"
+
+#: src/mainview/lib/copy.ts
+msgid "Devices on my network"
+msgstr "自分のネットワーク上の機器"
+
+#: src/mainview/lib/copy.ts
+msgid "Devices on your network connect over plain http, so anyone else on that network can read what passes, the sign-in link included. Use it on a network you trust, or reach Upkeep through a proxy with https."
+msgstr "ネットワーク上の機器は暗号化されていない http で接続するため、同じネットワーク上の誰でもやり取りの内容をサインインリンクも含めて読めます。信頼できるネットワークで使うか、https のプロキシ経由で Upkeep にアクセスしてください。"
+
+#: src/mainview/lib/copy.ts
+msgid "Port"
+msgstr "ポート"
+
+#: src/mainview/lib/copy.ts
+msgid "Pick a port from 1024 to 65535."
+msgstr "1024 から 65535 までのポートを選んでください。"
+
+#: src/mainview/lib/copy.ts
+msgid "Starting…"
+msgstr "起動中…"
+
+#: src/mainview/lib/copy.ts
+msgid "Address through a proxy (optional)"
+msgstr "プロキシ経由のアドレス（任意）"
+
+#: src/mainview/lib/copy.ts
+msgid "The address a reverse proxy, or a name on your network, serves Upkeep at. Upkeep then accepts sign-ins from it. The proxy has to pass WebSockets through, and a proxy on another machine needs Devices on my network."
+msgstr "リバースプロキシ、またはネットワーク上の名前で Upkeep を提供するアドレスです。Upkeep はそこからのサインインを受け付けます。プロキシは WebSocket を通す必要があり、別のマシン上のプロキシには「自分のネットワーク上の機器」が必要です。"
+
+#: src/mainview/lib/copy.ts
+msgid "Give a whole address with no path, like https://upkeep.example.com."
+msgstr "https://upkeep.example.com のように、パスを含まない完全なアドレスを入力してください。"
+
+#: src/mainview/lib/copy.ts
+msgid "Sign-in link"
+msgstr "サインインリンク"
+
+#: src/mainview/lib/copy.ts
+msgid "Copy link"
+msgstr "リンクをコピー"
+
+#: src/mainview/lib/copy.ts
+msgid "New link"
+msgstr "新しいリンク"
+
+#: src/mainview/lib/copy.ts
+msgid "Change browser access in Upkeep's window on the PC."
+msgstr "ブラウザーからのアクセスは PC 上の Upkeep のウィンドウで変更してください。"
+
+#: src/mainview/lib/copy.ts
+msgid "Start at login and the upkeep command are set in Upkeep's window on the PC."
+msgstr "ログイン時に起動と upkeep コマンドは PC 上の Upkeep のウィンドウで設定します。"
+
+#: src/mainview/lib/copy.ts
+msgid "Installing system updates from Upkeep is turned on or off in its window on the PC."
+msgstr "Upkeep からのシステム更新のインストールは、PC 上の Upkeep のウィンドウでオン・オフします。"
+
+#: src/mainview/lib/copy.ts
+msgid "Opening the app list, Export and Import work only in Upkeep's window on the PC."
+msgstr "アプリ一覧を開く、書き出し、読み込みは PC 上の Upkeep のウィンドウでのみ使えます。"
+
+#. 0: port
+#: src/mainview/lib/copy.ts
+msgid "Port {0} is in use by another program. Pick another port."
+msgstr "ポート {0} は別のプログラムが使っています。別のポートを選んでください。"
+
+#. 0: detail
+#: src/mainview/lib/copy.ts
+msgid "Browser access could not start: {0}"
+msgstr "ブラウザーからのアクセスを開始できませんでした: {0}"
+
+#. 0: n
+#: src/mainview/lib/copy.ts
+msgid "Browsers connected now: {0}"
+msgstr "現在接続中のブラウザー: {0}"
+
+#: src/mainview/lib/copy.ts
+msgid "Show QR code"
+msgstr "QR コードを表示"
+
+#: src/mainview/lib/copy.ts
+msgid "Hide QR code"
+msgstr "QR コードを隠す"
+
+#: src/mainview/lib/copy.ts
+msgid "QR code of the sign-in link"
+msgstr "サインインリンクの QR コード"
+
+#: src/mainview/lib/copy.ts
+msgid "Scan it with a phone's camera to open the link there. Anyone who sees it can sign in too."
+msgstr "スマートフォンのカメラで読み取ると、そこでリンクが開きます。これを見た人も誰でもサインインできます。"
+
+#: src/mainview/lib/copy.ts
+msgid "The new link could not be saved, so the old one still works."
+msgstr "新しいリンクを保存できなかったため、古いリンクがそのまま使えます。"
+
+#: src/mainview/lib/copy.ts
+msgid "Add apps in Upkeep's window on the PC."
+msgstr "アプリの追加は PC 上の Upkeep のウィンドウで行ってください。"
+
+#: src/mainview/lib/copy.ts
+msgid "Change this in Upkeep's window on the PC."
+msgstr "これは PC 上の Upkeep のウィンドウで変更してください。"
+
+#: src/mainview/lib/engine-text.ts
+msgid "Only Upkeep's window on the PC can do this."
+msgstr "これは PC 上の Upkeep のウィンドウでしかできません。"
+
+#: src/mainview/lib/copy.ts
 msgid "Use hardware acceleration"
 msgstr "ハードウェアアクセラレーションを使う"
 
@@ -3465,3 +3634,7 @@ msgstr "グラフィックカードでウィンドウを描画します。オフ
 #: src/mainview/lib/copy.ts
 msgid "Quit Upkeep and open it again to use this."
 msgstr "反映するには Upkeep を終了して、もう一度開いてください。"
+
+#: src/mainview/lib/copy.ts
+msgid "Makes a new sign-in link and signs out every browser, yours included; this window stays. Press it when the link may have leaked, such as in a chat or on a lost phone, then open the new link on each device you still want."
+msgstr "新しいサインインリンクを作り、自分のものも含めてすべてのブラウザーをサインアウトします。このウィンドウはそのままです。チャットに貼った、スマートフォンをなくしたなど、リンクが漏れたかもしれないときに押し、使い続けたい各機器で新しいリンクを開いてください。"

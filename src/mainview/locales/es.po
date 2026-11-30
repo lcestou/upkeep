@@ -2504,6 +2504,7 @@ msgid "Update Upkeep"
 msgstr "Actualizar Upkeep"
 
 #: src/mainview/lib/copy.ts
+#: src/mainview/lib/copy.ts
 msgid "Try again"
 msgstr "Reintentar"
 
@@ -3505,6 +3506,174 @@ msgid "Upkeep was quitting, so this was not installed."
 msgstr "Upkeep se estaba cerrando, así que esto no se instaló."
 
 #: src/mainview/lib/copy.ts
+#: src/mainview/lib/engine-text.ts
+msgid "Uninstall Upkeep from its window on the PC."
+msgstr "Desinstala Upkeep desde su ventana en el PC."
+
+#: src/mainview/lib/copy.ts
+msgid "Sign in to Upkeep"
+msgstr "Iniciar sesión en Upkeep"
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep is not answering"
+msgstr "Upkeep no responde"
+
+#: src/mainview/lib/copy.ts
+msgid "Open the sign-in link from Upkeep's Settings, under Browser access, on the PC where Upkeep runs. The link signs this browser in."
+msgstr "Abre el enlace de inicio de sesión de los Ajustes de Upkeep, en Acceso desde el navegador, en el PC donde se ejecuta Upkeep. El enlace inicia la sesión en este navegador."
+
+#: src/mainview/lib/copy.ts
+msgid "This link is not the current one. Someone pressed New link, or browser access was turned off and on again. Copy the link Settings shows now."
+msgstr "Este enlace no es el actual. Alguien pulsó Enlace nuevo, o el acceso desde el navegador se desactivó y se volvió a activar. Copia el enlace que muestran ahora los Ajustes."
+
+#: src/mainview/lib/copy.ts
+msgid "Too many wrong links in a row. Upkeep takes no sign-ins for 10 minutes. Browsers already signed in keep working."
+msgstr "Demasiados enlaces incorrectos seguidos. Upkeep no acepta inicios de sesión durante 10 minutos. Los navegadores que ya iniciaron sesión siguen funcionando."
+
+#: src/mainview/lib/copy.ts
+msgid "This browser was signed out: a new sign-in link was made, or browser access was turned off. Open the current link from Upkeep's Settings."
+msgstr "Se cerró la sesión de este navegador: se creó un enlace de inicio de sesión nuevo o se desactivó el acceso desde el navegador. Abre el enlace actual de los Ajustes de Upkeep."
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep does not accept sign-ins at this address. Use the link from Settings, or add this address in Settings, Browser access, Address through a proxy."
+msgstr "Upkeep no acepta inicios de sesión en esta dirección. Usa el enlace de los Ajustes, o añade esta dirección en Ajustes, Acceso desde el navegador, Dirección a través de un proxy."
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep may have quit or restarted, or the PC may be asleep. This page tries again every few seconds and opens Upkeep when it answers."
+msgstr "Puede que Upkeep se haya cerrado o reiniciado, o que el PC esté en suspensión. Esta página lo vuelve a intentar cada pocos segundos y abre Upkeep cuando responda."
+
+#: src/mainview/lib/copy.ts
+msgid "Update Upkeep from its window on the PC."
+msgstr "Actualiza Upkeep desde su ventana en el PC."
+
+#: src/mainview/lib/copy.ts
+msgid "Browser access"
+msgstr "Acceso desde el navegador"
+
+#: src/mainview/lib/copy.ts
+msgid "Open Upkeep in a browser"
+msgstr "Abrir Upkeep en un navegador"
+
+#: src/mainview/lib/copy.ts
+msgid "Lets a web browser on this PC or on another device show this window and do its update work, installs, restarts and administrator steps included. A browser needs the sign-in link below."
+msgstr "Permite que un navegador web de este PC o de otro dispositivo muestre esta ventana y haga su trabajo de actualización, con instalaciones, reinicios y pasos de administrador incluidos. Un navegador necesita el enlace de inicio de sesión de abajo."
+
+#: src/mainview/lib/copy.ts
+msgid "Reachable from"
+msgstr "Accesible desde"
+
+#: src/mainview/lib/copy.ts
+msgid "This PC only"
+msgstr "Solo este PC"
+
+#: src/mainview/lib/copy.ts
+msgid "Devices on my network"
+msgstr "Dispositivos de mi red"
+
+#: src/mainview/lib/copy.ts
+msgid "Devices on your network connect over plain http, so anyone else on that network can read what passes, the sign-in link included. Use it on a network you trust, or reach Upkeep through a proxy with https."
+msgstr "Los dispositivos de tu red se conectan por http sin cifrar, así que cualquier otra persona en esa red puede leer lo que pasa, incluido el enlace de inicio de sesión. Úsalo en una red de confianza o accede a Upkeep a través de un proxy con https."
+
+#: src/mainview/lib/copy.ts
+msgid "Port"
+msgstr "Puerto"
+
+#: src/mainview/lib/copy.ts
+msgid "Pick a port from 1024 to 65535."
+msgstr "Elige un puerto de 1024 a 65535."
+
+#: src/mainview/lib/copy.ts
+msgid "Starting…"
+msgstr "Iniciando…"
+
+#: src/mainview/lib/copy.ts
+msgid "Address through a proxy (optional)"
+msgstr "Dirección a través de un proxy (opcional)"
+
+#: src/mainview/lib/copy.ts
+msgid "The address a reverse proxy, or a name on your network, serves Upkeep at. Upkeep then accepts sign-ins from it. The proxy has to pass WebSockets through, and a proxy on another machine needs Devices on my network."
+msgstr "La dirección en la que un proxy inverso, o un nombre de tu red, sirve Upkeep. Upkeep acepta entonces inicios de sesión desde ella. El proxy tiene que dejar pasar WebSockets, y un proxy en otra máquina necesita Dispositivos de mi red."
+
+#: src/mainview/lib/copy.ts
+msgid "Give a whole address with no path, like https://upkeep.example.com."
+msgstr "Indica una dirección completa sin ruta, como https://upkeep.example.com."
+
+#: src/mainview/lib/copy.ts
+msgid "Sign-in link"
+msgstr "Enlace de inicio de sesión"
+
+#: src/mainview/lib/copy.ts
+msgid "Copy link"
+msgstr "Copiar enlace"
+
+#: src/mainview/lib/copy.ts
+msgid "New link"
+msgstr "Enlace nuevo"
+
+#: src/mainview/lib/copy.ts
+msgid "Change browser access in Upkeep's window on the PC."
+msgstr "Cambia el acceso desde el navegador en la ventana de Upkeep en el PC."
+
+#: src/mainview/lib/copy.ts
+msgid "Start at login and the upkeep command are set in Upkeep's window on the PC."
+msgstr "Abrir al iniciar sesión y el comando upkeep se configuran en la ventana de Upkeep en el PC."
+
+#: src/mainview/lib/copy.ts
+msgid "Installing system updates from Upkeep is turned on or off in its window on the PC."
+msgstr "Instalar actualizaciones del sistema desde Upkeep se activa o desactiva en su ventana en el PC."
+
+#: src/mainview/lib/copy.ts
+msgid "Opening the app list, Export and Import work only in Upkeep's window on the PC."
+msgstr "Abrir la lista de apps, Exportar e Importar solo funcionan en la ventana de Upkeep en el PC."
+
+#. 0: port
+#: src/mainview/lib/copy.ts
+msgid "Port {0} is in use by another program. Pick another port."
+msgstr "Otro programa está usando el puerto {0}. Elige otro puerto."
+
+#. 0: detail
+#: src/mainview/lib/copy.ts
+msgid "Browser access could not start: {0}"
+msgstr "El acceso desde el navegador no pudo iniciarse: {0}"
+
+#. 0: n
+#: src/mainview/lib/copy.ts
+msgid "Browsers connected now: {0}"
+msgstr "Navegadores conectados ahora: {0}"
+
+#: src/mainview/lib/copy.ts
+msgid "Show QR code"
+msgstr "Mostrar código QR"
+
+#: src/mainview/lib/copy.ts
+msgid "Hide QR code"
+msgstr "Ocultar código QR"
+
+#: src/mainview/lib/copy.ts
+msgid "QR code of the sign-in link"
+msgstr "Código QR del enlace de inicio de sesión"
+
+#: src/mainview/lib/copy.ts
+msgid "Scan it with a phone's camera to open the link there. Anyone who sees it can sign in too."
+msgstr "Escanéalo con la cámara de un teléfono para abrir el enlace allí. Cualquiera que lo vea también puede iniciar sesión."
+
+#: src/mainview/lib/copy.ts
+msgid "The new link could not be saved, so the old one still works."
+msgstr "No se pudo guardar el enlace nuevo, así que el anterior sigue funcionando."
+
+#: src/mainview/lib/copy.ts
+msgid "Add apps in Upkeep's window on the PC."
+msgstr "Añade apps en la ventana de Upkeep en el PC."
+
+#: src/mainview/lib/copy.ts
+msgid "Change this in Upkeep's window on the PC."
+msgstr "Cambia esto en la ventana de Upkeep en el PC."
+
+#: src/mainview/lib/engine-text.ts
+msgid "Only Upkeep's window on the PC can do this."
+msgstr "Solo la ventana de Upkeep en el PC puede hacer esto."
+
+#: src/mainview/lib/copy.ts
 msgid "Use hardware acceleration"
 msgstr "Usar aceleración por hardware"
 
@@ -3515,3 +3684,7 @@ msgstr "Dibuja la ventana con la tarjeta gráfica. Desactivado, Upkeep usa el pr
 #: src/mainview/lib/copy.ts
 msgid "Quit Upkeep and open it again to use this."
 msgstr "Cierra Upkeep y vuelve a abrirlo para aplicarlo."
+
+#: src/mainview/lib/copy.ts
+msgid "Makes a new sign-in link and signs out every browser, yours included; this window stays. Press it when the link may have leaked, such as in a chat or on a lost phone, then open the new link on each device you still want."
+msgstr "Crea un enlace de inicio de sesión nuevo y cierra la sesión de todos los navegadores, también los tuyos; esta ventana sigue abierta. Púlsalo si el enlace puede haberse filtrado, por ejemplo en un chat o con un teléfono perdido, y luego abre el enlace nuevo en cada dispositivo que quieras seguir usando."

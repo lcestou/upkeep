@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { AppState } from "../../shared/types";
-	import { ADD, COLUMN, TEXT, allFreshLine, emptyLine, noMatch } from "../lib/copy";
+	import { ADD, BROWSER, COLUMN, TEXT, allFreshLine, emptyLine, noMatch } from "../lib/copy";
 	import type { Group, Model } from "../lib/model.svelte";
 	import { ms } from "../lib/motion";
 	import { shade } from "../lib/shade";
@@ -203,10 +203,14 @@
 					<span class="morning-mark"><Mark size={32} /></span>
 					<p data-testid="empty-line">{emptyLine()}</p>
 					<div class="morning-actions">
+						{#if model.inBrowser}
+							<span class="add-elsewhere" data-testid="add-elsewhere">{BROWSER.addElsewhere}</span>
+						{:else}
 						<button type="button" class="btn primary" data-testid="add-app" onclick={() => model.openAdd()}>
 							<svg class="plus" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>
 							{ADD.button}
 						</button>
+						{/if}
 					</div>
 				</section>
 			{:else if model.allFresh}
@@ -215,10 +219,14 @@
 					<span class="morning-mark"><Mark size={32} /></span>
 					<p data-testid="all-fresh-line">{allFreshLine(freshCount)}</p>
 					<div class="morning-actions">
+						{#if model.inBrowser}
+							<span class="add-elsewhere" data-testid="add-elsewhere">{BROWSER.addElsewhere}</span>
+						{:else}
 						<button type="button" class="btn" data-testid="add-app" onclick={() => model.openAdd()}>
 							<svg class="plus" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>
 							{ADD.button}
 						</button>
+						{/if}
 					</div>
 				</section>
 			{:else}
@@ -251,10 +259,14 @@
 					<span class="h-size" aria-hidden="true" title={COLUMN.size}>{COLUMN.size}</span>
 					<span class="h-restore" aria-hidden="true" title={COLUMN.restore}>{COLUMN.restore}</span>
 					<span class="h-status" aria-hidden="true" title={COLUMN.status}>{COLUMN.status}</span>
+					{#if model.inBrowser}
+						<span class="add-elsewhere" data-testid="add-elsewhere">{BROWSER.addElsewhere}</span>
+					{:else}
 					<button type="button" class="btn small quiet add" data-testid="add-app" onclick={() => model.openAdd()}>
 						<svg class="plus" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>
 						{ADD.button}
 					</button>
+					{/if}
 				</div>
 			{/if}
 
@@ -498,6 +510,16 @@
 			inset 0 -1px 0 var(--line-soft);
 	}
 	/* Add app sits at the right end of the head row, in the Status column. */
+	.add-elsewhere {
+		grid-column: status;
+		grid-row: 1;
+		justify-self: end;
+		font-size: var(--fs-12);
+		color: var(--text-3);
+	}
+	.morning-actions .add-elsewhere {
+		grid-column: auto;
+	}
 	.add {
 		grid-column: status;
 		grid-row: 1;

@@ -1,6 +1,12 @@
 import { expect, test } from "bun:test";
 import type { AppState, RunResult, RunState } from "../../shared/types";
 import {
+	BROWSER,
+	browserFailed,
+	browserPortTaken,
+	browsersNow,
+	SIGNIN,
+	SELF,
 	WATCH,
 	goBackLabel,
 	watchLine,
@@ -474,4 +480,28 @@ test("the when-done words: the choices, the countdown and why nothing happened",
 	expect(suspendIn(42)).toBe("Suspending in 42 s");
 	expect(shutDownIn(1)).toBe("Shutting down in 1 s");
 	expect(refusedText("Access denied")).toBe("The system refused: Access denied");
+});
+
+test("the sign-in page's words, and where a browser updates Upkeep", () => {
+	expect(SIGNIN.title).toBe("Sign in to Upkeep");
+	expect(SIGNIN.lostTitle).toBe("Upkeep is not answering");
+	expect(SIGNIN.noLink).toContain("Open the sign-in link");
+	expect(SIGNIN.wrongLink).toContain("not the current one");
+	expect(SIGNIN.wait).toContain("10 minutes");
+	expect(SIGNIN.signedOut).toContain("signed out");
+	expect(SIGNIN.unknownAddress).toContain("Address through a proxy");
+	expect(SIGNIN.lost).toContain("tries again");
+	expect(SELF.elsewhere).toBe("Update Upkeep from its window on the PC.");
+});
+
+test("browser access's words, every one a sentence or a label, and its three lines with a value", () => {
+	for (const [key, text] of Object.entries(Object.getOwnPropertyDescriptors(BROWSER))) {
+		const value = text.get?.();
+		expect(typeof value === "string" && value.length > 0, key).toBe(true);
+	}
+	expect(BROWSER.group).toBe("Browser access");
+	expect(BROWSER.showQr).toBe("Show QR code");
+	expect(browserPortTaken(8753)).toBe("Port 8753 is in use by another program. Pick another port.");
+	expect(browserFailed("EACCES")).toBe("Browser access could not start: EACCES");
+	expect(browsersNow(2)).toBe("Browsers connected now: 2");
 });

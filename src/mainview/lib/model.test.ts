@@ -745,3 +745,21 @@ test("the when-done choice follows the main process: a failed app cancels it, Do
 	await model.dismiss();
 	expect(model.whenDone.cancelled).toBeNull();
 });
+
+test("a browser's bridge makes the model a browser's, and a browser event keeps the window's Settings current", () => {
+	const fx = createFixture();
+	expect(new Model(fx).inBrowser).toBe(false);
+	const inBrowser = new Model({ ...fx, browser: true });
+	expect(inBrowser.inBrowser).toBe(true);
+	const view = {
+		on: true,
+		port: 8753,
+		listen: "local" as const,
+		address: null,
+		status: "listening" as const,
+		link: "http://127.0.0.1:8753/?token=x",
+		browsers: 2,
+	};
+	inBrowser.apply({ type: "browser", browser: view });
+	expect(inBrowser.browserAccess).toEqual(view);
+});

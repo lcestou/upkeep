@@ -45,6 +45,7 @@ const SAME_IN: Record<string, readonly string[]> = {
 		"Firmware",
 	],
 	de: [
+		"Port",
 		"Snap",
 		"Cinnamon",
 		"Timeshift",
@@ -63,6 +64,7 @@ const SAME_IN: Record<string, readonly string[]> = {
 		"Kernel",
 	],
 	fr: [
+		"Port",
 		"Snap",
 		"Cinnamon",
 		"Timeshift",
@@ -76,7 +78,7 @@ const SAME_IN: Record<string, readonly string[]> = {
 		"Extras",
 	],
 	it: ["Snap", "Cinnamon", "Timeshift", "Snapper", "Download", "App", "Root", "Auto", "Kernel", "Driver", "Firmware"],
-	pl: ["Snap", "Cinnamon", "Timeshift", "Snapper", "Root", "Auto", "System"],
+	pl: ["Snap", "Cinnamon", "Timeshift", "Snapper", "Root", "Auto", "System", "Port"],
 	ru: ["Snap", "Cinnamon", "Timeshift", "Snapper", "Root"],
 	ja: ["Snap", "Cinnamon", "Timeshift", "Snapper", "Root"],
 };
