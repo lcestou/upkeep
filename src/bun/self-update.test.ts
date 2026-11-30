@@ -50,6 +50,8 @@ function setup(over: Partial<SelfPorts> = {}, running = OLD) {
 		windowOpen: () => false,
 		appCount: () => 7,
 		configFiles: () => [join(dir, "apps.toml")],
+		shortcuts: () => [join(dir, "Desktop", "Upkeep.desktop"), join(dir, "apps.toml")],
+		tidyShortcuts: () => {},
 		autoOn: () => false,
 		failedHash: () => failed,
 		setFailedHash: (hash) => {
@@ -458,6 +460,8 @@ test("restart keeps the old version and the person's files, records the attempt,
 				toHash: NEW.hash,
 				window: true,
 				startedAt: "2026-11-12T08:00:00.000Z",
+				// Only the shortcut that was not there is recorded; the one that was stays after the update.
+				absentShortcuts: [join(dir, "Desktop", "Upkeep.desktop")],
 			});
 			expect(readFileSync(join(root, SELF_FILES.keep, "Resources", "version.json"), "utf8")).toContain(OLD.hash);
 			expect(readFileSync(join(root, SELF_FILES.configKeep, "where"), "utf8")).toBe(
@@ -556,6 +560,18 @@ test("settle on the new version: confirms it, reports the update once, and clear
 	next.self.dismiss();
 	self.dismiss();
 	expect(self.snapshot()).toEqual({ phase: "none" });
+});
+
+test("settle hands the shortcuts the attempt found absent to the tidy, and an empty list without a readable attempt", async () => {
+	const absent: Array<Array<string>> = [];
+	const ports = { tidyShortcuts: (_root: string, list: Array<string>) => void absent.push(list) };
+	writeAttempt(root, { ...ATTEMPT, absentShortcuts: ["/h/Desktop/Upkeep.desktop"] });
+	await setup(ports, NEW).self.settle();
+	// The next start has no attempt: nothing is known to have been absent.
+	await setup(ports, NEW).self.settle();
+	writeFileSync(join(root, SELF_FILES.attempt), '{"absentShortcuts": ["/h/Desktop/Upkeep.desktop"]}');
+	await setup(ports, NEW).self.settle();
+	expect(absent).toEqual([["/h/Desktop/Upkeep.desktop"], [], []]);
 });
 
 test("settle after the start script rolled back: says so, skips that build from now on, keeps the tree that failed", async () => {

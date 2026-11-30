@@ -31,13 +31,15 @@ Upkeep's own update waits while anything else is running: a check, an install, a
 
 ## If the new version does not start after the swap
 
-The start test catches a broken release before anything is swapped. For the rest, the login entry Upkeep writes and the menu entry the installer wrote do not start Upkeep directly. They run a small script, `upkeep-start.sh`, kept beside the app folder, which looks at three things before it starts anything (an entry you edited yourself is left as you made it, and starts whatever you wrote):
+The start test catches a broken release before anything is swapped. For the rest, the login entry Upkeep writes, and the menu entry and desktop shortcut the installer wrote, do not start Upkeep directly. They run a small script, `upkeep-start.sh`, kept beside the app folder, which looks at three things before it starts anything (an entry you edited yourself is left as you made it, and starts whatever you wrote):
 
 - **The app folder is missing** (the machine lost power in the middle of the swap): the old version is put back.
 - **A new version was swapped in, never marked itself as started, and is not running**: the kept copy is put back, with your app list and settings as the old version last wrote them. The row then says which version would not start.
 - **Otherwise**: Upkeep starts.
 
 So if Upkeep ever disappears after an update, start it again from the menu. That is the repair.
+
+The framework's update step writes the installer's desktop shortcut again each time. Upkeep notes before an update whether the shortcut was there, and when the new version starts it removes a shortcut that you had deleted, as long as it starts Upkeep's own launcher. A shortcut you kept stays, and starts Upkeep through `upkeep-start.sh` like the menu entry.
 
 The script never deletes anything, never waits and never ends a process. The tree that would not start is kept as `app.failed` until the next update, for a bug report. If the script itself is missing, the entries start Upkeep directly.
 
@@ -80,4 +82,4 @@ The installer on the [release page](https://github.com/lcestou/upkeep/releases) 
 
 ## How this is tested
 
-`scripts/self-update-trial/trial.sh` builds six real versions, installs them in throwaway home folders on a hidden display and updates them from a local address. Its cases: a good update in the tray; a new version that exits at once; one that hangs; a corrupted archive; a download cut halfway and tried again; an older version offered; a disk with no room; a version that passes its start test and dies after the swap; an app folder missing after an interrupted swap; the menu entry with and without the start script; two updates in a row; an update pressed in the open window; and a restart the system refuses. Every case ends on the same check: an Upkeep that has started is installed, running, and still holds the app list. It runs before each release.
+`scripts/self-update-trial/trial.sh` builds six real versions, installs them in throwaway home folders on a hidden display and updates them from a local address. Its cases: a good update in the tray; a new version that exits at once; one that hangs; a corrupted archive; a download cut halfway and tried again; an older version offered; a disk with no room; a version that passes its start test and dies after the swap; an app folder missing after an interrupted swap; the menu entry with and without the start script; two updates in a row; an update pressed in the open window; a restart the system refuses; and a desktop shortcut deleted before an update, and one kept through it. Every case ends on the same check: an Upkeep that has started is installed, running, and still holds the app list. It runs before each release.
