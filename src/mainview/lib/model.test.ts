@@ -35,6 +35,18 @@ describe("first load", () => {
 		expect(m.sentence).toBe("4 updates ready");
 	});
 
+	test("leaves out the apps an earlier window left unticked, and reports each change of the list", async () => {
+		const m = new Model(createFixture({ speed: 40, unticked: ["wrangler"] }));
+		await m.start();
+		expect([...m.ticked].toSorted()).toEqual(["cursor", "fd", "zen"]);
+		m.toggle("fd");
+		await until(() => globalThis.upkeepUnticked?.length === 2);
+		expect(globalThis.upkeepUnticked?.toSorted()).toEqual(["fd", "wrangler"]);
+		m.selectAll();
+		await until(() => globalThis.upkeepUnticked?.length === 0);
+		m.stop();
+	});
+
 	test("sums the sizes it knows", async () => {
 		const m = await started();
 		expect(m.tickedBytes).toBe(108_940_288 + 1_203_456);

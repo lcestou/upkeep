@@ -94,6 +94,8 @@ function setup(over: Partial<Desktop> = {}) {
 			gpuAtStart: false,
 		}),
 		windowOp: (op: string) => void did.push(`window ${op}`),
+		unticked: () => ["held-by-hand"],
+		setUnticked: (keys: Array<string>) => void did.push(`unticked ${keys.join(",")}`),
 		languages: () => ["de_DE.UTF-8"],
 		extras: createExtras({ paths: t.paths, run, now: deps.now }),
 		env: { XDG_CURRENT_DESKTOP: "X-Cinnamon", XDG_SESSION_TYPE: "x11" },
@@ -132,6 +134,13 @@ function setup(over: Partial<Desktop> = {}) {
 
 	return { r: upkeepRequests(engine, deps, hooks, desktop), did, engine };
 }
+
+test("the window's unticked apps go to the main process and come back to the next window", async () => {
+	const { r, did } = setup();
+	expect(await r.setUnticked({ keys: ["fd", "zen"] })).toEqual({ ok: true });
+	expect(did).toContain("unticked fd,zen");
+	expect(await r.unticked({})).toEqual(["held-by-hand"]);
+});
 
 test("the requests answer from the engine, and refuse what the engine refuses", async () => {
 	const { r, did } = setup();

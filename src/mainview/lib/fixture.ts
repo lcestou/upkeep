@@ -643,6 +643,8 @@ const BUILT_SEEDS: Array<Seed> = [
 /** The recorded window and System operations the specs read back from the page, and the log flood a spec sends. */
 declare global {
 	var upkeepOps: Array<string> | undefined;
+	/** The unticked list the window last sent, as the main process would keep it. */
+	var upkeepUnticked: Array<string> | undefined;
 	var upkeepSysOps: Array<string> | undefined;
 	var upkeepFlood: ((lines: number) => Promise<void>) | undefined;
 	var upkeepCopied: string | undefined;
@@ -863,6 +865,8 @@ export type FixtureOptions = {
 	browserPort?: "taken" | "failed" | "starting";
 	/** fail: New link answers that the new token could not be saved. */
 	newLink?: "fail";
+	/** Apps an earlier window left unticked this session, as the main process answers them to a new window. */
+	unticked?: Array<string>;
 };
 
 // Cinnamon can put the window buttons on the left: close, maximize, minimize.
@@ -2341,11 +2345,17 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 			// Recorded so specs can see which window op a control sent.
 			globalThis.upkeepOps?.push(op);
 
-			// Close hides to the tray in the real window; the fixture has nowhere to hide, so it only answers.
+			// Close goes to the tray in the real window; the fixture has nowhere to go, so it only answers.
 			if (op === "maximize") {
 				chrome = { ...chrome, maximized: !chrome.maximized };
 				emit({ type: "chrome", chrome });
 			}
+
+			return { ok: true };
+		},
+		unticked: () => [...(opts.unticked ?? [])],
+		setUnticked: ({ keys }) => {
+			globalThis.upkeepUnticked = [...keys];
 
 			return { ok: true };
 		},

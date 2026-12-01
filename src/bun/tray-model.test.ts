@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import type { AppState, RunState, Snapshot, WhenDoneState } from "../shared/types";
 import { appState } from "../engine/testkit";
 import {
+	afterAppEvent,
 	createSettleWatch,
 	failedNotice,
 	readyFingerprint,
@@ -269,4 +270,23 @@ test("a run notice's body carries each result, with its detail only where there 
 		{ key: "a", name: "A", from: "1", to: "2", result: "updated" },
 		{ key: "b", name: "B", from: "1", to: null, result: "failed", detail: "404" },
 	]);
+});
+
+test("the tray's Install counts only the apps it would install: the unticked ones stay out, and the icon still counts all", () => {
+	const install = (unticked: ReadonlySet<string>) =>
+		trayMenu(snap(3), undefined, "en", undefined, undefined, unticked).find(
+			(i) => "action" in i && i.action === "install",
+		);
+
+	expect(install(new Set(["app0"]))).toMatchObject({ label: "Install 2 ready" });
+	expect(install(new Set(["app0", "app1", "app2"]))).toBeUndefined();
+	expect(trayIcon(snap(3))).toBe("count-3");
+});
+
+test("an unticked app that stops being ready leaves the list; ready again or being checked, it stays", () => {
+	const away: ReadonlySet<string> = new Set(["fd", "zen"]);
+	expect([...afterAppEvent(away, { key: "fd", status: "fresh" })]).toEqual(["zen"]);
+	expect(afterAppEvent(away, { key: "fd", status: "checking" })).toBe(away);
+	expect(afterAppEvent(away, { key: "fd", status: "ready" })).toBe(away);
+	expect(afterAppEvent(away, { key: "other", status: "fresh" })).toBe(away);
 });

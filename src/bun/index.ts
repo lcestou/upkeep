@@ -44,6 +44,7 @@ import { loadWindowSize, saveWindowSize } from "./window-size";
 import { refuse, trayAction } from "./framework-event";
 import { logError, logLine } from "./log";
 import {
+	afterAppEvent,
 	createSettleWatch,
 	readyFingerprint,
 	readyNames,
@@ -80,7 +81,7 @@ const deps = {
 	version: VERSION,
 };
 
-// Before the first window, which is when WebKit reads it: off, the window composites on the processor and leaves the
+// Before the first window, which is when WebKit reads them: off, the window draws on the processor and leaves the
 // graphics card's memory to other apps. The setting is read once; a change shows from the next start.
 const gpuAtStart = applyAcceleration(() => loadState(deps.paths).settings.hardwareAcceleration, {
 	get: cEnv,
@@ -97,6 +98,10 @@ let socketFreed = false;
 // The tray's Quit during a System install: Upkeep quits once the install ends, never in the middle of it.
 let quitAfterSystem = false;
 let rebuilding = false;
+
+// The ready apps the person unticked in the window, kept here because a window closed to the tray is destroyed with
+// its ticks. The next window starts from this list, and the tray's Install leaves these out.
+let unticked: ReadonlySet<string> = new Set();
 let builtFrame = "";
 const sizeFile = join(deps.paths.state, "window.json");
 let sizeTimer: ReturnType<typeof setTimeout> | null = null;
@@ -107,6 +112,23 @@ const raise = createRaiser(openX11());
 function raiseSoon(tries: number): void {
 	if (!raise(process.pid) && tries > 1) {
 		setTimeout(() => raiseSoon(tries - 1), 50);
+	}
+}
+
+/** Writes the window's size unless it is maximised; a size still waiting on the resize debounce is written now. */
+function saveSize(): void {
+	if (sizeTimer) {
+		clearTimeout(sizeTimer);
+		sizeTimer = null;
+	}
+
+	// An exception in a timer ends the process, mid-run included; a size is not worth that.
+	try {
+		if (win && !win.isMaximized()) {
+			saveWindowSize(sizeFile, win.getSize());
+		}
+	} catch {
+		// disk full or read-only: keep the old size
 	}
 }
 
@@ -145,36 +167,60 @@ function openWindow(tab = ""): void {
 			clearTimeout(sizeTimer);
 		}
 
-		sizeTimer = setTimeout(() => {
-			// An exception in a timer ends the process, mid-run included; a size is not worth that.
-			try {
-				if (win && !win.isMaximized()) {
-					saveWindowSize(sizeFile, win.getSize());
-				}
-			} catch {
-				// disk full or read-only: keep the old size
-			}
-		}, 500);
+		sizeTimer = setTimeout(saveSize, 500);
 	});
-	// The framework destroys the window unless a handler refuses. Hiding keeps the view's state and the tray alive.
+	// The framework destroys the window unless a handler refuses. With a tray it is let go (closeToTray's reason);
+	// without one, close quits, or during a run or a System install the window is kept, as nothing else can show it.
 	win.on("will-close", (event) => {
 		if (quitting || rebuilding) {
 			return;
 		}
 
-		// With no tray a hidden window is unreachable: close quits instead, except during a run or a System install.
 		if (!tray.visible && !installing()) {
 			return quit();
 		}
 
-		refuse(event);
+		if (!tray.visible) {
+			refuse(event);
 
-		if (tray.visible) {
-			win?.hide();
-			// With the window out of the way, an update of Upkeep the person asked to be automatic may go ahead.
-			void self?.auto();
+			return;
 		}
+
+		if (sizeTimer) {
+			saveSize();
+		}
+
+		win = null;
+		leftForTray();
 	});
+}
+
+/**
+ * Closes the window to the tray. The window and its web view go, not only hide: the page holds about 115 MB, and Upkeep
+ * spends most of the day in the tray. The next open builds a fresh window, as the first open after a start at login
+ * does, so a scroll position or an open pane does not survive a close.
+ */
+function closeToTray(): void {
+	if (sizeTimer) {
+		saveSize();
+	}
+
+	const old = win;
+	win = null;
+	rebuilding = true;
+
+	try {
+		old?.close();
+	} finally {
+		rebuilding = false;
+	}
+
+	leftForTray();
+}
+
+/** With the window out of the way, an update of Upkeep the person asked to be automatic may go ahead. */
+function leftForTray(): void {
+	void self?.auto();
 }
 
 /**
@@ -250,7 +296,7 @@ function followFrameSetting(): void {
 	tellChrome();
 }
 
-/** Runs a title-bar button the view drew. Does nothing before a window exists; close hides to the tray rather than ending the app. */
+/** Runs a title-bar button the view drew. Does nothing before a window exists; close goes to the tray rather than ending the app. */
 function windowOp(op: WindowButton): void {
 	if (!win) {
 		return;
@@ -269,9 +315,9 @@ function windowOp(op: WindowButton): void {
 	} else if (!tray.visible && !installing()) {
 		quit();
 	}
-	// Close hides, exactly as the desktop's own close button does.
+	// Close goes to the tray, exactly as the desktop's own close button does.
 	else if (tray.visible) {
-		win.hide();
+		closeToTray();
 	}
 }
 
@@ -480,6 +526,11 @@ function windowHooks(onSnapshot?: () => void): WindowHooks {
 		},
 		chrome,
 		windowOp,
+		unticked: () => [...unticked],
+		setUnticked: (keys) => {
+			unticked = new Set(keys);
+			refreshTray();
+		},
 		// The webview's own list comes from the C locale, which ignores LANGUAGE and falls back to English when the
 		// desktop's locale is not generated; the environment is what the tray reads, so both use it.
 		languages: () => systemLanguages(process.env),
@@ -588,7 +639,7 @@ function refreshTray(): void {
 		tray.setTitle(title);
 	}
 
-	const menu = trayMenu(snapshot, extras.snapshot().system, code, selfApi.snapshot(), whenDone.snapshot());
+	const menu = trayMenu(snapshot, extras.snapshot().system, code, selfApi.snapshot(), whenDone.snapshot(), unticked);
 	const key = JSON.stringify(menu);
 
 	if (key !== shownMenu) {
@@ -605,12 +656,13 @@ tray.on("tray-clicked", (event) => {
 	} else if (action === "check") {
 		void engine.check();
 	}
-	// The window holds the owner's ticks; once it exists, its Install is the one that honours them.
+	// An open window shows the ticks, and its Install is the one to press; with none, the apps the person unticked
+	// in an earlier window stay out.
 	else if (action === "install") {
 		if (win) {
 			openWindow();
 		} else {
-			void engine.install(engine.readyKeys(false));
+			void engine.install(engine.readyKeys(false).filter((key) => !unticked.has(key)));
 		}
 	} else if (action === "quit") {
 		if (extras.installing()) {
@@ -800,6 +852,10 @@ const settled = createSettleWatch();
 
 engine.subscribe((event) => {
 	toView.offer(event);
+
+	if (event.type === "app") {
+		unticked = afterAppEvent(unticked, event.app);
+	}
 
 	// A release whose wait ran out turned Ready without a check: say so as a check would. During a run or its summary
 	// the notice waits for idle; while a login or scheduled check holds its notice, that check says it.

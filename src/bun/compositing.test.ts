@@ -20,11 +20,22 @@ function fakeEnv(start: Record<string, string> = {}): CEnvAccess & { vars: Map<s
 	};
 }
 
-test("off with nothing set: compositing goes to the processor", () => {
+test("off with nothing set: every graphics-card path is switched off, and the marker names them", () => {
 	const env = fakeEnv();
 	expect(applyAcceleration(() => false, env)).toBe(false);
 	expect(env.vars.get(NO_COMPOSITING)).toBe("1");
-	expect(env.vars.get(SET_BY_UPKEEP)).toBe("1");
+	expect(env.vars.get("WEBKIT_DISABLE_DMABUF_RENDERER")).toBe("1");
+	expect(env.vars.get(SET_BY_UPKEEP)).toBe(`${NO_COMPOSITING},WEBKIT_DISABLE_DMABUF_RENDERER`);
+});
+
+test("a switch the person set is left as it is, and stays theirs at the next start", () => {
+	const env = fakeEnv({ WEBKIT_DISABLE_DMABUF_RENDERER: "0" });
+	applyAcceleration(() => false, env);
+	expect(env.vars.get("WEBKIT_DISABLE_DMABUF_RENDERER")).toBe("0");
+	expect(env.vars.get(SET_BY_UPKEEP)).toBe(NO_COMPOSITING);
+	// The restart after Upkeep's own update starts from this environment and the setting is now on.
+	expect(applyAcceleration(() => true, env)).toBe(true);
+	expect(Object.fromEntries(env.vars)).toEqual({ WEBKIT_DISABLE_DMABUF_RENDERER: "0" });
 });
 
 test("on: the environment is left as it is", () => {
@@ -60,5 +71,17 @@ test("a value an earlier Upkeep set is its own, not the person's: the new copy f
 	const stillOff = fakeEnv({ [NO_COMPOSITING]: "1", [SET_BY_UPKEEP]: "1" });
 	applyAcceleration(() => false, stillOff);
 	expect(stillOff.vars.get(NO_COMPOSITING)).toBe("1");
-	expect(stillOff.vars.get(SET_BY_UPKEEP)).toBe("1");
+	expect(stillOff.vars.get(SET_BY_UPKEEP)).toBe(`${NO_COMPOSITING},WEBKIT_DISABLE_DMABUF_RENDERER`);
+});
+
+test("a marker naming anything but Upkeep's own switches unsets only those switches", () => {
+	const env = fakeEnv({
+		[SET_BY_UPKEEP]: `PATH,${NO_COMPOSITING},HOME`,
+		PATH: "/usr/bin",
+		HOME: "/home/someone",
+		[NO_COMPOSITING]: "1",
+	});
+
+	expect(applyAcceleration(() => true, env)).toBe(true);
+	expect(Object.fromEntries(env.vars)).toEqual({ PATH: "/usr/bin", HOME: "/home/someone" });
 });

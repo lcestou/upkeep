@@ -805,6 +805,13 @@ export type Requests = {
 	/** The desktop's languages, most preferred first, as the main process reads them from its environment; the tray uses the same list. */
 	languages: { params: Record<string, never>; response: Array<string> };
 	window: { params: { op: WindowButton }; response: { ok: boolean } };
+	/**
+	 * The ready apps the person unticked in the window this session, kept by the main process: a window closed to the
+	 * tray is destroyed, and the one built at the next open, like the tray's Install, still honours them.
+	 */
+	unticked: { params: Record<string, never>; response: Array<string> };
+	/** Replaces the main process's list of unticked apps; the window sends it after every change. */
+	setUnticked: { params: { keys: Array<string> }; response: { ok: boolean } };
 	suggest: {
 		params: { input: string; asset?: string };
 		response: { suggestions: Array<Suggestion>; problem?: string };

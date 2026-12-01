@@ -58,6 +58,8 @@ function setup() {
 			gpuAtStart: false,
 		}),
 		windowOp: (op: string) => void did.push(`window ${op}`),
+		unticked: () => ["held-by-hand"],
+		setUnticked: (keys: Array<string>) => void did.push(`unticked ${keys.join(",")}`),
 		languages: () => ["de_DE.UTF-8"],
 		extras: {
 			...extras,
@@ -200,7 +202,7 @@ test("every request a browser may not make as the window does is answered by the
 		.filter(isRequestName)
 		.filter((n) => REQUEST_PLACE[n] === "pc");
 
-	expect(pcOnly.length).toBe(13);
+	expect(pcOnly.length).toBe(15);
 	// allSettled: a refusal that reads its params (Add app names each spec) may throw on the empty placeholder.
 	// SAFETY: the placeholder handlers ignore their params.
 	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- each handler takes its own params, and one empty object stands in for all

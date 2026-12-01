@@ -54,6 +54,8 @@ export const REQUEST_PLACE = {
 	setExtras: "changed",
 	browserAccess: "changed",
 	window: "pc",
+	unticked: "pc",
+	setUnticked: "pc",
 	pickFile: "pc",
 	exportSetup: "pc",
 	importSetup: "pc",
@@ -164,6 +166,9 @@ export function browserRequests(make: (desktop: Desktop) => RequestHandlers, osR
 		setExtras: (patch) => base.setExtras(browserPart(patch, EXTRAS_PLACE)),
 		browserAccess: withoutLink,
 		window: () => ({ ok: false }),
+		// A browser keeps its own ticks; the PC window's list is neither shown to it nor changed by it.
+		unticked: () => [],
+		setUnticked: () => ({ ok: false }),
 		pickFile: () => ({ path: null }),
 		exportSetup: () => ({ ok: false }),
 		importSetup: () => ({ ok: false }),
