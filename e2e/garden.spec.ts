@@ -83,9 +83,15 @@ test.describe("a phone through browser access", () => {
 	});
 });
 
-test("a calm list with the garden passes the WCAG 2.2 AA scan", async ({ page }) => {
-	await load(page, "fixture=calm", { wait: "sentence" });
-	await page.waitForTimeout(400);
-	const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-	expect(r.violations.flatMap((v) => v.nodes.map((n) => `${v.id} | ${n.target.join(" ")}`))).toEqual([]);
-});
+for (const query of ["fixture=calm", "fixture"]) {
+	test(`the list with the garden passes the WCAG 2.2 AA scan (${query})`, async ({ page }) => {
+		await load(page, query, { wait: "sentence" });
+		await page.waitForTimeout(400);
+
+		const r = await new AxeBuilder({ page })
+			.withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+			.analyze();
+
+		expect(r.violations.flatMap((v) => v.nodes.map((n) => `${v.id} | ${n.target.join(" ")}`))).toEqual([]);
+	});
+}
