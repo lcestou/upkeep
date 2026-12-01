@@ -15,7 +15,7 @@ import { syncCommand } from "./command";
 import { kdeButtonLayout, parseButtonLayout, windowChrome } from "./chrome";
 import type { SystemLayout } from "./chrome";
 import { createCoalescer } from "./coalesce";
-import { applyAcceleration } from "./compositing";
+import { applyAcceleration, MESA_EGL } from "./compositing";
 import { cEnv, dropStrayIcuData, setCEnv, unsetCEnv } from "./icu";
 import { kwinButtons, onPlasma, onXfce, panelIsLight } from "./panel";
 import { createRaiser, openX11 } from "./raise";
@@ -80,13 +80,13 @@ const deps = {
 	version: VERSION,
 };
 
-// Before the first window, which is when WebKit reads it: off, the window composites on the processor and leaves the
-// graphics card's memory to other apps. The setting is read once; a change shows from the next start.
-const gpuAtStart = applyAcceleration(() => loadState(deps.paths).settings.hardwareAcceleration, {
-	get: cEnv,
-	set: setCEnv,
-	unset: unsetCEnv,
-});
+// Before the first window, which is when WebKit and GTK read them: off, the window draws on the processor and leaves
+// the graphics card and its memory to other apps. The setting is read once; a change shows from the next start.
+const gpuAtStart = applyAcceleration(
+	() => loadState(deps.paths).settings.hardwareAcceleration,
+	{ get: cEnv, set: setCEnv, unset: unsetCEnv },
+	existsSync(MESA_EGL) ? MESA_EGL : null,
+);
 
 let win: BrowserWindow | null = null;
 let quitting = false;
@@ -156,25 +156,50 @@ function openWindow(tab = ""): void {
 			}
 		}, 500);
 	});
-	// The framework destroys the window unless a handler refuses. Hiding keeps the view's state and the tray alive.
+	// The framework destroys the window unless a handler refuses. With a tray it is let go (closeToTray's reason);
+	// without one, close quits, or during a run or a System install the window is kept, as nothing else can show it.
 	win.on("will-close", (event) => {
 		if (quitting || rebuilding) {
 			return;
 		}
 
-		// With no tray a hidden window is unreachable: close quits instead, except during a run or a System install.
 		if (!tray.visible && !installing()) {
 			return quit();
 		}
 
-		refuse(event);
+		if (!tray.visible) {
+			refuse(event);
 
-		if (tray.visible) {
-			win?.hide();
-			// With the window out of the way, an update of Upkeep the person asked to be automatic may go ahead.
-			void self?.auto();
+			return;
 		}
+
+		win = null;
+		leftForTray();
 	});
+}
+
+/**
+ * Closes the window to the tray. The window and its web view go, not only hide: the page holds about 115 MB, and Upkeep
+ * spends most of the day in the tray. The next open builds a fresh window, as the first open after a start at login
+ * does, so a scroll position or an open pane does not survive a close.
+ */
+function closeToTray(): void {
+	const old = win;
+	win = null;
+	rebuilding = true;
+
+	try {
+		old?.close();
+	} finally {
+		rebuilding = false;
+	}
+
+	leftForTray();
+}
+
+/** With the window out of the way, an update of Upkeep the person asked to be automatic may go ahead. */
+function leftForTray(): void {
+	void self?.auto();
 }
 
 /**
@@ -250,7 +275,7 @@ function followFrameSetting(): void {
 	tellChrome();
 }
 
-/** Runs a title-bar button the view drew. Does nothing before a window exists; close hides to the tray rather than ending the app. */
+/** Runs a title-bar button the view drew. Does nothing before a window exists; close goes to the tray rather than ending the app. */
 function windowOp(op: WindowButton): void {
 	if (!win) {
 		return;
@@ -269,9 +294,9 @@ function windowOp(op: WindowButton): void {
 	} else if (!tray.visible && !installing()) {
 		quit();
 	}
-	// Close hides, exactly as the desktop's own close button does.
+	// Close goes to the tray, exactly as the desktop's own close button does.
 	else if (tray.visible) {
-		win.hide();
+		closeToTray();
 	}
 }
 
