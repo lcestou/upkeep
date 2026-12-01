@@ -9,12 +9,12 @@ export const NO_COMPOSITING = "WEBKIT_DISABLE_COMPOSITING_MODE";
 export const SET_BY_UPKEEP = "UPKEEP_SET_COMPOSITING";
 
 /**
- * glvnd's list of EGL vendor files, and Mesa's, where Debian, Ubuntu, Fedora and Arch put it. Pointing the list at
- * Mesa alone keeps the graphics card's own EGL out of Upkeep's processes: its libraries and the few MiB of card
- * memory it holds the moment it starts. Only used when the file exists: with no EGL at all WebKit draws a blank page.
+ * WebKit opens the graphics card's EGL in Upkeep's own process to find a render device for the page, compositing or
+ * not (WebKitGTK 2.52, WebProcessPoolGLib.cpp `drmMainDevice()`), and holds its libraries and a few MiB of card
+ * memory from then on. A device file named here makes it skip that lookup; the page never renders through it with
+ * compositing and DMA-BUF off, so /dev/null serves.
  */
-export const EGL_VENDORS = "__EGL_VENDOR_LIBRARY_FILENAMES";
-export const MESA_EGL = "/usr/share/glvnd/egl_vendor.d/50_mesa.json";
+export const RENDER_DEVICE = "WEBKIT_WEB_RENDER_DEVICE_FILE";
 
 /** The person's own compositing choices: either one set means Upkeep leaves compositing as it is. */
 const OWN_COMPOSITING = [NO_COMPOSITING, "WEBKIT_FORCE_COMPOSITING_MODE"];
@@ -27,33 +27,26 @@ export type CEnvAccess = {
 };
 
 /**
- * The switches set while acceleration is off, each skipped when the person set that variable. WebKit's DMA-BUF
- * renderer and GTK's GL context are both graphics-card paths a processor-drawn window never uses; together they
- * hold about 30 MB in the tray before the first window (measured 2026-12-01).
+ * The switches set while acceleration is off, each skipped when the person set that variable: compositing on the
+ * processor, and no DMA-BUF renderer with a named render device (WebKit needs both to leave the card's EGL unopened).
+ * A processor-drawn window uses none of these paths. Measured and dropped (2026-12-01): glvnd's vendor list set to
+ * Mesa's EGL alone made the page render through Mesa's software GL and grow by 70 MB, and GDK_GL=disable comes too
+ * late here, as the framework starts GTK before this runs.
  */
-function switches(mesaEgl: string | null): Array<[string, string]> {
-	const out: Array<[string, string]> = [
-		[NO_COMPOSITING, "1"],
-		["WEBKIT_DISABLE_DMABUF_RENDERER", "1"],
-		["GDK_GL", "disable"],
-	];
-
-	if (mesaEgl) {
-		out.push([EGL_VENDORS, mesaEgl]);
-	}
-
-	return out;
-}
+const SWITCHES: Array<[string, string]> = [
+	[NO_COMPOSITING, "1"],
+	["WEBKIT_DISABLE_DMABUF_RENDERER", "1"],
+	[RENDER_DEVICE, "/dev/null"],
+];
 
 /**
- * Keeps Upkeep off the graphics card unless the hardware acceleration setting is on: compositing on the processor,
- * no DMA-BUF renderer, no GTK GL context, and EGL from Mesa alone where `mesaEgl` names Mesa's vendor file. It must run
+ * Keeps Upkeep off the graphics card unless the hardware acceleration setting is on (SWITCHES). It must run
  * before the first window opens: WebKit and GTK read these once, so a later change waits for the next start. A
  * setting that cannot be read counts as off. A variable the person set is left alone, even when it disagrees with the
  * setting; ones an earlier Upkeep set are cleared first, so the new copy follows the setting as it is now. Returns the
  * setting as read, which the window reports as gpuAtStart.
  */
-export function applyAcceleration(readGpu: () => boolean, env: CEnvAccess, mesaEgl: string | null = null): boolean {
+export function applyAcceleration(readGpu: () => boolean, env: CEnvAccess): boolean {
 	let gpu: boolean;
 
 	try {
@@ -78,7 +71,7 @@ export function applyAcceleration(readGpu: () => boolean, env: CEnvAccess, mesaE
 
 	const set: Array<string> = [];
 
-	for (const [name, value] of switches(mesaEgl)) {
+	for (const [name, value] of SWITCHES) {
 		const own = name === NO_COMPOSITING ? OWN_COMPOSITING.some((n) => env.get(n) !== null) : env.get(name) !== null;
 
 		if (!own && env.set(name, value)) {

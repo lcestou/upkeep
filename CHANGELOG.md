@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Upkeep uses much less memory in the tray. Closing the window now closes it for real instead of hiding it, so the page's memory is freed: about 130 MB in the tray instead of about 245 MB. With hardware acceleration off, Upkeep also no longer opens the graphics card in its own process, so it holds no graphics card memory at all (it kept 4 MiB). Opening the window again builds it fresh, so its scroll position and an open pane start over.
 - When every app is up to date with nothing needing a look, or before any app is added, a faint garden of Upkeep's sprouts grows along the bottom of the list. It steps aside while apps wait to be installed or restarted, and hides on a phone and on a short window.
 - A source build's update is no longer rolled back by a test that was already failing before it. Upkeep tries each of the service's HTTP tests once before stopping it; one that fails then (a missing model file in the service's own config, say) is not held against the new version, and the row says the test still fails.
 - Add app's catalogue lists Cursor under its new name, Grok Build. Typing either name finds it, and an app list that already has it keeps its name.
