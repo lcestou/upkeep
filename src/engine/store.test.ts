@@ -10,6 +10,7 @@ import {
 	DEFAULT_SETTINGS,
 	loadRows,
 	loadState,
+	PER_APP,
 	openRunLog,
 	pruneLogs,
 	readHistory,
@@ -412,4 +413,12 @@ test("a seen release file keeps three strings, and a hand-edited entry missing o
 	const s = loadState(t.paths);
 	expect(s.seen).toEqual({ fd: { tag: "v1", file: "fd.tar.gz", hash: "sha256:ab" } });
 	expect(s.changed).toEqual({ fd: "v1" });
+});
+
+test("PER_APP names every per-app map in State, so removing an app clears them all", () => {
+	const maps = Object.entries(loadState(t.paths))
+		.filter(([k, v]) => k !== "settings" && typeof v === "object")
+		.map(([k]) => k);
+
+	expect(PER_APP.map(String).toSorted()).toEqual(maps.toSorted());
 });

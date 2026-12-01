@@ -79,6 +79,7 @@ import {
 	readToken,
 	writeToken,
 	openRunLog,
+	PER_APP,
 	pruneLogs,
 	readHistory,
 	readInflight,
@@ -2644,18 +2645,9 @@ export function createEngine(deps: EngineDeps): Engine {
 			targets.delete(key);
 			// What the owner chose for this app goes with it: an app added again under the same key starts from the defaults, never as auto.
 			updateState(paths, (s) => {
-				delete s.skip[key];
-				delete s.hold[key];
-				delete s.pause[key];
-				delete s.auto[key];
-				delete s.prerelease[key];
-				delete s.restart[key];
-				delete s.menu[key];
-				delete s.seen[key];
-				delete s.changed[key];
-				delete s.origin[key];
-				delete s.swapped[key];
-				delete s.probation[key];
+				for (const map of PER_APP) {
+					delete s[map][key];
+				}
 			});
 			emit({ type: "removed", key });
 

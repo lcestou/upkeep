@@ -56,6 +56,27 @@ export type State = {
 	security: Record<string, SecurityLook>;
 };
 
+/**
+ * Every map in State keyed by app, so removing an app clears all of them. A new per-app map goes here too; a test
+ * fails when one of State's maps is missing.
+ */
+export const PER_APP = [
+	"skip",
+	"hold",
+	"pause",
+	"auto",
+	"prerelease",
+	"restart",
+	"installed",
+	"menu",
+	"seen",
+	"changed",
+	"origin",
+	"swapped",
+	"probation",
+	"security",
+] as const satisfies ReadonlyArray<keyof State>;
+
 /** A version a probation keeps: a string, or null for one a check could not read. */
 const isVersion = (x: unknown) => typeof x === "string" || x === null;
 

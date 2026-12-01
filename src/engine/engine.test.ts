@@ -948,11 +948,13 @@ test("removing an app cuts its table, drops its row live, and keeps its files an
 	updateState(t.paths, (s) => {
 		s.skip.bat = "1.0";
 		s.restart.bat = "2026-11-10T00:00:00.000Z";
+		s.security.bat = { latest: "2.0", fix: null, complete: true };
 	});
 	expect(loadState(t.paths).auto.bat).toBe(true);
 	expect(await engine.removeApp("bat")).toEqual({ ok: true });
 	const left = loadState(t.paths);
 	expect([left.auto, left.hold, left.skip, left.restart]).toEqual([{}, {}, {}, {}]);
+	expect(left.security.bat).toBeUndefined();
 	expect(events).toContainEqual({ type: "removed", key: "bat" });
 	expect(engine.snapshot().apps.some((a) => a.key === "bat")).toBe(false);
 	const file = join(t.paths.config, "apps.toml");
