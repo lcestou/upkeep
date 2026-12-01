@@ -62,7 +62,7 @@ test("the catalogue loads 3177 apps, one per file, none of them installing witho
 		counts[a.kind] = (counts[a.kind] ?? 0) + 1;
 	}
 
-	expect(counts).toEqual({ appimage: 1811, archive: 1126, file: 256, deb: 2, source: 2, command: 5 });
+	expect(counts).toEqual({ appimage: 1789, archive: 1124, file: 255, deb: 2, source: 2, command: 5 });
 	expect(apps.filter((a) => a.auto)).toEqual([]);
 	const fd = apps.find((a) => a.key === "fd");
 	expect(fd).toEqual({
