@@ -2,7 +2,7 @@
 [apps.rhinemusicdatabase]
 name = "RhineMusicDatabase"
 kind = "appimage"
-repo = "MikeQu223/Rhine-Music-Database"
+repo = "Rhine-Music-Database/Rhine-Music-Database"
 asset = '^RhineMusicDatabase-.*-Linux-x86_64\.AppImage$'
 dest = "~/.local/bin/rhinemusicdatabase.AppImage"
 probe = false

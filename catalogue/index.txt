@@ -766,7 +766,6 @@ electerm
 electron-mail
 elecwhat
 eleven
-emberr
 emdash
 emojimart
 emudeck
@@ -911,7 +910,6 @@ freecrawl-seo-tool
 freedom-guard
 freedv
 freefilesync-
-freegosy
 freelook
 freemkv
 freerouting
@@ -1702,7 +1700,6 @@ meron
 meru
 mesh-client
 meshtastic-desktop
-metamask
 metrik
 metroidprimehuntersrecomp
 mgba
@@ -1817,7 +1814,6 @@ mutagen
 muxin
 muxy
 mvnd
-mycat
 mycrypto
 mykvm
 mypaint
@@ -2211,7 +2207,6 @@ pong
 pop
 popeye
 poptracker
-poracode
 portr
 pose-nudge
 postman-g
@@ -2598,7 +2593,6 @@ spectralfilmlut
 speedofsound
 speedtest-go
 spelunky-classic-hd
-spencer-macro-utilities
 spicedb
 spicetify
 spin

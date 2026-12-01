@@ -2,7 +2,7 @@
 [apps.mailcraft]
 name = "mailcraft"
 kind = "appimage"
-repo = "UCS-Care-Group/mailcraft"
+repo = "UCSLabs/mailcraft"
 asset = '^mailcraft-.*-linux-x86_64\.AppImage$'
 asset_aarch64 = '^mailcraft-.*-linux-aarch64\.AppImage$'
 dest = "~/.local/bin/mailcraft.AppImage"

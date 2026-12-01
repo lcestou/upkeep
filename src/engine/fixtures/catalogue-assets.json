@@ -1960,14 +1960,9 @@
 		]
 	},
 	"anti-power": {
-		"repo": "daoif/anti-power",
-		"tag": "v4.0.0",
-		"assets": [
-			"anti-power-macos-universal.dmg",
-			"anti-power-windows.exe",
-			"anti-power-patches.zip",
-			"anti-power-linux.AppImage"
-		]
+		"repo": "mikessslxxx/anti-power",
+		"tag": "v5.5.2",
+		"assets": ["anti-power-linux.AppImage", "anti-power-macos-universal.dmg", "anti-power-windows.exe"]
 	},
 	"antigravity": {
 		"repo": "google-antigravity/antigravity-cli",
@@ -2909,22 +2904,22 @@
 		]
 	},
 	"arroxy": {
-		"repo": "antonio-orionus/Arroxy",
+		"repo": "Arroxy/Arroxy",
 		"tag": "v0.7.4",
 		"assets": [
-			"latest.yml",
-			"Arroxy-win-x64-Setup.exe.blockmap",
+			"Arroxy-linux-x64.AppImage",
+			"Arroxy-linux-x64.flatpak",
+			"Arroxy-linux-x64.tar.gz",
+			"Arroxy-mac-arm64.dmg",
+			"Arroxy-mac-arm64.dmg.blockmap",
+			"Arroxy-mac-x64.dmg",
+			"Arroxy-mac-x64.dmg.blockmap",
 			"Arroxy-win-x64-Portable.exe",
 			"Arroxy-win-x64-Setup.exe",
-			"Arroxy-linux-x64.AppImage",
-			"Arroxy-linux-x64.tar.gz",
+			"Arroxy-win-x64-Setup.exe.blockmap",
 			"latest-linux.yml",
-			"Arroxy-mac-arm64.dmg.blockmap",
-			"Arroxy-mac-arm64.dmg",
-			"Arroxy-mac-x64.dmg.blockmap",
-			"Arroxy-mac-x64.dmg",
 			"latest-mac.yml",
-			"Arroxy-linux-x64.flatpak",
+			"latest.yml",
 			"SHA256SUMS"
 		]
 	},
@@ -14670,28 +14665,25 @@
 		]
 	},
 	"ds-bot": {
-		"repo": "Fei2411/DS-Bot",
-		"tag": "v0.3.6",
+		"repo": "Fei-Craft/DS-Bot",
+		"tag": "v0.4.3",
 		"assets": [
-			"ds-bot-0.3.6.tgz",
-			"latest.yml",
-			"DS-Bot-0.3.6-win-x64.exe",
-			"DS-Bot-0.3.6-win-x64.exe.blockmap",
-			"DS-Bot-0.3.6-linux-x86_64.AppImage",
-			"DeepSeek-Bot-0.3.6-linux-amd64.deb",
-			"latest-linux.yml",
-			"DS-Bot-0.3.6-linux-amd64.deb",
-			"DS-Bot-0.3.6-android.apk",
-			"DeepSeek-Bot-0.3.6-mac-arm64.zip",
-			"DS-Bot-0.3.6-mac-arm64.zip",
-			"DS-Bot-0.3.6-mac-x64.zip",
-			"DeepSeek-Bot-0.3.6-mac-x64.zip",
+			"DeepSeek-Bot-0.4.3-linux-amd64.deb",
+			"DeepSeek-Bot-0.4.3-mac-arm64.zip",
+			"DS-Bot-0.4.3-android.apk",
+			"DS-Bot-0.4.3-linux-amd64.deb",
+			"DS-Bot-0.4.3-linux-x86_64.AppImage",
+			"DS-Bot-0.4.3-mac-arm64.zip",
+			"DS-Bot-0.4.3-win-x64.exe",
+			"DS-Bot-0.4.3-win-x64.exe.blockmap",
+			"ds-bot-0.4.3.tgz",
 			"DS-Bot-android.apk",
-			"DS-Bot-mac-arm64.zip",
-			"DS-Bot-mac-x64.zip",
-			"DS-Bot-linux-x86_64.AppImage",
 			"DS-Bot-linux-amd64.deb",
+			"DS-Bot-linux-x86_64.AppImage",
+			"DS-Bot-mac-arm64.zip",
 			"DS-Bot-win-x64.exe",
+			"latest-linux.yml",
+			"latest.yml",
 			"SHA256SUMS.txt"
 		]
 	},
@@ -15931,18 +15923,6 @@
 			"Eleven-0.1.13-windows-x64.zip",
 			"Eleven-0.1.13-linux-x64.tar.gz",
 			"Eleven-0.1.13-arm64.zip"
-		]
-	},
-	"emberr": {
-		"repo": "emberr-app/Emberr",
-		"tag": "v1.3.0",
-		"assets": [
-			"Emberr-Setup-x86_64.exe",
-			"Emberr-x86_64.AppImage",
-			"latest.json",
-			"emberr-x86_64.tar.gz",
-			"Emberr-android.apk",
-			"latest.json.sig"
 		]
 	},
 	"emdash": {
@@ -17968,25 +17948,32 @@
 		]
 	},
 	"flclash": {
-		"repo": "chen08209/FlClash",
-		"tag": "v0.9.3",
+		"repo": "concord-net/FlClash",
+		"tag": "v0.9.5",
 		"assets": [
-			"SHA256SUMS",
-			"FlClash-0.9.3-windows-arm64.zip",
-			"FlClash-0.9.3-windows-arm64-setup.exe",
-			"FlClash-0.9.3-windows-amd64-setup.exe",
-			"FlClash-0.9.3-windows-amd64.zip",
-			"FlClash-0.9.3-linux-amd64.AppImage",
-			"FlClash-0.9.3-macos-amd64.dmg",
-			"FlClash-0.9.3-linux-amd64.rpm",
-			"FlClash-0.9.3-linux-arm64.AppImage",
-			"FlClash-0.9.3-macos-arm64.dmg",
-			"FlClash-0.9.3-linux-amd64.deb",
-			"FlClash-0.9.3-linux-arm64.rpm",
-			"FlClash-0.9.3-android-arm64-v8a.apk",
-			"FlClash-0.9.3-android-x86_64.apk",
-			"FlClash-0.9.3-linux-arm64.deb",
-			"FlClash-0.9.3-android-armeabi-v7a.apk"
+			"FlClash-0.9.5-android-amd64.apk",
+			"FlClash-0.9.5-android-arm64.apk",
+			"FlClash-0.9.5-android-armv7.apk",
+			"FlClash-0.9.5-linux-amd64.AppImage",
+			"FlClash-0.9.5-linux-amd64.deb",
+			"FlClash-0.9.5-linux-amd64.rpm",
+			"FlClash-0.9.5-linux-arm64.AppImage",
+			"FlClash-0.9.5-linux-arm64.deb",
+			"FlClash-0.9.5-linux-arm64.rpm",
+			"FlClash-0.9.5-macos-amd64.dmg",
+			"FlClash-0.9.5-macos-arm64.dmg",
+			"FlClash-0.9.5-SHA256SUMS",
+			"FlClash-0.9.5-windows-amd64-portable.zip",
+			"FlClash-0.9.5-windows-amd64-setup.exe",
+			"FlClash-0.9.5-windows-arm64-portable.zip",
+			"FlClash-0.9.5-windows-arm64-setup.exe",
+			"FlClash-dev-0.9.5-android-amd64.apk",
+			"FlClash-dev-0.9.5-android-arm64.apk",
+			"FlClash-dev-0.9.5-android-armv7.apk",
+			"FlClash-dev-0.9.5-SHA256SUMS",
+			"FlClash-dev-0.9.5-windows-amd64-setup.exe",
+			"FlClash-dev-0.9.5-windows-arm64-setup.exe",
+			"manifest.json"
 		]
 	},
 	"flintlockd": {
@@ -18907,18 +18894,6 @@
 			"FreeFileSync_14.13_Windows_Setup.exe",
 			"FreeFileSync_14.13_macOS.zip",
 			"FreeFileSync_14.13_Linux_x86_64.tar.gz"
-		]
-	},
-	"freegosy": {
-		"repo": "abduznik/Freegosy",
-		"tag": "v0.6.0",
-		"assets": [
-			"freegosy-linux-x64.tar.gz",
-			"freegosy-macos.dmg",
-			"freegosy-windows-x64.zip",
-			"freegosy-macos-x64.zip",
-			"Freegosy-x86_64-0.5.11+1-Installer.exe",
-			"Freegosy-linux-x86_64.AppImage"
 		]
 	},
 	"freelook": {
@@ -21656,25 +21631,26 @@
 		]
 	},
 	"godothub": {
-		"repo": "RykoTheDev/GodotHub",
-		"tag": "v1.5.9",
+		"repo": "Rykode/GodotHub",
+		"tag": "v1.6.4",
 		"assets": [
-			"GodotHub-1.5.9-linux-amd64.deb",
-			"GodotHub-1.5.9-linux-amd64.deb.sig",
-			"GodotHub-1.5.9-linux-x86_64.rpm",
-			"GodotHub-1.5.9-linux-x86_64.rpm.sig",
-			"GodotHub-1.5.9-linux-amd64.AppImage",
-			"GodotHub-1.5.9-linux-amd64.AppImage.sig",
-			"GodotHub-1.5.9-windows-x64.msi",
-			"GodotHub-1.5.9-windows-x64.msi.sig",
-			"GodotHub-1.5.9-windows-x64-setup.exe",
-			"GodotHub-1.5.9-windows-x64-setup.exe.sig",
-			"GodotHub-1.5.9-windows-x64-portable.exe",
-			"GodotHub-1.5.9-darwin-universal.dmg",
-			"GodotHub-1.5.9-darwin-universal.app.tar.gz",
-			"GodotHub-1.5.9-darwin-universal.app.tar.gz.sig",
-			"latest.json",
-			"latest-v2.json"
+			"GodotHub-1.6.4-darwin-universal.app.tar.gz",
+			"GodotHub-1.6.4-darwin-universal.app.tar.gz.sig",
+			"GodotHub-1.6.4-darwin-universal.dmg",
+			"GodotHub-1.6.4-linux-amd64.AppImage",
+			"GodotHub-1.6.4-linux-amd64.AppImage.sig",
+			"GodotHub-1.6.4-linux-amd64.deb",
+			"GodotHub-1.6.4-linux-amd64.deb.sig",
+			"GodotHub-1.6.4-linux-x86_64.rpm",
+			"GodotHub-1.6.4-linux-x86_64.rpm.sig",
+			"GodotHub-1.6.4-windows-x64-portable.zip",
+			"GodotHub-1.6.4-windows-x64-portable.zip.sig",
+			"GodotHub-1.6.4-windows-x64-setup.exe",
+			"GodotHub-1.6.4-windows-x64-setup.exe.sig",
+			"GodotHub-1.6.4-windows-x64.msi",
+			"GodotHub-1.6.4-windows-x64.msi.sig",
+			"latest-v2.json",
+			"latest.json"
 		]
 	},
 	"gof3r": {
@@ -30502,7 +30478,7 @@
 		]
 	},
 	"lattice": {
-		"repo": "leo1oel/lattice",
+		"repo": "lattice-writer/lattice",
 		"tag": "v0.16.17",
 		"assets": [
 			"Lattice_0.16.17_aarch64.app.tar.gz",
@@ -32943,34 +32919,34 @@
 		]
 	},
 	"mailcraft": {
-		"repo": "UCS-Care-Group/mailcraft",
-		"tag": "v0.13.0",
+		"repo": "UCSLabs/mailcraft",
+		"tag": "v0.16.0",
 		"assets": [
+			"mailcraft-0.16.0-freebsd-x86_64.tar.gz",
+			"mailcraft-0.16.0-linux-aarch64.AppImage",
+			"mailcraft-0.16.0-linux-aarch64.AppImage.zsync",
+			"mailcraft-0.16.0-linux-aarch64.deb",
+			"mailcraft-0.16.0-linux-aarch64.flatpak",
+			"mailcraft-0.16.0-linux-aarch64.rpm",
+			"mailcraft-0.16.0-linux-aarch64.tar.gz",
+			"mailcraft-0.16.0-linux-x86_64.AppImage",
+			"mailcraft-0.16.0-linux-x86_64.AppImage.zsync",
+			"mailcraft-0.16.0-linux-x86_64.deb",
+			"mailcraft-0.16.0-linux-x86_64.flatpak",
+			"mailcraft-0.16.0-linux-x86_64.rpm",
+			"mailcraft-0.16.0-linux-x86_64.tar.gz",
+			"mailcraft-0.16.0-macos-universal.dmg",
+			"mailcraft-0.16.0-windows-arm64-portable.zip",
+			"mailcraft-0.16.0-windows-arm64.msi",
+			"mailcraft-0.16.0-windows-x64-portable.zip",
+			"mailcraft-0.16.0-windows-x64.msi",
+			"mailcraft-0.16.0-windows-x86-portable.zip",
+			"mailcraft-0.16.0-windows-x86.msi",
+			"mailcraft-0.16.0.intoto.jsonl",
+			"mailcraft-cli-0.16.0-macos-universal.zip",
+			"mailcraft-web-0.16.0.zip",
 			"SHA256SUMS.txt",
-			"mailcraft-0.13.0-freebsd-x86_64.tar.gz",
-			"SHA256SUMS.txt.sig",
-			"mailcraft-0.13.0-linux-aarch64.AppImage.zsync",
-			"mailcraft-0.13.0-linux-aarch64.AppImage",
-			"mailcraft-0.13.0-linux-aarch64.deb",
-			"mailcraft-0.13.0-linux-aarch64.rpm",
-			"mailcraft-0.13.0-linux-aarch64.flatpak",
-			"mailcraft-0.13.0-linux-aarch64.tar.gz",
-			"mailcraft-0.13.0-linux-x86_64.AppImage",
-			"mailcraft-0.13.0-linux-x86_64.AppImage.zsync",
-			"mailcraft-0.13.0-linux-x86_64.deb",
-			"mailcraft-0.13.0-linux-x86_64.flatpak",
-			"mailcraft-0.13.0-linux-x86_64.rpm",
-			"mailcraft-0.13.0-linux-x86_64.tar.gz",
-			"mailcraft-0.13.0-macos-universal.dmg",
-			"mailcraft-0.13.0-windows-arm64-portable.zip",
-			"mailcraft-0.13.0-windows-arm64.msi",
-			"mailcraft-0.13.0-windows-x64-portable.zip",
-			"mailcraft-0.13.0-windows-x64.msi",
-			"mailcraft-0.13.0-windows-x86-portable.zip",
-			"mailcraft-0.13.0-windows-x86.msi",
-			"mailcraft-0.13.0.intoto.jsonl",
-			"mailcraft-cli-0.13.0-macos-universal.zip",
-			"mailcraft-web-0.13.0.zip"
+			"SHA256SUMS.txt.sig"
 		]
 	},
 	"mailpit": {
@@ -34551,11 +34527,6 @@
 			"store-listing-screenshots-fdroid-29322943.zip",
 			"store-listing-screenshots-google-29322943.zip"
 		]
-	},
-	"metamask": {
-		"repo": "MetaMask-AI/metamask-desktop",
-		"tag": "v1.6.0",
-		"assets": ["Metamask-1.6.0.AppImage", "Metamask-1.6.0-arm64.dmg", "Metamask.Setup.1.6.0.exe"]
 	},
 	"metrik": {
 		"repo": "keros68/metrik",
@@ -36954,19 +36925,6 @@
 			"maven-mvnd-1.0.6-windows-amd64.tar.gz"
 		]
 	},
-	"mycat": {
-		"repo": "yumiaura/myCat",
-		"tag": "0.1.38",
-		"assets": [
-			"mycat-linux-x86_64.AppImage.zsync",
-			"mycat-linux-x86_64.AppImage",
-			"mycat-x86_64.AppImage",
-			"mycat-linux-amd64.deb",
-			"mycat-windows-x64.exe",
-			"mycat-macos-x64.zip",
-			"mycat-macos-arm64.zip"
-		]
-	},
 	"mycrypto": {
 		"repo": "MyCryptoHQ/MyCrypto",
 		"tag": "1.7.17",
@@ -38068,17 +38026,17 @@
 		]
 	},
 	"nika": {
-		"repo": "supernovae-st/nika",
-		"tag": "v0.124.4",
+		"repo": "nika-open/nika",
+		"tag": "v0.125.2",
 		"assets": [
-			"nika-macos-arm64-0.124.4.tar.gz",
-			"nika-macos-x64-0.124.4.tar.gz",
-			"nika-linux-arm64-0.124.4.tar.gz",
-			"nika-linux-x64-0.124.4.tar.gz",
-			"SHA256SUMS",
 			"multiple.intoto.jsonl",
-			"supernovae-st-nika-check-wasm-0.124.4.tgz",
-			"supernovae-st-nika-check-wasm-0.124.4.tgz.sha256"
+			"nika-linux-arm64-0.125.2.tar.gz",
+			"nika-linux-x64-0.125.2.tar.gz",
+			"nika-macos-arm64-0.125.2.tar.gz",
+			"nika-macos-x64-0.125.2.tar.gz",
+			"nika-open-nika-check-wasm-0.125.2.tgz",
+			"nika-open-nika-check-wasm-0.125.2.tgz.sha256",
+			"SHA256SUMS"
 		]
 	},
 	"niko": {
@@ -43696,20 +43654,23 @@
 		]
 	},
 	"pi-web-ui-desktop": {
-		"repo": "xing-shuyin/pi-web-ui",
-		"tag": "v0.121.0",
+		"repo": "xing-shuyin/keel",
+		"tag": "v0.128.0",
 		"assets": [
-			"page-picker-extension.zip",
-			"page-picker-extension-0.4.4.zip",
-			"pi-web-ui-desktop-0.121.0.AppImage",
+			"keel-0.128.0-arm64-mac.zip",
+			"keel-0.128.0-arm64.dmg",
+			"keel-0.128.0-portable.zip",
+			"keel-0.128.0-setup.exe",
+			"keel-0.128.0-setup.exe.blockmap",
+			"keel-0.128.0.AppImage",
 			"latest-linux.yml",
-			"pi-web-ui-desktop-0.121.0-arm64.dmg",
-			"pi-web-ui-desktop-0.121.0-arm64-mac.zip",
 			"latest-mac.yml",
-			"pi-web-ui-desktop-0.121.0-portable.zip",
 			"latest.yml",
-			"pi-web-ui-desktop-0.121.0-setup.exe.blockmap",
-			"pi-web-ui-desktop-0.121.0-setup.exe"
+			"page-picker-extension-0.4.4.zip",
+			"page-picker-extension.zip",
+			"pi-web-ui-mobile-arm64-0.128.0-debug.apk",
+			"pi-web-ui-mobile-arm64.sha256",
+			"SHA256SUMS.txt"
 		]
 	},
 	"picgo": {
@@ -45270,29 +45231,6 @@
 			"poptracker_0-36-0_ubuntu-22-04-aarch64.tar.xz.minisig",
 			"poptracker_0-36-0_ubuntu-22-04-x86_64.tar.xz.minisig",
 			"poptracker_0-36-0_win64.zip.minisig"
-		]
-	},
-	"poracode": {
-		"repo": "Porabuild/Poracode",
-		"tag": "v1.8.2",
-		"assets": [
-			"latest.yml",
-			"latest-linux.yml",
-			"Poracode-Setup-1.8.2-x64.exe",
-			"latest-mac.yml",
-			"Poracode-1.8.2-arm64.dmg",
-			"Poracode-1.8.2-arm64.zip",
-			"Poracode-1.8.2-x64.zip.blockmap",
-			"Poracode-1.8.2-arm64.dmg.blockmap",
-			"Poracode-1.8.2-x86_64.AppImage",
-			"Poracode-1.8.2-x64.dmg",
-			"Poracode-Setup-1.8.2-arm64.exe.blockmap",
-			"Poracode-Setup-1.8.2-x64.exe.blockmap",
-			"Poracode-1.8.2-x64.zip",
-			"Poracode-1.8.2-x64.dmg.blockmap",
-			"Poracode-1.8.2-arm64.zip.blockmap",
-			"Poracode-Setup-1.8.2-arm64.exe",
-			"Poracode-1.8.2-amd64.deb"
 		]
 	},
 	"portr": {
@@ -48425,13 +48363,13 @@
 		]
 	},
 	"rhinemusicdatabase": {
-		"repo": "MikeQu223/Rhine-Music-Database",
-		"tag": "v1.3.1",
+		"repo": "Rhine-Music-Database/Rhine-Music-Database",
+		"tag": "v1.4.0",
 		"assets": [
-			"RhineMusicDatabase-v1.3.1-macOS-arm64.zip",
-			"RhineMusicDatabase-v1.3.1-Windows-x64-Setup.exe",
-			"RhineMusicDatabase-v1.3.1-Linux-x86_64.AppImage",
-			"RhineMusicDatabase-v1.3.1-ios-unsigned.ipa",
+			"RhineMusicDatabase-v1.4.0-ios-unsigned.ipa",
+			"RhineMusicDatabase-v1.4.0-Linux-x86_64.AppImage",
+			"RhineMusicDatabase-v1.4.0-macOS-arm64.zip",
+			"RhineMusicDatabase-v1.4.0-Windows-x64-Setup.exe",
 			"update.json"
 		]
 	},
@@ -50171,17 +50109,17 @@
 		]
 	},
 	"scumble": {
-		"repo": "DenRakEiw/scumble",
-		"tag": "v0.1.56",
+		"repo": "scumble-app/scumble",
+		"tag": "v0.1.60",
 		"assets": [
-			"scumble-0.1.56.AppImage",
-			"scumble-0.1.56.deb",
 			"latest-linux.yml",
-			"Scumble-Setup-0.1.56.exe.blockmap",
-			"Scumble-Setup-0.1.56.exe",
 			"latest.yml",
-			"Scumble-0.1.56-portable-win-x64.zip",
-			"scumble-0.1.56.mcpb"
+			"Scumble-0.1.60-portable-win-x64.zip",
+			"scumble-0.1.60.AppImage",
+			"scumble-0.1.60.deb",
+			"scumble-0.1.60.mcpb",
+			"Scumble-Setup-0.1.60.exe",
+			"Scumble-Setup-0.1.60.exe.blockmap"
 		]
 	},
 	"sd": {
@@ -52473,22 +52411,22 @@
 		]
 	},
 	"snitch": {
-		"repo": "aixisstudio/Snitch",
-		"tag": "v1.6.4",
+		"repo": "aixisstudio/Wiretap",
+		"tag": "v1.10.0",
 		"assets": [
-			"Snitch-macos-arm64.zip",
-			"Snitch-Setup-windows.exe",
-			"snitch-backend-macos-latest.tar.gz",
-			"Snitch-macos-arm64.dmg",
-			"latest-mac.yml",
-			"Snitch-Lite-Setup-windows.exe",
-			"latest.yml",
 			"latest-linux.yml",
-			"Snitch-x86_64.AppImage",
-			"snitch-linux-amd64.deb",
-			"snitch-linux-amd64.snap",
-			"snitch-backend-ubuntu-latest.tar.gz",
-			"snitch-backend-windows-latest.tar.gz"
+			"latest-mac.yml",
+			"latest.yml",
+			"wiretap-backend-macos-latest.tar.gz",
+			"wiretap-backend-ubuntu-latest.tar.gz",
+			"wiretap-backend-windows-latest.tar.gz",
+			"wiretap-linux-amd64.deb",
+			"wiretap-linux-amd64.snap",
+			"Wiretap-Lite-Setup-windows.exe",
+			"Wiretap-macos-arm64.dmg",
+			"Wiretap-macos-arm64.zip",
+			"Wiretap-Setup-windows.exe",
+			"Wiretap-x86_64.AppImage"
 		]
 	},
 	"snowhush": {
@@ -52698,30 +52636,27 @@
 		]
 	},
 	"songloft": {
-		"repo": "songloft-org/songloft-player",
-		"tag": "v2.13.10",
+		"repo": "songloft-org/songloft-player-flutter",
+		"tag": "v2.13.14",
 		"assets": [
-			"patch-arm64-v8a-65dc1d9.zip",
-			"manifest-armeabi-v7a.json",
 			"manifest-arm64-v8a.json",
-			"patch-armeabi-v7a-65dc1d9.zip",
+			"manifest-armeabi-v7a.json",
 			"manifest-x86_64.json",
-			"patch-x86_64-65dc1d9.zip",
-			"songloft-arm64-v8a.apk",
-			"songloft-armeabi-v7a.apk",
+			"patch-arm64-v8a-169eb67.zip",
+			"patch-armeabi-v7a-169eb67.zip",
+			"patch-x86_64-169eb67.zip",
+			"songloft-android.apk",
 			"songloft-ios-nosign.ipa",
+			"songloft-linux-x64.AppImage",
 			"songloft-linux-x64.deb",
 			"songloft-linux-x64.rpm",
 			"songloft-linux-x64.tar.gz",
 			"songloft-macos.dmg",
 			"songloft-macos.zip",
-			"songloft-web-standalone.tar.gz",
 			"songloft-web-embedded.tar.gz",
-			"songloft-windows-x64.msix",
+			"songloft-web-standalone.tar.gz",
 			"songloft-windows-x64.zip",
-			"songloft-x86_64.apk",
-			"version.json",
-			"songloft-linux-x64.AppImage"
+			"version.json"
 		]
 	},
 	"sonicvisualiser": {
@@ -52829,21 +52764,21 @@
 		]
 	},
 	"sourcegit": {
-		"repo": "sourcegit-scm/sourcegit",
-		"tag": "v2026.24",
+		"repo": "sourcegit-org/sourcegit",
+		"tag": "v2026.25",
 		"assets": [
-			"sourcegit-2026.24.linux.arm64.AppImage",
-			"sourcegit-2026.24-1.x86_64.rpm",
-			"sourcegit-2026.24.linux.amd64.AppImage.zsync",
-			"sourcegit-2026.24.linux.amd64.AppImage",
-			"sourcegit-2026.24-1.aarch64.rpm",
-			"sourcegit-2026.24.linux.arm64.AppImage.zsync",
-			"sourcegit_2026.24-1_amd64.deb",
-			"sourcegit_2026.24-1_arm64.deb",
-			"sourcegit_2026.24.osx-arm64.zip",
-			"sourcegit_2026.24.osx-x64.zip",
-			"sourcegit_2026.24.win-arm64.zip",
-			"sourcegit_2026.24.win-x64.zip"
+			"sourcegit-2026.25-1.aarch64.rpm",
+			"sourcegit-2026.25-1.x86_64.rpm",
+			"sourcegit-2026.25.linux.amd64.AppImage",
+			"sourcegit-2026.25.linux.amd64.AppImage.zsync",
+			"sourcegit-2026.25.linux.arm64.AppImage",
+			"sourcegit-2026.25.linux.arm64.AppImage.zsync",
+			"sourcegit_2026.25-1_amd64.deb",
+			"sourcegit_2026.25-1_arm64.deb",
+			"sourcegit_2026.25.osx-arm64.zip",
+			"sourcegit_2026.25.osx-x64.zip",
+			"sourcegit_2026.25.win-arm64.zip",
+			"sourcegit_2026.25.win-x64.zip"
 		]
 	},
 	"spacectl": {
@@ -53094,19 +53029,6 @@
 			"spelunky_classic_hd-linux-x86_64.AppImage",
 			"spelunky_classic_hd-windows-arm64.zip",
 			"spelunky_classic_hd-windows-x86_64.zip"
-		]
-	},
-	"spencer-macro-utilities": {
-		"repo": "Spencer0187/Spencer-Macro-Utilities",
-		"tag": "V3.3.1",
-		"assets": [
-			"Spencer-Macro-Utilities-V3.3.1-macOS-universal.zip",
-			"Spencer-Macro-Utilities-V3.3.1-macOS-universal.dmg",
-			"spencer-macro-utilities-3.3.1-1.x86_64.rpm",
-			"spencer-macro-utilities_3.3.1_amd64.deb",
-			"Spencer-Macro-Utilities-V3.3.1-Linux-x86_64.AppImage",
-			"spencer-macro-utilities-3.3.1-windows-amd64.exe",
-			"Spencer-Macro-Utilities-3.3.1.zip"
 		]
 	},
 	"spicedb": {
@@ -61142,31 +61064,42 @@
 		]
 	},
 	"vibex": {
-		"repo": "Xircth/VibeX",
-		"tag": "v0.4.4",
+		"repo": "DimoADE/Dimo",
+		"tag": "v0.5.5",
 		"assets": [
-			"VibeX-0.4.4-linux-x86_64-server.tar.gz",
-			"VibeX-0.4.4-linux-x86_64-server.tar.gz.sha256",
-			"VibeX-0.4.4-linux-aarch64-server.tar.gz",
-			"VibeX-0.4.4-linux-aarch64-server.tar.gz.sha256",
-			"VibeX-0.4.4-windows-aarch64-server.tar.gz",
-			"VibeX-0.4.4-windows-aarch64-server.tar.gz.sha256",
-			"VibeX-0.4.4-darwin-aarch64-server.tar.gz",
-			"VibeX-0.4.4-darwin-aarch64-server.tar.gz.sha256",
-			"VibeX-0.4.4-windows-x86_64-server.tar.gz",
-			"VibeX-0.4.4-windows-x86_64-server.tar.gz.sha256",
-			"VibeX-0.4.4-darwin-aarch64.app.tar.gz",
-			"VibeX-0.4.4-darwin-aarch64.app.tar.gz.sig",
-			"VibeX-0.4.4-darwin-aarch64.dmg",
-			"VibeX-0.4.4-linux-aarch64.AppImage",
-			"VibeX-0.4.4-linux-aarch64.AppImage.sig",
-			"VibeX-0.4.4-linux-x86_64.AppImage",
-			"VibeX-0.4.4-linux-x86_64.AppImage.sig",
-			"VibeX-0.4.4-windows-aarch64-setup.exe",
-			"VibeX-0.4.4-windows-aarch64-setup.exe.sig",
-			"VibeX-0.4.4-windows-x86_64-setup.exe",
-			"VibeX-0.4.4-windows-x86_64-setup.exe.sig",
-			"latest.json"
+			"Dimo-0.5.5-darwin-aarch64-server.tar.gz",
+			"Dimo-0.5.5-darwin-aarch64-server.tar.gz.sha256",
+			"Dimo-0.5.5-darwin-arm64.app.tar.gz",
+			"Dimo-0.5.5-darwin-arm64.app.tar.gz.sig",
+			"Dimo-0.5.5-darwin-arm64.dmg",
+			"Dimo-0.5.5-darwin-arm64.zip",
+			"Dimo-0.5.5-darwin-arm64.zip.blockmap",
+			"Dimo-0.5.5-linux-aarch64-server.tar.gz",
+			"Dimo-0.5.5-linux-aarch64-server.tar.gz.sha256",
+			"Dimo-0.5.5-linux-amd64.deb",
+			"Dimo-0.5.5-linux-arm64.AppImage",
+			"Dimo-0.5.5-linux-arm64.AppImage.sig",
+			"Dimo-0.5.5-linux-arm64.deb",
+			"Dimo-0.5.5-linux-x86_64-server.tar.gz",
+			"Dimo-0.5.5-linux-x86_64-server.tar.gz.sha256",
+			"Dimo-0.5.5-linux-x86_64.AppImage",
+			"Dimo-0.5.5-linux-x86_64.AppImage.sig",
+			"Dimo-0.5.5-windows-aarch64-server.tar.gz",
+			"Dimo-0.5.5-windows-aarch64-server.tar.gz.sha256",
+			"Dimo-0.5.5-windows-arm64-setup.exe",
+			"Dimo-0.5.5-windows-arm64-setup.exe.blockmap",
+			"Dimo-0.5.5-windows-arm64-setup.exe.sig",
+			"Dimo-0.5.5-windows-x64-setup.exe",
+			"Dimo-0.5.5-windows-x64-setup.exe.blockmap",
+			"Dimo-0.5.5-windows-x64-setup.exe.sig",
+			"Dimo-0.5.5-windows-x86_64-server.tar.gz",
+			"Dimo-0.5.5-windows-x86_64-server.tar.gz.sha256",
+			"latest-arm64.yml",
+			"latest-linux-arm64.yml",
+			"latest-linux.yml",
+			"latest-mac.yml",
+			"latest.json",
+			"latest.yml"
 		]
 	},
 	"vibeyard": {
