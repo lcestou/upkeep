@@ -181,7 +181,7 @@
 						</li>
 					{/each}
 				</ul>
-				<button type="button" class="btn small primary" data-testid="system-dismiss" onclick={() => (model.systemSeen = install?.at ?? null)}
+				<button type="button" class="btn small primary" data-testid="system-dismiss" onclick={() => model.dismissSystem()}
 					>{SYS.dismiss}</button
 				>
 			</div>

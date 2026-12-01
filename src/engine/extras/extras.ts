@@ -49,6 +49,8 @@ export type Extras = {
 	installSystem(ids: Array<string>, commands: Array<Array<string>>): Requests["systemInstall"]["response"];
 	/** The person's answer after a failed snapshot: go installs without one. Not ok when nothing is asking. */
 	answerSnapshot(go: boolean): { ok: boolean };
+	/** Forgets the finished System install or Cleanup result that started at at; not while it runs or once a newer one took its place. */
+	dismiss(what: "system" | "cleanup", at: string): { ok: boolean };
 	/** Measures Cleanup's candidates again unless Cleanup is off, measuring or cleaning. Sizes come as events. */
 	measureCleanup(): { started: boolean };
 	/** What deleting the picks frees and the commands it runs; nothing runs. */
@@ -769,6 +771,26 @@ export function createExtras(deps: ExtrasDeps): Extras {
 			}
 
 			answer(go);
+
+			return { ok: true };
+		},
+		dismiss(what, at) {
+			if (what === "system") {
+				if (installingNow || system.install?.at !== at) {
+					return { ok: false };
+				}
+
+				const { install: _done, ...rest } = system;
+				system = rest;
+			} else {
+				if (cleanup.phase === "cleaning" || cleanup.last?.at !== at) {
+					return { ok: false };
+				}
+
+				cleanup = { ...cleanup, last: null };
+			}
+
+			emit();
 
 			return { ok: true };
 		},

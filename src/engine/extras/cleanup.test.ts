@@ -461,10 +461,16 @@ test("while a cleanup's command runs, its pid is kept for a quit, and another cl
 	await atCommand;
 	expect(seen.pid).toBe(4_000_000);
 	expect(x.snapshot().cleanup.last?.outcomes).toEqual([{ id: "apt-cache", status: "working", freed: 0 }]);
+	// Done is refused while the clean runs.
+	const at = x.snapshot().cleanup.last?.at ?? "";
+	expect(x.dismiss("cleanup", at)).toEqual({ ok: false });
 	finish(ok());
 	await x.idle();
 	expect(x.installing()).toBe(false);
 	expect(x.snapshot().cleanup.phase).toBe("idle");
+	// Once it ends, Done forgets its result for every window and browser.
+	expect(x.dismiss("cleanup", at)).toEqual({ ok: true });
+	expect(x.snapshot().cleanup.last).toBeNull();
 });
 
 test("turning developer caches on or off measures again", async () => {
