@@ -194,6 +194,8 @@ async function askOsv(pkg: { ecosystem: string; name: string }, installed: strin
  * Whether the update from installed to latest fixes a security problem: the notes (the release notes the update
  * brings in), then the GitHub repo's advisories when the app lives on GitHub, then OSV.dev when its latest comes from
  * PyPI, npm or crates.io. fix is null when none of them says so; ids are deduplicated across sources, notes first.
+ * fix.confirmed is set only when an advisory or OSV.dev named an ID: the notes alone, words or a CVE ID the release
+ * author typed, never confirm, because a hijacked release writes its own notes.
  * complete is false when a source could not be reached (or GitHub was left out), so the caller asks again later; an
  * answer that is not a list (a repo with advisories turned off) counts as none.
  */
@@ -206,6 +208,7 @@ export async function lookSecurity(
 ): Promise<{ fix: SecurityFix | null; complete: boolean }> {
 	const found = scanNotes(notes);
 	const ids = [...found.ids];
+	const outside: Array<string> = [];
 	let complete = true;
 	const repo = githubRepoOf(spec);
 
@@ -215,7 +218,7 @@ export async function lookSecurity(
 		const list = await fetchAdvisories(repo, deps.github);
 
 		if (!isFailure(list)) {
-			ids.push(...advisoryIds(list, installed, latest));
+			outside.push(...advisoryIds(list, installed, latest));
 		} else if (list.failure !== "http") {
 			complete = false;
 		}
@@ -229,11 +232,11 @@ export async function lookSecurity(
 		if (body === null) {
 			complete = false;
 		} else {
-			ids.push(...osvIds(body, installed, latest));
+			outside.push(...osvIds(body, installed, latest));
 		}
 	}
 
-	const unique = [...new Set(ids)];
+	const unique = [...new Set([...ids, ...outside])];
 
 	if (unique.length === 0 && !found.words) {
 		return { fix: null, complete };
@@ -241,5 +244,5 @@ export async function lookSecurity(
 
 	const advisories: Array<Advisory> = unique.map((id) => ({ id, url: advisoryUrl(id) }));
 
-	return { fix: { ids: advisories }, complete };
+	return { fix: outside.length > 0 ? { ids: advisories, confirmed: true } : { ids: advisories }, complete };
 }

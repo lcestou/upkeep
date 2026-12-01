@@ -118,7 +118,11 @@ function probationsOf(v: unknown): Record<string, Probation> {
  */
 export type SecurityLook = { latest: string; fix: SecurityFix | null; complete: boolean };
 
-/** The looks with a string latest, a complete flag and a fix of string id and https address pairs; anything else is dropped. */
+/**
+ * The looks with a string latest, a complete flag and a fix of string id and https address pairs; anything else is
+ * dropped. A fix keeps confirmed only when it is exactly true, so a hand edit cannot turn a notes-only flag into a
+ * skip of the release wait by writing "yes".
+ */
 function looksOf(v: unknown): Record<string, SecurityLook> {
 	const out: Record<string, SecurityLook> = {};
 
@@ -135,7 +139,7 @@ function looksOf(v: unknown): Record<string, SecurityLook> {
 			continue;
 		}
 
-		const fix =
+		const fix: SecurityFix | null =
 			ids === null
 				? null
 				: {
@@ -144,6 +148,10 @@ function looksOf(v: unknown): Record<string, SecurityLook> {
 							.filter((a) => typeof a.id === "string" && typeof a.url === "string" && a.url.startsWith("https://"))
 							.map((a) => ({ id: String(a.id), url: String(a.url) })),
 					};
+
+		if (fix && obj(r.fix).confirmed === true) {
+			fix.confirmed = true;
+		}
 
 		out[key] = { latest: r.latest, fix, complete: r.complete };
 	}

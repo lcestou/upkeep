@@ -359,9 +359,11 @@ export type Advisory = { id: string; url: string };
 
 /**
  * A waiting update that fixes a security problem, as its release notes, its GitHub repo's advisories or OSV.dev say.
- * ids is empty when only the release notes' words said so, with no ID to show.
+ * ids is empty when only the release notes' words said so, with no ID to show. confirmed is true when the GitHub
+ * advisories or OSV.dev named one of the IDs: only then may the update skip the release wait, since whoever publishes a
+ * hijacked release writes its notes too.
  */
-export type SecurityFix = { ids: Array<Advisory> };
+export type SecurityFix = { ids: Array<Advisory>; confirmed?: true };
 
 export type NotesSpan = { releases: Array<ReleaseNotes>; breaking: Array<BreakingLine>; older: number; more: boolean };
 

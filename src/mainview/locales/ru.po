@@ -3513,10 +3513,6 @@ msgstr "Найдено в примечаниях к выпуску, рекоме
 msgid "Except security fixes"
 msgstr "Кроме исправлений безопасности"
 
-#: src/mainview/lib/copy.ts
-msgid "An update that fixes a security problem is offered at once. It installs by itself only for an app set to Auto."
-msgstr "Обновление, устраняющее проблему безопасности, предлагается сразу. Само оно устанавливается только для приложения с режимом «Авто»."
-
 #. 0: tool
 #: src/mainview/lib/copy.ts
 msgid "Upkeep takes a {0} snapshot first, unless one is under 6 hours old."
@@ -3718,3 +3714,7 @@ msgstr "Создаёт новую ссылку для входа и выполн
 #: src/mainview/lib/engine-text.ts
 msgid "Updated, but its test still fails: {0}. It failed before the update too, so the new version was kept."
 msgstr "Обновлено, но тест по-прежнему не проходит: {0}. Он не проходил и до обновления, поэтому новая версия оставлена."
+
+#: src/mainview/lib/copy.ts
+msgid "An update whose fix a security advisory lists, on GitHub or OSV.dev, is offered at once. One only its release notes mention still waits. It installs by itself only for an app set to Auto."
+msgstr "Обновление, исправление в котором указано в бюллетене безопасности на GitHub или OSV.dev, предлагается сразу. Обновление, о котором говорят только заметки к выпуску, продолжает ждать. Само оно устанавливается только для приложения с режимом «Авто»."

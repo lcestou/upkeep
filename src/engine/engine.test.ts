@@ -1356,6 +1356,41 @@ test("a wait in Settings holds a release younger than it until it settles, and I
 	expect(fd()).toMatchObject({ status: "done", settles: undefined });
 });
 
+test("a security fix only the release notes claim shows its chip but still waits", async () => {
+	const d = await deps();
+
+	const engine = createEngine({
+		...d,
+		now: () => new Date("2026-11-10T00:00:00Z"),
+		fetch: (url, init) => {
+			if (url.includes("/repos/sharkdp/fd/security-advisories")) {
+				return Promise.resolve(Response.json([]));
+			}
+
+			if (url.includes("/repos/sharkdp/fd/releases?")) {
+				return Promise.resolve(
+					Response.json([
+						{
+							tag_name: "v10.5.2",
+							body: "Includes a security fix for CVE-2026-0001.",
+							published_at: "2026-11-09T00:00:00Z",
+							assets: [],
+						},
+					]),
+				);
+			}
+
+			return d.fetch(url, init);
+		},
+	});
+
+	engine.setSettings({ waitDays: 3 });
+	await engine.check();
+	const fd = engine.snapshot().apps.find((a) => a.key === "fd");
+	expect(fd).toMatchObject({ status: "held", settles: "2026-11-12T00:00:00.000Z" });
+	expect(fd?.security?.ids.map((i) => i.id)).toEqual(["CVE-2026-0001"]);
+});
+
 test("a security fix is looked for once per latest, and skips the wait while Except security fixes is on", async () => {
 	const d = await deps();
 	const asked: Array<string> = [];

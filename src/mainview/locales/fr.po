@@ -3488,10 +3488,6 @@ msgstr "Trouvé dans les notes de version, les avis du projet sur GitHub ou OSV.
 msgid "Except security fixes"
 msgstr "Sauf les correctifs de sécurité"
 
-#: src/mainview/lib/copy.ts
-msgid "An update that fixes a security problem is offered at once. It installs by itself only for an app set to Auto."
-msgstr "Une mise à jour qui corrige un problème de sécurité est proposée tout de suite. Elle ne s'installe d'elle-même que pour une app réglée sur Auto."
-
 #. 0: tool
 #: src/mainview/lib/copy.ts
 msgid "Upkeep takes a {0} snapshot first, unless one is under 6 hours old."
@@ -3693,3 +3689,7 @@ msgstr "Crée un nouveau lien de connexion et déconnecte tous les navigateurs, 
 #: src/mainview/lib/engine-text.ts
 msgid "Updated, but its test still fails: {0}. It failed before the update too, so the new version was kept."
 msgstr "Mis à jour, mais son test échoue toujours : {0}. Il échouait déjà avant la mise à jour, donc la nouvelle version est conservée."
+
+#: src/mainview/lib/copy.ts
+msgid "An update whose fix a security advisory lists, on GitHub or OSV.dev, is offered at once. One only its release notes mention still waits. It installs by itself only for an app set to Auto."
+msgstr "Une mise à jour dont le correctif figure dans un avis de sécurité, sur GitHub ou OSV.dev, est proposée tout de suite. Une mise à jour que seules ses notes de version mentionnent attend encore. Elle ne s'installe d'elle-même que pour une app réglée sur Auto."

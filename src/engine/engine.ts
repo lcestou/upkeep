@@ -765,7 +765,7 @@ export function createEngine(deps: EngineDeps): Engine {
 			return { status: "manual", held, detail, ...none };
 		}
 
-		const skipsWait = security !== undefined && state.settings.waitExceptSecurity;
+		const skipsWait = security?.confirmed === true && state.settings.waitExceptSecurity;
 		const settles = skipsWait ? undefined : settlesAt(c.publishedAt, state.settings.waitDays, deps.now());
 
 		if (settles) {
