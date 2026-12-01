@@ -97,6 +97,10 @@ let socketFreed = false;
 // The tray's Quit during a System install: Upkeep quits once the install ends, never in the middle of it.
 let quitAfterSystem = false;
 let rebuilding = false;
+
+// The ready apps the person unticked in the window, kept here because a window closed to the tray is destroyed with
+// its ticks. The next window starts from this list, and the tray's Install leaves these out.
+let unticked: ReadonlySet<string> = new Set();
 let builtFrame = "";
 const sizeFile = join(deps.paths.state, "window.json");
 let sizeTimer: ReturnType<typeof setTimeout> | null = null;
@@ -107,6 +111,23 @@ const raise = createRaiser(openX11());
 function raiseSoon(tries: number): void {
 	if (!raise(process.pid) && tries > 1) {
 		setTimeout(() => raiseSoon(tries - 1), 50);
+	}
+}
+
+/** Writes the window's size unless it is maximised; a size still waiting on the resize debounce is written now. */
+function saveSize(): void {
+	if (sizeTimer) {
+		clearTimeout(sizeTimer);
+		sizeTimer = null;
+	}
+
+	// An exception in a timer ends the process, mid-run included; a size is not worth that.
+	try {
+		if (win && !win.isMaximized()) {
+			saveWindowSize(sizeFile, win.getSize());
+		}
+	} catch {
+		// disk full or read-only: keep the old size
 	}
 }
 
@@ -145,16 +166,7 @@ function openWindow(tab = ""): void {
 			clearTimeout(sizeTimer);
 		}
 
-		sizeTimer = setTimeout(() => {
-			// An exception in a timer ends the process, mid-run included; a size is not worth that.
-			try {
-				if (win && !win.isMaximized()) {
-					saveWindowSize(sizeFile, win.getSize());
-				}
-			} catch {
-				// disk full or read-only: keep the old size
-			}
-		}, 500);
+		sizeTimer = setTimeout(saveSize, 500);
 	});
 	// The framework destroys the window unless a handler refuses. With a tray it is let go (closeToTray's reason);
 	// without one, close quits, or during a run or a System install the window is kept, as nothing else can show it.
@@ -173,6 +185,10 @@ function openWindow(tab = ""): void {
 			return;
 		}
 
+		if (sizeTimer) {
+			saveSize();
+		}
+
 		win = null;
 		leftForTray();
 	});
@@ -184,6 +200,10 @@ function openWindow(tab = ""): void {
  * does, so a scroll position or an open pane does not survive a close.
  */
 function closeToTray(): void {
+	if (sizeTimer) {
+		saveSize();
+	}
+
 	const old = win;
 	win = null;
 	rebuilding = true;
@@ -505,6 +525,10 @@ function windowHooks(onSnapshot?: () => void): WindowHooks {
 		},
 		chrome,
 		windowOp,
+		unticked: () => [...unticked],
+		setUnticked: (keys) => {
+			unticked = new Set(keys);
+		},
 		// The webview's own list comes from the C locale, which ignores LANGUAGE and falls back to English when the
 		// desktop's locale is not generated; the environment is what the tray reads, so both use it.
 		languages: () => systemLanguages(process.env),
@@ -630,12 +654,13 @@ tray.on("tray-clicked", (event) => {
 	} else if (action === "check") {
 		void engine.check();
 	}
-	// The window holds the owner's ticks; once it exists, its Install is the one that honours them.
+	// An open window shows the ticks, and its Install is the one to press; with none, the apps the person unticked
+	// in an earlier window stay out.
 	else if (action === "install") {
 		if (win) {
 			openWindow();
 		} else {
-			void engine.install(engine.readyKeys(false));
+			void engine.install(engine.readyKeys(false).filter((key) => !unticked.has(key)));
 		}
 	} else if (action === "quit") {
 		if (extras.installing()) {

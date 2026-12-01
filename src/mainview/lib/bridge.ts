@@ -135,6 +135,7 @@ export async function getBridge(): Promise<Bridge | SigninReason> {
 			browser: query.get("browser") === "on" ? true : undefined,
 			browserPort: BROWSER_PORTS.find((v) => v === query.get("browserport")),
 			newLink: query.get("newlink") === "fail" ? "fail" : undefined,
+			unticked: query.get("unticked")?.split(",").filter(Boolean),
 		});
 	}
 

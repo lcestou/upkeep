@@ -19,6 +19,7 @@ import type {
 	WindowButton,
 	WindowChrome,
 } from "../../shared/types";
+import { untrack } from "svelte";
 import { followSetting } from "./language.svelte";
 import { rangeClicks } from "./range";
 import { GROUP_LABEL, stateSentence } from "./copy";
@@ -332,6 +333,9 @@ export class Model {
 
 	#bridge: Bridge | null;
 	#off: (() => void) | null = null;
+	#untickOff: (() => void) | null = null;
+	/** The unticked list as last sent, so a burst of row events during a check sends nothing new. */
+	#sentAway = "";
 
 	/** True when the view runs in a browser served by Upkeep rather than in the window: window-only parts hide. */
 	readonly inBrowser: boolean;
@@ -352,13 +356,15 @@ export class Model {
 
 		this.#off = bridge.onEvent((e) => this.apply(e));
 
-		const [snap, chrome, extras, languages, self, whenDone] = await Promise.all([
+		const [snap, chrome, extras, languages, self, whenDone, away] = await Promise.all([
 			bridge.request("snapshot", {}),
 			this.send("chrome", {}),
 			this.send("extras", {}),
 			this.send("languages", {}),
 			this.send("self", {}),
 			this.send("whenDone", {}),
+			// A browser's ticks are its own; only the window keeps the PC's list.
+			this.inBrowser ? Promise.resolve([]) : this.send("unticked", {}),
 		]);
 
 		if (self) {
@@ -376,17 +382,51 @@ export class Model {
 			this.extras = extras;
 		}
 
-		this.load(snap);
+		this.load(snap, away ?? []);
+
+		if (!this.inBrowser) {
+			this.#keepUnticks();
+		}
+	}
+
+	/**
+	 * Sends the main process the ready apps the person left unticked whenever that list changes, so a window closed to
+	 * the tray, which is destroyed, and the tray's Install both honour them. A row being checked counts by what it was
+	 * before the check, as tickedApps does.
+	 */
+	#keepUnticks(): void {
+		this.#untickOff = $effect.root(() => {
+			$effect(() => {
+				const away = this.apps
+					.filter((a) => a.status === "ready" || (a.status === "checking" && this.prior[a.key] === "ready"))
+					.filter((a) => !this.ticked.has(a.key))
+					.map((a) => a.key);
+
+				const key = away.join("\n");
+
+				untrack(() => {
+					if (key !== this.#sentAway) {
+						this.#sentAway = key;
+						void this.send("setUnticked", { keys: away });
+					}
+				});
+			});
+		});
 	}
 
 	/** Unsubscribes from engine events. Safe to call twice. */
 	stop(): void {
 		this.#off?.();
 		this.#off = null;
+		this.#untickOff?.();
+		this.#untickOff = null;
 	}
 
-	/** Replaces the whole list from a snapshot. Ticks only the apps that are ready, and discards earlier ticks. */
-	load(snap: Snapshot): void {
+	/**
+	 * Replaces the whole list from a snapshot. Ticks the apps that are ready, except the ones in `away` (the person
+	 * unticked them in an earlier window this session), and discards earlier ticks.
+	 */
+	load(snap: Snapshot, away: ReadonlyArray<string> = []): void {
 		this.apps = snap.apps;
 		this.run = snap.run;
 		this.settings = snap.settings;
@@ -394,7 +434,7 @@ export class Model {
 		this.rate = snap.rate;
 		this.checkedAt = snap.checkedAt;
 		this.version = snap.version;
-		this.ticked = new Set(snap.apps.filter((a) => newlyReady(undefined, a)).map((a) => a.key));
+		this.ticked = new Set(snap.apps.filter((a) => newlyReady(undefined, a) && !away.includes(a.key)).map((a) => a.key));
 		this.loaded = true;
 	}
 

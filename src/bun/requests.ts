@@ -44,6 +44,9 @@ export type WindowHooks = {
 	/** The desktop's languages from the environment, so the window and the tray follow the same list. */
 	languages: () => Array<string>;
 	windowOp: (op: WindowButton) => void;
+	/** The ready apps the person unticked this session (see the unticked request). */
+	unticked: () => Array<string>;
+	setUnticked: (keys: Array<string>) => void;
 	/** The system updates list and its install, beside the engine. */
 	extras: Extras;
 	/** The environment, for the desktop and session a bug report names. */
@@ -252,6 +255,12 @@ export function upkeepRequests(
 		languages: () => hooks.languages(),
 		window: ({ op }) => {
 			hooks.windowOp(op);
+
+			return { ok: true };
+		},
+		unticked: () => hooks.unticked(),
+		setUnticked: ({ keys }) => {
+			hooks.setUnticked(keys);
 
 			return { ok: true };
 		},
