@@ -47,14 +47,23 @@ test("the garden sits behind the list and never takes a click", async ({ page })
 	await expect(garden).toHaveAttribute("aria-hidden", "true");
 	// The wrap is its own stacking context, so -1 is behind the list, not behind the window.
 	await expect(page.locator(".wrap")).toHaveCSS("isolation", "isolate");
-	// What a pointer meets over the biggest plant is the list, not the art.
+	// Over the biggest plant the list is on top. elementFromPoint skips pointer-events none, so the art takes hits
+	// for this one probe: if it sat above the list, the probe would meet a plant.
 	const box = await page.locator('[data-testid="garden"] .plant').first().boundingBox();
 	const point = { x: (box?.x ?? 0) + (box?.width ?? 0) / 2, y: (box?.y ?? 0) + (box?.height ?? 0) / 3 };
 
-	const hit = await page.evaluate(
-		({ x, y }) => document.elementFromPoint(x, y)?.closest('[data-testid="app-list"]') !== null,
-		point,
-	);
+	const hit = await page.evaluate(({ x, y }) => {
+		const garden = document.querySelector<HTMLElement>('[data-testid="garden"]');
+		const plants = [...document.querySelectorAll<SVGElement>('[data-testid="garden"] .plant')];
+
+		garden?.style.setProperty("pointer-events", "auto");
+		plants.forEach((p) => p.style.setProperty("pointer-events", "auto"));
+		const top = document.elementFromPoint(x, y);
+		garden?.style.removeProperty("pointer-events");
+		plants.forEach((p) => p.style.removeProperty("pointer-events"));
+
+		return top?.closest('[data-testid="app-list"]') !== null;
+	}, point);
 
 	expect(hit).toBe(true);
 });
