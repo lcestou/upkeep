@@ -235,7 +235,12 @@ function readSystemLayout(): SystemLayout {
 
 	for (const schema of ["org.cinnamon.desktop.wm.preferences", "org.gnome.desktop.wm.preferences"]) {
 		try {
-			const out = Bun.spawnSync(["gsettings", "get", schema, "button-layout"], { stdin: "ignore", stderr: "ignore" });
+			// A hung settings service must not stop the window and the tray from ever showing.
+			const out = Bun.spawnSync(["gsettings", "get", schema, "button-layout"], {
+				timeout: 2000,
+				stdin: "ignore",
+				stderr: "ignore",
+			});
 
 			if (out.exitCode === 0 && out.stdout.toString().includes(":")) {
 				return parseButtonLayout(out.stdout.toString());

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Upkeep no longer waits forever at start when the desktop's settings service does not answer its question about the title bar buttons; after 2 seconds it uses the default layout.
 - Add app and the tool scan no longer make an app key that starts with a dash, as they did for a program or tool whose name starts with a dot or an underscore. The list refused such a key, so the app vanished from it.
 - Upkeep uses much less memory in the tray. Closing the window now closes it for real instead of hiding it, so the page's memory is freed: about 130 MB in the tray instead of about 245 MB. With hardware acceleration off, WebKit's DMA-BUF renderer is switched off too, a graphics-card path the window does not use. Opening the window again builds it fresh: the apps you unticked stay unticked, there and in the tray's Install, and the scroll position and an open pane start over.
 - A faint garden of Upkeep's sprouts grows along the bottom of the list, behind the rows. It hides on a phone and on a short window.
