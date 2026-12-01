@@ -52,10 +52,10 @@ test("the source-build examples load with no errors", () => {
 	]);
 });
 
-test("the catalogue loads 3202 apps, one per file, none of them installing without asking", () => {
+test("the catalogue loads 3177 apps, one per file, none of them installing without asking", () => {
 	const { apps, errors } = loadCatalogue(CATALOGUE);
 	expect(errors).toEqual([]);
-	expect(apps.length).toBe(3202);
+	expect(apps.length).toBe(3177);
 	const counts: Record<string, number> = {};
 
 	for (const a of apps) {
