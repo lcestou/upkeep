@@ -87,12 +87,10 @@ amule
 anchor-wallet
 angkorgit
 ani
-ani-cli
 ani2xcursor
 anicraft
 anixapp
 ankiminer
-ankou-c2
 another
 another-redis-desktop-manager
 ant
@@ -100,7 +98,6 @@ antares
 anti-power
 antigravity
 antimicrox
-antra
 antumi
 anvil
 any-code
@@ -151,7 +148,6 @@ arnis
 arrowdl
 arroxy
 artisan
-ascendara
 ascii-image-converter
 asciidoctor-revealjs
 asciigraph
@@ -159,7 +155,6 @@ asciinema
 asdf
 ashub
 aspire
-assella
 assh
 ast-grep
 astra-beta
@@ -643,7 +638,6 @@ dinosaurplanetrecompiled
 diny
 directordesk
 direnv
-discord-quest-helper
 discover-ai
 discrakt
 diskus
@@ -849,7 +843,6 @@ fission
 fit-dashboard
 fizzy
 fjordlauncher
-flacidal
 flacon
 fladder
 flare-win
@@ -1035,7 +1028,6 @@ go-enum
 go-jsonschema
 go-mod-upgrade
 go2tv
-goanime
 gobang
 gobrew
 gobump
@@ -1288,7 +1280,6 @@ jan
 janet
 janice
 jaq
-javinizer
 jayjay
 jc
 jcli
@@ -1545,7 +1536,6 @@ linkora
 linuxcommandlibrary
 linuxkit
 linwood-butterfly
-liquidlauncher
 lis
 listen-moe
 listen1
@@ -1661,7 +1651,6 @@ mcp-dock
 mcp-grafana
 md-reader
 mdbook
-mdcz
 mdhero
 mdsf
 mdsilo
@@ -1950,7 +1939,6 @@ omny
 omp
 omp-desktop
 onair
-oneanime
 onedrivegui
 onefetch
 onekey-wallet
@@ -1977,7 +1965,6 @@ opencalque
 openchamber
 openchatcut
 opencloud-desktop-gcc
-opencluely
 opencode
 opencodereview
 opencomic
@@ -1992,7 +1979,6 @@ opengoal-launcher
 openhuman
 openidea
 openjarvis
-openlib
 openmausbot
 opennow-qt
 openomf
@@ -2222,7 +2208,6 @@ process-compose
 procraft-beta
 procs
 progressline
-projectlightninginstaller
 prom2json
 proma
 prometheus
@@ -2399,7 +2384,6 @@ runme
 runn
 runx
 rush
-rustatio
 rustconn
 rustdesk
 rustfs
@@ -2437,7 +2421,6 @@ scarb
 scc
 sccache
 sceneworks
-scihubeva
 scooter
 scopy
 scorecard
@@ -2464,7 +2447,6 @@ seerrng
 selenium-ide-beta
 selkies
 selvania-launcher
-senpwai
 sentry-cli
 seonbi
 serial-studio-pro
@@ -2504,7 +2486,6 @@ sigdigger-full
 sigil
 sigma-file-manager
 signex
-simpleinstabot
 simplenote
 simplexity-ai
 simpmusic
@@ -2536,7 +2517,6 @@ sleek
 slides
 slippi-launcher
 slipstream-gui
-sliver-gui
 sloglint
 slopus
 sloth
@@ -2647,7 +2627,6 @@ stoat
 storyboarder
 storytel-player
 streak
-streambert
 streamgrid
 streamline
 stretchly
@@ -2716,7 +2695,6 @@ tandem-tui
 task
 tasktrooper
 taskwarrior-tui
-tatap
 tattoy
 tauri-motrix
 tauthy
@@ -3053,13 +3031,11 @@ whispering
 whistle
 widelands
 wifi-heatmapper
-wiiudownloader
 will-be-done
 win11-clipboard-history
 winboat
 winc
 window-pet
-windsurf-account-manager
 winegui
 winpodx
 wirebrowser

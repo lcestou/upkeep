@@ -1752,11 +1752,6 @@
 			"ani-6.4.0-macos-aarch64.zip.manifest.json.sha1"
 		]
 	},
-	"ani-cli": {
-		"repo": "pystardust/ani-cli",
-		"tag": "v5.1",
-		"assets": ["ani-cli", "ani-cli.1"]
-	},
 	"ani2xcursor": {
 		"repo": "yuzujr/ani2xcursor",
 		"tag": "v1.6.0",
@@ -1845,16 +1840,6 @@
 			"AnkiMiner-3.12.0-Linux-x86_64.AppImage",
 			"anki-miner_3.12.0_amd64.deb",
 			"AnkiMiner-3.12.0-macOS-x86_64.dmg"
-		]
-	},
-	"ankou-c2": {
-		"repo": "Red-Hex-Consulting/Ankou",
-		"tag": "v1.1.5",
-		"assets": [
-			"Ankou.C2-1.1.5-amd64.deb",
-			"Ankou.C2-1.1.5-x64.exe",
-			"Ankou.C2-1.1.5-x64-portable.exe",
-			"Ankou.C2-1.1.5-x86_64.AppImage"
 		]
 	},
 	"another": {
@@ -1990,11 +1975,6 @@
 			"antimicrox-3.6.2-PortableWindows-AMD64.zip",
 			"antimicrox-3.6.2-Windows-AMD64.exe"
 		]
-	},
-	"antra": {
-		"repo": "anandprtp/Antra",
-		"tag": "v1.1.8",
-		"assets": ["Antra.exe", "Antra-Linux.AppImage", "Antra-macOS-Intel.dmg", "Antra-macOS.dmg"]
 	},
 	"antumi": {
 		"repo": "flyhero/antumi",
@@ -2936,24 +2916,6 @@
 			"artisan-mac-intel-5.0.0.dmg"
 		]
 	},
-	"ascendara": {
-		"repo": "Ascendara/ascendara",
-		"tag": "12.2.5",
-		"assets": [
-			"Ascendara.Setup.12.2.5.exe",
-			"Ascendara-Portable-12.2.5.exe",
-			"Ascendara.Setup.12.2.5.exe.blockmap",
-			"Ascendara-12.2.5.AppImage",
-			"Ascendara-12.2.5-mac-arm64.dmg",
-			"Ascendara-12.2.5-mac-arm64.zip",
-			"Ascendara-12.2.5-mac-arm64.zip.blockmap",
-			"Ascendara-12.2.5-mac-arm64.dmg.blockmap",
-			"Ascendara-12.2.5-mac-x64.dmg",
-			"Ascendara-12.2.5-mac-x64.zip",
-			"Ascendara-12.2.5-mac-x64.zip.blockmap",
-			"Ascendara-12.2.5-mac-x64.dmg.blockmap"
-		]
-	},
 	"ascii-image-converter": {
 		"repo": "TheZoraiz/ascii-image-converter",
 		"tag": "v1.13.1",
@@ -3063,20 +3025,6 @@
 			"aspire-cli-win-arm64-13.6.5.zip.sha512",
 			"aspire-cli-win-x64-13.6.5.zip",
 			"aspire-cli-win-x64-13.6.5.zip.sha512"
-		]
-	},
-	"assella": {
-		"repo": "niwia/ASSella",
-		"tag": "v3.1.1",
-		"assets": [
-			"ASSella.AppImage.zsync.sha256",
-			"ASSella-v3.1.1-linux-source.zip.sha256",
-			"ASSella-v3.1.1-linux-source.tar.gz.sha256",
-			"ASSella.AppImage.sha256",
-			"ASSella.AppImage.zsync",
-			"ASSella-v3.1.1-linux-source.tar.gz",
-			"ASSella-v3.1.1-linux-source.zip",
-			"ASSella.AppImage"
 		]
 	},
 	"assh": {
@@ -13402,17 +13350,6 @@
 			"direnv.windows-arm64.exe"
 		]
 	},
-	"discord-quest-helper": {
-		"repo": "Masterain98/discord-quest-helper",
-		"tag": "0.12.0",
-		"assets": [
-			"discord-quest-helper-Windows-x64-0.12.0-setup.msi",
-			"discord-quest-helper-Windows-x64-0.12.0-portable.zip",
-			"discord-quest-helper-Linux-x86_64-0.12.0.AppImage",
-			"discord-quest-helper-Linux-x86_64-0.12.0.deb",
-			"discord-quest-helper-MacOS-arm64-0.12.0.dmg"
-		]
-	},
 	"discover-ai": {
 		"repo": "Fazmin/AILearningGuide",
 		"tag": "v0.2.1",
@@ -17667,17 +17604,6 @@
 			"FjordLauncher-macOS-11.1.1.0.dmg"
 		]
 	},
-	"flacidal": {
-		"repo": "kushiemoon-dev/FLACidal",
-		"tag": "v4.18.2",
-		"assets": [
-			"flacidal_windows_amd64.exe",
-			"flacidal_darwin_all.zip",
-			"checksums.txt",
-			"flacidal_linux_amd64.AppImage",
-			"flacidal.dmg"
-		]
-	},
 	"flacon": {
 		"repo": "flacon/flacon",
 		"tag": "v13.0.2",
@@ -21310,23 +21236,6 @@
 			"go2tv_v2.9.0_linux_amd64.zip",
 			"go2tv_v2.9.0_android.zip",
 			"go2tv_v2.9.0.apk"
-		]
-	},
-	"goanime": {
-		"repo": "alvarorichard/GoAnime",
-		"tag": "v2.0.0",
-		"assets": [
-			"checksums-sha256.txt",
-			"goanime-linux-amd64",
-			"checksums-sha512.txt",
-			"goanime-linux-arm64",
-			"goanime-linux-amd64.tar.gz",
-			"goanime-linux-arm64.tar.gz",
-			"checksums-sha256.txt.minisig",
-			"goanime-darwin-universal.tar.gz",
-			"goanime-windows-amd64.zip",
-			"GoAnime-Installer-2.0.0.exe",
-			"goanime-darwin-universal"
 		]
 	},
 	"gobang": {
@@ -26349,23 +26258,6 @@
 			"MANUAL.xhtml"
 		]
 	},
-	"javinizer": {
-		"repo": "javinizer/javinizer-go",
-		"tag": "v1.6.6",
-		"assets": [
-			"checksums.txt",
-			"javinizer-darwin-universal",
-			"javinizer-desktop-macos-universal.zip",
-			"javinizer-linux-arm64",
-			"javinizer-desktop-linux-x86_64.AppImage",
-			"javinizer-windows-amd64.exe",
-			"javinizer-linux-amd64",
-			"javinizer-desktop-windows-amd64.exe",
-			"javinizer-desktop-linux-aarch64.AppImage",
-			"javinizer-darwin-amd64",
-			"javinizer-darwin-arm64"
-		]
-	},
 	"jayjay": {
 		"repo": "hewigovens/jayjay",
 		"tag": "v0.3.22",
@@ -31374,51 +31266,6 @@
 			"linwood-butterfly-linux-arm64.AppImage"
 		]
 	},
-	"liquidlauncher": {
-		"repo": "CCBlueX/LiquidLauncher",
-		"tag": "v0.7.1",
-		"assets": [
-			"LiquidLauncher_0.7.1_amd64.deb",
-			"LiquidLauncher_0.7.1_amd64.deb.sig",
-			"LiquidLauncher-0.7.1-1.x86_64.rpm",
-			"LiquidLauncher-0.7.1-1.x86_64.rpm.sig",
-			"LiquidLauncher_0.7.1_amd64.AppImage",
-			"LiquidLauncher_0.7.1_amd64.AppImage.sig",
-			"LiquidLauncher_0.7.1_amd64.AppImage.tar.gz",
-			"LiquidLauncher_0.7.1_amd64.AppImage.tar.gz.sig",
-			"LiquidLauncher_0.7.1_x64.dmg",
-			"LiquidLauncher_x64.app.tar.gz",
-			"LiquidLauncher_x64.app.tar.gz.sig",
-			"LiquidLauncher_0.7.1_arm64.deb",
-			"LiquidLauncher_0.7.1_arm64.deb.sig",
-			"LiquidLauncher-0.7.1-1.aarch64.rpm",
-			"LiquidLauncher-0.7.1-1.aarch64.rpm.sig",
-			"LiquidLauncher_0.7.1_aarch64.AppImage",
-			"LiquidLauncher_0.7.1_aarch64.AppImage.sig",
-			"LiquidLauncher_0.7.1_aarch64.AppImage.tar.gz",
-			"LiquidLauncher_0.7.1_aarch64.AppImage.tar.gz.sig",
-			"LiquidLauncher_0.7.1_aarch64.dmg",
-			"LiquidLauncher_aarch64.app.tar.gz",
-			"LiquidLauncher_aarch64.app.tar.gz.sig",
-			"LiquidLauncher_0.7.1_arm64_en-US.msi",
-			"LiquidLauncher_0.7.1_arm64_en-US.msi.sig",
-			"LiquidLauncher_0.7.1_arm64_en-US.msi.zip",
-			"LiquidLauncher_0.7.1_arm64_en-US.msi.zip.sig",
-			"LiquidLauncher_0.7.1_arm64-setup.exe",
-			"LiquidLauncher_0.7.1_arm64-setup.exe.sig",
-			"LiquidLauncher_0.7.1_arm64-setup.nsis.zip",
-			"LiquidLauncher_0.7.1_arm64-setup.nsis.zip.sig",
-			"LiquidLauncher_0.7.1_x64_en-US.msi",
-			"LiquidLauncher_0.7.1_x64_en-US.msi.sig",
-			"LiquidLauncher_0.7.1_x64_en-US.msi.zip",
-			"LiquidLauncher_0.7.1_x64_en-US.msi.zip.sig",
-			"LiquidLauncher_0.7.1_x64-setup.exe",
-			"LiquidLauncher_0.7.1_x64-setup.exe.sig",
-			"LiquidLauncher_0.7.1_x64-setup.nsis.zip",
-			"LiquidLauncher_0.7.1_x64-setup.nsis.zip.sig",
-			"latest.json"
-		]
-	},
 	"lis": {
 		"repo": "ivov/lisette",
 		"tag": "lisette-v0.13.0",
@@ -33668,21 +33515,6 @@
 			"mdbook-v0.5.4-aarch64-unknown-linux-musl.tar.gz",
 			"mdbook-v0.5.4-x86_64-apple-darwin.tar.gz",
 			"mdbook-v0.5.4-x86_64-pc-windows-msvc.zip"
-		]
-	},
-	"mdcz": {
-		"repo": "ShotHeadman/mdcz",
-		"tag": "v0.22.0",
-		"assets": [
-			"SHA256SUMS.txt",
-			"latest-linux.yml",
-			"MDCz-0.22.0-linux-x86_64.AppImage",
-			"latest.yml",
-			"MDCz-0.22.0-win-x64-setup.exe.blockmap",
-			"mdcz-0.22.0.tar.gz",
-			"MDCz-0.22.0-mac-arm64.dmg",
-			"MDCz-0.22.0-win-x64-portable.zip",
-			"MDCz-0.22.0-win-x64-setup.exe"
 		]
 	},
 	"mdhero": {
@@ -39677,18 +39509,6 @@
 			"SHA256SUMS"
 		]
 	},
-	"oneanime": {
-		"repo": "Predidit/oneAnime",
-		"tag": "1.4.7",
-		"assets": [
-			"oneAnime_linux_1.4.7.tar.gz",
-			"oneAnime_android_1.4.7.apk",
-			"oneAnime_linux_1.4.7.AppImage",
-			"oneAnime_macos_1.4.7.dmg",
-			"oneAnime_windows_1.4.7.zip",
-			"oneAnime_ios_1.4.7_no_sign.ipa"
-		]
-	},
 	"onedrivegui": {
 		"repo": "bpozdena/OneDriveGUI",
 		"tag": "v2.4.0",
@@ -40225,16 +40045,6 @@
 			"OpenCloud_Desktop-v4.0.0-macos-clang-x86_64.pkg"
 		]
 	},
-	"opencluely": {
-		"repo": "TechyCSR/OpenCluely",
-		"tag": "v1.8.7",
-		"assets": [
-			"OpenCluely-1.8.7.AppImage",
-			"opencluely_1.8.7_amd64.deb",
-			"OpenCluely-Setup-1.8.7.exe",
-			"SHA256SUMS.txt"
-		]
-	},
 	"opencodereview": {
 		"repo": "alibaba/open-code-review",
 		"tag": "v1.13.10",
@@ -40549,20 +40359,6 @@
 			"OpenJarvis_amd64.deb",
 			"OpenJarvis_x86_64.rpm",
 			"OpenJarvis_amd64.AppImage"
-		]
-	},
-	"openlib": {
-		"repo": "warreth/OpenlibExtended",
-		"tag": "v1.8.2",
-		"assets": [
-			"openlib-linux-x64-1.8.2.tar.gz",
-			"openlib-android-armeabi-v7a-1.8.2.apk",
-			"openlib-android-x86_64-1.8.2.apk",
-			"openlib-ios-1.8.2.ipa",
-			"openlib-linux-x64-1.8.2.AppImage",
-			"openlib-android-arm64-1.8.2.apk",
-			"openlib-android-universal-1.8.2.apk",
-			"openlib-windows-x64-1.8.2.exe"
 		]
 	},
 	"openmausbot": {
@@ -45491,11 +45287,6 @@
 			"progressline-0.2.4-x86_64-unknown-linux-gnu.zip"
 		]
 	},
-	"projectlightninginstaller": {
-		"repo": "LightnigFast/Project-Lightning",
-		"tag": "v5.0.11.0",
-		"assets": ["ProjectLightningInstaller-v5.exe", "ProjectLightningInstaller.AppImage"]
-	},
 	"prom2json": {
 		"repo": "prometheus/prom2json",
 		"tag": "v1.5.0",
@@ -49047,27 +48838,6 @@
 			"rush_windows_arm64.exe.tar.gz.md5.txt"
 		]
 	},
-	"rustatio": {
-		"repo": "takitsu21/rustatio",
-		"tag": "v2.14.1",
-		"assets": [
-			"rustatio",
-			"Rustatio_2.14.1_amd64.deb",
-			"Rustatio_2.14.1_amd64.deb.sig",
-			"Rustatio-2.14.1-1.x86_64.rpm",
-			"Rustatio-2.14.1-1.x86_64.rpm.sig",
-			"Rustatio_2.14.1_amd64.AppImage",
-			"Rustatio_2.14.1_amd64.AppImage.sig",
-			"Rustatio_2.14.1_x64_en-US.msi",
-			"Rustatio_2.14.1_x64_en-US.msi.sig",
-			"Rustatio_2.14.1_x64-setup.exe",
-			"Rustatio_2.14.1_x64-setup.exe.sig",
-			"Rustatio_2.14.1_universal.dmg",
-			"Rustatio_universal.app.tar.gz",
-			"Rustatio_universal.app.tar.gz.sig",
-			"latest.json"
-		]
-	},
 	"rustconn": {
 		"repo": "totoshko88/RustConn",
 		"tag": "v0.25.1",
@@ -49756,16 +49526,6 @@
 			"latest.json"
 		]
 	},
-	"scihubeva": {
-		"repo": "leovan/SciHubEVA",
-		"tag": "v6.5.1",
-		"assets": [
-			"SciHubEVA-x86_64-v6.5.1.AppImage",
-			"SciHubEVA-arm64-v6.5.1.dmg",
-			"SciHubEVA-x86_64-v6.5.1.exe",
-			"SciHubEVA-x86_64-v6.5.1.dmg"
-		]
-	},
 	"scooter": {
 		"repo": "thomasschafer/scooter",
 		"tag": "v0.10.0",
@@ -50301,31 +50061,6 @@
 			"Selvania-Launcher-mac-universal.zip",
 			"latest.yml",
 			"latest-mac.yml"
-		]
-	},
-	"senpwai": {
-		"repo": "SenZmaKi/Senpwai",
-		"tag": "v3.0.1",
-		"assets": [
-			"Senpwai-3.0.1-aarch64.AppImage.sha256",
-			"Senpwai-3.0.1-arm.apk.sha256",
-			"Senpwai-3.0.1-arm.apk",
-			"Senpwai-3.0.1-aarch64.AppImage",
-			"SHA256SUMS.txt",
-			"Senpwai-3.0.1-arm64.apk",
-			"Senpwai-3.0.1-arm64.apk.sha256",
-			"Senpwai-3.0.1-x64.apk",
-			"Senpwai-3.0.1-x64.apk.sha256",
-			"Senpwai-3.0.1-x86_64.AppImage",
-			"Senpwai-3.0.1-x86_64.AppImage.sha256",
-			"Senpwai-macos-universal.dmg",
-			"Senpwai-macos-universal.zip",
-			"Senpwai-windows-arm64-setup.exe",
-			"Senpwai-windows-arm64-setup.exe.sha256",
-			"Senpwai-windows-x64-setup.exe",
-			"Senpwai-windows-x64-setup.exe.sha256",
-			"appcast.xml",
-			"update-entry.json"
 		]
 	},
 	"sentry-cli": {
@@ -51032,21 +50767,6 @@
 			"signex-windows-x86_64-0.15.0.zip",
 			"Signex-0.15.0-x86_64.AppImage",
 			"SHA256SUMS.txt"
-		]
-	},
-	"simpleinstabot": {
-		"repo": "mifi/SimpleInstaBot",
-		"tag": "SimpleInstaBot/v1.11.16",
-		"assets": [
-			"SimpleInstaBot-linux-x86_64.AppImage",
-			"SimpleInstaBot-mac.dmg",
-			"SimpleInstaBot-mac.dmg.blockmap",
-			"latest-mac.yml",
-			"SimpleInstaBot-win.exe",
-			"SimpleInstaBot-linux-armv7l.tar.bz2",
-			"SimpleInstaBot-linux-x64.tar.bz2",
-			"SimpleInstaBot-linux-arm64.tar.bz2",
-			"latest-linux.yml"
 		]
 	},
 	"simplenote": {
@@ -51900,25 +51620,6 @@
 			"SlipStream-GUI-Windows-x64-Portable.exe",
 			"SlipStream-GUI-Linux-x64.deb",
 			"SlipStream-GUI-Linux-x64.AppImage"
-		]
-	},
-	"sliver-gui": {
-		"repo": "sliverarmory/sliver-gui",
-		"tag": "v0.0.5",
-		"assets": [
-			"latest-linux.yml",
-			"latest.yml",
-			"sliver-gui-0.0.5-linux-amd64.deb",
-			"SHA256SUMS",
-			"latest-mac.yml",
-			"sliver-gui-0.0.5-linux-x86_64.AppImage",
-			"sliver-gui-0.0.5-macos-universal.dmg",
-			"sliver-gui-0.0.5-macos-universal.dmg.blockmap",
-			"sliver-gui-0.0.5-macos-universal.zip",
-			"sliver-gui-0.0.5-macos-universal.zip.blockmap",
-			"sliver-gui-0.0.5-windows-x64-portable.exe",
-			"sliver-gui-0.0.5-windows-x64-setup.exe",
-			"sliver-gui-0.0.5-windows-x64-setup.exe.blockmap"
 		]
 	},
 	"sloglint": {
@@ -54222,18 +53923,6 @@
 			"Streak-windows-x64-setup.exe"
 		]
 	},
-	"streambert": {
-		"repo": "truelockmc/streambert",
-		"tag": "2.7.0",
-		"assets": [
-			"streambert_2.7.0_amd64.deb",
-			"Streambert-2.7.0.AppImage",
-			"streambert-2.7.0.pacman",
-			"streambert-2.7.0.x86_64.rpm",
-			"Streambert.Setup.2.7.0.exe",
-			"Streambert-2.7.0-universal.dmg"
-		]
-	},
 	"streamgrid": {
 		"repo": "LordKnish/StreamGrid",
 		"tag": "v3.0.0",
@@ -55562,16 +55251,6 @@
 			"taskwarrior-tui-x86_64-apple-darwin.tar.gz",
 			"taskwarrior-tui-x86_64-pc-windows-gnu.tar.gz",
 			"taskwarrior-tui-x86_64-unknown-linux-gnu.tar.gz"
-		]
-	},
-	"tatap": {
-		"repo": "asfaraguest/tatap",
-		"tag": "v2.12.7",
-		"assets": [
-			"tatap-windows-x64-portable.zip",
-			"Tatap-x86_64.AppImage",
-			"tatap-tv-release-v2.12.7.apk",
-			"tatap-release-v2.12.7.apk"
 		]
 	},
 	"tattoy": {
@@ -62924,20 +62603,6 @@
 			"WiFi.Heatmapper_0.10.0_aarch64.app.tar.gz"
 		]
 	},
-	"wiiudownloader": {
-		"repo": "Xpl0itU/WiiUDownloader",
-		"tag": "v3.2",
-		"assets": [
-			"WiiUDownloader-macOS-Universal.dmg",
-			"WiiUDownloader-Linux-x86_64.flatpak",
-			"WiiUDownloader-Linux-x86_64.AppImage.zsync",
-			"WiiUDownloader-Linux-x86_64.AppImage",
-			"WiiUDownloader-Linux-aarch64.flatpak",
-			"WiiUDownloader-Linux-aarch64.AppImage.zsync",
-			"WiiUDownloader-Linux-aarch64.AppImage",
-			"WiiUDownloader-Windows.zip"
-		]
-	},
 	"will-be-done": {
 		"repo": "will-be-done/will-be-done",
 		"tag": "v0.15.0",
@@ -63018,33 +62683,6 @@
 			"WindowPet_0.0.9_x64-setup.nsis.zip",
 			"WindowPet_0.0.9_x64-setup.nsis.zip.sig",
 			"latest.json"
-		]
-	},
-	"windsurf-account-manager": {
-		"repo": "chaogei/windsurf-account-manager-simple",
-		"tag": "v1.8.1",
-		"assets": [
-			"windsurf-account-manager_1.8.1_x64_zh-CN.msi.sig",
-			"windsurf-account-manager_1.8.1_arm64-setup.exe.sig",
-			"windsurf-account-manager_1.8.1_aarch64.dmg",
-			"windsurf-account-manager_1.8.1_x64.dmg",
-			"windsurf-account-manager-1.8.1-1.x86_64.rpm",
-			"windsurf-account-manager_1.8.1_x64-setup.exe",
-			"windsurf-account-manager_1.8.1_arm64_zh-CN.msi",
-			"windsurf-account-manager_x64.app.tar.gz.sig",
-			"windsurf-account-manager_1.8.1_arm64-setup.exe",
-			"windsurf-account-manager-1.8.1-1.aarch64.rpm",
-			"windsurf-account-manager_aarch64.app.tar.gz.sig",
-			"windsurf-account-manager_aarch64.app.tar.gz",
-			"windsurf-account-manager_1.8.1_x64-setup.exe.sig",
-			"windsurf-account-manager_x64.app.tar.gz",
-			"windsurf-account-manager_1.8.1_x64_zh-CN.msi",
-			"windsurf-account-manager_1.8.1_arm64.deb",
-			"windsurf-account-manager_1.8.1_amd64.deb",
-			"windsurf-account-manager_1.8.1_amd64.AppImage.sig",
-			"windsurf-account-manager_1.8.1_arm64_zh-CN.msi.sig",
-			"latest.json",
-			"windsurf-account-manager_1.8.1_amd64.AppImage"
 		]
 	},
 	"winegui": {
