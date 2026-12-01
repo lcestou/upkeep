@@ -184,7 +184,7 @@ test("no catalogue file pattern pins a build number, date, pre-release or versio
 });
 
 test("the frozen-number check catches what broke at the last release, and passes what lasts", () => {
-	for (const [pattern, tag] of [
+	const caught: Array<[string, string]> = [
 		[String.raw`^Yakit-.*-1113-linux-amd64\.AppImage$`, "v1.4.9-1113"],
 		[String.raw`^duplicati-.*_stable_2026-10-29-linux-x64-gui\.appimage$`, "v2.4.0.1_stable_2026-10-29"],
 		[String.raw`^listmonk_.*-beta\.2_linux_amd64\.tar\.gz$`, "v7.0.0-beta.2"],
@@ -192,17 +192,21 @@ test("the frozen-number check catches what broke at the last release, and passes
 		[String.raw`^Kelivo-.*\+85-x86_64\.AppImage$`, "v1.3.7"],
 		[String.raw`^linux-mah-2_1_1-amd64\.AppImage$`, "v2.1.1"],
 		[String.raw`^encryptpad0_6_0_0\.AppImage$`, "v0.6.0.0"],
-	]) {
+	];
+
+	for (const [pattern, tag] of caught) {
 		expect(frozen(pattern, "app", tag)).not.toBeNull();
 	}
 
-	for (const [pattern, name, tag] of [
+	const passed: Array<[string, string, string]> = [
 		[String.raw`^Yakit-[0-9.]+-\d+-linux-amd64\.AppImage$`, "Yakit", "v1.4.9-1127"],
 		[String.raw`^7z\d+-linux-x64\.tar\.xz$`, "7zip", "26.06"],
 		[String.raw`^db1000n_linux_amd64\.tar\.gz$`, "db1000n", "v1.2.0"],
 		[String.raw`^Snapmaker_Orca_Linux_ubuntu_2404_V.*\.AppImage$`, "Snapmaker Orca", "v2.4.2"],
 		[String.raw`^ripgrep-.*-x86_64-unknown-linux-musl\.tar\.gz$`, "ripgrep", "15.1.0"],
-	]) {
+	];
+
+	for (const [pattern, name, tag] of passed) {
 		expect(frozen(pattern, name, tag)).toBeNull();
 	}
 });
