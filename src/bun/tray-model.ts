@@ -38,21 +38,42 @@ function whenDoneMenu(state: WhenDoneState, code: LanguageCode): TrayItem {
 	};
 }
 
+/**
+ * The unticked list after one app's event: an app that stops being ready (installed by the schedule, or by hand
+ * elsewhere) leaves it, so its next release is ticked like any newly ready app, as an open window would tick it. A row
+ * being checked keeps its place. Returns the same set when nothing changed.
+ */
+export function afterAppEvent(
+	unticked: ReadonlySet<string>,
+	app: Pick<AppState, "key" | "status">,
+): ReadonlySet<string> {
+	if (!unticked.has(app.key) || app.status === "ready" || app.status === "checking") {
+		return unticked;
+	}
+
+	return new Set([...unticked].filter((key) => key !== app.key));
+}
+
 /** Names of the apps an Install press would update right now, in list order. */
 export function readyNames(snapshot: Snapshot): Array<string> {
 	return snapshot.apps.filter((app) => app.status === "ready").map((app) => app.name);
 }
 
-/** The tray menu, top to bottom, in the language shown. Install appears only when something is ready. */
+/**
+ * The tray menu, top to bottom, in the language shown. Install appears only when something it would install is ready,
+ * and counts those: the ready apps minus `unticked`, the ones the person left unticked in the window, which the
+ * tray's Install leaves out. The icon and its title still count every ready app.
+ */
 export function trayMenu(
 	snapshot: Snapshot,
 	system?: SystemState,
 	code: LanguageCode = "en",
 	self?: SelfState,
 	whenDone?: WhenDoneState,
+	unticked: ReadonlySet<string> = new Set(),
 ): Array<TrayItem> {
 	const t = TRAY_TEXT[code];
-	const ready = readyNames(snapshot).length;
+	const ready = snapshot.apps.filter((app) => app.status === "ready" && !unticked.has(app.key)).length;
 	const installing = snapshot.run.phase === "installing";
 	// During a check the engine would refuse an install, and the ready count is in flux.
 	const busy = installing || snapshot.run.phase === "checking";

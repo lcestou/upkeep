@@ -44,6 +44,7 @@ import { loadWindowSize, saveWindowSize } from "./window-size";
 import { refuse, trayAction } from "./framework-event";
 import { logError, logLine } from "./log";
 import {
+	afterAppEvent,
 	createSettleWatch,
 	readyFingerprint,
 	readyNames,
@@ -528,6 +529,7 @@ function windowHooks(onSnapshot?: () => void): WindowHooks {
 		unticked: () => [...unticked],
 		setUnticked: (keys) => {
 			unticked = new Set(keys);
+			refreshTray();
 		},
 		// The webview's own list comes from the C locale, which ignores LANGUAGE and falls back to English when the
 		// desktop's locale is not generated; the environment is what the tray reads, so both use it.
@@ -637,7 +639,7 @@ function refreshTray(): void {
 		tray.setTitle(title);
 	}
 
-	const menu = trayMenu(snapshot, extras.snapshot().system, code, selfApi.snapshot(), whenDone.snapshot());
+	const menu = trayMenu(snapshot, extras.snapshot().system, code, selfApi.snapshot(), whenDone.snapshot(), unticked);
 	const key = JSON.stringify(menu);
 
 	if (key !== shownMenu) {
@@ -850,6 +852,10 @@ const settled = createSettleWatch();
 
 engine.subscribe((event) => {
 	toView.offer(event);
+
+	if (event.type === "app") {
+		unticked = afterAppEvent(unticked, event.app);
+	}
 
 	// A release whose wait ran out turned Ready without a check: say so as a check would. During a run or its summary
 	// the notice waits for idle; while a login or scheduled check holds its notice, that check says it.
