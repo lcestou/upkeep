@@ -83,4 +83,4 @@ Every command takes `--json` and then prints one JSON value per line instead of 
 
 An open window reads `apps.toml` again at its next check, so a list changed from the command line shows there after Check again. `import` holds the run lock, so it never lands during an install; it can still race an app added in the window at the same moment, and the later write wins.
 
-The command line works on this computer only and opens no port. To use Upkeep from another device, turn on [browser access](browser-access.md): it serves the window to a signed-in browser, and that page says what a browser can and cannot do. Some things only the window offers: following pre-releases, installing another version, restarting an app's service, and System updates.
+The command line works on this computer only and opens no port. To use Upkeep from another device, turn on [browser access](browser-access.md): it serves the window to a signed-in browser, and that page says what a browser can and cannot do. Some things stay in the window on the PC, such as adding an app, updating Upkeep itself and switching System installs on; the browser-access guide lists them.
