@@ -445,6 +445,7 @@ const self: Self | null = selftest
 				deps,
 				env: process.env,
 				windowOpen: () => win?.isVisible() ?? false,
+				powerPending: () => whenDone.powerPending(),
 				// The framework asked the quit handler before it gave up: undo what the handler did. The socket is
 				// claimed again only when it was given away; asking for a socket Upkeep still owns would only make it
 				// show its own window.

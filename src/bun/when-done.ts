@@ -43,6 +43,8 @@ export function createWhenDone(ports: WhenDonePorts) {
 	// A System install that failed since the last run ended: its apps run right after it, as one press.
 	let systemFailed = false;
 	let systemWas: SystemState["phase"] | null = null;
+	// The countdown ended and logind is being asked: no countdown shows, but the action is under way.
+	let acting = false;
 
 	/** Replaces the state and tells the window and the tray. */
 	const set = (next: Partial<WhenDoneState>) => {
@@ -70,7 +72,11 @@ export function createWhenDone(ports: WhenDonePorts) {
 		}
 
 		ports.log(`When done: asking logind to ${action}`);
-		const refused = await powerNow(ports.run, action);
+		acting = true;
+
+		const refused = await powerNow(ports.run, action).finally(() => {
+			acting = false;
+		});
 
 		if (refused === null) {
 			if (action === "poweroff") {
@@ -100,6 +106,13 @@ export function createWhenDone(ports: WhenDonePorts) {
 
 	return {
 		snapshot: (): WhenDoneState => state,
+
+		/**
+		 * Whether a suspend or power-off is chosen, counting down or being asked of logind. Upkeep's own update waits
+		 * while it is: restarting would drop the choice and the countdown, so the machine would stay on.
+		 */
+		powerPending: (): boolean =>
+			acting || state.countdown !== null || state.choice === "suspend" || state.choice === "poweroff",
 
 		probe,
 

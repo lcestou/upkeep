@@ -29,6 +29,8 @@ export type SelfHost = {
 	env: Record<string, string | undefined>;
 	windowOpen: () => boolean;
 	stayUp: () => Promise<void>;
+	/** Whether a when-done suspend or power-off is chosen or under way, which Upkeep's own update must not drop. */
+	powerPending: () => boolean;
 };
 
 /**
@@ -155,6 +157,7 @@ export function selfPorts(host: SelfHost): SelfPorts {
 				run === "installing" ||
 				host.extras.installing() ||
 				extras.cleanup.phase === "cleaning" ||
+				host.powerPending() ||
 				// A restore, an import, an add, or an install from the command line: each holds the run lock.
 				lockHeld(paths)
 			);

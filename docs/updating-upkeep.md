@@ -19,7 +19,7 @@ When a newer version of Upkeep is released, a row appears above the app list:
 
 The tray menu also gets a line, "Upkeep 0.1.1 is ready", and you get one notification per new version. The tray number counts your apps only.
 
-Upkeep's own update waits while anything else is running: a check, an install, a system install, a cleanup, a restore. The buttons are off until it ends.
+Upkeep's own update waits while anything else is running: a check, an install, a system install, a cleanup, a restore, or a suspend or shutdown chosen under **When done** or counting down. The buttons are off until it ends.
 
 ## What an update does
 
