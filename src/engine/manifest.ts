@@ -1,9 +1,10 @@
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { MESSAGES } from "../shared/messages";
 import type { AppKind, AppSpec, Serve, Service, Test } from "../shared/types";
 import { FORGES, forgeOf, hostKind, hostOf } from "./forge";
 import type { Paths } from "./paths";
+import { writeAtomic } from "./store";
 
 const KINDS: ReadonlyArray<AppKind> = [
 	"appimage",
@@ -1104,12 +1105,10 @@ export function tomlTable(spec: AppSpec): string {
 	return `${lines.join("\n")}\n`;
 }
 
-/** Writes text to file through a temp name and a rename, keeping the old file as <file>.bak. */
+/** Writes text to file as writeAtomic does (synced before and after the rename), keeping the old file as <file>.bak. */
 export function replaceManifest(file: string, text: string): void {
 	copyFileSync(file, `${file}.bak`);
-	const tmp = `${file}.${process.pid}.tmp`;
-	writeFileSync(tmp, text);
-	renameSync(tmp, file);
+	writeAtomic(file, text);
 }
 
 /**

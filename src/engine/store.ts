@@ -4,6 +4,7 @@ import {
 	chmodSync,
 	closeSync,
 	existsSync,
+	fsyncSync,
 	mkdirSync,
 	openSync,
 	readdirSync,
@@ -13,7 +14,7 @@ import {
 	statSync,
 	writeFileSync,
 } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { isLanguage } from "../shared/languages";
 import type { AppKind, HistoryRow, LogLine, SecurityFix, Settings, Stage } from "../shared/types";
 import type { RepoId } from "./github";
@@ -386,11 +387,39 @@ export function loadState(paths: Paths): State {
 	};
 }
 
-/** A reader sees the old file or the new one, never half. The directory must exist; a crash can leave a .tmp file behind. */
+/**
+ * A reader sees the old file or the new one, never half, and a power cut right after leaves one of the two rather than
+ * an empty file: the text is synced to disk before the rename, and the folder after it. The directory must exist; a
+ * crash can leave a .tmp file behind.
+ */
 export function writeAtomic(file: string, text: string): void {
 	const tmp = `${file}.${process.pid}.tmp`;
-	writeFileSync(tmp, text);
+	const fd = openSync(tmp, "w");
+
+	try {
+		writeFileSync(fd, text);
+		fsyncSync(fd);
+	} finally {
+		closeSync(fd);
+	}
+
 	renameSync(tmp, file);
+	syncDir(dirname(file));
+}
+
+/** Syncs a folder, so a rename in it survives a power cut. A file system that cannot sync a folder is left as it is. */
+function syncDir(dir: string): void {
+	try {
+		const fd = openSync(dir, "r");
+
+		try {
+			fsyncSync(fd);
+		} finally {
+			closeSync(fd);
+		}
+	} catch {
+		// Some file systems refuse fsync on a folder; the rename itself has happened.
+	}
 }
 
 /** How long a writer waits for another's lock, and how old a lock is before it counts as left behind whatever its pid. */
