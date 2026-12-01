@@ -131,3 +131,33 @@ test("the catalog reader reads escapes in one pass: an escaped backslash before 
 	const [entry] = parseCatalog('header\n\nmsgid "a \\\\n b \\"q\\"\\nc"\nmsgstr "x"\n');
 	expect(entry?.english).toBe('a \\n b "q"\nc');
 });
+
+/**
+ * Words that mark European Portuguese in a catalog written in Brazilian Portuguese, and the feminine "app" Brazil does
+ * not use. A new string translated in the other variant mixes the two in one window.
+ */
+const EUROPEAN_PT =
+	/(?<!\p{L})(ligação|por isso|tem de|a consultar|vigiar|ecrã|ficheiro|utilizador|telemóvel|(a|as|da|das|na|nas|uma) (# )?apps?)(?!\p{L})/iu;
+
+test("pt: the catalog and the tray words are Brazilian Portuguese", async () => {
+	const { TRAY_TEXT } = await import("../../bun/tray-text");
+	const strings = [
+		...(await catalog("pt")).flatMap((e) => e.forms ?? [e.translation]),
+		...Object.values(TRAY_TEXT.pt).filter((v) => typeof v === "string"),
+	];
+	expect(strings.filter((s) => EUROPEAN_PT.test(s))).toEqual([]);
+});
+
+/** Each language's name for Settings as the tab shows it, and the other name a translator may reach for. */
+const SETTINGS_NAME: Record<string, { tab: string; other: string }> = {
+	fr: { tab: "Paramètres", other: "Réglages" },
+	pt: { tab: "Configurações", other: "Ajustes" },
+};
+
+for (const [code, { tab, other }] of Object.entries(SETTINGS_NAME)) {
+	test(`${code}: a string that sends people to Settings names it as the tab does`, async () => {
+		const entries = await catalog(code);
+		expect(entries.find((e) => e.english === "Settings")?.translation).toBe(tab);
+		expect(entries.filter((e) => e.translation.includes(other)).map((e) => e.english)).toEqual([]);
+	});
+}

@@ -1155,7 +1155,7 @@ msgstr "Znaleziono instalację w {0}."
 #. 0: v0
 #: src/mainview/lib/engine-text.ts
 msgid "Nothing is installed at {0} yet, so Install will put it there."
-msgstr "W {0} nic jeszcze nie ma, więc Instalacja umieści ją tam."
+msgstr "W {0} nic jeszcze nie ma, więc „Zainstaluj” umieści ją tam."
 
 #: src/mainview/lib/engine-text.ts
 msgid "The pattern is this release's exact asset name and will need widening."
@@ -3106,7 +3106,7 @@ msgstr "Czekaj z automatycznymi aktualizacjami aplikacji na połączenie bez lim
 
 #: src/mainview/lib/copy.ts
 msgid "Automatic app updates hold off on a metered connection or on battery. Checks still run, and Install always works. Upkeep's own update is not held."
-msgstr "Automatyczne aktualizacje aplikacji czekają przy połączeniu taryfowym lub na baterii. Sprawdzanie działa dalej, a Instalacja działa zawsze. Aktualizacja samego Upkeep nie czeka."
+msgstr "Automatyczne aktualizacje aplikacji czekają przy połączeniu taryfowym lub na baterii. Sprawdzanie działa dalej, a „Zainstaluj” działa zawsze. Aktualizacja samego Upkeep nie czeka."
 
 #: src/mainview/lib/copy.ts
 msgid "It turns off these settings, which are on on this computer:"
@@ -3712,7 +3712,7 @@ msgstr "Zamknij Upkeep i otwórz go ponownie, aby to zastosować."
 
 #: src/mainview/lib/copy.ts
 msgid "Makes a new sign-in link and signs out every browser, yours included; this window stays. Press it when the link may have leaked, such as in a chat or on a lost phone, then open the new link on each device you still want."
-msgstr "Tworzy nowy link logowania i wylogowuje każdą przeglądarkę, także Twoje; to okno zostaje. Naciśnij, gdy link mógł wyciec, na przykład na czacie lub z zgubionym telefonem, a potem otwórz nowy link na każdym urządzeniu, którego chcesz dalej używać."
+msgstr "Tworzy nowy link logowania i wylogowuje każdą przeglądarkę, także Twoje; to okno zostaje. Naciśnij, gdy link mógł wyciec, na przykład na czacie lub ze zgubionym telefonem, a potem otwórz nowy link na każdym urządzeniu, którego chcesz dalej używać."
 
 #. 0: v0
 #: src/mainview/lib/engine-text.ts
