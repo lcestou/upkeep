@@ -734,7 +734,20 @@ async function healthy(svc: Serve, ctx: KindCtx, stop?: AbortSignal): Promise<bo
 
 /** One test: a command (exit 0, expect matched, fail_on not) or a POST (2xx, expect matched, fail_on not). */
 async function passes(test: Test, ctx: KindCtx, built: Built, spec: Pick<AppSpec, "sudo">): Promise<boolean> {
-	const timeoutMs = (test.timeout_s ?? 600) * 1000;
+	return (await outcome(test, ctx, built, spec, (test.timeout_s ?? 600) * 1000)) === "pass";
+}
+
+/**
+ * How one test went within timeoutMs. "unreached" is a url test that got no answer at all (a timeout, a refused
+ * connection, Stop now): that says nothing about the setup, so only the early try tells it apart from "fail".
+ */
+async function outcome(
+	test: Test,
+	ctx: KindCtx,
+	built: Built,
+	spec: Pick<AppSpec, "sudo">,
+	timeoutMs: number,
+): Promise<"pass" | "fail" | "unreached"> {
 	let text = "";
 
 	if (test.run) {
@@ -749,7 +762,7 @@ async function passes(test: Test, ctx: KindCtx, built: Built, spec: Pick<AppSpec
 		});
 
 		if (r.code !== 0) {
-			return false;
+			return "fail";
 		}
 
 		text = r.stdout;
@@ -767,22 +780,22 @@ async function passes(test: Test, ctx: KindCtx, built: Built, spec: Pick<AppSpec
 			text = await res.text();
 
 			if (!res.ok) {
-				return false;
+				return "fail";
 			}
 		} catch {
-			return false;
+			return "unreached";
 		}
 	}
 
 	if (test.expect && !new RegExp(test.expect).test(text)) {
-		return false;
+		return "fail";
 	}
 
 	if (test.fail_on && new RegExp(test.fail_on).test(text)) {
-		return false;
+		return "fail";
 	}
 
-	return true;
+	return "pass";
 }
 
 /**
@@ -804,11 +817,16 @@ function dropHeld(spec: AppSpec, ctx: KindCtx, dir: string | null): void {
 /** The name a test is reported under: its own name, else its url, else its command, else a generic label. */
 const testName = (t: Test) => t.name ?? t.url ?? t.run?.[0] ?? MESSAGES.aTestLabel();
 
+/** How long the early try waits for each url test's answer, at most: a busy service must not hold the run for long. */
+const EARLY_TRY_MS = 30_000;
+
 /**
  * The url tests that fail now, against the version still running, before anything is stopped. A url test asks the
  * running service, so one that fails here fails for a reason outside the new build (a model file the service's own
  * config names is gone, say), and failing again after the update says nothing about the new version. A command test
- * may run the new build's files, so it is never tried early. Nothing is asked when no service in serve runs.
+ * may run the new build's files, so it is never tried early. Nothing is asked when no service in serve runs. Only a
+ * real answer counts as failing (an error status, an expect miss, a fail_on match): no answer at all within
+ * EARLY_TRY_MS, twice, is a busy or restarting service, so that test still rolls a failing update back.
  */
 async function failingBefore(spec: AppSpec, built: Built, ctx: KindCtx): Promise<Set<Test>> {
 	const failing = new Set<Test>();
@@ -831,10 +849,20 @@ async function failingBefore(spec: AppSpec, built: Built, ctx: KindCtx): Promise
 	const tests = [...built.active.flatMap((a) => a.svc.test ?? []), ...(spec.test ?? [])].filter((x) => x.url);
 
 	for (const test of tests) {
+		const limit = Math.min((test.timeout_s ?? 600) * 1000, EARLY_TRY_MS);
 		// oxlint-disable-next-line no-await-in-loop -- tests run in order, as after the update
-		if (!(await passes(test, ctx, built, spec))) {
+		let got = await outcome(test, ctx, built, spec, limit);
+
+		if (got === "unreached") {
+			// oxlint-disable-next-line no-await-in-loop -- the one retry follows its own first try
+			got = await outcome(test, ctx, built, spec, limit);
+		}
+
+		if (got === "fail") {
 			ctx.log(`Test fails before the update, against the running version: ${testName(test)}`);
 			failing.add(test);
+		} else if (got === "unreached") {
+			ctx.log(`Test got no answer before the update, so it still counts after it: ${testName(test)}`);
 		}
 	}
 
