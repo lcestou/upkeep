@@ -1,3 +1,4 @@
+import { AxeBuilder } from "@axe-core/playwright";
 import type { Page } from "playwright/test";
 import { expect, load, test } from "./helpers";
 
@@ -46,3 +47,42 @@ test("Except security fixes shows only while there is a wait, and lets a fix thr
 	await page.getByTestId("setting-wait-days").selectOption("0");
 	await expect(page.getByTestId("setting-wait-security")).toHaveCount(0);
 });
+
+test("on a narrow row the Security fix chip shows its shield and keeps its words for assistive tech", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 920, height: 720 });
+	await load(page);
+	// An open pane narrows the list, and its rows show their chips as glyphs.
+	await page.getByTestId("open-zen").click();
+	await expect(page.getByTestId("row-fd").locator(".line")).toHaveClass(/compact/);
+	const chip = page.getByTestId("row-fd").getByTestId("chip-security");
+	await expect(chip.locator(".shield")).toBeVisible();
+
+	const ct = await chip
+		.locator(".ct")
+		.evaluate((el) => ({ display: getComputedStyle(el).display, width: el.getBoundingClientRect().width }));
+
+	expect(ct.display).not.toBe("none");
+	expect(ct.width).toBeLessThanOrEqual(1);
+	await expect(page.getByTestId("open-fd")).toHaveAccessibleName(/Security fix/);
+});
+
+for (const width of [1280, 920]) {
+	test(`a row with the Security fix chip passes the WCAG 2.2 AA scan at ${width} px`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 720 });
+		await load(page);
+
+		if (width < 1000) {
+			await page.getByTestId("open-zen").click();
+			await expect(page.getByTestId("row-fd").locator(".line")).toHaveClass(/compact/);
+		}
+
+		const r = await new AxeBuilder({ page })
+			.include('[data-testid="row-fd"]')
+			.withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+			.analyze();
+
+		expect(r.violations.flatMap((v) => v.nodes.map((n) => `${v.id} | ${n.target.join(" ")}`))).toEqual([]);
+	});
+}

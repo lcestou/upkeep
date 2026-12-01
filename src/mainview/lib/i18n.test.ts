@@ -141,10 +141,12 @@ const EUROPEAN_PT =
 
 test("pt: the catalog and the tray words are Brazilian Portuguese", async () => {
 	const { TRAY_TEXT } = await import("../../bun/tray-text");
+
 	const strings = [
 		...(await catalog("pt")).flatMap((e) => e.forms ?? [e.translation]),
 		...Object.values(TRAY_TEXT.pt).filter((v) => typeof v === "string"),
 	];
+
 	expect(strings.filter((s) => EUROPEAN_PT.test(s))).toEqual([]);
 });
 
