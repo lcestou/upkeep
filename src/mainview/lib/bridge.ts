@@ -12,7 +12,7 @@ export type UpkeepRPC = {
 	webview: { requests: Record<string, never>; messages: { event: EngineEvent } };
 };
 
-const VARIANTS: Array<FixtureVariant> = ["default", "empty", "checking", "problems", "many", "built", "none"];
+const VARIANTS: Array<FixtureVariant> = ["default", "empty", "checking", "problems", "many", "built", "none", "calm"];
 const SELF_PHASES = ["available", "preparing", "ready", "restarting", "failed", "rolled-back", "updated"] as const;
 const RATES = ["out", "signed", "soon"] as const;
 const BROWSER_PORTS = ["taken", "failed", "starting"] as const;

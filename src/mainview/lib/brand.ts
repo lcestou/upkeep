@@ -7,6 +7,12 @@ export const MARK_TRANSFORM = "translate(35.38 41.92) scale(0.7526)";
 export const MARK_PATH =
 	"M146.5 206L146.5 157.23C146.5 154.34 148.66 152.23 151.5 151.77C174 148.07 188.72 122.95 187.06 93.69C174.22 96.13 162.98 101.52 154.61 108.77C151.06 111.84 146.5 110.32 146.5 105.63L146.5 107.19C146.5 100.72 149.45 95.13 153.5 90.08C172.14 66.83 163.39 32.39 131.62 4.38C98.42 29.76 87.14 62.96 103.15 87.36C106.73 92.81 109.5 98.62 109.5 105.14L109.5 130.29C109.5 135.93 104.18 137.48 100.11 133.58C87.96 121.96 69.84 114.1 49.2 112.38C51.05 150.67 74.24 181.11 104.42 181.11C107.18 181.11 109.5 183.06 109.5 185.82L109.5 206A18.5 18.5 0 0 0 146.5 206ZM130.29 76.91Q124.3 47.66 132.31 18.89Q138.29 48.15 130.29 76.91Z";
 
+/**
+ * The mark's last subpath, the vein in its top leaf, which MARK_PATH cuts out with evenodd. The garden fills it at
+ * half strength instead, so at a few percent the slit does not outshine the plant around it.
+ */
+export const MARK_VEIN = MARK_PATH.slice(MARK_PATH.lastIndexOf("M"));
+
 /** ui-sprout.svg: the "ready" row glyph, hand-placed pixels on a 16 px grid; draw it crisp, at 16 px only. */
 export const SPROUT_PATH =
 	"M8 2h1v1h-1ZM7 3h3v1h-3ZM6 4h4v1h-4ZM6 5h4v1h-4ZM7 6h2v1h-2ZM10 6h2v1h-2ZM7 7h5v1h-5ZM3 8h3v1h-3ZM7 8h4v1h-4ZM4 9h5v1h-5ZM5 10h4v1h-4ZM7 11h2v1h-2ZM7 12h2v1h-2ZM7 13h2v1h-2Z";

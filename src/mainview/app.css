@@ -26,6 +26,9 @@
 	--sun: oklch(0.87 0.16 96);
 	--water: oklch(0.76 0.11 232);
 	--leaf: oklch(0.8 0.17 148);
+	/* The garden behind a calm list: soil darker than the ground, its horizon a hairline of leaf. */
+	--soil: oklch(0.16 0.03 150 / 0.9);
+	--soil-line: oklch(0.8 0.17 148 / 0.07);
 	--rust: oklch(0.7 0.16 42);
 	/* Failure is its own red, apart from the rust amber of Needs a look: 6.3:1 on the ground, 5.8:1 on surface. */
 	--fail: oklch(0.7 0.19 25);

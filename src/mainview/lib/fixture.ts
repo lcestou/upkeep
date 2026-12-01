@@ -44,7 +44,7 @@ import { MESSAGES } from "../../shared/messages";
 import { fixtureInstallable, fixtureOutcome, fixturePlan, systemFor } from "./fixture-system";
 import type { SystemVariant } from "./fixture-system";
 
-export type FixtureVariant = "default" | "empty" | "checking" | "problems" | "many" | "built" | "none";
+export type FixtureVariant = "default" | "empty" | "checking" | "problems" | "many" | "built" | "none" | "calm";
 
 type Seed = {
 	key: string;
@@ -705,13 +705,22 @@ function seedsFor(variant: FixtureVariant): Array<AppState> {
 		return [];
 	}
 
-	if (variant === "empty") {
-		return apps.map((a) => ({
-			...a,
-			status: "fresh",
-			installed: a.versionless ? null : (a.latest ?? a.installed),
-			detail: undefined,
-		}));
+	if (variant === "empty" || variant === "calm") {
+		return apps.map((a) => {
+			const fresh: AppState = {
+				...a,
+				status: "fresh",
+				installed: a.versionless ? null : (a.latest ?? a.installed),
+				detail: undefined,
+			};
+
+			// calm: nothing to do at all, so no app carries a sign since its update either.
+			if (variant === "calm") {
+				fresh.watch = undefined;
+			}
+
+			return fresh;
+		});
 	}
 
 	if (variant === "problems") {

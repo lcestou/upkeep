@@ -2,6 +2,7 @@
 	import type { AppState } from "../../shared/types";
 	import { ADD, BROWSER, COLUMN, TEXT, allFreshLine, emptyLine, noMatch } from "../lib/copy";
 	import type { Group, Model } from "../lib/model.svelte";
+	import { groupOf } from "../lib/model.svelte";
 	import { ms } from "../lib/motion";
 	import { shade } from "../lib/shade";
 	import type { Attachment } from "svelte/attachments";
@@ -9,6 +10,7 @@
 	import AppRow from "./AppRow.svelte";
 	import SelfRow from "./SelfRow.svelte";
 	import Mark from "./Mark.svelte";
+	import Garden from "./Garden.svelte";
 	import { isHtmlElement } from "../lib/dom";
 	import RestartAll from "./RestartAll.svelte";
 	import SystemGroup from "./SystemGroup.svelte";
@@ -59,6 +61,19 @@
 
 	const filtering = $derived(model.filter.trim() !== "");
 	const freshShown = $derived(freshOpen || filtering);
+
+	// Nothing to do and nothing on show: the garden grows behind the list. Every app sits in Fresh or Held as the
+	// list groups it (so one with a sign since its update, shown under Needs a look, counts as something to do), and
+	// a check keeps it, since a checked row stays in its group. A run, a pending restart, Upkeep's own update or an
+	// open Fresh group is something on screen, so it waits. System updates do not: the header still says everything
+	// is fresh while they wait, their count stays on the System line, and open, their rows paint over the art.
+	const calm = $derived(
+		!freshShown &&
+			(model.run.phase === "idle" || model.run.phase === "checking") &&
+			model.apps.every((a) => ["fresh", "held"].includes(groupOf(a, model.prior[a.key]))) &&
+			model.restarts.length === 0 &&
+			model.self.phase === "none",
+	);
 
 	const items: Array<Item> = $derived.by(() => {
 		const out: Array<Item> = [];
@@ -273,6 +288,7 @@
 </script>
 
 <div class="wrap">
+	{#if calm}<Garden />{/if}
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div class="list" bind:this={root} {onkeydown} {onfocusin} data-testid="app-list" {@attach shade} {@attach cutoff}>
 		<div class="ledger">
@@ -404,6 +420,8 @@
 <style>
 	.wrap {
 		position: relative;
+		/* Its own stacking context, so the garden's z-index -1 puts it behind the list and above the shell. */
+		isolation: isolate;
 		height: 100%;
 		min-width: 0;
 		--cut: 0px;
