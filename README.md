@@ -231,6 +231,8 @@ Upkeep is built with AI assistance, and contributions from AI coding agents are 
 
 Upkeep is free software under the GNU General Public License, version 3 or any later version. See [LICENSE](LICENSE). Anyone may use, change and share it; a changed copy that is given to others has to come with its source under the same license.
 
+It comes as it is, with no warranty (sections 15 and 16 of the license). Upkeep installs and replaces software on your computer: its restore points cover the apps it updates, not the rest of the system, so keep your own backups, and turn on the snapshot before system updates if you use Timeshift or Snapper.
+
 <p align="center">
   <sub>Built with <a href="https://electrobun.dev">Electrobun</a>, <a href="https://bun.sh">Bun</a>, <a href="https://svelte.dev">Svelte</a> and TypeScript.</sub>
 </p>

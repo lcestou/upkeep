@@ -9,43 +9,26 @@ async function plantsShown(page: Page): Promise<number> {
 		.evaluateAll((plants) => plants.filter((p) => getComputedStyle(p).display !== "none").length);
 }
 
-test("the garden grows behind a calm list: every app fresh, and no apps yet", async ({ page }) => {
-	await load(page, "fixture=calm", { wait: "sentence" });
-	await expect(page.getByTestId("garden")).toHaveCount(1);
+test("the garden is always there: with updates ready, with Needs a look, with Fresh open, empty, and through a run", async ({
+	page,
+}) => {
+	for (const query of ["fixture", "fixture=empty", "fixture=calm", "fixture=none"]) {
+		await load(page, query, { wait: "sentence" });
+		await expect(page.getByTestId("garden"), query).toHaveCount(1);
+	}
+
 	expect(await plantsShown(page)).toBe(8);
-	await load(page, "fixture=none", { wait: "sentence" });
-	await expect(page.getByTestId("garden")).toHaveCount(1);
-});
-
-test("pending System updates keep the garden, as the header still says everything is fresh", async ({ page }) => {
-	await load(page, "fixture=calm&system=show", { wait: "sentence" });
-	await expect(page.getByTestId("garden")).toHaveCount(1);
-});
-
-test("the garden steps aside while there is something to do or something open", async ({ page }) => {
-	await load(page, "fixture");
-	await expect(page.getByTestId("garden")).toHaveCount(0);
-	// Every app is fresh, but two crashed or stopped answering since their update: Needs a look is something to do.
-	await load(page, "fixture=empty", { wait: "sentence" });
-	await expect(page.getByTestId("garden")).toHaveCount(0);
 	await load(page, "fixture=calm", { wait: "sentence" });
 	await page.getByTestId("group-fresh-toggle").click();
-	await expect(page.getByTestId("garden")).toHaveCount(0);
-	await page.getByTestId("group-fresh-toggle").click();
 	await expect(page.getByTestId("garden")).toHaveCount(1);
-});
-
-test("a check keeps the garden, since every row stays in its group while it is checked", async ({ page }) => {
-	await load(page, "fixture=calm&speed=0.4", { wait: "sentence" });
-	await page.getByTestId("check").click();
-	await expect(page.getByTestId("state-sentence")).toHaveText(/^Checking \d+ of \d+$/);
-	// Read at once, not retried: a retrying expect would also pass once the check is over and the garden is back.
+	await load(page, "fixture&speed=0.4");
+	await page.getByTestId("install").click();
+	await expect(page.getByTestId("state-sentence")).toHaveText(/^Installing /);
 	expect(await page.getByTestId("garden").count()).toBe(1);
-	await expect(page.getByTestId("state-sentence")).toHaveText(/^Checking \d+ of \d+$/, { timeout: 0 });
 });
 
-test("the garden sits behind the list and never takes a click", async ({ page }) => {
-	await load(page, "fixture=calm", { wait: "sentence" });
+test("the garden sits behind the list and never takes a click, rows included", async ({ page }) => {
+	await load(page, "fixture", { wait: "sentence" });
 	const garden = page.getByTestId("garden");
 	await expect(garden).toHaveCSS("pointer-events", "none");
 	await expect(garden).toHaveCSS("z-index", "-1");
@@ -100,9 +83,15 @@ test.describe("a phone through browser access", () => {
 	});
 });
 
-test("a calm list with the garden passes the WCAG 2.2 AA scan", async ({ page }) => {
-	await load(page, "fixture=calm", { wait: "sentence" });
-	await page.waitForTimeout(400);
-	const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-	expect(r.violations.flatMap((v) => v.nodes.map((n) => `${v.id} | ${n.target.join(" ")}`))).toEqual([]);
-});
+for (const query of ["fixture=calm", "fixture"]) {
+	test(`the list with the garden passes the WCAG 2.2 AA scan (${query})`, async ({ page }) => {
+		await load(page, query, { wait: "sentence" });
+		await page.waitForTimeout(400);
+
+		const r = await new AxeBuilder({ page })
+			.withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+			.analyze();
+
+		expect(r.violations.flatMap((v) => v.nodes.map((n) => `${v.id} | ${n.target.join(" ")}`))).toEqual([]);
+	});
+}
