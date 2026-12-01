@@ -4,7 +4,7 @@ import { MESSAGES } from "../shared/messages";
 import type { AppKind, AppSpec, Serve, Service, Test } from "../shared/types";
 import { FORGES, forgeOf, hostKind, hostOf } from "./forge";
 import type { Paths } from "./paths";
-import { writeAtomic } from "./store";
+import { writeAtomic } from "./atomic";
 
 const KINDS: ReadonlyArray<AppKind> = [
 	"appimage",
