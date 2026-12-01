@@ -251,7 +251,6 @@ bforartists
 bible-song-pro-studio
 bigquery-emulator
 bilibili
-bilibili-danmu-crawling
 bilibilivideodownload
 bilimusic
 bilisail--6
@@ -259,7 +258,6 @@ bin
 biome
 bit
 bitbox
-bitwarden
 biu
 bk
 black
@@ -294,7 +292,6 @@ bottom
 boxplayer
 bpftop
 braincup
-bramble
 breaktimer
 brewmate
 brickstore
@@ -528,7 +525,6 @@ craft-anything
 crane
 crash-twinsanity
 crd-ref-docs
-crealityprint-v-release
 crew44
 crictl
 croc
@@ -1513,7 +1509,6 @@ lazyjira
 lazysql
 lazyssh
 lazytail
-lazytyper
 lce-emerald-launcher
 leagent
 lean-ctx
@@ -1565,7 +1560,6 @@ lla
 llauncher
 llm-wiki
 llmfit
-llmhub
 lmms
 lnav
 lnwjud
@@ -2311,7 +2305,6 @@ rakazo
 ralph-desktop
 rambox
 rancher
-range2ip-
 rapidraw
 rare
 raspirus
@@ -2917,7 +2910,6 @@ unbagrnd
 unbox
 ungoogled-chromium
 uni-switch
-uniclipboard
 unison
 unissh
 unofficial-homestuck-collection
@@ -3018,7 +3010,6 @@ vrrtest
 vscli
 vsh
 vt
-vtracer
 vultr-cli
 w4
 wacli
@@ -3147,7 +3138,6 @@ yank-note
 yapfast
 yarc-launcher
 yazi
-yesplaymusic
 yj
 yo
 yololabel

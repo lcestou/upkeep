@@ -4779,11 +4779,6 @@
 			"bilibili-asar-v1.20.0-2.tar.gz"
 		]
 	},
-	"bilibili-danmu-crawling": {
-		"repo": "HengXin666/BiLiBiLi_DanMu_Crawling",
-		"tag": "New-V1.5.1",
-		"assets": ["BiLiBiLi_DanMu_Crawling-1.5.1-win.zip", "BiLiBiLi_DanMu_Crawling-1.5.1-x86_64.AppImage"]
-	},
 	"bilibilivideodownload": {
 		"repo": "BilibiliVideoDownload/BilibiliVideoDownload",
 		"tag": "v3.3.3",
@@ -4924,66 +4919,6 @@
 			"BitBox-4.52.0-x86_64.AppImage",
 			"bitbox-4.52.0-1.x86_64.rpm",
 			"bitbox_4.52.0_amd64.deb"
-		]
-	},
-	"bitwarden": {
-		"repo": "bitwarden/clients",
-		"tag": "desktop-v2026.10.4",
-		"assets": [
-			"Bitwarden-2026.10.4-amd64.deb",
-			"Bitwarden-2026.10.4-x86_64.rpm",
-			"bitwarden_2026.10.4_amd64.snap",
-			"bitwarden_2026.10.4_arm64.snap",
-			"bitwarden_2026.10.4_arm64.tar.gz",
-			"bitwarden_2026.10.4_x64.tar.gz",
-			"Bitwarden-2026.10.4-x86_64.AppImage",
-			"Bitwarden-Portable-2026.10.4.exe",
-			"Bitwarden-Installer-2026.10.4.exe",
-			"Bitwarden-2026.10.4-ia32-store.appx",
-			"Bitwarden-2026.10.4-ia32.appx",
-			"bitwarden-2026.10.4-ia32.nsis.7z",
-			"Bitwarden-2026.10.4-x64-store.appx",
-			"Bitwarden-2026.10.4-x64.appx",
-			"bitwarden-2026.10.4-x64.nsis.7z",
-			"Bitwarden-2026.10.4-arm64-store.appx",
-			"Bitwarden-2026.10.4-arm64.appx",
-			"bitwarden-2026.10.4-arm64.nsis.7z",
-			"bitwarden.2026.10.4.nupkg",
-			"Bitwarden-2026.10.4-universal-mac.zip",
-			"Bitwarden-2026.10.4-universal.dmg",
-			"Bitwarden-2026.10.4-universal.dmg.blockmap",
-			"Bitwarden-2026.10.4-universal.pkg.archive",
-			"latest.yml",
-			"latest-linux.yml",
-			"latest-mac.yml",
-			"macos-build-number.json",
-			"commercial-Bitwarden-2026.10.4-amd64.deb",
-			"commercial-Bitwarden-2026.10.4-x86_64.rpm",
-			"commercial-bitwarden_2026.10.4_amd64.snap",
-			"commercial-bitwarden_2026.10.4_arm64.snap",
-			"commercial-bitwarden_2026.10.4_arm64.tar.gz",
-			"commercial-bitwarden_2026.10.4_x64.tar.gz",
-			"commercial-Bitwarden-2026.10.4-x86_64.AppImage",
-			"commercial-Bitwarden-Portable-2026.10.4.exe",
-			"commercial-Bitwarden-Installer-2026.10.4.exe",
-			"commercial-Bitwarden-2026.10.4-ia32-store.appx",
-			"commercial-Bitwarden-2026.10.4-ia32.appx",
-			"commercial-bitwarden-2026.10.4-ia32.nsis.7z",
-			"commercial-Bitwarden-2026.10.4-x64-store.appx",
-			"commercial-Bitwarden-2026.10.4-x64.appx",
-			"commercial-bitwarden-2026.10.4-x64.nsis.7z",
-			"commercial-Bitwarden-2026.10.4-arm64-store.appx",
-			"commercial-Bitwarden-2026.10.4-arm64.appx",
-			"commercial-bitwarden-2026.10.4-arm64.nsis.7z",
-			"commercial-bitwarden.2026.10.4.nupkg",
-			"commercial-Bitwarden-2026.10.4-universal-mac.zip",
-			"commercial-Bitwarden-2026.10.4-universal.dmg",
-			"commercial-Bitwarden-2026.10.4-universal.dmg.blockmap",
-			"commercial-Bitwarden-2026.10.4-universal.pkg.archive",
-			"commercial-latest.yml",
-			"commercial-latest-linux.yml",
-			"commercial-latest-mac.yml",
-			"commercial-macos-build-number.json"
 		]
 	},
 	"biu": {
@@ -5683,24 +5618,6 @@
 			"Braincup-3.9.0-windows.msi",
 			"Braincup-3.9.0-linux.AppImage",
 			"Braincup-3.9.0-linux-x86_64.tar.gz"
-		]
-	},
-	"bramble": {
-		"repo": "bramble-sh/bramble",
-		"tag": "0.19.0-desktop",
-		"assets": [
-			"Bramble_0.19.0_universal.dmg",
-			"Bramble-0.19.0-1.aarch64.rpm",
-			"Bramble_0.19.0_arm64.deb",
-			"Bramble-0.19.0-1.x86_64.rpm",
-			"Bramble_0.19.0_amd64.deb",
-			"Bramble_0.19.0_aarch64.AppImage",
-			"Bramble_0.19.0_aarch64.AppImage.sig",
-			"Bramble_0.19.0_amd64.AppImage",
-			"Bramble_0.19.0_amd64.AppImage.sig",
-			"Bramble.app.tar.gz",
-			"Bramble.app.tar.gz.sig",
-			"SHA256SUMS"
 		]
 	},
 	"breaktimer": {
@@ -10825,19 +10742,6 @@
 			"crd-ref-docs_0.3.0_Windows_i386.tar.gz",
 			"crd-ref-docs_0.3.0_Darwin_x86_64.tar.gz",
 			"checksums.txt"
-		]
-	},
-	"crealityprint-v-release": {
-		"repo": "CrealityOfficial/CrealityPrint",
-		"tag": "v7.3.1",
-		"assets": [
-			"CrealityPrint_7.3.1.6378_Release.exe",
-			"CrealityPrint-7.3.1.6378-macx-arm64-Release.dmg",
-			"CrealityPrint-7.3.1.6378-macx-x86_64-Release.dmg",
-			"crealityprint-7.3.1-release-delta.nupkg",
-			"crealityprint-7.3.1-release-full.nupkg",
-			"CrealityPrint-V7.3.1.6378-x86_64-Release.AppImage",
-			"CrealityPrint-Linux-flatpak_V7.3.1-Release_x86_64.flatpak"
 		]
 	},
 	"crew44": {
@@ -30731,21 +30635,6 @@
 		"tag": "v0.10.0",
 		"assets": ["lazytail-linux-x86_64.tar.gz", "lazytail-macos-aarch64.tar.gz", "lazytail-macos-x86_64.tar.gz"]
 	},
-	"lazytyper": {
-		"repo": "oldcai/LazyTyper-releases",
-		"tag": "v1.9.3-linux",
-		"assets": [
-			"LazyTyper-1.9.3-1.x86_64.rpm",
-			"LazyTyper_1.9.3_amd64.deb",
-			"LazyTyper_1.9.3_amd64.deb.sig",
-			"LazyTyper_1.9.3_amd64.AppImage",
-			"LazyTyper-1.9.3-1.x86_64.rpm.sig",
-			"LazyTyper_1.9.3_amd64.AppImage.sig",
-			"LazyTyper-1.9.3-linux-x64.tar.gz",
-			"LazyTyper-1.9.3-linux-x64.tar.gz.sha256",
-			"LazyTyper-1.9.3-linux-x64.tar.gz.sig"
-		]
-	},
 	"lce-emerald-launcher": {
 		"repo": "LCE-Hub/LCE-Emerald-Launcher",
 		"tag": "v1.6.1",
@@ -31884,18 +31773,6 @@
 			"llmfit-v1.1.20-riscv64gc-unknown-linux-gnu.tar.gz",
 			"llmfit-v1.1.20-x86_64-pc-windows-msvc.zip.sha256",
 			"llmfit-v1.1.20-aarch64-unknown-linux-musl.tar.gz.sha256"
-		]
-	},
-	"llmhub": {
-		"repo": "timmyy123/LLM-Hub",
-		"tag": "desktop-v0.1.3",
-		"assets": [
-			"LLMHub-0.1.3-macos-arm64.dmg",
-			"LLMHub-0.1.3-win-x64-setup.exe",
-			"LLMHub-0.1.3-win-arm64-setup.exe",
-			"llmhub_0.1.3_amd64.deb",
-			"LLMHub-0.1.3-x86_64.AppImage",
-			"SHA256SUMS.txt"
 		]
 	},
 	"lmms": {
@@ -47122,42 +46999,6 @@
 			"rancher-windows-amd64-v2.15.3.zip"
 		]
 	},
-	"range2ip-": {
-		"repo": "ipinfo/cli",
-		"tag": "range2ip-3.3.4",
-		"assets": [
-			"range2ip_3.3.4_darwin_amd64.tar.gz",
-			"range2ip_3.3.4_darwin_arm64.tar.gz",
-			"range2ip_3.3.4_linux_386.tar.gz",
-			"range2ip_3.3.4_freebsd_386.tar.gz",
-			"range2ip_3.3.4_linux_arm64.tar.gz",
-			"range2ip_3.3.4_freebsd_arm64.tar.gz",
-			"range2ip_3.3.4_freebsd_arm.tar.gz",
-			"range2ip_3.3.4_freebsd_amd64.tar.gz",
-			"range2ip_3.3.4_linux_arm.tar.gz",
-			"range2ip_3.3.4_linux_amd64.tar.gz",
-			"range2ip_3.3.4_netbsd_amd64.tar.gz",
-			"range2ip_3.3.4_openbsd_386.tar.gz",
-			"range2ip_3.3.4_dragonfly_amd64.tar.gz",
-			"range2ip_3.3.4_openbsd_amd64.tar.gz",
-			"range2ip_3.3.4_netbsd_arm.tar.gz",
-			"range2ip_3.3.4_openbsd_arm.tar.gz",
-			"range2ip_3.3.4_netbsd_386.tar.gz",
-			"range2ip_3.3.4_netbsd_arm64.tar.gz",
-			"range2ip_3.3.4_openbsd_arm64.tar.gz",
-			"deb.sh",
-			"range2ip_3.3.4_windows_arm64.zip",
-			"range2ip_3.3.4_windows_amd64.zip",
-			"range2ip_3.3.4_linux_amd64.deb",
-			"range2ip_3.3.4_linux_386.deb",
-			"macos.sh",
-			"range2ip_3.3.4_linux_arm64.deb",
-			"range2ip_3.3.4_linux_arm.deb",
-			"range2ip_3.3.4_windows_386.zip",
-			"windows.ps1",
-			"range2ip_3.3.4_solaris_amd64.tar.gz"
-		]
-	},
 	"rapidraw": {
 		"repo": "CyberTimon/RapidRAW",
 		"tag": "v1.6.9",
@@ -59928,41 +59769,6 @@
 			"SHA256SUMS.txt"
 		]
 	},
-	"uniclipboard": {
-		"repo": "UniClipboard/UniClipboard",
-		"tag": "v1.6.2",
-		"assets": [
-			"UniClipboard_aarch64-apple-darwin.app.tar.gz.sig",
-			"UniClipboard_1.6.2_x64-setup.exe.sig",
-			"UniClipboard_1.6.2_x64.dmg",
-			"UniClipboard_1.6.2_amd64.AppImage.tar.gz.sig",
-			"SHA256SUMS.txt.minisig",
-			"uniclipboard-cli-1.6.2-x86_64-apple-darwin.tar.gz",
-			"UniClipboard_1.6.2_arm64.deb",
-			"UniClipboard_1.6.2_arm64-setup.exe",
-			"UniClipboard_1.6.2_aarch64.AppImage.tar.gz.sig",
-			"UniClipboard_1.6.2_arm64-setup.exe.sig",
-			"UniClipboard_x86_64-apple-darwin.app.tar.gz.sig",
-			"SHA256SUMS.txt",
-			"UniClipboard_1.6.2_arm64-portable.zip",
-			"uniclipboard-cli-1.6.2-x86_64-unknown-linux-musl.tar.gz",
-			"UniClipboard_1.6.2_amd64.deb",
-			"UniClipboard_1.6.2_aarch64.AppImage.tar.gz",
-			"UniClipboard_1.6.2_aarch64.dmg",
-			"uniclipboard-cli-1.6.2-aarch64-unknown-linux-musl.tar.gz",
-			"UniClipboard_1.6.2_amd64.AppImage",
-			"UniClipboard_1.6.2_x64-setup.exe",
-			"UniClipboard_1.6.2_amd64.AppImage.tar.gz",
-			"uniclipboard-cli-1.6.2-aarch64-apple-darwin.tar.gz",
-			"UniClipboard_aarch64-apple-darwin.app.tar.gz",
-			"uniclipboard-cli-1.6.2-x86_64-pc-windows-msvc.zip",
-			"UniClipboard_x86_64-apple-darwin.app.tar.gz",
-			"UniClipboard_1.6.2_aarch64.AppImage",
-			"UniClipboard_1.6.2_x64-portable.zip",
-			"UniClipboard-1.6.2-1.x86_64.rpm",
-			"UniClipboard-1.6.2-1.aarch64.rpm"
-		]
-	},
 	"unison": {
 		"repo": "unisonweb/unison",
 		"tag": "release/1.5.0",
@@ -62080,35 +61886,6 @@
 			"MacOSX.zip",
 			"Linux64.zip",
 			"Windows32.zip"
-		]
-	},
-	"vtracer": {
-		"repo": "visioncortex/vtracer",
-		"tag": "1.0.0-alpha.4",
-		"assets": [
-			"vtracer-aarch64-apple-darwin.tar.gz",
-			"vtracer-x86_64-apple-darwin.tar.gz",
-			"vtracer-aarch64-unknown-linux-musl.tar.gz",
-			"vtracer-x86_64-unknown-linux-musl.tar.gz",
-			"vtracer-x86_64-pc-windows-msvc.zip",
-			"VTracer_1.0.0-alpha.4_universal.app.tar.gz.sig",
-			"VTracer_1.0.0-alpha.4_universal.build.json",
-			"VTracer_1.0.0-alpha.4_universal.dmg",
-			"VTracer_1.0.0-alpha.4_universal.SHA256SUMS",
-			"VTracer_1.0.0-alpha.4_universal.app.tar.gz",
-			"VTracer_1.0.0-alpha.4_windows-x64.build.json",
-			"VTracer_1.0.0-alpha.4_x64-setup.exe.sig",
-			"VTracer_1.0.0-alpha.4_x64-setup.exe.sha256",
-			"VTracer_1.0.0-alpha.4_x64-setup.exe",
-			"VTracer_1.0.0-alpha.4_x64.AppImage",
-			"VTracer_1.0.0-alpha.4_x64.AppImage.sig",
-			"VTracer_1.0.0-alpha.4_amd64.deb.sig",
-			"VTracer_1.0.0-alpha.4_x64.SHA256SUMS",
-			"VTracer_1.0.0-alpha.4_amd64.deb",
-			"VTracer_1.0.0-alpha.4_x86_64.rpm",
-			"VTracer_1.0.0-alpha.4_linux-x64.build.json",
-			"VTracer_1.0.0-alpha.4_x86_64.rpm.sig",
-			"latest.json"
 		]
 	},
 	"vultr-cli": {
@@ -64740,32 +64517,6 @@
 			"yazi-x86_64-unknown-linux-gnu.zip",
 			"yazi-x86_64-unknown-linux-musl.deb",
 			"yazi-x86_64-unknown-linux-musl.zip"
-		]
-	},
-	"yesplaymusic": {
-		"repo": "qier222/YesPlayMusic",
-		"tag": "v0.4.11",
-		"assets": [
-			"YesPlayMusic-0.4.11.AppImage",
-			"YesPlayMusic-mac-0.4.11-x64.dmg",
-			"YesPlayMusic-mac-0.4.11-x64.dmg.blockmap",
-			"YesPlayMusic-mac-0.4.11-arm64.dmg",
-			"YesPlayMusic-mac-0.4.11-arm64.dmg.blockmap",
-			"YesPlayMusic-mac-0.4.11-universal.dmg",
-			"YesPlayMusic-mac-0.4.11-universal.dmg.blockmap",
-			"latest-mac.yml",
-			"yesplaymusic_0.4.11_armv7l.deb",
-			"YesPlayMusic-0.4.11.exe",
-			"YesPlayMusic-Setup-0.4.11.exe",
-			"YesPlayMusic-Setup-0.4.11.exe.blockmap",
-			"latest.yml",
-			"yesplaymusic-0.4.11.tar.gz",
-			"yesplaymusic-0.4.11-arm64.tar.gz",
-			"yesplaymusic_0.4.11_amd64.deb",
-			"yesplaymusic_0.4.11_arm64.deb",
-			"yesplaymusic-0.4.11.x86_64.rpm",
-			"yesplaymusic-0.4.11.pacman",
-			"latest-linux.yml"
 		]
 	},
 	"yj": {
