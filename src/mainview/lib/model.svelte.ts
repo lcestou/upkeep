@@ -935,8 +935,10 @@ export class Model {
 		await this.send("stopAfterCurrent", {});
 	}
 
-	/** Clears the run summary on the engine's side. */
+	/** Clears the run summary on the engine's side, and the System install's results with it: one Done for the run. */
 	async dismiss(): Promise<void> {
+		this.systemSeen = this.extras?.system.install?.at ?? null;
+
 		// A note on why the PC was not suspended or shut down belongs to this summary and goes with it.
 		if (this.whenDone.cancelled && !this.whenDone.countdown) {
 			void this.cancelWhenDone();

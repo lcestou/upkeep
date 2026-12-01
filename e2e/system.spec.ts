@@ -306,7 +306,8 @@ test("the footer's Install shows the System commands first, runs them, then the 
 	// The installed rows left the list; the failed one stays, unticked.
 	await expect(page.getByTestId("sys-row-apt:perl")).toHaveCount(0);
 	await expect(page.getByTestId("sys-tick-apt:libsoup3")).not.toBeChecked();
-	await page.getByTestId("system-dismiss").click();
+	// One Done for the run: the footer's clears the System results too.
+	await page.getByTestId("done").click();
 	await expect(page.getByTestId("system-results")).toHaveCount(0);
 });
 
@@ -326,6 +327,11 @@ test("with no app ticked the footer installs System rows alone, and Select none 
 	await page.getByTestId("system-confirm").click();
 	await expect(page.getByTestId("system-summary")).toHaveText("Installed 1 of 1.");
 	await expect(page.locator('[data-testid="stop"], [data-testid="done"]')).toHaveCount(0);
+	// With no app run, the System results' own Done is the yellow one, like the apps' summary, so it is found.
+	await expect(page.getByTestId("system-dismiss")).toHaveText("Done");
+	await expect(page.getByTestId("system-dismiss")).toHaveClass(/\bprimary\b/);
+	await page.getByTestId("system-dismiss").click();
+	await expect(page.getByTestId("system-results")).toHaveCount(0);
 });
 
 test("a Shift-click ticks or unticks every row since the last one clicked", async ({ page }) => {
