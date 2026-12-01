@@ -73,3 +73,15 @@ test("a value an earlier Upkeep set is its own, not the person's: the new copy f
 	expect(stillOff.vars.get(NO_COMPOSITING)).toBe("1");
 	expect(stillOff.vars.get(SET_BY_UPKEEP)).toBe(`${NO_COMPOSITING},WEBKIT_DISABLE_DMABUF_RENDERER`);
 });
+
+test("a marker naming anything but Upkeep's own switches unsets only those switches", () => {
+	const env = fakeEnv({
+		[SET_BY_UPKEEP]: `PATH,${NO_COMPOSITING},HOME`,
+		PATH: "/usr/bin",
+		HOME: "/home/someone",
+		[NO_COMPOSITING]: "1",
+	});
+
+	expect(applyAcceleration(() => true, env)).toBe(true);
+	expect(Object.fromEntries(env.vars)).toEqual({ PATH: "/usr/bin", HOME: "/home/someone" });
+});

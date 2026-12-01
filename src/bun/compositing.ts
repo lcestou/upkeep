@@ -50,8 +50,14 @@ export function applyAcceleration(readGpu: () => boolean, env: CEnvAccess): bool
 	const earlier = env.get(SET_BY_UPKEEP);
 
 	if (earlier !== null) {
+		// Only Upkeep's own switches are ever unset: the marker comes from the environment, and a crafted one must not
+		// clear PATH or anything else Upkeep did not set.
+		const own = new Set(SWITCHES.map(([name]) => name));
+
 		for (const name of earlier === "1" ? [NO_COMPOSITING] : earlier.split(",")) {
-			env.unset(name);
+			if (own.has(name)) {
+				env.unset(name);
+			}
 		}
 
 		env.unset(SET_BY_UPKEEP);
