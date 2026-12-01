@@ -3,6 +3,6 @@
 name = "friture"
 kind = "appimage"
 repo = "tlecomte/friture"
-asset = '^friture-.*-20250914\.AppImage$'
+asset = '^friture-.*\.AppImage$'
 dest = "~/.local/bin/friture.AppImage"
 probe = false

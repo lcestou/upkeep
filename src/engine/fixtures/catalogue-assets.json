@@ -96,8 +96,6 @@
 		"repo": "ip7z/7zip",
 		"tag": "26.06",
 		"assets": [
-			"7z2606.exe",
-			"7z2606.msi",
 			"7z2606-arm.exe",
 			"7z2606-arm64.exe",
 			"7z2606-extra.7z",
@@ -105,12 +103,14 @@
 			"7z2606-linux-arm64.tar.xz",
 			"7z2606-linux-x64.tar.xz",
 			"7z2606-linux-x86.tar.xz",
-			"7z2606-mac.tar.xz",
 			"7z2606-mac-x64.tar.xz",
+			"7z2606-mac.tar.xz",
 			"7z2606-src.7z",
 			"7z2606-src.tar.xz",
 			"7z2606-x64.exe",
 			"7z2606-x64.msi",
+			"7z2606.exe",
+			"7z2606.msi",
 			"7zr.exe",
 			"lzma2606.7z"
 		]
@@ -2611,14 +2611,14 @@
 		"repo": "cosmo0/arcade-manager",
 		"tag": "v25.1",
 		"assets": [
+			"ArcadeManager-linux-25.1.0.AppImage",
+			"ArcadeManager-linux-25.1.0_amd64.snap",
 			"ArcadeManager-linux-console.zip",
 			"ArcadeManager-macos-25.1.0-arm64.dmg",
 			"ArcadeManager-macos-console.zip",
-			"ArcadeManager-win-console.zip",
 			"ArcadeManager-win-25.1.0-win.zip",
-			"ArcadeManager-win-setup-25.1.0.exe",
-			"ArcadeManager-linux-25.1.0.AppImage",
-			"ArcadeManager-linux-25.1.0_amd64.snap"
+			"ArcadeManager-win-console.zip",
+			"ArcadeManager-win-setup-25.1.0.exe"
 		]
 	},
 	"arcdlp": {
@@ -4136,13 +4136,14 @@
 	},
 	"bambu-studio-win": {
 		"repo": "bambulab/BambuStudio",
-		"tag": "v02.09.01.70",
+		"tag": "v02.09.02.62",
 		"assets": [
-			"Bambu_Studio_mac-v02.09.01.70-20261103183404.dmg",
-			"Bambu_Studio_win-v02.09.01.70-20261103183404.exe",
-			"Bambu_Studio_win-v02.09.01.70-20261103183404.zip",
-			"BambuStudio_ubu22_v02.09.01.70-20261103183404.AppImage",
-			"BambuStudio_ubu24-v02.09.01.70-20261103183404.AppImage"
+			"BambuStudio_ubu22-v02.09.02.62-20261124164959.AppImage",
+			"BambuStudio_ubu24-v02.09.02.62-20261124164959.AppImage",
+			"Bambu_Studio_mac-v02.09.02.62-20261124164959.dmg",
+			"Bambu_Studio_win-v02.09.02.62-20261124164959.exe",
+			"Bambu_Studio_win-v02.09.02.62-20261124164959.zip",
+			"signed_dll.rar"
 		]
 	},
 	"bananatape": {
@@ -4302,14 +4303,14 @@
 		"repo": "Azure/BatchExplorer",
 		"tag": "v2.23.0-stable.1210",
 		"assets": [
-			"BatchExplorer.Setup.2.23.0-stable.1210.exe",
-			"BatchExplorer.2.23.0-stable.1210.exe",
-			"batch-explorer_2.23.0-stable.1210_amd64.deb",
 			"batch-explorer-2.23.0-stable.1210.x86_64.rpm",
-			"BatchExplorer-2.23.0-stable.1210.dmg",
-			"BatchExplorer-2.23.0-stable.1210.AppImage",
+			"batch-explorer_2.23.0-stable.1210_amd64.deb",
+			"BatchExplorer-2.23.0-stable.1210-mac.zip",
 			"BatchExplorer-2.23.0-stable.1210-win.zip",
-			"BatchExplorer-2.23.0-stable.1210-mac.zip"
+			"BatchExplorer-2.23.0-stable.1210.AppImage",
+			"BatchExplorer-2.23.0-stable.1210.dmg",
+			"BatchExplorer.2.23.0-stable.1210.exe",
+			"BatchExplorer.Setup.2.23.0-stable.1210.exe"
 		]
 	},
 	"batorrent": {
@@ -4523,27 +4524,24 @@
 	},
 	"beaver-notes": {
 		"repo": "Beaver-Notes/Beaver-Notes",
-		"tag": "4.4.0",
+		"tag": "v5.0.0",
 		"assets": [
-			"Beaver-Notes-4.4.0.AppImage",
-			"Beaver-Notes-4.4.0-arm64.AppImage",
-			"Beaver-notes-4.4.0.tar.gz",
-			"Beaver-notes-4.4.0-arm64.tar.gz",
-			"Beaver-Notes-4.4.0-portable.exe",
-			"Beaver-Notes-Setup-4.4.0.exe.blockmap",
-			"Beaver-Notes-Setup-4.4.0.exe",
-			"latest.yml",
-			"Beaver-notes-4.4.0.aarch64.rpm",
-			"Beaver-notes-4.4.0.x86_64.rpm",
-			"Beaver-Notes-4.4.0-universal.dmg.blockmap",
-			"Beaver-Notes-4.4.0-universal.dmg",
-			"Beaver-notes_4.4.0_arm64.deb",
-			"Beaver-notes_4.4.0_amd64.deb",
-			"latest-linux.yml",
-			"latest-linux-arm64.yml",
-			"Beaver-Notes-4.4.0-universal-mac.zip",
-			"Beaver.Notes-4.4.0-universal-mac.zip.blockmap",
-			"latest-mac.yml"
+			"Beaver-Notes-5.0.0-aarch64.AppImage",
+			"Beaver-Notes-5.0.0-aarch64.tar.gz",
+			"Beaver-Notes-5.0.0-aarch64.tar.gz.sig",
+			"Beaver-Notes-5.0.0-x86_64.AppImage",
+			"Beaver-Notes-5.0.0-x86_64.tar.gz",
+			"Beaver-Notes-5.0.0-x86_64.tar.gz.sig",
+			"Beaver.Notes-5.0.0-portable-windows-arm64.zip",
+			"Beaver.Notes-5.0.0-portable-windows-x64.zip",
+			"Beaver.Notes.ipa",
+			"Beaver.Notes_5.0.0_android.aab",
+			"Beaver.Notes_5.0.0_android.apk",
+			"Beaver.Notes_5.0.0_arm64-setup.exe",
+			"Beaver.Notes_5.0.0_arm64-setup.exe.sig",
+			"Beaver.Notes_5.0.0_universal.dmg",
+			"Beaver.Notes_5.0.0_x64-setup.exe",
+			"Beaver.Notes_5.0.0_x64-setup.exe.sig"
 		]
 	},
 	"bed": {
@@ -4831,38 +4829,38 @@
 	},
 	"bilisail--6": {
 		"repo": "CKopoer/BiliSail",
-		"tag": "v1.2.9+6",
+		"tag": "v1.3.2+2",
 		"assets": [
-			"BiliSail-1.2.9+6-android-arm64.apk.sha256",
-			"BiliSail-1.2.9+6-ios-arm64-unsigned.ipa",
-			"BiliSail-1.2.9+6-linux-x64.AppImage",
-			"BiliSail-1.2.9+6-ios-arm64-unsigned.ipa.sha256",
-			"BiliSail-1.2.9+6-android-arm64.apk",
-			"BiliSail-1.2.9+6-linux-x64.AppImage.sha256",
-			"BiliSail-1.2.9+6-linux-x64.flatpak",
-			"BiliSail-1.2.9+6-linux-x64.flatpak.sha256",
-			"BiliSail-1.2.9+6-macos-arm64.dmg",
-			"BiliSail-1.2.9+6-macos-arm64.dmg.sha256",
-			"BiliSail-1.2.9+6-macos-x64.dmg",
-			"BiliSail-1.2.9+6-macos-x64.dmg.sha256",
-			"BiliSail-1.2.9+6-windows-arm64.cer",
-			"BiliSail-1.2.9+6-windows-arm64.cer.sha256",
-			"BiliSail-1.2.9+6-windows-arm64.exe",
-			"BiliSail-1.2.9+6-windows-arm64.exe.sha256",
-			"BiliSail-1.2.9+6-windows-arm64.msi",
-			"BiliSail-1.2.9+6-windows-arm64.msi.sha256",
-			"BiliSail-1.2.9+6-windows-arm64.msix",
-			"BiliSail-1.2.9+6-windows-arm64.msix.sha256",
-			"BiliSail-1.2.9+6-windows-x64.cer",
-			"BiliSail-1.2.9+6-windows-x64.cer.sha256",
-			"BiliSail-1.2.9+6-windows-x64.exe",
-			"BiliSail-1.2.9+6-windows-x64.msi",
-			"BiliSail-1.2.9+6-windows-x64.exe.sha256",
-			"BiliSail-1.2.9+6-windows-x64.msi.sha256",
-			"BiliSail-1.2.9+6-windows-x64.msix",
-			"BiliSail-1.2.9+6-windows-x64.msix.sha256",
-			"BiliSail-1.2.9+6-release-bundle.zip",
-			"BiliSail-1.2.9+6-release-bundle.zip.sha256",
+			"BiliSail-1.3.2+2-android-arm64.apk",
+			"BiliSail-1.3.2+2-android-arm64.apk.sha256",
+			"BiliSail-1.3.2+2-ios-arm64-unsigned.ipa",
+			"BiliSail-1.3.2+2-ios-arm64-unsigned.ipa.sha256",
+			"BiliSail-1.3.2+2-linux-x64.AppImage",
+			"BiliSail-1.3.2+2-linux-x64.AppImage.sha256",
+			"BiliSail-1.3.2+2-linux-x64.flatpak",
+			"BiliSail-1.3.2+2-linux-x64.flatpak.sha256",
+			"BiliSail-1.3.2+2-macos-arm64.dmg",
+			"BiliSail-1.3.2+2-macos-arm64.dmg.sha256",
+			"BiliSail-1.3.2+2-macos-x64.dmg",
+			"BiliSail-1.3.2+2-macos-x64.dmg.sha256",
+			"BiliSail-1.3.2+2-release-bundle.zip",
+			"BiliSail-1.3.2+2-release-bundle.zip.sha256",
+			"BiliSail-1.3.2+2-windows-arm64.cer",
+			"BiliSail-1.3.2+2-windows-arm64.cer.sha256",
+			"BiliSail-1.3.2+2-windows-arm64.exe",
+			"BiliSail-1.3.2+2-windows-arm64.exe.sha256",
+			"BiliSail-1.3.2+2-windows-arm64.msi",
+			"BiliSail-1.3.2+2-windows-arm64.msi.sha256",
+			"BiliSail-1.3.2+2-windows-arm64.msix",
+			"BiliSail-1.3.2+2-windows-arm64.msix.sha256",
+			"BiliSail-1.3.2+2-windows-x64.cer",
+			"BiliSail-1.3.2+2-windows-x64.cer.sha256",
+			"BiliSail-1.3.2+2-windows-x64.exe",
+			"BiliSail-1.3.2+2-windows-x64.exe.sha256",
+			"BiliSail-1.3.2+2-windows-x64.msi",
+			"BiliSail-1.3.2+2-windows-x64.msi.sha256",
+			"BiliSail-1.3.2+2-windows-x64.msix",
+			"BiliSail-1.3.2+2-windows-x64.msix.sha256",
 			"THIRD_PARTY_NOTICES.md"
 		]
 	},
@@ -7845,14 +7843,14 @@
 		"repo": "checkmake/checkmake",
 		"tag": "v0.3.2",
 		"assets": [
-			"checkmake-v0.3.2.linux.amd64",
-			"checkmake.1",
 			"checkmake-v0.3.2.darwin.amd64",
 			"checkmake-v0.3.2.darwin.arm64",
 			"checkmake-v0.3.2.freebsd.amd64",
+			"checkmake-v0.3.2.linux.amd64",
 			"checkmake-v0.3.2.linux.arm64",
 			"checkmake-v0.3.2.windows.amd64.exe",
 			"checkmake-v0.3.2.windows.arm64.exe",
+			"checkmake.1",
 			"checksums.txt"
 		]
 	},
@@ -8809,18 +8807,18 @@
 	},
 	"clipshare--31": {
 		"repo": "aa2013/ClipShare",
-		"tag": "v1.5.4-downgrade-linux-glibc",
+		"tag": "v1.5.5",
 		"assets": [
-			"clipshare-1.5.4+31-setup.exe",
-			"app-arm64-v8a-release-v1.5.4.apk",
-			"app-x86_64-release-v1.5.4.apk",
-			"app-armeabi-v7a-release-v1.5.4.apk",
-			"clipshare-1.5.4+31-setup.zip",
-			"clipshare-1.5.4+31.deb",
-			"clipshare-1.5.4+31.dmg",
-			"clipshare-1.5.4+31-nosign.ipa",
-			"clipshare-1.5.4+31.AppImage",
-			"clipshare-1.5.4+31.rpm"
+			"app-arm64-v8a-release-v1.5.5.apk",
+			"app-armeabi-v7a-release-v1.5.5.apk",
+			"app-x86_64-release-v1.5.5.apk",
+			"clipshare-1.5.5+32-nosign.ipa",
+			"clipshare-1.5.5+32-setup.exe",
+			"clipshare-1.5.5+32-setup.zip",
+			"clipshare-1.5.5+32.AppImage",
+			"clipshare-1.5.5+32.deb",
+			"clipshare-1.5.5+32.dmg",
+			"clipshare-1.5.5+32.rpm"
 		]
 	},
 	"clipy": {
@@ -11576,9 +11574,9 @@
 		"repo": "Ummon/D-LAN",
 		"tag": "1.6.3",
 		"assets": [
-			"D-LAN-1.6.3-2026-10-18_14-55-x86_64.AppImage",
+			"D-LAN-1.6.3-2026-10-18_14-55-arm64.dmg",
 			"D-LAN-1.6.3-2026-10-18_14-55-Setup.exe",
-			"D-LAN-1.6.3-2026-10-18_14-55-arm64.dmg"
+			"D-LAN-1.6.3-2026-10-18_14-55-x86_64.AppImage"
 		]
 	},
 	"d2": {
@@ -12487,26 +12485,29 @@
 	},
 	"decomp-buddy": {
 		"repo": "TanookiStudios/decomp-buddy",
-		"tag": "v0.33.0",
+		"tag": "v0.34.5",
 		"assets": [
-			"Decomp.Buddy.Setup.0.33.0.exe",
-			"Decomp.Buddy.0.33.0.Portable.exe",
-			"Decomp.Buddy-0.33.0-x64.dmg",
-			"Decomp.Buddy-0.33.0-arm64.dmg",
-			"Decomp.Buddy-0.33.0.AppImage",
-			"decomp-buddy_0.33.0_amd64.deb",
-			"latest-mac.yml",
-			"latest.yml",
+			"decomp-buddy_0.34.5_amd64.deb",
+			"decomp-buddy_0.34.5_arm64.deb",
+			"Decomp.Buddy-0.34.5-arm64-mac.zip",
+			"Decomp.Buddy-0.34.5-arm64-mac.zip.blockmap",
+			"Decomp.Buddy-0.34.5-arm64.AppImage",
+			"Decomp.Buddy-0.34.5-arm64.dmg",
+			"Decomp.Buddy-0.34.5-arm64.dmg.blockmap",
+			"Decomp.Buddy-0.34.5-x64-mac.zip",
+			"Decomp.Buddy-0.34.5-x64-mac.zip.blockmap",
+			"Decomp.Buddy-0.34.5-x64.dmg",
+			"Decomp.Buddy-0.34.5-x64.dmg.blockmap",
+			"Decomp.Buddy-0.34.5-x86_64.flatpak",
+			"Decomp.Buddy-0.34.5.AppImage",
+			"Decomp.Buddy-x86_64.flatpak",
+			"Decomp.Buddy.0.34.5.Portable.exe",
+			"Decomp.Buddy.Setup.0.34.5.exe",
+			"Decomp.Buddy.Setup.0.34.5.exe.blockmap",
+			"latest-linux-arm64.yml",
 			"latest-linux.yml",
-			"Decomp.Buddy.Setup.0.33.0.exe.blockmap",
-			"Decomp.Buddy-0.33.0-arm64-mac.zip.blockmap",
-			"Decomp.Buddy-0.33.0-arm64.dmg.blockmap",
-			"Decomp.Buddy-0.33.0-x64-mac.zip.blockmap",
-			"Decomp.Buddy-0.33.0-x64.dmg.blockmap",
-			"Decomp.Buddy-0.33.0-arm64-mac.zip",
-			"Decomp.Buddy-0.33.0-x64-mac.zip",
-			"Decomp.Buddy-0.33.0-x86_64.flatpak",
-			"Decomp.Buddy-x86_64.flatpak"
+			"latest-mac.yml",
+			"latest.yml"
 		]
 	},
 	"deeix-chat": {
@@ -12534,21 +12535,20 @@
 	},
 	"deep-student": {
 		"repo": "helixnow/deep-student",
-		"tag": "v0.11.0",
+		"tag": "v0.20.17",
 		"assets": [
-			"Deep.Student_0.11.0_aarch64.app.tar.gz.sig",
-			"Deep.Student_0.11.0_amd64.deb",
-			"Deep.Student_0.11.0_aarch64.app.tar.gz",
-			"Deep.Student_0.11.0_aarch64.dmg",
-			"Deep.Student-0.11.0-1.x86_64.rpm",
-			"Deep.Student_0.11.0_amd64_x86_64.AppImage",
-			"Deep.Student_0.11.0_amd64_x86_64.AppImage.sig",
-			"Deep.Student_0.11.0_x64-setup.exe",
-			"Deep.Student_0.11.0_x64-setup.exe.sig",
-			"Deep.Student_0.11.0_x64.dmg",
-			"Deep.Student_0.11.0_x86_64.app.tar.gz",
-			"Deep.Student_0.11.0_x86_64.app.tar.gz.sig",
-			"Deep.Student_0.11.0_arm64.apk",
+			"Deep.Student_0.20.17_aarch64.app.tar.gz",
+			"Deep.Student_0.20.17_aarch64.app.tar.gz.sig",
+			"Deep.Student_0.20.17_aarch64.dmg",
+			"Deep.Student_0.20.17_amd64.deb",
+			"Deep.Student_0.20.17_arm64.apk",
+			"Deep.Student_0.20.17_x64-setup.exe",
+			"Deep.Student_0.20.17_x64-setup.exe.sig",
+			"Deep.Student_0.20.17_x86_64.app.tar.gz",
+			"Deep.Student_0.20.17_x86_64.app.tar.gz.sig",
+			"Deep.Student_0.20.17_x86_64.AppImage",
+			"Deep.Student_0.20.17_x86_64.AppImage.sig",
+			"Deep.Student_0.20.17_x86_64.dmg",
 			"latest.json"
 		]
 	},
@@ -12597,15 +12597,15 @@
 	},
 	"deepseek-harness-rc": {
 		"repo": "Zhou-Yujing114514/deepseek-harness-linux",
-		"tag": "v0.2.1-rc.2",
+		"tag": "v0.2.1-rc.4",
 		"assets": [
-			"deepseek-harness-0.2.1-rc.2-linux-x86_64.AppImage",
-			"SHA256SUMS.txt",
-			"deepseek-harness-0.2.1-rc.2-linux-x64.tar.gz",
-			"deepseek-harness-0.2.1-rc.2-linux-arm64.AppImage",
-			"deepseek-harness-0.2.1-rc.2-linux-amd64.deb",
-			"deepseek-harness-0.2.1-rc.2-linux-arm64.deb",
-			"deepseek-harness-0.2.1-rc.2-linux-arm64.tar.gz"
+			"deepseek-harness-0.2.1-rc.4-linux-amd64.deb",
+			"deepseek-harness-0.2.1-rc.4-linux-arm64.AppImage",
+			"deepseek-harness-0.2.1-rc.4-linux-arm64.deb",
+			"deepseek-harness-0.2.1-rc.4-linux-arm64.tar.gz",
+			"deepseek-harness-0.2.1-rc.4-linux-x64.tar.gz",
+			"deepseek-harness-0.2.1-rc.4-linux-x86_64.AppImage",
+			"SHA256SUMS.txt"
 		]
 	},
 	"deezerdiscordrpc": {
@@ -14791,20 +14791,20 @@
 	},
 	"dsh-x": {
 		"repo": "yyh-001/DSH-X",
-		"tag": "v0.1.26",
+		"tag": "v0.2.0",
 		"assets": [
-			"latest-linux.yml",
-			"DSH-X-0.1.26-x86_64.AppImage",
-			"DSH-X-0.1.26-amd64.deb",
-			"latest-linux-arm64.yml",
-			"DSH-X-0.1.26-arm64.deb",
-			"DSH-X-0.1.26-arm64.AppImage",
-			"DSH-Setup-0.1.26.exe",
 			"DSH-Setup.exe",
-			"DSH-Setup-0.1.26.exe.blockmap",
-			"latest.yml",
-			"DSH-X-0.1.26-x64.dmg",
-			"DSH-X-0.1.26-arm64.dmg"
+			"DSH-X-0.2.0-linux-arm64.AppImage",
+			"DSH-X-0.2.0-linux-arm64.deb",
+			"DSH-X-0.2.0-linux-x64.AppImage",
+			"DSH-X-0.2.0-linux-x64.deb",
+			"DSH-X-0.2.0-mac-arm64.dmg",
+			"DSH-X-0.2.0-mac-x64.dmg",
+			"DSH-X-0.2.0-win-x64.exe",
+			"DSH-X-0.2.0-win-x64.exe.blockmap",
+			"latest-linux-arm64.yml",
+			"latest-linux.yml",
+			"latest.yml"
 		]
 	},
 	"dshare-hid": {
@@ -15023,57 +15023,57 @@
 	},
 	"duplicati-stable-gui": {
 		"repo": "duplicati/duplicati",
-		"tag": "v2.4.1.0_stable_2026-10-29",
+		"tag": "v2.4.1.2_stable_2026-11-30",
 		"assets": [
-			"duplicati-2.4.1.0_stable_2026-10-29-win-x64-gui.zip",
-			"duplicati-2.4.1.0_stable_2026-10-29-win-x64-gui.msi",
-			"duplicati-2.4.1.0_stable_2026-10-29-win-x86-gui.zip",
-			"duplicati-2.4.1.0_stable_2026-10-29-win-x86-gui.msi",
-			"duplicati-2.4.1.0_stable_2026-10-29-win-arm64-gui.zip",
-			"duplicati-2.4.1.0_stable_2026-10-29-win-arm64-gui.msi",
-			"duplicati-2.4.1.0_stable_2026-10-29-win-x64-agent.msi",
-			"duplicati-2.4.1.0_stable_2026-10-29-win-arm64-agent.msi",
-			"duplicati-2.4.1.0_stable_2026-10-29-win-x64-agent.zip",
-			"duplicati-2.4.1.0_stable_2026-10-29-win-arm64-agent.zip",
-			"duplicati-2.4.1.0_stable_2026-10-29-linux-x64-gui.zip",
-			"duplicati-2.4.1.0_stable_2026-10-29-linux-x64-gui.deb",
-			"duplicati-2.4.1.0_stable_2026-10-29-linux-x64-gui.rpm",
-			"duplicati-2.4.1.0_stable_2026-10-29-linux-x64-gui.appimage",
-			"duplicati-2.4.1.0_stable_2026-10-29-linux-x64-cli.zip",
-			"duplicati-2.4.1.0_stable_2026-10-29-linux-x64-cli.deb",
-			"duplicati-2.4.1.0_stable_2026-10-29-linux-x64-cli.rpm",
-			"duplicati-2.4.1.0_stable_2026-10-29-linux-x64-cli.spk",
-			"duplicati-2.4.1.0_stable_2026-10-29-linux-x64-agent.zip",
-			"duplicati-2.4.1.0_stable_2026-10-29-linux-x64-agent.deb",
-			"duplicati-2.4.1.0_stable_2026-10-29-linux-x64-agent.rpm",
-			"duplicati-2.4.1.0_stable_2026-10-29-linux-arm7-gui.zip",
-			"duplicati-2.4.1.0_stable_2026-10-29-linux-arm7-gui.deb",
-			"duplicati-2.4.1.0_stable_2026-10-29-linux-arm7-gui.appimage",
-			"duplicati-2.4.1.0_stable_2026-10-29-linux-arm7-cli.zip",
-			"duplicati-2.4.1.0_stable_2026-10-29-linux-arm7-cli.deb",
-			"duplicati-2.4.1.0_stable_2026-10-29-linux-arm7-cli.spk",
-			"duplicati-2.4.1.0_stable_2026-10-29-linux-arm7-agent.zip",
-			"duplicati-2.4.1.0_stable_2026-10-29-linux-arm7-agent.deb",
-			"duplicati-2.4.1.0_stable_2026-10-29-linux-arm64-gui.zip",
-			"duplicati-2.4.1.0_stable_2026-10-29-linux-arm64-gui.deb",
-			"duplicati-2.4.1.0_stable_2026-10-29-linux-arm64-gui.rpm",
-			"duplicati-2.4.1.0_stable_2026-10-29-linux-arm64-gui.appimage",
-			"duplicati-2.4.1.0_stable_2026-10-29-linux-arm64-cli.zip",
-			"duplicati-2.4.1.0_stable_2026-10-29-linux-arm64-cli.deb",
-			"duplicati-2.4.1.0_stable_2026-10-29-linux-arm64-cli.rpm",
-			"duplicati-2.4.1.0_stable_2026-10-29-linux-arm64-cli.spk",
-			"duplicati-2.4.1.0_stable_2026-10-29-linux-arm64-agent.zip",
-			"duplicati-2.4.1.0_stable_2026-10-29-linux-arm64-agent.deb",
-			"duplicati-2.4.1.0_stable_2026-10-29-linux-arm64-agent.rpm",
-			"duplicati-2.4.1.0_stable_2026-10-29-osx-x64-gui.dmg",
-			"duplicati-2.4.1.0_stable_2026-10-29-osx-x64-gui.pkg",
-			"duplicati-2.4.1.0_stable_2026-10-29-osx-x64-agent.pkg",
-			"duplicati-2.4.1.0_stable_2026-10-29-osx-x64-cli.pkg",
-			"duplicati-2.4.1.0_stable_2026-10-29-osx-arm64-gui.dmg",
-			"duplicati-2.4.1.0_stable_2026-10-29-osx-arm64-gui.pkg",
-			"duplicati-2.4.1.0_stable_2026-10-29-osx-arm64-agent.pkg",
-			"duplicati-2.4.1.0_stable_2026-10-29-osx-arm64-cli.pkg",
-			"duplicati-2.4.1.0_stable_2026-10-29.signatures.zip"
+			"duplicati-2.4.1.2_stable_2026-11-30-linux-arm64-agent.deb",
+			"duplicati-2.4.1.2_stable_2026-11-30-linux-arm64-agent.rpm",
+			"duplicati-2.4.1.2_stable_2026-11-30-linux-arm64-agent.zip",
+			"duplicati-2.4.1.2_stable_2026-11-30-linux-arm64-cli.deb",
+			"duplicati-2.4.1.2_stable_2026-11-30-linux-arm64-cli.rpm",
+			"duplicati-2.4.1.2_stable_2026-11-30-linux-arm64-cli.spk",
+			"duplicati-2.4.1.2_stable_2026-11-30-linux-arm64-cli.zip",
+			"duplicati-2.4.1.2_stable_2026-11-30-linux-arm64-gui.appimage",
+			"duplicati-2.4.1.2_stable_2026-11-30-linux-arm64-gui.deb",
+			"duplicati-2.4.1.2_stable_2026-11-30-linux-arm64-gui.rpm",
+			"duplicati-2.4.1.2_stable_2026-11-30-linux-arm64-gui.zip",
+			"duplicati-2.4.1.2_stable_2026-11-30-linux-arm7-agent.deb",
+			"duplicati-2.4.1.2_stable_2026-11-30-linux-arm7-agent.zip",
+			"duplicati-2.4.1.2_stable_2026-11-30-linux-arm7-cli.deb",
+			"duplicati-2.4.1.2_stable_2026-11-30-linux-arm7-cli.spk",
+			"duplicati-2.4.1.2_stable_2026-11-30-linux-arm7-cli.zip",
+			"duplicati-2.4.1.2_stable_2026-11-30-linux-arm7-gui.appimage",
+			"duplicati-2.4.1.2_stable_2026-11-30-linux-arm7-gui.deb",
+			"duplicati-2.4.1.2_stable_2026-11-30-linux-arm7-gui.zip",
+			"duplicati-2.4.1.2_stable_2026-11-30-linux-x64-agent.deb",
+			"duplicati-2.4.1.2_stable_2026-11-30-linux-x64-agent.rpm",
+			"duplicati-2.4.1.2_stable_2026-11-30-linux-x64-agent.zip",
+			"duplicati-2.4.1.2_stable_2026-11-30-linux-x64-cli.deb",
+			"duplicati-2.4.1.2_stable_2026-11-30-linux-x64-cli.rpm",
+			"duplicati-2.4.1.2_stable_2026-11-30-linux-x64-cli.spk",
+			"duplicati-2.4.1.2_stable_2026-11-30-linux-x64-cli.zip",
+			"duplicati-2.4.1.2_stable_2026-11-30-linux-x64-gui.appimage",
+			"duplicati-2.4.1.2_stable_2026-11-30-linux-x64-gui.deb",
+			"duplicati-2.4.1.2_stable_2026-11-30-linux-x64-gui.rpm",
+			"duplicati-2.4.1.2_stable_2026-11-30-linux-x64-gui.zip",
+			"duplicati-2.4.1.2_stable_2026-11-30-osx-arm64-agent.pkg",
+			"duplicati-2.4.1.2_stable_2026-11-30-osx-arm64-cli.pkg",
+			"duplicati-2.4.1.2_stable_2026-11-30-osx-arm64-gui.dmg",
+			"duplicati-2.4.1.2_stable_2026-11-30-osx-arm64-gui.pkg",
+			"duplicati-2.4.1.2_stable_2026-11-30-osx-x64-agent.pkg",
+			"duplicati-2.4.1.2_stable_2026-11-30-osx-x64-cli.pkg",
+			"duplicati-2.4.1.2_stable_2026-11-30-osx-x64-gui.dmg",
+			"duplicati-2.4.1.2_stable_2026-11-30-osx-x64-gui.pkg",
+			"duplicati-2.4.1.2_stable_2026-11-30-win-arm64-agent.msi",
+			"duplicati-2.4.1.2_stable_2026-11-30-win-arm64-agent.zip",
+			"duplicati-2.4.1.2_stable_2026-11-30-win-arm64-gui.msi",
+			"duplicati-2.4.1.2_stable_2026-11-30-win-arm64-gui.zip",
+			"duplicati-2.4.1.2_stable_2026-11-30-win-x64-agent.msi",
+			"duplicati-2.4.1.2_stable_2026-11-30-win-x64-agent.zip",
+			"duplicati-2.4.1.2_stable_2026-11-30-win-x64-gui.msi",
+			"duplicati-2.4.1.2_stable_2026-11-30-win-x64-gui.zip",
+			"duplicati-2.4.1.2_stable_2026-11-30-win-x86-gui.msi",
+			"duplicati-2.4.1.2_stable_2026-11-30-win-x86-gui.zip",
+			"duplicati-2.4.1.2_stable_2026-11-30.signatures.zip"
 		]
 	},
 	"dusklight": {
@@ -19279,7 +19279,7 @@
 	"friture": {
 		"repo": "tlecomte/friture",
 		"tag": "v0.54",
-		"assets": ["friture-0.54-20250914.dmg", "friture-0.54-20250914.AppImage", "friture-0.54.msi"]
+		"assets": ["friture-0.54-20250914.AppImage", "friture-0.54-20250914.dmg", "friture-0.54.msi"]
 	},
 	"frizbee": {
 		"repo": "stacklok/frizbee",
@@ -21481,10 +21481,10 @@
 		"tag": "v0.1.0-alpha.5",
 		"assets": [
 			"gobang-0.1.0-alpha.5-arm-unknown-linux-gnueabihf.tar.gz",
-			"gobang-0.1.0-alpha.5-x86_64-unknown-linux-musl.tar.gz",
-			"gobang-0.1.0-alpha.5-x86_64-pc-windows-msvc.zip",
+			"gobang-0.1.0-alpha.5-i686-pc-windows-msvc.zip",
 			"gobang-0.1.0-alpha.5-x86_64-apple-darwin.tar.gz",
-			"gobang-0.1.0-alpha.5-i686-pc-windows-msvc.zip"
+			"gobang-0.1.0-alpha.5-x86_64-pc-windows-msvc.zip",
+			"gobang-0.1.0-alpha.5-x86_64-unknown-linux-musl.tar.gz"
 		]
 	},
 	"gobrew": {
@@ -23180,8 +23180,8 @@
 	},
 	"gssquared": {
 		"repo": "jawaidbazyar2/gssquared",
-		"tag": "v1.0.0",
-		"assets": ["gssquared-1.0.1953-Darwin.dmg", "GSSquared-x86_64.AppImage", "gssquared-1.0.1955-win64.zip"]
+		"tag": "v1.1.0",
+		"assets": ["gssquared-1.1.2072-Darwin.dmg", "gssquared-1.1.2072-Linux.AppImage", "gssquared-1.1.2072-win64.zip"]
 	},
 	"gtree": {
 		"repo": "ddddddO/gtree",
@@ -23413,14 +23413,15 @@
 	},
 	"hades": {
 		"repo": "hades-emu/Hades",
-		"tag": "v1.1.1",
+		"tag": "v1.2.0",
 		"assets": [
-			"hades-1.1.1-linux.appimage",
-			"hades-1.1.1-macos.dmg",
-			"hades-1.1.1-ubuntu-22.04.deb",
-			"hades-1.1.1-ubuntu-24.04.deb",
-			"hades-1.1.1-win-arm64.zip",
-			"hades-1.1.1-win-x64.zip"
+			"hades-1.2.0-linux-x64.appimage",
+			"hades-1.2.0-macos-arm64.dmg",
+			"hades-1.2.0-ubuntu-22.04-x64.deb",
+			"hades-1.2.0-ubuntu-24.04-x64.deb",
+			"hades-1.2.0-ubuntu-26.04-x64.deb",
+			"hades-1.2.0-win-arm64.exe",
+			"hades-1.2.0-win-x64.exe"
 		]
 	},
 	"hadolint": {
@@ -24509,23 +24510,27 @@
 	},
 	"hiddify": {
 		"repo": "hiddify/hiddify-app",
-		"tag": "v5.5.5",
+		"tag": "v5.9.15",
 		"assets": [
-			"Hiddify-Linux-x64-AppImage.AppImage",
-			"Hiddify-Windows-Setup-x64.exe",
-			"Hiddify-MacOS-Installer.pkg",
-			"Hiddify-iOS.ipa",
-			"Hiddify-Debian-x64.deb",
-			"Hiddify-Android-x86_64.apk",
-			"Hiddify-MacOS-AppStore.dmg",
-			"Hiddify-MacOS.dmg",
 			"Hiddify-Android-arm64.apk",
-			"Hiddify-MacOS-AppStore.pkg",
 			"Hiddify-Android-arm7.apk",
 			"Hiddify-Android-universal.apk",
-			"Hiddify-Linux-x64-AppImage.tar.gz",
+			"Hiddify-Android-x86_64.apk",
+			"Hiddify-Debian-arm64.deb",
+			"Hiddify-Debian-x64.deb",
+			"Hiddify-iOS.ipa",
+			"Hiddify-Linux-arm64.AppImage",
+			"Hiddify-Linux-arm64.AppImage.tar.gz",
+			"Hiddify-Linux-x64.AppImage",
+			"Hiddify-Linux-x64.AppImage.tar.gz",
+			"Hiddify-MacOS-Installer.pkg",
+			"Hiddify-MacOS.dmg",
+			"Hiddify-rpm-arm64.rpm",
+			"Hiddify-rpm-x64.rpm",
 			"Hiddify-Windows-Portable-x64.zip",
-			"Hiddify-Windows-Setup-x64.Msix"
+			"Hiddify-Windows-Setup-x64.exe",
+			"Hiddify-Windows-Setup-x64.Msix",
+			"install.sh"
 		]
 	},
 	"hide-me": {
@@ -26190,14 +26195,28 @@
 	},
 	"ipollowork": {
 		"repo": "Devin-AXIS/iPolloWork",
-		"tag": "v0.50.36",
+		"tag": "v1.0.23",
 		"assets": [
-			"ipollowork-linux-x86_64-0.50.36.AppImage",
-			"ipollowork-linux-arm64-0.50.36.AppImage",
-			"ipollowork-win-x64-0.50.36.exe",
-			"ipollowork-mac-arm64-0.50.36.dmg",
-			"ipollowork-win-arm64-0.50.36.exe",
-			"ipollowork-mac-x64-0.50.36.dmg"
+			"desktop-upgrade-qualification.json",
+			"iPollo-1.0.23-mac-arm64.zip",
+			"iPollo-1.0.23-mac-arm64.zip.blockmap",
+			"iPollo-1.0.23-mac-x64.zip",
+			"iPollo-1.0.23-mac-x64.zip.blockmap",
+			"IPOLLO-SHA256SUMS.txt",
+			"ipollowork-linux-x86_64-1.0.23.AppImage",
+			"ipollowork-linux-x86_64-latest.AppImage",
+			"ipollowork-mac-arm64-1.0.23.dmg",
+			"ipollowork-mac-arm64-latest.dmg",
+			"ipollowork-mac-x64-1.0.23.dmg",
+			"ipollowork-mac-x64-latest.dmg",
+			"ipollowork-win-x64-1.0.23-unsigned.exe",
+			"ipollowork-win-x64-1.0.23-unsigned.exe.blockmap",
+			"ipollowork-win-x64-1.0.23.exe",
+			"ipollowork-win-x64-latest.exe",
+			"mac-arm64-release.json",
+			"mac-x64-release.json",
+			"stable-mac.yml",
+			"stable.yml"
 		]
 	},
 	"iptv-checker-lin": {
@@ -28021,26 +28040,28 @@
 	},
 	"kelivo--85": {
 		"repo": "Chevey339/kelivo",
-		"tag": "v1.3.5",
+		"tag": "v1.3.8",
 		"assets": [
-			"Kelivo_linux_1.3.5+85.tar.gz",
-			"Kelivo_linux_1.3.5+85_amd64.deb",
-			"Kelivo_linux_1.3.5+85.rpm",
-			"Kelivo-1.3.5+85-x86_64.AppImage",
-			"Kelivo_linux_1.3.5+85-NoImpeller.tar.gz",
-			"Kelivo-1.3.5+85-NoImpeller-x86_64.AppImage",
-			"Kelivo_linux_1.3.5+85-NoImpeller.rpm",
-			"Kelivo_linux_1.3.5+85-NoImpeller_amd64.deb",
-			"Kelivo_macos_1.3.5+85.dmg",
-			"Kelivo_ios_1.3.5+85.ipa",
-			"Kelivo_android_1.3.5+85_armeabi-v7a.apk",
-			"Kelivo_android_1.3.5+85_arm64-v8a.apk",
-			"Kelivo_android_1.3.5+85_x86_64.apk",
-			"Kelivo_macos_1.3.5+85-NoImpeller.dmg",
-			"Kelivo_windows_1.3.5+85-NoImpeller_setup.exe",
-			"Kelivo_windows_1.3.5+85-NoImpeller.zip",
-			"Kelivo_windows_1.3.5+85.zip",
-			"Kelivo_windows_1.3.5+85_setup.exe"
+			"Kelivo-1.3.8+91-NoImpeller-x86_64.AppImage",
+			"Kelivo-1.3.8+91-x86_64.AppImage",
+			"Kelivo_android_1.3.8+91_arm64-v8a.apk",
+			"Kelivo_android_1.3.8+91_armeabi-v7a.apk",
+			"Kelivo_android_1.3.8+91_x86_64.apk",
+			"Kelivo_ios_1.3.8+91.ipa",
+			"Kelivo_linux_1.3.8+91-NoImpeller.rpm",
+			"Kelivo_linux_1.3.8+91-NoImpeller.tar.gz",
+			"Kelivo_linux_1.3.8+91-NoImpeller_amd64.deb",
+			"Kelivo_linux_1.3.8+91-NoImpeller_arm64.deb",
+			"Kelivo_linux_1.3.8+91.rpm",
+			"Kelivo_linux_1.3.8+91.tar.gz",
+			"Kelivo_linux_1.3.8+91_amd64.deb",
+			"Kelivo_linux_1.3.8+91_arm64.deb",
+			"Kelivo_macos_1.3.8+91-NoImpeller.dmg",
+			"Kelivo_macos_1.3.8+91.dmg",
+			"Kelivo_windows_1.3.8+91-NoImpeller.zip",
+			"Kelivo_windows_1.3.8+91-NoImpeller_setup.exe",
+			"Kelivo_windows_1.3.8+91.zip",
+			"Kelivo_windows_1.3.8+91_setup.exe"
 		]
 	},
 	"kensaku": {
@@ -30365,25 +30386,27 @@
 	},
 	"lampa": {
 		"repo": "Kolovatoff/lampa-desktop",
-		"tag": "v1.7.0",
+		"tag": "v1.8.0",
 		"assets": [
+			"lampa-1.8.0-arm64-setup.exe",
+			"lampa-1.8.0-arm64-setup.exe.blockmap",
+			"lampa-1.8.0-arm64.dmg",
+			"lampa-1.8.0-arm64.dmg.blockmap",
+			"lampa-1.8.0-arm64.zip.blockmap",
+			"lampa-1.8.0-setup.exe",
+			"lampa-1.8.0-setup.exe.blockmap",
+			"lampa-1.8.0-x64-setup.exe",
+			"lampa-1.8.0-x64-setup.exe.blockmap",
+			"lampa-1.8.0-x64.dmg",
+			"lampa-1.8.0-x64.dmg.blockmap",
+			"lampa-1.8.0-x64.zip.blockmap",
+			"lampa-1.8.0-x86_64.AppImage",
+			"lampa-1.8.0.aarch64.rpm",
+			"lampa-1.8.0.x86_64.rpm",
+			"lampa_1.8.0_amd64.deb",
+			"lampa_1.8.0_arm64.deb",
 			"latest-linux.yml",
-			"lampa-x86_64-1.7.0.AppImage",
-			"lampa-amd64-1.7.0.deb",
-			"lampa-arm64-1.7.0.deb",
-			"lampa-x86_64-1.7.0.rpm",
-			"lampa-arm64-1.7.0.dmg",
-			"lampa-aarch64-1.7.0.rpm",
-			"lampa-arm64-1.7.0.dmg.blockmap",
 			"latest-mac.yml",
-			"lampa-x64-1.7.0.dmg",
-			"lampa-x64-1.7.0.dmg.blockmap",
-			"lampa-x64-1.7.0.exe",
-			"lampa-arm64-1.7.0.exe",
-			"lampa-1.7.0.exe.blockmap",
-			"lampa-arm64-1.7.0.exe.blockmap",
-			"lampa-1.7.0.exe",
-			"lampa-x64-1.7.0.exe.blockmap",
 			"latest.yml"
 		]
 	},
@@ -31403,13 +31426,13 @@
 		"repo": "wangdabaoqq/LinJun",
 		"tag": "v1.0.7-beta.1",
 		"assets": [
-			"LinJun-1.0.7-beta.1-x86_64.AppImage",
-			"LinJun-1.0.7-beta.1-arm64.deb",
-			"LinJun-1.0.7-beta.1-x64.zip",
-			"LinJun-1.0.7-beta.1-x64.exe",
-			"LinJun-1.0.7-beta.1-arm64.zip",
 			"LinJun-1.0.7-beta.1-amd64.deb",
-			"LinJun-1.0.7-beta.1-arm64.AppImage"
+			"LinJun-1.0.7-beta.1-arm64.AppImage",
+			"LinJun-1.0.7-beta.1-arm64.deb",
+			"LinJun-1.0.7-beta.1-arm64.zip",
+			"LinJun-1.0.7-beta.1-x64.exe",
+			"LinJun-1.0.7-beta.1-x64.zip",
+			"LinJun-1.0.7-beta.1-x86_64.AppImage"
 		]
 	},
 	"linkerd2-cli": {
@@ -31618,29 +31641,29 @@
 	},
 	"listmonk": {
 		"repo": "knadh/listmonk",
-		"tag": "v7.0.0-beta.2",
+		"tag": "v7.0.0-beta.3",
 		"assets": [
-			"listmonk_7.0.0-beta.2_linux_amd64.tar.gz",
-			"listmonk_7.0.0-beta.2_linux_armv7.tar.gz",
-			"listmonk_7.0.0-beta.2_freebsd_amd64.tar.gz",
-			"listmonk_7.0.0-beta.2_freebsd_armv7.tar.gz",
-			"listmonk_7.0.0-beta.2_openbsd_arm64.tar.gz",
-			"listmonk_7.0.0-beta.2_openbsd_armv6.tar.gz",
-			"listmonk_7.0.0-beta.2_openbsd_armv7.tar.gz",
-			"listmonk_7.0.0-beta.2_linux_armv6.tar.gz",
-			"listmonk_7.0.0-beta.2_openbsd_amd64.tar.gz",
-			"listmonk_7.0.0-beta.2_netbsd_amd64.tar.gz",
-			"listmonk_7.0.0-beta.2_netbsd_arm64.tar.gz",
-			"listmonk_7.0.0-beta.2_netbsd_armv6.tar.gz",
-			"listmonk_7.0.0-beta.2_windows_arm64.tar.gz",
-			"listmonk_7.0.0-beta.2_darwin_amd64.tar.gz",
-			"listmonk_7.0.0-beta.2_darwin_arm64.tar.gz",
-			"listmonk_7.0.0-beta.2_freebsd_arm64.tar.gz",
-			"listmonk_7.0.0-beta.2_freebsd_armv6.tar.gz",
-			"listmonk_7.0.0-beta.2_linux_arm64.tar.gz",
-			"listmonk_7.0.0-beta.2_windows_amd64.tar.gz",
-			"listmonk_7.0.0-beta.2_netbsd_armv7.tar.gz",
-			"listmonk_7.0.0-beta.2_checksums.txt"
+			"listmonk_7.0.0-beta.3_checksums.txt",
+			"listmonk_7.0.0-beta.3_darwin_amd64.tar.gz",
+			"listmonk_7.0.0-beta.3_darwin_arm64.tar.gz",
+			"listmonk_7.0.0-beta.3_freebsd_amd64.tar.gz",
+			"listmonk_7.0.0-beta.3_freebsd_arm64.tar.gz",
+			"listmonk_7.0.0-beta.3_freebsd_armv6.tar.gz",
+			"listmonk_7.0.0-beta.3_freebsd_armv7.tar.gz",
+			"listmonk_7.0.0-beta.3_linux_amd64.tar.gz",
+			"listmonk_7.0.0-beta.3_linux_arm64.tar.gz",
+			"listmonk_7.0.0-beta.3_linux_armv6.tar.gz",
+			"listmonk_7.0.0-beta.3_linux_armv7.tar.gz",
+			"listmonk_7.0.0-beta.3_netbsd_amd64.tar.gz",
+			"listmonk_7.0.0-beta.3_netbsd_arm64.tar.gz",
+			"listmonk_7.0.0-beta.3_netbsd_armv6.tar.gz",
+			"listmonk_7.0.0-beta.3_netbsd_armv7.tar.gz",
+			"listmonk_7.0.0-beta.3_openbsd_amd64.tar.gz",
+			"listmonk_7.0.0-beta.3_openbsd_arm64.tar.gz",
+			"listmonk_7.0.0-beta.3_openbsd_armv6.tar.gz",
+			"listmonk_7.0.0-beta.3_openbsd_armv7.tar.gz",
+			"listmonk_7.0.0-beta.3_windows_amd64.tar.gz",
+			"listmonk_7.0.0-beta.3_windows_arm64.tar.gz"
 		]
 	},
 	"litefin": {
@@ -32865,20 +32888,20 @@
 	},
 	"mah": {
 		"repo": "ffalt/mah",
-		"tag": "v2.1.1",
+		"tag": "v2.1.2",
 		"assets": [
-			"webapp-mah-2_1_1.zip",
-			"macos-mah-2_1_1-aarch64.dmg",
-			"win-mah-2_1_1-x64.msi",
-			"win-mah-2_1_1-x64.exe",
-			"linux-mah-2_1_1-x86_64.rpm",
-			"linux-mah-2_1_1-amd64.deb",
-			"linux-mah-2_1_1-amd64.AppImage",
-			"linux-mah-2_1_1-amd64.AppImage.zsync",
-			"android-mah-2_1_1-arm64.apk",
-			"android-mah-2_1_1-arm.apk",
-			"android-mah-2_1_1-x86_64.apk",
-			"android-mah-2_1_1-x86.apk"
+			"android-mah-2_1_2-arm.apk",
+			"android-mah-2_1_2-arm64.apk",
+			"android-mah-2_1_2-x86.apk",
+			"android-mah-2_1_2-x86_64.apk",
+			"linux-mah-2_1_2-amd64.AppImage",
+			"linux-mah-2_1_2-amd64.AppImage.zsync",
+			"linux-mah-2_1_2-amd64.deb",
+			"linux-mah-2_1_2-x86_64.rpm",
+			"macos-mah-2_1_2-aarch64.dmg",
+			"webapp-mah-2_1_2.zip",
+			"win-mah-2_1_2-x64.exe",
+			"win-mah-2_1_2-x64.msi"
 		]
 	},
 	"mahjong-utils-app": {
@@ -33596,17 +33619,17 @@
 	},
 	"materializr": {
 		"repo": "materializr-cad/materializr",
-		"tag": "v1.7.7",
+		"tag": "v1.8.0",
 		"assets": [
-			"materializr-1.7.7-vc53-x86_64.apk",
-			"materializr-1.7.7-vc53-arm64-v8a.apk",
-			"Materializr-1.7.7-arm64.dmg",
-			"Materializr-x86_64.AppImage",
-			"Materializr-x86_64.AppImage.zsync",
-			"Materializr-windows-x64.zip",
-			"Materializr-Setup.exe",
-			"Materializr-aarch64.AppImage",
-			"Materializr-aarch64.AppImage.zsync"
+			"Materializr-1.8.0-aarch64.AppImage",
+			"Materializr-1.8.0-aarch64.AppImage.zsync",
+			"Materializr-1.8.0-arm64.dmg",
+			"Materializr-1.8.0-Setup.exe",
+			"materializr-1.8.0-vc57-arm64-v8a.apk",
+			"materializr-1.8.0-vc57-x86_64.apk",
+			"Materializr-1.8.0-windows-x64.zip",
+			"Materializr-1.8.0-x86_64.AppImage",
+			"Materializr-1.8.0-x86_64.AppImage.zsync"
 		]
 	},
 	"matlivre": {
@@ -34012,8 +34035,8 @@
 			"MediaElch_linux_2.12.0_2024-10-13_git-8032465.AppImage",
 			"MediaElch_macOS_10_Qt5_2.12.0_2024-10-13_git-80324653.dmg",
 			"MediaElch_macOS_11_or_later_Qt6_2.12.0_2024-10-13_git-80324653.dmg",
-			"MediaElch_win_7_8_Qt5_2.12.0_2024-10-13_git-80324653.zip",
-			"MediaElch_win_10_or_later_Qt6_2.12.0_2024-10-13_git-80324653.zip"
+			"MediaElch_win_10_or_later_Qt6_2.12.0_2024-10-13_git-80324653.zip",
+			"MediaElch_win_7_8_Qt5_2.12.0_2024-10-13_git-80324653.zip"
 		]
 	},
 	"mediaharbor": {
@@ -35226,22 +35249,22 @@
 	},
 	"mithka": {
 		"repo": "iebb/mithka",
-		"tag": "v1.12.8",
+		"tag": "v1.14.4",
 		"assets": [
-			"release-manifest.json",
-			"mithka-1.12.8-20261115-windows-x64.zip",
-			"mithka-1.12.8-20261115-windows-arm64-setup.exe",
-			"mithka-1.12.8-20261115-ohos-arm64.hap",
-			"mithka-1.12.8-20261115-linux-x64.AppImage",
-			"mithka-1.12.8-20261115-macos-x64.zip",
-			"mithka-1.12.8-20261115-windows-arm64.zip",
-			"mithka-1.12.8-20261115-windows-x64-setup.exe",
-			"mithka-1.12.8-20261115-macos-arm64.zip",
-			"mithka-1.12.8-20261115-linux-x64.tar.gz",
-			"mithka-1.12.8-20261115-linux-arm64.tar.gz",
-			"mithka-1.12.8-20261115-linux-arm64.AppImage",
-			"mithka-1.12.8-20261115-android-arm64-v8a.apk",
-			"mithka-1.12.8-20261115-android-armeabi-v7a.apk"
+			"mithka-1.14.4-20261201-android-arm64-v8a.apk",
+			"mithka-1.14.4-20261201-android-armeabi-v7a.apk",
+			"mithka-1.14.4-20261201-linux-arm64.AppImage",
+			"mithka-1.14.4-20261201-linux-arm64.tar.gz",
+			"mithka-1.14.4-20261201-linux-x64.AppImage",
+			"mithka-1.14.4-20261201-linux-x64.tar.gz",
+			"mithka-1.14.4-20261201-macos-arm64.zip",
+			"mithka-1.14.4-20261201-macos-x64.zip",
+			"mithka-1.14.4-20261201-ohos-arm64.hap",
+			"mithka-1.14.4-20261201-windows-arm64-setup.exe",
+			"mithka-1.14.4-20261201-windows-arm64.zip",
+			"mithka-1.14.4-20261201-windows-x64-setup.exe",
+			"mithka-1.14.4-20261201-windows-x64.zip",
+			"release-manifest.json"
 		]
 	},
 	"mixctl": {
@@ -36695,13 +36718,13 @@
 		"tag": "v4.7.7",
 		"assets": [
 			"checksums.sha256.txt",
-			"MuseScore-Studio-4.7.7.261109195.dmg",
+			"MuseScore-Studio-4.7.7.261109195-aarch64.AppImage",
+			"MuseScore-Studio-4.7.7.261109195-aarch64.AppImage.zsync",
+			"MuseScore-Studio-4.7.7.261109195-x86_64.AppImage",
+			"MuseScore-Studio-4.7.7.261109195-x86_64.AppImage.zsync",
 			"MuseScore-Studio-4.7.7.261109195-x86_64.msi",
 			"MuseScore-Studio-4.7.7.261109195-x86_64.paf.exe",
-			"MuseScore-Studio-4.7.7.261109195-x86_64.AppImage.zsync",
-			"MuseScore-Studio-4.7.7.261109195-x86_64.AppImage",
-			"MuseScore-Studio-4.7.7.261109195-aarch64.AppImage",
-			"MuseScore-Studio-4.7.7.261109195-aarch64.AppImage.zsync"
+			"MuseScore-Studio-4.7.7.261109195.dmg"
 		]
 	},
 	"music-assistant": {
@@ -38417,12 +38440,12 @@
 			"app-release.apk.sha1",
 			"app-x86_64-release.apk",
 			"app-x86_64-release.apk.sha1",
-			"nostrmo_linux.zip",
-			"nostrmo_windows.zip",
 			"nostrmo-3.5.1+37-linux.AppImage",
 			"nostrmo-3.5.1+37-linux.deb",
 			"nostrmo-3.5.1+37-linux.rpm",
-			"Nostrmo.dmg"
+			"Nostrmo.dmg",
+			"nostrmo_linux.zip",
+			"nostrmo_windows.zip"
 		]
 	},
 	"nota": {
@@ -39099,9 +39122,9 @@
 		"repo": "nxshell/nxshell",
 		"tag": "v1.9.3",
 		"assets": [
-			"NxShell-x64-win-1.9.3-202303220723.exe",
-			"NxShell-x64-mac-1.9.3-202303220833.dmg",
 			"NxShell-amd64-linux-1.9.3-202303220832.deb",
+			"NxShell-x64-mac-1.9.3-202303220833.dmg",
+			"NxShell-x64-win-1.9.3-202303220723.exe",
 			"NxShell-x86_64-linux-1.9.3-202303220832.AppImage"
 		]
 	},
@@ -39211,8 +39234,13 @@
 	},
 	"nyxt": {
 		"repo": "atlas-engineer/nyxt",
-		"tag": "4.0.0",
-		"assets": ["Linux-Nyxt-x86_64.tar.gz", "macOS-Nyxt.app.tar.gz"]
+		"tag": "5.1.0",
+		"assets": [
+			"Nyxt-5.1.0-macOS-arm64.app.tar.gz",
+			"nyxt-5.1.0-ocicl.tar.gz",
+			"Nyxt-5.1.0-x86_64.AppImage",
+			"Nyxt-5.1.0-x86_64.flatpak"
+		]
 	},
 	"oauth2c": {
 		"repo": "SecureAuthCorp/oauth2c",
@@ -39633,39 +39661,39 @@
 	},
 	"omniget": {
 		"repo": "OpenSelena/libreget",
-		"tag": "v0.16.6",
+		"tag": "v1.0.0",
 		"assets": [
-			"OmniGet_0.16.6_arm64.deb",
-			"OmniGet_0.16.6_arm64.deb.sig",
-			"OmniGet-0.16.6-1.aarch64.rpm",
-			"OmniGet-0.16.6-1.aarch64.rpm.sig",
-			"OmniGet_0.16.6_aarch64.AppImage",
-			"OmniGet_0.16.6_aarch64.AppImage.sig",
-			"OmniGet_0.16.6_aarch64.AppImage.zsync",
-			"OmniGet_0.16.6_amd64.deb",
-			"OmniGet_0.16.6_amd64.deb.sig",
-			"OmniGet-0.16.6-1.x86_64.rpm",
-			"OmniGet-0.16.6-1.x86_64.rpm.sig",
-			"OmniGet_0.16.6_amd64.AppImage",
-			"OmniGet_0.16.6_amd64.AppImage.sig",
-			"OmniGet_0.16.6_amd64.AppImage.zsync",
-			"omniget-cli-0.16.6-x86_64-unknown-linux-gnu.tar.gz",
-			"OmniGet_0.16.6_x64_en-US.msi",
-			"OmniGet_0.16.6_x64_en-US.msi.sig",
-			"OmniGet_0.16.6_x64-setup.exe",
-			"OmniGet_0.16.6_x64-setup.exe.sig",
-			"omniget_0.16.6_x64-portable.exe",
-			"OmniGet_0.16.6_x64.dmg",
-			"OmniGet_0.16.6_x64.app.tar.gz",
-			"OmniGet_0.16.6_x64.app.tar.gz.sig",
-			"omniget-cli-0.16.6-x86_64-pc-windows-msvc.zip",
-			"omniget-cli-0.16.6-x86_64-apple-darwin.tar.gz",
-			"OmniGet_0.16.6_aarch64.dmg",
-			"OmniGet_0.16.6_aarch64.app.tar.gz",
-			"OmniGet_0.16.6_aarch64.app.tar.gz.sig",
-			"omniget-cli-0.16.6-aarch64-apple-darwin.tar.gz",
 			"latest.json",
-			"omniget-chrome-extension-v0.16.6.zip"
+			"LibreGet-1.0.0-1.aarch64.rpm",
+			"LibreGet-1.0.0-1.aarch64.rpm.sig",
+			"LibreGet-1.0.0-1.x86_64.rpm",
+			"LibreGet-1.0.0-1.x86_64.rpm.sig",
+			"libreget-chrome-extension-v1.0.0.zip",
+			"libreget-cli-1.0.0-aarch64-apple-darwin.tar.gz",
+			"libreget-cli-1.0.0-x86_64-apple-darwin.tar.gz",
+			"libreget-cli-1.0.0-x86_64-pc-windows-msvc.zip",
+			"libreget-cli-1.0.0-x86_64-unknown-linux-gnu.tar.gz",
+			"LibreGet_1.0.0_aarch64.app.tar.gz",
+			"LibreGet_1.0.0_aarch64.app.tar.gz.sig",
+			"LibreGet_1.0.0_aarch64.AppImage",
+			"LibreGet_1.0.0_aarch64.AppImage.sig",
+			"LibreGet_1.0.0_aarch64.AppImage.zsync",
+			"LibreGet_1.0.0_aarch64.dmg",
+			"LibreGet_1.0.0_amd64.AppImage",
+			"LibreGet_1.0.0_amd64.AppImage.sig",
+			"LibreGet_1.0.0_amd64.AppImage.zsync",
+			"LibreGet_1.0.0_amd64.deb",
+			"LibreGet_1.0.0_amd64.deb.sig",
+			"LibreGet_1.0.0_arm64.deb",
+			"LibreGet_1.0.0_arm64.deb.sig",
+			"libreget_1.0.0_x64-portable.exe",
+			"LibreGet_1.0.0_x64-setup.exe",
+			"LibreGet_1.0.0_x64-setup.exe.sig",
+			"LibreGet_1.0.0_x64.app.tar.gz",
+			"LibreGet_1.0.0_x64.app.tar.gz.sig",
+			"LibreGet_1.0.0_x64.dmg",
+			"LibreGet_1.0.0_x64_en-US.msi",
+			"LibreGet_1.0.0_x64_en-US.msi.sig"
 		]
 	},
 	"omnipanel": {
@@ -41883,23 +41911,23 @@
 	},
 	"owncloud": {
 		"repo": "owncloud/client",
-		"tag": "v7.1.1",
+		"tag": "v7.2.0",
 		"assets": [
-			"ownCloud-7.1.1.19543.x64.GPO.msi",
-			"ownCloud-7.1.1.19543.x64.msi",
-			"ownCloud-7.1.1.19543-arm64.pkg",
-			"ownCloud-7.1.1.19543-arm64.pkg.tbz",
-			"ownCloud-7.1.1.19543-arm64.pkg.tbz.eddsa.sig",
-			"ownCloud-7.1.1.19543-arm64.pkg.tbz.sig",
-			"ownCloud-7.1.1.19543-x86_64.pkg",
-			"ownCloud-7.1.1.19543-x86_64.pkg.tbz",
-			"ownCloud-7.1.1.19543-x86_64.pkg.tbz.eddsa.sig",
-			"ownCloud-7.1.1.19543-x86_64.pkg.tbz.sig",
-			"ownCloud-7.1.1.19543-x86_64.AppImage",
-			"ownCloud-7.1.1.19543-x86_64.AppImage.sha256",
-			"ownCloud-7.1.1.19543-x86_64.AppImage.zsync",
-			"owncloud-client_7.1.1.19543_amd64.deb",
-			"owncloud-client_7.1.1.19543_x86_64.rpm"
+			"ownCloud-7.2.0.20063-arm64.pkg",
+			"ownCloud-7.2.0.20063-arm64.pkg.tbz",
+			"ownCloud-7.2.0.20063-arm64.pkg.tbz.eddsa.sig",
+			"ownCloud-7.2.0.20063-arm64.pkg.tbz.sig",
+			"ownCloud-7.2.0.20063-x86_64.AppImage",
+			"ownCloud-7.2.0.20063-x86_64.AppImage.sha256.txt",
+			"ownCloud-7.2.0.20063-x86_64.AppImage.zsync",
+			"ownCloud-7.2.0.20063-x86_64.pkg",
+			"ownCloud-7.2.0.20063-x86_64.pkg.tbz",
+			"ownCloud-7.2.0.20063-x86_64.pkg.tbz.eddsa.sig",
+			"ownCloud-7.2.0.20063-x86_64.pkg.tbz.sig",
+			"ownCloud-7.2.0.20063.x64.GPO.msi",
+			"ownCloud-7.2.0.20063.x64.msi",
+			"owncloud-client_7.2.0.20063_amd64.deb",
+			"owncloud-client_7.2.0.20063_x86_64.rpm"
 		]
 	},
 	"oxidedock": {
@@ -44569,28 +44597,30 @@
 	},
 	"plexo-rc": {
 		"repo": "anmolkapil/plexo",
-		"tag": "v1.0.0-rc.15",
+		"tag": "v1.0.0",
 		"assets": [
-			"plexo-1.0.0-rc.15-setup.exe",
-			"plexo-1.0.0-rc.15-x86_64.AppImage",
-			"plexo-1.0.0-rc.15-arm64.AppImage",
-			"plexo-1.0.0-rc.15.aarch64.rpm",
-			"plexo-1.0.0-rc.15.x86_64.rpm",
-			"plexo_1.0.0-rc.15_amd64.deb",
-			"plexo_1.0.0-rc.15_arm64.deb",
 			"latest-linux-arm64.yml",
 			"latest-linux.yml",
-			"latest.yml",
-			"plexo-1.0.0-rc.15-setup.exe.blockmap",
-			"plexo-1.0.0-rc.15-arm64.dmg.blockmap",
-			"plexo-1.0.0-rc.15-arm64.dmg",
-			"plexo-1.0.0-rc.15-x64.dmg",
-			"plexo-1.0.0-rc.15-x64.dmg.blockmap",
 			"latest-mac.yml",
-			"plexo-1.0.0-rc.15-arm64-mac.zip.blockmap",
-			"plexo-1.0.0-rc.15-arm64-mac.zip",
-			"plexo-1.0.0-rc.15-x64-mac.zip",
-			"plexo-1.0.0-rc.15-x64-mac.zip.blockmap"
+			"latest.yml",
+			"plexo-1.0.0-arm64-mac.zip",
+			"plexo-1.0.0-arm64-mac.zip.blockmap",
+			"plexo-1.0.0-arm64.AppImage",
+			"plexo-1.0.0-arm64.dmg",
+			"plexo-1.0.0-arm64.dmg.blockmap",
+			"plexo-1.0.0-arm64.tar.gz",
+			"plexo-1.0.0-setup.exe",
+			"plexo-1.0.0-setup.exe.blockmap",
+			"plexo-1.0.0-x64-mac.zip",
+			"plexo-1.0.0-x64-mac.zip.blockmap",
+			"plexo-1.0.0-x64.dmg",
+			"plexo-1.0.0-x64.dmg.blockmap",
+			"plexo-1.0.0-x64.tar.gz",
+			"plexo-1.0.0-x86_64.AppImage",
+			"plexo-1.0.0.aarch64.rpm",
+			"plexo-1.0.0.x86_64.rpm",
+			"plexo_1.0.0_amd64.deb",
+			"plexo_1.0.0_arm64.deb"
 		]
 	},
 	"plotjuggler": {
@@ -45055,26 +45085,29 @@
 	},
 	"pond": {
 		"repo": "raphaelsalaja/pond",
-		"tag": "v2.6.0",
+		"tag": "v2.8.4",
 		"assets": [
-			"Pond-2.6.0.AppImage",
-			"Pond-2.6.0.deb",
+			"latest-linux-arm64.yml",
 			"latest-linux.yml",
-			"Pond-2.6.0-x64.exe.blockmap",
-			"Pond-2.6.0-x64.exe",
-			"latest.yml",
-			"Pond-2.6.0-x64.dmg",
-			"Pond-2.6.0-x64.dmg.blockmap",
-			"Pond-2.6.0-x64.zip",
-			"Pond-2.6.0-x64.zip.blockmap",
-			"Pond-2.6.0-arm64.dmg",
-			"Pond-2.6.0-arm64.dmg.blockmap",
-			"Pond-2.6.0-arm64.zip",
-			"Pond-2.6.0-arm64.zip.blockmap",
 			"latest-mac.yml",
-			"pond-extension-2.6.0-sources.zip",
-			"pond-extension-2.6.0-firefox.zip",
-			"pond-extension-2.6.0-chrome.zip"
+			"latest.yml",
+			"Pond-2.8.4-arm64.AppImage",
+			"Pond-2.8.4-arm64.deb",
+			"Pond-2.8.4-arm64.dmg",
+			"Pond-2.8.4-arm64.dmg.blockmap",
+			"Pond-2.8.4-arm64.zip",
+			"Pond-2.8.4-arm64.zip.blockmap",
+			"Pond-2.8.4-x64.AppImage",
+			"Pond-2.8.4-x64.deb",
+			"Pond-2.8.4-x64.dmg",
+			"Pond-2.8.4-x64.dmg.blockmap",
+			"Pond-2.8.4-x64.exe",
+			"Pond-2.8.4-x64.exe.blockmap",
+			"Pond-2.8.4-x64.zip",
+			"Pond-2.8.4-x64.zip.blockmap",
+			"pond-extension-2.8.4-chrome.zip",
+			"pond-extension-2.8.4-firefox.zip",
+			"pond-extension-2.8.4-sources.zip"
 		]
 	},
 	"pong": {
@@ -46063,21 +46096,21 @@
 	},
 	"proxy-crab-t": {
 		"repo": "Yricky/proxycrab",
-		"tag": "v1.2.0",
+		"tag": "v1.3.0",
 		"assets": [
-			"proxycrab-cli-macos-x64-v1.2.0.tar.gz",
-			"proxy-crab-t_1.2.0_arm64-setup.exe",
-			"proxycrab-cli-macos-aarch64-v1.2.0.tar.gz",
-			"proxy-crab-t_1.2.0_aarch64.AppImage",
-			"proxy-crab-t_1.2.0_amd64.AppImage",
-			"proxy-crab-t_1.2.0_x64.dmg",
-			"proxycrab-cli-linux-aarch64-v1.2.0.tar.gz",
-			"proxycrab-cli-windows-x64-v1.2.0.zip",
-			"proxy-crab-t_1.2.0_aarch64.dmg",
-			"proxycrab-cli-windows-aarch64-v1.2.0.zip",
-			"proxycrab-cli-linux-x64-v1.2.0.tar.gz",
-			"proxy-crab-t_1.2.0_x64-setup.exe",
-			"proxy-crab-t_1.2.0_x64_en-US.msi"
+			"proxycrab-cli-linux-aarch64-v1.3.0.tar.gz",
+			"proxycrab-cli-linux-x64-v1.3.0.tar.gz",
+			"proxycrab-cli-macos-aarch64-v1.3.0.tar.gz",
+			"proxycrab-cli-macos-x64-v1.3.0.tar.gz",
+			"proxycrab-cli-windows-aarch64-v1.3.0.zip",
+			"proxycrab-cli-windows-x64-v1.3.0.zip",
+			"ProxyCrab_1.3.0_aarch64.AppImage",
+			"ProxyCrab_1.3.0_aarch64.dmg",
+			"ProxyCrab_1.3.0_amd64.AppImage",
+			"ProxyCrab_1.3.0_arm64-setup.exe",
+			"ProxyCrab_1.3.0_x64-setup.exe",
+			"ProxyCrab_1.3.0_x64.dmg",
+			"ProxyCrab_1.3.0_x64_en-US.msi"
 		]
 	},
 	"proxyman": {
@@ -46432,15 +46465,15 @@
 		"repo": "qelectrotech/qelectrotech-source-mirror",
 		"tag": "0.100",
 		"assets": [
-			"qelectrotech-0.100.0-r8590-intel_X86_64.dmg",
-			"qelectrotech-0.100.0-r8590-arm64.zip",
-			"QElectroTech-0.100.0-r8590-aarch64.AppImage",
-			"QElectroTech_0.100.0-r8590-x86_64.AppImage",
-			"qelectrotech-0.100.0+git8590-x86-win64-readytouse.7z",
-			"Installer_QElectroTech-0.100.0_x86_64-win64+git8590-1.exe",
-			"Debian_unstable.tar.gz",
 			"Debian_trixie.tar.gz",
-			"qelectrotech-0.100.tar.gz"
+			"Debian_unstable.tar.gz",
+			"Installer_QElectroTech-0.100.0_x86_64-win64+git8590-1.exe",
+			"qelectrotech-0.100.0+git8590-x86-win64-readytouse.7z",
+			"QElectroTech-0.100.0-r8590-aarch64.AppImage",
+			"qelectrotech-0.100.0-r8590-arm64.zip",
+			"qelectrotech-0.100.0-r8590-intel_X86_64.dmg",
+			"qelectrotech-0.100.tar.gz",
+			"QElectroTech_0.100.0-r8590-x86_64.AppImage"
 		]
 	},
 	"qemby": {
@@ -46560,13 +46593,15 @@
 	},
 	"qplayer": {
 		"repo": "TIMER-err/qplayer",
-		"tag": "v2.1.1",
+		"tag": "v3.1.1",
 		"assets": [
-			"QPlayer-windows-x64.zip",
-			"QPlayer-windows-x64-setup.exe",
-			"QPlayer-macos-arm64.dmg",
-			"QPlayer-linux-x64.AppImage",
-			"QPlayer-android.apk"
+			"QPlayer-3.1.1-android-universal.apk",
+			"QPlayer-3.1.1-ffmpeg-source.tar.xz",
+			"QPlayer-3.1.1-linux-x64.AppImage",
+			"QPlayer-3.1.1-linux-x64.deb",
+			"QPlayer-3.1.1-macos-arm64.dmg",
+			"QPlayer-3.1.1-windows-x64-portable.zip",
+			"QPlayer-3.1.1-windows-x64-setup.exe"
 		]
 	},
 	"qq": {
@@ -46598,16 +46633,8 @@
 	},
 	"qt-dab": {
 		"repo": "JvanKatwijk/qt-dab",
-		"tag": "7.3.2.0",
-		"assets": [
-			"hidden-buttons.pdf",
-			"ensemble-lists.pdf",
-			"scanning.pdf",
-			"db-loader-x86_64.AppImage",
-			"setup-qt-db-loader.exe",
-			"setup-qt-dab-7.3.2.0.exe",
-			"Qt_DAB-7.3.2.0-x86_64.AppImage"
-		]
+		"tag": "qt-dab-7.4.0.0",
+		"assets": ["handling-packetservices.pdf", "Qt_DAB-7.4.0.0-x86_64.AppImage", "setup-qt-dab-7.4.0.0.exe"]
 	},
 	"qtscrcpy-win": {
 		"repo": "barry-ran/QtScrcpy",
@@ -46728,25 +46755,20 @@
 	},
 	"quiverlauncher": {
 		"repo": "tgeorgiadis/quiver-launcher",
-		"tag": "v3.5.1",
+		"tag": "v4.0.0",
 		"assets": [
-			"QuiverLauncher-linux-arm64.AppImage",
-			"QuiverLauncher.flatpak",
-			"QuiverLauncher-3.5.1-linux-arm64-full.nupkg",
-			"releases.linux-arm64.json",
-			"QuiverLauncher-android.apk",
-			"QuiverLauncher-3.5.1-linux-x64-full.nupkg",
-			"QuiverLauncher-linux-x64.AppImage",
-			"releases.linux-x64.json",
-			"QuiverLauncher-osx-arm64-Portable.zip",
-			"QuiverLauncher-3.5.1-osx-arm64-full.nupkg",
-			"releases.osx-arm64.json",
-			"QuiverLauncher-3.5.1-osx-x64-full.nupkg",
-			"QuiverLauncher-osx-x64-Portable.zip",
-			"releases.osx-x64.json",
-			"QuiverLauncher-3.5.1-full.nupkg",
 			"QuiverLauncher-win-Portable.zip",
-			"releases.win.json"
+			"QuiverLauncher-win-Portable.zip.sig",
+			"QuiverLauncher_4.0.0_amd64.AppImage",
+			"QuiverLauncher_4.0.0_amd64.AppImage.sig",
+			"QuiverLauncher_4.0.0_arm64.apk",
+			"QuiverLauncher_4.0.0_arm64.apk.sig",
+			"QuiverLauncher_4.0.0_universal.dmg",
+			"QuiverLauncher_4.0.0_universal.dmg.sig",
+			"QuiverLauncher_4.0.0_x64-setup.exe",
+			"QuiverLauncher_4.0.0_x64-setup.exe.sig",
+			"QuiverLauncher_4.0.0_x86_64.flatpak",
+			"QuiverLauncher_4.0.0_x86_64.flatpak.sig"
 		]
 	},
 	"quran-companion": {
@@ -47178,15 +47200,15 @@
 		"repo": "RareDevs/Rare",
 		"tag": "1.12.0",
 		"assets": [
-			"Rare-1.12.0.0-x86_64.AppImage.zsync",
-			"Rare-1.12.0.0-x86_64.AppImage",
-			"Rare-1.12.0.0.msi",
-			"Rare-1.12.0.0-linux.zip",
-			"Rare-1.12.0.0-x86_64.dmg",
-			"Rare-1.12.0.0-arm64.dmg",
-			"Rare-1.12.0.0-windows.zip",
 			"Rare-1.12.0.0-arm64-macos.app.zip",
-			"Rare-1.12.0.0-x86_64-macos.app.zip"
+			"Rare-1.12.0.0-arm64.dmg",
+			"Rare-1.12.0.0-linux.zip",
+			"Rare-1.12.0.0-windows.zip",
+			"Rare-1.12.0.0-x86_64-macos.app.zip",
+			"Rare-1.12.0.0-x86_64.AppImage",
+			"Rare-1.12.0.0-x86_64.AppImage.zsync",
+			"Rare-1.12.0.0-x86_64.dmg",
+			"Rare-1.12.0.0.msi"
 		]
 	},
 	"raspirus": {
@@ -47697,14 +47719,23 @@
 	},
 	"redasm-beta3": {
 		"repo": "redasm-dev/redasm",
-		"tag": "v4.0.0-beta3",
+		"tag": "v4.0.0-beta4",
 		"assets": [
-			"REDasm-4.0.0-beta3-linux-x86_64.AppImage.sha256",
-			"REDasm-4.0.0-beta3-windows-x86_64.zip",
-			"REDasm-4.0.0-beta3-windows-x86_64.zip.sha256.asc",
-			"REDasm-4.0.0-beta3-linux-x86_64.AppImage.sha256.asc",
-			"REDasm-4.0.0-beta3-windows-x86_64.zip.sha256",
-			"REDasm-4.0.0-beta3-linux-x86_64.AppImage"
+			"REDasm-4.0.0-beta4-arm64.dmg",
+			"REDasm-4.0.0-beta4-arm64.dmg.sha256",
+			"REDasm-4.0.0-beta4-arm64.dmg.sha256.asc",
+			"REDasm-4.0.0-beta4-universal.dmg",
+			"REDasm-4.0.0-beta4-universal.dmg.sha256",
+			"REDasm-4.0.0-beta4-universal.dmg.sha256.asc",
+			"REDasm-4.0.0-beta4-windows-x86_64.zip",
+			"REDasm-4.0.0-beta4-windows-x86_64.zip.sha256",
+			"REDasm-4.0.0-beta4-windows-x86_64.zip.sha256.asc",
+			"REDasm-4.0.0-beta4-x86_64.AppImage",
+			"REDasm-4.0.0-beta4-x86_64.AppImage.sha256",
+			"REDasm-4.0.0-beta4-x86_64.AppImage.sha256.asc",
+			"REDasm-4.0.0-beta4-x86_64.dmg",
+			"REDasm-4.0.0-beta4-x86_64.dmg.sha256",
+			"REDasm-4.0.0-beta4-x86_64.dmg.sha256.asc"
 		]
 	},
 	"reddix": {
@@ -48165,26 +48196,26 @@
 	},
 	"resumeforge": {
 		"repo": "magicapple123/ResumeForge",
-		"tag": "v2.1.0",
+		"tag": "v2.3.1",
 		"assets": [
-			"ResumeForge-2.1.0-all.zip.sha256",
-			"ResumeForge-2.1.0-linux.zip",
-			"ResumeForge-2.1.0-all.zip",
-			"ResumeForge-2.1.0-windows.zip",
-			"ResumeForge-2.1.0-macos.zip",
-			"ResumeForge-2.1.0-linux.zip.sha256",
-			"ResumeForge-2.1.0-macos.zip.sha256",
-			"ResumeForge-2.1.0-windows.zip.sha256",
-			"ResumeForge-2.1.0-linux-arm64.AppImage",
-			"ResumeForge-2.1.0-linux-x86_64.AppImage.sha256",
-			"ResumeForge-2.1.0-linux-arm64.AppImage.sha256",
-			"ResumeForge-2.1.0-linux-x86_64.AppImage",
-			"ResumeForge-2.1.0-x64.dmg",
-			"ResumeForge-2.1.0-arm64.dmg",
-			"ResumeForge-2.1.0-x64.dmg.sha256",
-			"ResumeForge-2.1.0-arm64.dmg.sha256",
-			"ResumeForge-Setup-2.1.0.exe",
-			"ResumeForge-Setup-2.1.0.exe.sha256"
+			"ResumeForge-2.3.1-all.zip",
+			"ResumeForge-2.3.1-all.zip.sha256",
+			"ResumeForge-2.3.1-arm64.AppImage",
+			"ResumeForge-2.3.1-arm64.AppImage.sha256",
+			"ResumeForge-2.3.1-arm64.dmg",
+			"ResumeForge-2.3.1-arm64.dmg.sha256",
+			"ResumeForge-2.3.1-linux.zip",
+			"ResumeForge-2.3.1-linux.zip.sha256",
+			"ResumeForge-2.3.1-macos.zip",
+			"ResumeForge-2.3.1-macos.zip.sha256",
+			"ResumeForge-2.3.1-windows.zip",
+			"ResumeForge-2.3.1-windows.zip.sha256",
+			"ResumeForge-2.3.1-x64.dmg",
+			"ResumeForge-2.3.1-x64.dmg.sha256",
+			"ResumeForge-2.3.1-x86_64.AppImage",
+			"ResumeForge-2.3.1-x86_64.AppImage.sha256",
+			"ResumeForge-Setup-2.3.1.exe",
+			"ResumeForge-Setup-2.3.1.exe.sha256"
 		]
 	},
 	"retrom": {
@@ -48685,22 +48716,22 @@
 		"repo": "project-robius/robrix",
 		"tag": "v1.0.0-beta.7",
 		"assets": [
+			"robrix-1.0.0-beta.7-aarch64.AppImage",
+			"Robrix-1.0.0-beta.7-android-aarch64.apk",
+			"Robrix-1.0.0-beta.7-android-armv7.apk",
+			"robrix-1.0.0-beta.7-ios-aarch64.ipa",
+			"robrix-1.0.0-beta.7-ubuntu-22.04-arm-aarch64.deb",
+			"robrix-1.0.0-beta.7-ubuntu-22.04-x86_64.deb",
 			"robrix-1.0.0-beta.7-ubuntu-24.04-arm-aarch64.deb",
 			"robrix-1.0.0-beta.7-ubuntu-24.04-x86_64.deb",
-			"robrix-1.0.0-beta.7-ubuntu-22.04-arm-aarch64.deb",
-			"Robrix-1.0.0-beta.7-android-aarch64.apk",
-			"robrix-1.0.0-beta.7-aarch64.AppImage",
-			"robrix-1.0.0-beta.7-ubuntu-22.04-x86_64.deb",
-			"robrix_1.0.0-beta.7_aarch64.tar.gz",
-			"robrix-1.0.0beta.7-1-aarch64.pkg.tar.zst",
-			"robrix-1.0.0-beta.7-x86_64.AppImage",
-			"Robrix-1.0.0-beta.7-android-armv7.apk",
-			"Robrix_1.0.0-beta.7_aarch64.dmg",
 			"robrix-1.0.0-beta.7-windows-x86_64.exe",
-			"robrix_1.0.0-beta.7_x86_64.tar.gz",
+			"robrix-1.0.0-beta.7-x86_64.AppImage",
+			"robrix-1.0.0beta.7-1-aarch64.pkg.tar.zst",
 			"robrix-1.0.0beta.7-1-x86_64.pkg.tar.zst",
+			"Robrix_1.0.0-beta.7_aarch64.dmg",
+			"robrix_1.0.0-beta.7_aarch64.tar.gz",
 			"Robrix_1.0.0-beta.7_x64.dmg",
-			"robrix-1.0.0-beta.7-ios-aarch64.ipa"
+			"robrix_1.0.0-beta.7_x86_64.tar.gz"
 		]
 	},
 	"rocketchat": {
@@ -50424,16 +50455,16 @@
 		"repo": "SeleniumHQ/selenium-ide",
 		"tag": "v4.1.0-beta.3",
 		"assets": [
-			"Selenium-IDE-4.1.0-beta.3.AppImage",
 			"latest-linux.yml",
-			"Selenium-IDE-4.1.0-beta.3-universal.dmg.blockmap",
-			"Selenium-IDE-4.1.0-beta.3-universal.dmg",
-			"Selenium-IDE-Setup-4.1.0-beta.3.exe.blockmap",
-			"Selenium-IDE-Setup-4.1.0-beta.3.exe",
+			"latest-mac.yml",
 			"latest.yml",
-			"Selenium-IDE-4.1.0-beta.3-universal-mac.zip.blockmap",
 			"Selenium-IDE-4.1.0-beta.3-universal-mac.zip",
-			"latest-mac.yml"
+			"Selenium-IDE-4.1.0-beta.3-universal-mac.zip.blockmap",
+			"Selenium-IDE-4.1.0-beta.3-universal.dmg",
+			"Selenium-IDE-4.1.0-beta.3-universal.dmg.blockmap",
+			"Selenium-IDE-4.1.0-beta.3.AppImage",
+			"Selenium-IDE-Setup-4.1.0-beta.3.exe",
+			"Selenium-IDE-Setup-4.1.0-beta.3.exe.blockmap"
 		]
 	},
 	"selkies": {
@@ -52349,14 +52380,14 @@
 	},
 	"snapmaker-orca-ubuntu2404-v": {
 		"repo": "Snapmaker/OrcaSlicer",
-		"tag": "v2.4.1",
+		"tag": "v2.4.2",
 		"assets": [
-			"Snapmaker_Orca-Linux-flatpak_V2.4.1_x86_64.flatpak",
-			"Snapmaker_Orca-Linux-flatpak_V2.4.1_aarch64.flatpak",
-			"Snapmaker_Orca_Linux_AppImage_Ubuntu2404_V2.4.1.AppImage",
-			"Snapmaker_Orca_Mac_universal_V2.4.1.dmg",
-			"Snapmaker_Orca_Windows_V2.4.1_portable.zip",
-			"Snapmaker_Orca_Windows_Installer_V2.4.1.exe"
+			"Snapmaker_Orca-Linux-flatpak_V2.4.2_aarch64.flatpak",
+			"Snapmaker_Orca-Linux-flatpak_V2.4.2_x86_64.flatpak",
+			"Snapmaker_Orca_Linux_ubuntu_2404_V2.4.2.AppImage",
+			"Snapmaker_Orca_Mac_universal_V2.4.2.dmg",
+			"Snapmaker_Orca_Windows_Installer_V2.4.2.exe",
+			"Snapmaker_Orca_Windows_V2.4.2_portable.zip"
 		]
 	},
 	"sncast": {
@@ -56859,13 +56890,13 @@
 		"repo": "TeXworks/texworks",
 		"tag": "release-0.6.11",
 		"assets": [
-			"TeXworks-win10-setup-0.6.11-202602100835-git_7951fd8.exe",
-			"TeXworks-macos11-0.6.11-x86_64-202602100758-git_7951fd8.dmg",
 			"TeXworks-0.6.11-x86_64-202602100835-git_7380941.AppImage",
-			"TeXworks-win10-0.6.11-202602100835-git_7951fd8.zip",
-			"TeXworks-win7-setup-0.6.11-202602100855-git_7951fd8.exe",
 			"TeXworks-macos10.13-0.6.11-x86_64-202602100755-git_7951fd8.dmg",
-			"TeXworks-win7-0.6.11-202602100855-git_7951fd8.zip"
+			"TeXworks-macos11-0.6.11-x86_64-202602100758-git_7951fd8.dmg",
+			"TeXworks-win10-0.6.11-202602100835-git_7951fd8.zip",
+			"TeXworks-win10-setup-0.6.11-202602100835-git_7951fd8.exe",
+			"TeXworks-win7-0.6.11-202602100855-git_7951fd8.zip",
+			"TeXworks-win7-setup-0.6.11-202602100855-git_7951fd8.exe"
 		]
 	},
 	"tf-summarize": {
@@ -57223,20 +57254,20 @@
 	},
 	"tglock-cli": {
 		"repo": "by-sonic/tglock",
-		"tag": "v2.0.0-beta.19",
+		"tag": "v2.0.0-beta.22",
 		"assets": [
-			"TGLock_2.0.0-beta.19_universal.dmg",
-			"TGLock_universal.app.tar.gz",
-			"TGLock_2.0.0-beta.19_x64-setup.exe",
-			"TGLock_2.0.0-beta.19_amd64.deb",
-			"TGLock_2.0.0-beta.19_amd64.AppImage",
-			"tglock-cli-aarch64-unknown-linux-musl.sha256",
+			"SHA256SUMS",
 			"tglock-cli-aarch64-unknown-linux-musl",
-			"tglock-cli-x86_64-unknown-linux-gnu",
+			"tglock-cli-aarch64-unknown-linux-musl.sha256",
 			"tglock-cli-universal-apple-darwin",
 			"tglock-cli-x86_64-pc-windows-msvc.exe",
-			"TGLock_2.0.0-beta.19_android-arm64-debug.apk",
-			"SHA256SUMS"
+			"tglock-cli-x86_64-unknown-linux-gnu",
+			"TGLock_2.0.0-beta.22_amd64.AppImage",
+			"TGLock_2.0.0-beta.22_amd64.deb",
+			"TGLock_2.0.0-beta.22_android-arm64-debug.apk",
+			"TGLock_2.0.0-beta.22_universal.dmg",
+			"TGLock_2.0.0-beta.22_x64-setup.exe",
+			"TGLock_universal.app.tar.gz"
 		]
 	},
 	"tgpt": {
@@ -58366,8 +58397,12 @@
 	},
 	"totk": {
 		"repo": "valentderah/totk-pc-recomp",
-		"tag": "v0.4.0",
-		"assets": ["TotK-Setup-0.4.0-windows.zip", "TotK-Setup-x86_64-0.4.0-linux.AppImage"]
+		"tag": "v0.5.1",
+		"assets": [
+			"TotK-Setup-0.5.1-windows.zip",
+			"TotK-Setup-0.5.1-x86_64-pgo.AppImage",
+			"TotK-Setup-0.5.1-x86_64.AppImage"
+		]
 	},
 	"totp-cli": {
 		"repo": "yitsushi/totp-cli",
@@ -60724,34 +60759,33 @@
 	},
 	"venera-next": {
 		"repo": "CyrilPeng/Venera-Next",
-		"tag": "v1.18.3",
+		"tag": "v1.18.6",
 		"assets": [
-			"harmonyos-install.en.md",
-			"VeneraNext-1.18.3-harmonyos-arm64-unsigned.hap",
-			"harmonyos-manifest.json",
-			"harmonyos-SHA256SUMS",
-			"harmonyos-install.zh.md",
-			"VeneraNext-ios-1.18.3+249.ipa",
-			"VeneraNext-1.18.3-android-arm64-v8a.apk",
-			"VeneraNext-1.18.3-android-armeabi-v7a.apk",
-			"VeneraNext-1.18.3+249.dmg",
-			"VeneraNext-1.18.3-android-tv-arm64-v8a.apk",
-			"VeneraNext-1.18.3-android-tv-armeabi-v7a.apk",
-			"VeneraNext-1.18.3-android-tv-x86_64.apk",
-			"VeneraNext-1.18.3-android-tv.apk",
-			"VeneraNext-1.18.3-android-x86_64.apk",
-			"VeneraNext-1.18.3-android.apk",
 			"android-mobile-manifest.json",
 			"android-tv-manifest.json",
-			"VeneraNext-1.18.3-windows.zip",
-			"VeneraNext-1.18.3-windows-installer.exe",
-			"venera-next_1.18.3_amd64.deb",
-			"venera-next_1.18.3_arm64.deb",
-			"venera-next-1.18.3-249.aarch64.rpm",
-			"venera-next-1.18.3-249-x86_64.pkg.tar.zst",
-			"venera-next-1.18.3-249.x86_64.rpm",
-			"VeneraNext-1.18.3+249-aarch64.AppImage",
-			"VeneraNext-1.18.3+249-x86_64.AppImage"
+			"harmonyos-manifest.json",
+			"harmonyos-SHA256SUMS",
+			"release-verification.json",
+			"venera-next-1.18.6-255-x86_64.pkg.tar.zst",
+			"venera-next-1.18.6-255.aarch64.rpm",
+			"venera-next-1.18.6-255.x86_64.rpm",
+			"venera-next_1.18.6_amd64.deb",
+			"venera-next_1.18.6_arm64.deb",
+			"VeneraNext-1.18.6+255-aarch64.AppImage",
+			"VeneraNext-1.18.6+255-x86_64.AppImage",
+			"VeneraNext-1.18.6+255.dmg",
+			"VeneraNext-1.18.6-android-arm64-v8a.apk",
+			"VeneraNext-1.18.6-android-armeabi-v7a.apk",
+			"VeneraNext-1.18.6-android-tv-arm64-v8a.apk",
+			"VeneraNext-1.18.6-android-tv-armeabi-v7a.apk",
+			"VeneraNext-1.18.6-android-tv-x86_64.apk",
+			"VeneraNext-1.18.6-android-tv.apk",
+			"VeneraNext-1.18.6-android-x86_64.apk",
+			"VeneraNext-1.18.6-android.apk",
+			"VeneraNext-1.18.6-harmonyos-arm64-unsigned.hap",
+			"VeneraNext-1.18.6-windows-installer.exe",
+			"VeneraNext-1.18.6-windows.zip",
+			"VeneraNext-ios-1.18.6+255.ipa"
 		]
 	},
 	"venerax": {
@@ -62951,8 +62985,15 @@
 	},
 	"wemd": {
 		"repo": "tenngoxars/WeMD",
-		"tag": "v1.6.1",
-		"assets": ["WeMD-1.6.1.AppImage", "WeMD.Setup.1.6.1.exe", "WeMD-1.6.1-arm64-mac.zip"]
+		"tag": "v2.0.0",
+		"assets": [
+			"latest.json",
+			"WeMD_2.0.0_aarch64.app.tar.gz",
+			"WeMD_2.0.0_aarch64.dmg",
+			"WeMD_2.0.0_amd64.AppImage",
+			"WeMD_2.0.0_amd64.deb",
+			"WeMD_2.0.0_x64-setup.exe"
+		]
 	},
 	"weport": {
 		"repo": "Panther114/Weport",
@@ -64282,13 +64323,11 @@
 	},
 	"xodus-nexus": {
 		"repo": "domsvoboda/nexus-launcher",
-		"tag": "v0.5.0",
+		"tag": "v0.5.1",
 		"assets": [
-			"Xodus-Nexus-0.5.0-x86_64.AppImage",
-			"Xodus-Nexus-0.5.0-arm64.AppImage.sha512sum",
 			"candidate.json",
-			"Xodus-Nexus-0.5.0-x86_64.AppImage.sha512sum",
-			"Xodus-Nexus-0.5.0-arm64.AppImage"
+			"Nexus-Launcher-0.5.1-x86_64.AppImage",
+			"Nexus-Launcher-0.5.1-x86_64.AppImage.sha512sum"
 		]
 	},
 	"xonsh": {
@@ -64582,22 +64621,22 @@
 	},
 	"yakit": {
 		"repo": "yaklang/yakit",
-		"tag": "v1.4.9-1113",
+		"tag": "v1.4.9-1127",
 		"assets": [
 			"release-binding.json",
-			"Yakit-1.4.9-1113-linux-legacy-amd64.AppImage",
-			"Yakit-1.4.9-1113-linux-arm64.AppImage",
-			"Yakit-1.4.9-1113-linux-legacy-arm64.AppImage",
-			"Yakit-1.4.9-1113-linux-amd64.AppImage",
-			"Yakit-1.4.9-1113-windows-amd64.exe",
-			"Yakit-1.4.9-1113-windows-legacy-amd64.exe",
-			"Yakit-1.4.9-1113-darwin-legacy-x64.dmg",
-			"Yakit-1.4.9-1113-darwin-legacy-arm64.dmg",
-			"Yakit-1.4.9-1113-darwin-x64.dmg",
-			"Yakit-1.4.9-1113-darwin-arm64.dmg",
-			"release-state.json",
+			"release-complete.json",
 			"release-manifest.json",
-			"release-complete.json"
+			"release-state.json",
+			"Yakit-1.4.9-1127-darwin-arm64.dmg",
+			"Yakit-1.4.9-1127-darwin-legacy-arm64.dmg",
+			"Yakit-1.4.9-1127-darwin-legacy-x64.dmg",
+			"Yakit-1.4.9-1127-darwin-x64.dmg",
+			"Yakit-1.4.9-1127-linux-amd64.AppImage",
+			"Yakit-1.4.9-1127-linux-arm64.AppImage",
+			"Yakit-1.4.9-1127-linux-legacy-amd64.AppImage",
+			"Yakit-1.4.9-1127-linux-legacy-arm64.AppImage",
+			"Yakit-1.4.9-1127-windows-amd64.exe",
+			"Yakit-1.4.9-1127-windows-legacy-amd64.exe"
 		]
 	},
 	"yamldiff": {

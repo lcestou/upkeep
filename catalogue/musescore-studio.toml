@@ -3,7 +3,7 @@
 name = "MuseScore-Studio"
 kind = "appimage"
 repo = "musescore/MuseScore"
-asset = '^MuseScore-Studio-.*\.261109195-x86_64\.AppImage$'
-asset_aarch64 = '^MuseScore-Studio-.*\.261109195-aarch64\.AppImage$'
+asset = '^MuseScore-Studio-.*-x86_64\.AppImage$'
+asset_aarch64 = '^MuseScore-Studio-.*-aarch64\.AppImage$'
 dest = "~/.local/bin/musescore-studio.AppImage"
 probe = false

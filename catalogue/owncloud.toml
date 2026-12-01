@@ -3,6 +3,6 @@
 name = "ownCloud"
 kind = "appimage"
 repo = "owncloud/client"
-asset = '^ownCloud-.*\.19543-x86_64\.AppImage$'
+asset = '^ownCloud-[0-9.]+-x86_64\.AppImage$'
 dest = "~/.local/bin/owncloud.AppImage"
 probe = false
