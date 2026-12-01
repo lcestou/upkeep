@@ -10,7 +10,8 @@
 </p>
 
 <p align="center">
-  AppImages, release binaries, .deb and .rpm files, source builds and tools that update themselves.<br>
+  AppImages, release binaries, .deb and .rpm files, source builds and tools that update themselves,<br>
+  with the system's own updates and firmware beside them if you like.<br>
   One list, one press to install, and a way back when an update goes wrong.
 </p>
 
@@ -25,6 +26,7 @@
 <p align="center">
   <a href="#install">Install</a> ·
   <a href="#tour">Tour</a> ·
+  <a href="#check-it-from-your-phone">Phone</a> ·
   <a href="#what-it-updates">What it updates</a> ·
   <a href="#how-an-update-stays-safe">Safety</a> ·
   <a href="#works-on">Works on</a> ·
@@ -32,7 +34,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/media/hero.webp" width="820" alt="Upkeep's window: four updates ready with old and new versions, one unticked, Install pressed, three apps downloading, installing and verifying in turn, ending at 3 updated">
+  <img src="docs/media/hero.webp" width="820" alt="Upkeep's window: four updates ready with old and new versions, one marked as a security fix, one unticked, Install pressed, three apps downloading, backing up, installing and verifying in turn, ending at 3 updated">
 </p>
 
 Your distro's updater keeps its own packages current. Everything you installed yourself stays at the version it had that day: the AppImage from a release page, the binary you dropped in `~/.local/bin`, the tool you built from source. Upkeep checks all of them at once, shows the old and new version of each, and installs what you tick with one press.
@@ -43,8 +45,10 @@ Your distro's updater keeps its own packages current. Everything you installed y
 - **A way back.** The version an update replaces is kept as a restore point. An update that will not start is rolled back on the spot, and any restore point can be put back later from the app's pane.
 - **It works out the details.** Type an app's name, paste a repo or a link, drop a file, or scan the computer. Upkeep finds the release file that fits this machine, where the app is installed and which version you have. 3218 apps come ready-made in its catalogue.
 - **It knows where apps come from.** Releases on GitHub, GitLab, Codeberg and self-hosted Gitea or Forgejo, plain download pages, and tools installed with uv, pipx, npm or cargo.
-- **Quiet.** It sits in the tray, can start at login, and shows one count and one notification. No app installs on its own until you mark it automatic.
-- **Extras you switch on.** The system's own updates in the same list (Flatpak, Snap, Cinnamon spices, and packages from Linux Mint's Update Manager, apt, dnf, pacman or zypper) and a Cleanup tab for caches and leftovers. Both are off until you turn them on.
+- **Quiet.** It sits in the tray, can start at login, and shows one count and one notification, which it can also send to ntfy or a web address. No app installs on its own until you mark it automatic. A run keeps the computer awake, can wait for an unmetered connection and mains power, and can suspend or shut down when it ends.
+- **On your phone too.** Switch on Browser access and the same window opens in a browser on your network, from a sign-in link or its QR code.
+- **Light on the machine.** The window is drawn by the processor and holds no graphics card memory, unless you switch on hardware acceleration.
+- **Extras you switch on.** The system's own updates in the same list (Flatpak, Snap, Cinnamon spices, and packages from Linux Mint's Update Manager, apt, dnf, pacman or zypper), firmware updates through fwupd, a Timeshift or Snapper snapshot before system updates, and a Cleanup tab for caches and leftovers. All are off until you turn them on.
 - **Yours.** No account and no telemetry. Upkeep contacts only the places your apps are released. The app list is one TOML file you can read, edit and move to another computer.
 - **It updates itself, carefully.** A new version of Upkeep is downloaded and started once as a test beside the one you have. Only a version that came up is swapped in, and the old one comes back if the new one will not start.
 - **Ten languages**, and a command line with JSON output for scripts.
@@ -66,7 +70,7 @@ tar -xzf linux-x64-Upkeep-Setup.tar.gz
 
 It needs no root. Upkeep goes under `~/.local/share/dev.afk.upkeep/` with an entry in the menu. **Uninstall Upkeep** at the end of Settings removes it with its menu and login entries and the `upkeep` command, and can delete its settings and app list too; the apps it kept up to date stay. The window needs WebKitGTK 4.1, which the supported desktops already have.
 
-The list starts empty. Press **Add app**, or **Scan this computer** to find what is already installed.
+The list starts empty. Press **Add app** and type a name, paste a repo, or choose **Scan this computer** to find what is already installed.
 
 <details>
 <summary>Build it from source</summary>
@@ -104,7 +108,13 @@ History keeps each run with what changed and how long it took. When an update fa
 
 <p><img src="docs/media/system.png" width="760" alt="The System group: eleven pending system updates, among them security packages, a kernel and a driver without tick boxes, Flatpak apps and a Cinnamon extension"></p>
 
-Switch on **Show system updates** and the list gains the computer's own pending updates, read from the system's tools. A second switch lets Upkeep install the ones it safely can: it shows every command first and leaves kernels and drivers to the system's updater.
+Switch on **Show system updates** and the list gains the computer's own pending updates: packages from apt, dnf, pacman, zypper or Mint's Update Manager, Flatpak and Snap apps, Cinnamon spices, and firmware through fwupd. A second switch lets Upkeep install the ones it safely can: it shows every command first, can take a Timeshift or Snapper snapshot before it starts, and leaves kernels and drivers to the system's updater.
+
+### Check it from your phone
+
+<p><img src="docs/media/phone.png" width="300" alt="Upkeep in a phone's browser: four updates ready, one marked as a security fix, and an Install 4 updates button"></p>
+
+Switch on **Browser access** in Settings and the same window opens in any browser on your network, from a sign-in link or its QR code. It lays out for a phone, and a run started there shows on the computer too. It is off until you turn it on; [Browser access](docs/browser-access.md) says what it exposes and how to put it behind a proxy.
 
 ### Clear what piles up
 
@@ -142,7 +152,12 @@ flowchart LR
 - The new file is written beside the old one and renamed into place, so a full disk or a cut connection leaves the old version whole.
 - A running app is not closed. It keeps working, and its row says to restart it when you are ready.
 - Steps that need root use `sudo -n`. Where sudo wants a password the app fails with a message and nothing is changed; Upkeep never asks for one in the middle of a run.
-- An update that was cut off midway is not forgotten: the app's row says so and points at its restore point.
+- An update that was cut off midway is not forgotten: the app's row says so and points at its restore point. **Stop now** ends a run at once and puts the app in progress back.
+- An update that fixes a security problem wears a **Security fix** chip, from OSV.dev's advisories.
+- You choose how new a release must be: offered at once or after 1, 3 or 7 days, with versions you name skipped. A release whose file changed after Upkeep first saw it is held, with the reason.
+- For 3 days after an update, each check watches the app for crashes, a stopped service or a health address that stops answering, and its row says so.
+- An app built from source is tested against its running service: the service is stopped, the new build swapped in, started and asked to answer. A test that already failed before the update is not held against it.
+- An app's own settings can go into its restore points with `keep_with_restore`, so a rollback brings them back too.
 
 [What an install does](docs/how-an-install-works.md) has each step in full, and where Upkeep keeps its files.
 
@@ -175,6 +190,7 @@ The engine also runs without the window. Turn on **Add the upkeep command** in S
 
 ```sh
 upkeep check              # one line per app: OK, UPDATE, HELD, SKIP or BROKEN
+upkeep status             # what the last check found, without the network
 upkeep install fd zen     # install named apps, or --all, or --auto
 upkeep restore fd         # put back the newest restore point
 upkeep add sharkdp/fd     # a catalogue name, a repo, a link or a file
