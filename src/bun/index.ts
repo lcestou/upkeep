@@ -15,7 +15,7 @@ import { syncCommand } from "./command";
 import { kdeButtonLayout, parseButtonLayout, windowChrome } from "./chrome";
 import type { SystemLayout } from "./chrome";
 import { createCoalescer } from "./coalesce";
-import { applyAcceleration, MESA_EGL } from "./compositing";
+import { applyAcceleration } from "./compositing";
 import { cEnv, dropStrayIcuData, setCEnv, unsetCEnv } from "./icu";
 import { kwinButtons, onPlasma, onXfce, panelIsLight } from "./panel";
 import { createRaiser, openX11 } from "./raise";
@@ -80,13 +80,13 @@ const deps = {
 	version: VERSION,
 };
 
-// Before the first window, which is when WebKit and GTK read them: off, the window draws on the processor and leaves
-// the graphics card and its memory to other apps. The setting is read once; a change shows from the next start.
-const gpuAtStart = applyAcceleration(
-	() => loadState(deps.paths).settings.hardwareAcceleration,
-	{ get: cEnv, set: setCEnv, unset: unsetCEnv },
-	existsSync(MESA_EGL) ? MESA_EGL : null,
-);
+// Before the first window, which is when WebKit reads them: off, the window draws on the processor and leaves the
+// graphics card's memory to other apps. The setting is read once; a change shows from the next start.
+const gpuAtStart = applyAcceleration(() => loadState(deps.paths).settings.hardwareAcceleration, {
+	get: cEnv,
+	set: setCEnv,
+	unset: unsetCEnv,
+});
 
 let win: BrowserWindow | null = null;
 let quitting = false;
