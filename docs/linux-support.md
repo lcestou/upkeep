@@ -18,7 +18,7 @@ Upkeep is developed and used daily on Linux Mint 22 (Cinnamon, X11). Nothing in 
 
 ## Supported
 
-Upkeep supports the desktop distributions below and the ones built on them. Each was run on 2026-11-12 as a normal user: the window drew and ran a check, and the System group listed the updates the system's own tool showed, with installed and new versions.
+Upkeep supports the desktop distributions below and the ones built on them. Each was run on 2026-11-12 as a normal user: the window drew and ran a check, and the System group listed the updates the system's own tool showed, with installed and new versions. That pass came before the window was drawn without the graphics card by default and before closing it freed its memory; those two changes were tested on Linux Mint only.
 
 | Distribution                      | Also covers                                | System updates read from                   |
 | --------------------------------- | ------------------------------------------ | ------------------------------------------ |
