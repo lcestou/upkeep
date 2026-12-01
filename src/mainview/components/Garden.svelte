@@ -1,7 +1,7 @@
 <!--
 @component
-A faint bed of Upkeep's sprout marks along the bottom of the list, shown only while there is nothing to do. It sits
-behind the list (z-index -1 inside the list's isolated wrap), so rows and the bottom cover paint over it. Sizes follow
+A faint bed of Upkeep's sprout marks along the bottom of the list, always there: at a few percent it competes with
+nothing, and rows paint over it where the list reaches it (owner, 2026-12-01). It sits behind the list (z-index -1 inside the list's isolated wrap), so rows and the bottom cover paint over it. Sizes follow
 the garden's own box, not the window, so an open side pane does not crowd the bed: under 900 px wide the four small
 plants drop out, and under 640 px wide or 360 px tall the bed and its soil hide. Each plant is the real mark at a few
 percent, its leaf vein filled at half that strength instead of cut out, which at this strength would read as a hard
