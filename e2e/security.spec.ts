@@ -48,14 +48,22 @@ test("Except security fixes shows only while there is a wait, and lets a fix thr
 	await expect(page.getByTestId("setting-wait-security")).toHaveCount(0);
 });
 
+/**
+ * Puts fd's row in the glyph-only layout lib/fit.ts gives a row whose words overflow. fd's short name never overflows
+ * in the fixture at any width the desktop layout keeps, so the class is set by hand; fit.ts watches text, not classes.
+ */
+async function compact(page: Page) {
+	const line = page.getByTestId("row-fd").locator(".line");
+
+	await line.evaluate((el) => el.classList.add("compact"));
+	await expect(line).toHaveClass(/compact/);
+}
+
 test("on a narrow row the Security fix chip shows its shield and keeps its words for assistive tech", async ({
 	page,
 }) => {
-	await page.setViewportSize({ width: 920, height: 720 });
 	await load(page);
-	// An open pane narrows the list, and its rows show their chips as glyphs.
-	await page.getByTestId("open-zen").click();
-	await expect(page.getByTestId("row-fd").locator(".line")).toHaveClass(/compact/);
+	await compact(page);
 	const chip = page.getByTestId("row-fd").getByTestId("chip-security");
 	await expect(chip.locator(".shield")).toBeVisible();
 
@@ -74,8 +82,7 @@ for (const width of [1280, 920]) {
 		await load(page);
 
 		if (width < 1000) {
-			await page.getByTestId("open-zen").click();
-			await expect(page.getByTestId("row-fd").locator(".line")).toHaveClass(/compact/);
+			await compact(page);
 		}
 
 		const r = await new AxeBuilder({ page })

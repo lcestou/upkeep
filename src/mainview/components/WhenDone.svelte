@@ -34,8 +34,10 @@
 			return;
 		}
 
-		now = Date.now();
-		start = Math.max(0, Math.ceil((wd.countdown.at - now) / 1000));
+		// Read from a local, not from `now`: reading the state here would rerun this effect, and reset `start`, every tick.
+		const at = Date.now();
+		now = at;
+		start = Math.max(0, Math.ceil((wd.countdown.at - at) / 1000));
 		const timer = setInterval(() => (now = Date.now()), 250);
 
 		return () => clearInterval(timer);
