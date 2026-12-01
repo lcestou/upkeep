@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { applyAcceleration, NO_COMPOSITING, RENDER_DEVICE, SET_BY_UPKEEP } from "./compositing";
+import { applyAcceleration, NO_COMPOSITING, SET_BY_UPKEEP } from "./compositing";
 import type { CEnvAccess } from "./compositing";
 
 /** A C environment held in a map, starting with the given variables. */
@@ -25,18 +25,17 @@ test("off with nothing set: every graphics-card path is switched off, and the ma
 	expect(applyAcceleration(() => false, env)).toBe(false);
 	expect(env.vars.get(NO_COMPOSITING)).toBe("1");
 	expect(env.vars.get("WEBKIT_DISABLE_DMABUF_RENDERER")).toBe("1");
-	expect(env.vars.get(RENDER_DEVICE)).toBe("/dev/null");
-	expect(env.vars.get(SET_BY_UPKEEP)).toBe(`${NO_COMPOSITING},WEBKIT_DISABLE_DMABUF_RENDERER,${RENDER_DEVICE}`);
+	expect(env.vars.get(SET_BY_UPKEEP)).toBe(`${NO_COMPOSITING},WEBKIT_DISABLE_DMABUF_RENDERER`);
 });
 
 test("a switch the person set is left as it is, and stays theirs at the next start", () => {
-	const env = fakeEnv({ [RENDER_DEVICE]: "/dev/dri/renderD129" });
+	const env = fakeEnv({ WEBKIT_DISABLE_DMABUF_RENDERER: "0" });
 	applyAcceleration(() => false, env);
-	expect(env.vars.get(RENDER_DEVICE)).toBe("/dev/dri/renderD129");
-	expect(env.vars.get(SET_BY_UPKEEP)).toBe(`${NO_COMPOSITING},WEBKIT_DISABLE_DMABUF_RENDERER`);
+	expect(env.vars.get("WEBKIT_DISABLE_DMABUF_RENDERER")).toBe("0");
+	expect(env.vars.get(SET_BY_UPKEEP)).toBe(NO_COMPOSITING);
 	// The restart after Upkeep's own update starts from this environment and the setting is now on.
 	expect(applyAcceleration(() => true, env)).toBe(true);
-	expect(Object.fromEntries(env.vars)).toEqual({ [RENDER_DEVICE]: "/dev/dri/renderD129" });
+	expect(Object.fromEntries(env.vars)).toEqual({ WEBKIT_DISABLE_DMABUF_RENDERER: "0" });
 });
 
 test("on: the environment is left as it is", () => {
@@ -72,5 +71,5 @@ test("a value an earlier Upkeep set is its own, not the person's: the new copy f
 	const stillOff = fakeEnv({ [NO_COMPOSITING]: "1", [SET_BY_UPKEEP]: "1" });
 	applyAcceleration(() => false, stillOff);
 	expect(stillOff.vars.get(NO_COMPOSITING)).toBe("1");
-	expect(stillOff.vars.get(SET_BY_UPKEEP)).toBe(`${NO_COMPOSITING},WEBKIT_DISABLE_DMABUF_RENDERER,${RENDER_DEVICE}`);
+	expect(stillOff.vars.get(SET_BY_UPKEEP)).toBe(`${NO_COMPOSITING},WEBKIT_DISABLE_DMABUF_RENDERER`);
 });

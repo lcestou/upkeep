@@ -8,14 +8,6 @@ export const NO_COMPOSITING = "WEBKIT_DISABLE_COMPOSITING_MODE";
  */
 export const SET_BY_UPKEEP = "UPKEEP_SET_COMPOSITING";
 
-/**
- * WebKit opens the graphics card's EGL in Upkeep's own process to find a render device for the page, compositing or
- * not (WebKitGTK 2.52, WebProcessPoolGLib.cpp `drmMainDevice()`), and holds its libraries and a few MiB of card
- * memory from then on. A device file named here makes it skip that lookup; the page never renders through it with
- * compositing and DMA-BUF off, so /dev/null serves.
- */
-export const RENDER_DEVICE = "WEBKIT_WEB_RENDER_DEVICE_FILE";
-
 /** The person's own compositing choices: either one set means Upkeep leaves compositing as it is. */
 const OWN_COMPOSITING = [NO_COMPOSITING, "WEBKIT_FORCE_COMPOSITING_MODE"];
 
@@ -28,15 +20,15 @@ export type CEnvAccess = {
 
 /**
  * The switches set while acceleration is off, each skipped when the person set that variable: compositing on the
- * processor, and no DMA-BUF renderer with a named render device (WebKit needs both to leave the card's EGL unopened).
- * A processor-drawn window uses none of these paths. Measured and dropped (2026-12-01): glvnd's vendor list set to
- * Mesa's EGL alone made the page render through Mesa's software GL and grow by 70 MB, and GDK_GL=disable comes too
- * late here, as the framework starts GTK before this runs.
+ * processor, and no DMA-BUF renderer, a graphics-card path a processor-drawn window never uses (about 8 MB less).
+ * Measured and dropped (2026-12-01): WEBKIT_WEB_RENDER_DEVICE_FILE, with DMA-BUF off, keeps the card's EGL out of
+ * Upkeep's process, but on a 2x display the page then lays out as if the window were narrower than 760 px, whatever
+ * the path; glvnd's vendor list set to Mesa's EGL alone made the page render through Mesa's software GL and grow by
+ * 70 MB; and GDK_GL=disable comes too late here, as the framework starts GTK before this runs.
  */
 const SWITCHES: Array<[string, string]> = [
 	[NO_COMPOSITING, "1"],
 	["WEBKIT_DISABLE_DMABUF_RENDERER", "1"],
-	[RENDER_DEVICE, "/dev/null"],
 ];
 
 /**
