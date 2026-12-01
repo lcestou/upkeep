@@ -706,6 +706,26 @@ test("a run that throws after its apps still releases run.lock", async () => {
 	expect(lockHeld()).toBe(false);
 });
 
+test("a check that throws partway puts its rows back and ends, instead of leaving them on checking", async () => {
+	const engine = createEngine(await deps());
+	await engine.check();
+	const before = statuses(engine);
+	// A skip a newer release clears is written mid-check; a state folder that cannot be written makes that throw.
+	updateState(t.paths, (s) => {
+		s.skip.fd = "0.0.1";
+	});
+	chmodSync(t.paths.state, 0o555);
+
+	try {
+		await engine.check();
+		expect(Object.values(statuses(engine))).not.toContain("checking");
+		expect(statuses(engine).fd).toBe(before.fd);
+		expect(engine.snapshot().run.phase).toBe("idle");
+	} finally {
+		chmodSync(t.paths.state, 0o755);
+	}
+});
+
 test("an install whose setup throws is refused, puts its rows back, and releases run.lock", async () => {
 	const engine = createEngine(await deps());
 	await engine.check();
