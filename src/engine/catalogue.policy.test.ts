@@ -139,7 +139,7 @@ test("the policy catches what it is for", () => {
  * What in a file pattern is pinned to one release, or null when nothing is: a run of four or more digits (a date, a
  * build number, a git hash), a numbered pre-release or build suffix (beta.3, rc6, +85), or the release's own version
  * (2_1_1 for v2.1.1). Each matches today and nothing once the next release ships. Escapes and character classes are
- * taken out first, so \d+ and [0-9.]+ never count. A word of the app's name that holds digits (db1000n) and an Ubuntu
+ * taken out first, so \d+ and [0-9.]+ never count. A word of the app's name that holds digits (term2048) and an Ubuntu
  * release the build targets (Ubuntu2404) are in every release's file name and pass. The cost: a name that itself
  * carries the frozen number (86Box-b9001) hides it, so a table's name is the app's, never a file name's.
  */
@@ -201,7 +201,7 @@ test("the frozen-number check catches what broke at the last release, and passes
 	const passed: Array<[string, string, string]> = [
 		[String.raw`^Yakit-[0-9.]+-\d+-linux-amd64\.AppImage$`, "Yakit", "v1.4.9-1127"],
 		[String.raw`^7z\d+-linux-x64\.tar\.xz$`, "7zip", "26.06"],
-		[String.raw`^db1000n_linux_amd64\.tar\.gz$`, "db1000n", "v1.2.0"],
+		[String.raw`^term2048_linux_amd64\.tar\.gz$`, "term2048", "v1.2.0"],
 		[String.raw`^Snapmaker_Orca_Linux_ubuntu_2404_V.*\.AppImage$`, "Snapmaker Orca", "v2.4.2"],
 		[String.raw`^ripgrep-.*-x86_64-unknown-linux-musl\.tar\.gz$`, "ripgrep", "15.1.0"],
 	];

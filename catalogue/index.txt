@@ -576,7 +576,6 @@ datcord
 dayglance
 dayon
 db-toolkit
-db1000n
 dbdelve
 dbflux
 dbgate
