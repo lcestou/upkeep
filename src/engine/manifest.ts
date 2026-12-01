@@ -103,6 +103,17 @@ export function isRecord(v: unknown): v is Record<string, unknown> {
 // oxlint-disable-next-line no-control-regex -- control characters are what it finds
 const hasControl = (v: string) => /[\u0000-\u001f\u007f]/.test(v);
 
+/**
+ * A key lift accepts, made from any name: lower case, anything but letters, digits and dashes made a dash, and
+ * leading dashes dropped (".dotfiles" is "dotfiles", "@scope/tool" is "scope-tool"). A trailing dash stays, as
+ * earlier versions wrote it, so a key already in a list still matches. A name with no letter or digit gives "app".
+ */
+export const keyFrom = (name: string) =>
+	name
+		.toLowerCase()
+		.replaceAll(/[^a-z0-9-]/g, "-")
+		.replace(/^-+/, "") || "app";
+
 /** One [apps.<key>] table checked and lifted into an AppSpec, or the reason it is refused. */
 export function lift(key: string, table: Record<string, unknown>): AppSpec | string {
 	// A key names files (the menu entry, restore points): a / or a leading dot would let it name one anywhere.

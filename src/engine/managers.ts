@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { AppSpec } from "../shared/types";
-import { isRecord } from "./manifest";
+import { isRecord, keyFrom } from "./manifest";
 import type { Run } from "./run";
 
 /**
@@ -346,12 +346,8 @@ export async function managedSpecs(run: Run, home: string): Promise<Array<AppSpe
 	return (await listTools(run, home)).flatMap((t) => toolSpec(t, toolKey(t.name)) ?? []);
 }
 
-/** A tool's key in apps.toml, as the scan makes it: lower case, a scoped npm name without its @, the rest dashes. */
-export const toolKey = (name: string) =>
-	name
-		.replace(/^@/, "")
-		.toLowerCase()
-		.replaceAll(/[^a-z0-9-]/g, "-");
+/** A tool's key in apps.toml, as the scan makes it: keyFrom's rules, so a scoped npm name drops its @. */
+export const toolKey = (name: string) => keyFrom(name);
 
 /**
  * Every tool the four managers report, in uv, pipx, npm, cargo order. A manager that is missing or fails gives

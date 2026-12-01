@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { runStartTest, stagedLauncher } from "./self-starttest";
+import { countApps, runStartTest, stagedLauncher } from "./self-starttest";
 
 let dir = "";
 let scratch = "";
@@ -146,4 +146,23 @@ test("the staged launcher is found under the app's own folder name, and a missin
 	mkdirSync(join(root, "app.prepared-empty"));
 	expect(stagedLauncher(root, "empty")).toBeNull();
 	expect(existsSync(root)).toBe(true);
+});
+
+test("the app count adds the tables only a rule newer than 0.1.8 refused, so 0.1.8 accepts the start test", () => {
+	const table = (key: string, dest: string) =>
+		[`[apps.${key}]`, 'name = "X"', 'kind = "file"', 'repo = "a/b"', 'asset = "x"', `dest = "${dest}"`, ""].join("\n");
+
+	writeFileSync(
+		join(dir, "apps.toml"),
+		[
+			table("good", "~/bin/good"),
+			// Refused since 0.1.8, loaded by it: key shape, .. in dest, a control character.
+			table('"-dotfiles"', "~/bin/dotfiles"),
+			table("up", "~/../x"),
+			table("nl", String.raw`~/a\nb`),
+			// Refused by 0.1.8 too: an unknown kind.
+			'[apps.odd]\nname = "X"\nkind = "nope"\n',
+		].join("\n"),
+	);
+	expect(countApps(dir)).toBe(4);
 });

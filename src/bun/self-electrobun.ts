@@ -3,17 +3,13 @@ import { dirname, join } from "node:path";
 import { Updater } from "electrobun/main";
 import type { Engine, EngineDeps } from "../engine/engine";
 import type { Extras } from "../engine/extras/extras";
-import { loadManifest } from "../engine/manifest";
 import { appendHistory, loadState, lockHeld, updateState } from "../engine/store";
 import { tidyShortcuts } from "./autostart";
 import { entryArgv, SELF_FILES, treeBytes } from "./self-shim";
-import { runStartTest, stagedLauncher } from "./self-starttest";
+import { countApps, runStartTest, stagedLauncher } from "./self-starttest";
 import { applyAndWait } from "./self-update";
 import type { SelfPorts } from "./self-update";
 import { desktopShortcuts } from "./uninstall";
-
-/** How many apps the list at this config folder holds, counted the same way by the running Upkeep and a test start. */
-export const countApps = (config: string) => loadManifest(join(config, "apps.toml")).apps.length;
 
 /** How long a staged build has to come up as a test. */
 const START_TEST_MS = 60_000;
