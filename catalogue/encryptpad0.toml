@@ -3,6 +3,6 @@
 name = "EncryptPad"
 kind = "appimage"
 repo = "evpo/EncryptPad"
-asset = '^encryptpad0_6_0_0\.AppImage$'
+asset = '^encryptpad[0-9_]+\.AppImage$'
 dest = "~/.local/bin/encryptpad0.AppImage"
 probe = false
