@@ -64,14 +64,14 @@
 
 	// Nothing to do and nothing on show: the garden grows behind the list. Every app sits in Fresh or Held as the
 	// list groups it (so one with a sign since its update, shown under Needs a look, counts as something to do), and
-	// a check keeps it, since a checked row stays in its group. A run, a pending restart, a System update, Upkeep's
-	// own update or an open Fresh group is something on screen, so it waits.
+	// a check keeps it, since a checked row stays in its group. A run, a pending restart, Upkeep's own update or an
+	// open Fresh group is something on screen, so it waits. System updates do not: the header still says everything
+	// is fresh while they wait, their count stays on the System line, and open, their rows paint over the art.
 	const calm = $derived(
 		!freshShown &&
 			(model.run.phase === "idle" || model.run.phase === "checking") &&
 			model.apps.every((a) => ["fresh", "held"].includes(groupOf(a, model.prior[a.key]))) &&
 			model.restarts.length === 0 &&
-			model.systemShown.length === 0 &&
 			model.self.phase === "none",
 	);
 

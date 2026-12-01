@@ -17,6 +17,11 @@ test("the garden grows behind a calm list: every app fresh, and no apps yet", as
 	await expect(page.getByTestId("garden")).toHaveCount(1);
 });
 
+test("pending System updates keep the garden, as the header still says everything is fresh", async ({ page }) => {
+	await load(page, "fixture=calm&system=show", { wait: "sentence" });
+	await expect(page.getByTestId("garden")).toHaveCount(1);
+});
+
 test("the garden steps aside while there is something to do or something open", async ({ page }) => {
 	await load(page, "fixture");
 	await expect(page.getByTestId("garden")).toHaveCount(0);
