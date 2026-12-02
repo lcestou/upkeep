@@ -418,11 +418,14 @@ describe("checkCatalogue", () => {
 			return new Response(res.body, { headers: { "x-ratelimit-remaining": "3", "x-ratelimit-reset": reset } });
 		};
 
-		const lowLate: FreshOpts["fetch"] = async () =>
-			json({}, 200, {
-				"x-ratelimit-remaining": "3",
-				"x-ratelimit-reset": String(Math.floor(Date.now() / 1000) + 3600),
-			});
+		const late = { repos: { ...world.repos, "own/b": { tag: "1.0", assets: ["x86_64.AppImage"] } }, owners: ["own"] };
+
+		const lowLate: FreshOpts["fetch"] = async (url, init) => {
+			const res = await fakeFetch(late)(url, init);
+			const reset = String(Math.floor(Date.now() / 1000) + 3600);
+
+			return new Response(res.body, { headers: { "x-ratelimit-remaining": "3", "x-ratelimit-reset": reset } });
+		};
 
 		const pauses: Array<number> = [];
 
@@ -431,9 +434,29 @@ describe("checkCatalogue", () => {
 		expect(pauses).toHaveLength(1);
 		expect(pauses[0]).toBeGreaterThan(9000);
 
-		expect(lines(await checkCatalogue([app("a")], opts(lowLate)))).toEqual([
-			"a unchecked: rate limit nearly spent (3 left)",
+		// With the reset an hour off, the answer in hand still counts; only the next query is not sent.
+		const late1 = await checkCatalogue([app("a"), app("b")], opts(lowLate, { batch: 1 }));
+		expect(lines(late1)).toEqual(["b unchecked: rate limit nearly spent (3 left)"]);
+		expect(late1.requests).toBe(1);
+	});
+});
+
+describe("checkCatalogue, odd answers and repo forms", () => {
+	test("an answer that is not JSON leaves its tables unchecked instead of ending the run", async () => {
+		const html: FreshOpts["fetch"] = async () => new Response("<html>bad gateway</html>", { status: 200 });
+
+		expect(lines(await checkCatalogue([app("a")], opts(html)))).toEqual([
+			"a unchecked: GitHub answered 200 with no JSON",
 		]);
+	});
+
+	test("a repo written with github.com in front is asked for as owner/name", async () => {
+		const calls: Array<Call> = [];
+		const world = { repos: { "own/a": { tag: "1.0", assets: ["x86_64.AppImage"] } }, owners: ["own"] };
+		const report = await checkCatalogue([app("a", { repo: "github.com/own/a" })], opts(fakeFetch(world, calls)));
+
+		expect(report.findings).toEqual([]);
+		expect(calls[0]?.body).toContain(String.raw`owner: \"own\"`);
 	});
 });
 

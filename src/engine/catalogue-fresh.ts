@@ -77,10 +77,13 @@ export async function checkCatalogue(apps: Array<AppSpec>, opts: FreshOpts): Pro
 	const github: Array<AppSpec & { repo: string }> = [];
 
 	for (const app of apps) {
+		const forge = app.repo ? forgeOf(app.repo, app.forge) : null;
+
 		if (!app.repo || !canList(app) || app.latest !== undefined || app.prerelease === true) {
 			report.noRelease++;
-		} else if (forgeOf(app.repo, app.forge)?.kind === "github") {
-			github.push({ ...app, repo: app.repo });
+		} else if (forge?.kind === "github") {
+			// The path, so a table written as github.com/owner/name asks for owner/name.
+			github.push({ ...app, repo: forge.path });
 		} else {
 			report.otherForge++;
 		}
@@ -262,7 +265,13 @@ async function askBatch(
 		return { reason: http(`GraphQL answered ${res.status}`), split: res.status >= 500 };
 	}
 
-	const body = record(await res.json());
+	// An HTML error page in place of JSON leaves this batch unchecked instead of ending the run.
+	const body = await res.json().then(record, () => null);
+
+	if (body === null) {
+		return { reason: http(`GitHub answered ${res.status} with no JSON`), split: false };
+	}
+
 	const data = record(body.data);
 	const notFound = new Set<string>();
 	const otherErrors = new Map<string, Failure>();
@@ -334,8 +343,17 @@ async function restRelease(repo: string, opts: FreshOpts, report: FreshReport): 
 		return http(`releases/latest answered ${res.status}`);
 	}
 
-	return parseRelease(await res.json()) ?? http("releases/latest answered no release");
+	const body = await res.json().then(record, () => null);
+
+	if (body === null) {
+		return http(`GitHub answered ${res.status} with no JSON`);
+	}
+
+	return parseRelease(body) ?? http("releases/latest answered no release");
 }
+
+/** Runs whose budget ran out with the reset too far off, and why: their next request is refused without being sent. */
+const spent = new WeakMap<FreshReport, string>();
 
 /**
  * One request with the token, counted. It honours GitHub's limits: a 403 or 429 with retry-after waits that long and
@@ -350,6 +368,12 @@ async function send(
 	retried = false,
 ): Promise<Response | Failure> {
 	const sleep = opts.sleep ?? Bun.sleep;
+	const gaveUp = spent.get(report);
+
+	if (gaveUp) {
+		return { failure: "rate", detail: gaveUp };
+	}
+
 	let res: Response;
 	report.requests++;
 
@@ -388,7 +412,10 @@ async function send(
 		const wait = Math.max(0, reset * 1000 - Date.now()) + 1000;
 
 		if (wait > MAX_WAIT_MS) {
-			return { failure: "rate", detail: `rate limit nearly spent (${remaining} left)` };
+			// This answer is good; it is the next request that would have to wait too long.
+			spent.set(report, `rate limit nearly spent (${remaining} left)`);
+
+			return res;
 		}
 
 		await sleep(wait);

@@ -57,6 +57,13 @@ async function main(): Promise<number> {
 		return 3;
 	}
 
+	// A missing or unreadable catalogue/ loads as no tables and no errors; a run that checked nothing is not a pass.
+	if (apps.length === 0) {
+		console.error("No catalogue tables found.");
+
+		return 3;
+	}
+
 	const report = await checkCatalogue(apps, { fetch, token });
 	const data = `${JSON.stringify(report, null, "\t")}\n`;
 
