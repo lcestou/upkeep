@@ -7,7 +7,7 @@ bun install
 bun run dev          # build the view, start the window
 ```
 
-The window opens, checks every app, and lists what it found. Closing the window hides it to the tray. Quit is in the tray menu.
+The window opens, checks every app, and lists what it found. Closing the window closes it for real while Upkeep keeps running in the tray, and opening it again builds a fresh one. Quit is in the tray menu.
 
 To start in the tray with no window, the way a login entry does:
 

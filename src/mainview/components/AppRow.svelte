@@ -416,12 +416,8 @@ import type { Model } from '../lib/model.svelte';
 	.cg {
 		display: none;
 	}
+	/* A chip shows only its glyph on a narrow row, and keeps its words for assistive tech: a security fix, root, auto. */
 	.line:global(.compact) .ct {
-		display: none;
-	}
-	/* In use and a watch sign keep their words for assistive tech when only the glyph shows. */
-	.line:global(.compact) .chip-use .ct,
-	.line:global(.compact) .chip.watch .ct {
 		display: inline;
 		position: absolute;
 		width: 1px;

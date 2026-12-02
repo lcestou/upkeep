@@ -1,3 +1,4 @@
+import { AxeBuilder } from "@axe-core/playwright";
 import type { Page } from "playwright/test";
 import { expect, load, test } from "./helpers";
 
@@ -79,4 +80,54 @@ test("Stop now cancels a power action, and the summary's Done takes the note awa
 	expect(await ops(page)).not.toContain("suspend");
 	await page.getByTestId("done").click();
 	await expect(page.getByTestId("when-note")).toHaveCount(0);
+});
+
+/** Runs every app to the end, then picks suspend for the retry run, so a countdown starts once it ends. */
+async function countDown(page: Page) {
+	await load(page, "fixture&speed=2");
+	await page.getByTestId("install").click();
+	await expect(page.getByTestId("retry")).toBeVisible({ timeout: 20_000 });
+	await page.getByTestId("retry").click();
+	await page.getByTestId("when-done").selectOption("suspend");
+	await expect(page.getByTestId("when-countdown")).toBeVisible({ timeout: 20_000 });
+}
+
+test("a countdown takes focus on Cancel, Escape cancels it, and focus goes to Done", async ({ page }) => {
+	await countDown(page);
+	await expect(page.getByTestId("when-cancel")).toBeFocused();
+	await page.keyboard.press("Escape");
+	await expect(page.getByTestId("when-countdown")).toHaveCount(0);
+	await expect(page.getByTestId("done")).toBeFocused();
+	expect(await ops(page)).not.toContain("suspend");
+});
+
+test("Cancel pressed with the mouse puts focus on Done, not on the page", async ({ page }) => {
+	await countDown(page);
+	await page.getByTestId("when-cancel").click();
+	await expect(page.getByTestId("when-countdown")).toHaveCount(0);
+	await expect(page.getByTestId("done")).toBeFocused();
+});
+
+test("a screen reader is told the countdown at its start, not at every second", async ({ page }) => {
+	await countDown(page);
+	const said = page.getByTestId("when-said");
+	await expect(said).toHaveAttribute("role", "status");
+	await expect(said).toHaveText(/^Suspending in \d+ s$/);
+	const first = await said.textContent();
+	const shown = await page.getByTestId("when-countdown").textContent();
+	// The visible line counts on; the live region keeps the start until 10 s are left.
+	await expect(page.getByTestId("when-countdown")).not.toHaveText(shown ?? "", { timeout: 5000 });
+	await expect(said).toHaveText(first ?? "");
+	// The visible line is not itself a live region, so it is not read on every tick.
+	await expect(page.locator('[role="status"]:has([data-testid="when-countdown"])')).toHaveCount(0);
+	await page.getByTestId("when-cancel").click();
+	await expect(said).toHaveText("");
+});
+
+test("the countdown passes the WCAG 2.2 AA scan", async ({ page }) => {
+	await countDown(page);
+	const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+
+	expect(r.violations.flatMap((v) => v.nodes.map((n) => `${v.id} | ${n.target.join(" ")}`))).toEqual([]);
+	await page.getByTestId("when-cancel").click();
 });

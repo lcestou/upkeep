@@ -14,7 +14,7 @@ export default {
 	// refuses to build with it set, since an install with a local address would take an update from any local user.
 	release: { baseUrl: process.env.UPKEEP_RELEASE_BASE_URL ?? RELEASE_BASE_URL },
 	runtime: {
-		// Closing the window hides it; the tray keeps the app alive.
+		// Closing the window frees it; the tray keeps the app alive and opens a new one.
 		exitOnLastWindowClosed: false,
 	},
 	// Puts the tray library Upkeep carries beside the launcher, before the app is packed (scripts/post-build.ts).
