@@ -5,7 +5,7 @@ import type { SnapshotSetup } from "../../shared/types";
 import { isRecord } from "../manifest";
 import { asRoot, sudoNeedsPassword } from "../run";
 import type { ProcessResult, Run } from "../run";
-import { writeAtomic } from "../store";
+import { writeAtomic } from "../atomic";
 
 // The snapshot tools Upkeep drives before a System install, named here and nowhere else: Timeshift (its command line
 // and its config file) and Snapper (its root config), with cat and test to read whether each is set up. Every command

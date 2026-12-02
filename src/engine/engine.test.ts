@@ -706,6 +706,26 @@ test("a run that throws after its apps still releases run.lock", async () => {
 	expect(lockHeld()).toBe(false);
 });
 
+test("a check that throws partway puts its rows back and ends, instead of leaving them on checking", async () => {
+	const engine = createEngine(await deps());
+	await engine.check();
+	const before = statuses(engine);
+	// A skip a newer release clears is written mid-check; a state folder that cannot be written makes that throw.
+	updateState(t.paths, (s) => {
+		s.skip.fd = "0.0.1";
+	});
+	chmodSync(t.paths.state, 0o555);
+
+	try {
+		await engine.check();
+		expect(Object.values(statuses(engine))).not.toContain("checking");
+		expect(statuses(engine).fd).toBe(before.fd);
+		expect(engine.snapshot().run.phase).toBe("idle");
+	} finally {
+		chmodSync(t.paths.state, 0o755);
+	}
+});
+
 test("an install whose setup throws is refused, puts its rows back, and releases run.lock", async () => {
 	const engine = createEngine(await deps());
 	await engine.check();
@@ -928,11 +948,16 @@ test("removing an app cuts its table, drops its row live, and keeps its files an
 	updateState(t.paths, (s) => {
 		s.skip.bat = "1.0";
 		s.restart.bat = "2026-11-10T00:00:00.000Z";
+		s.security.bat = { latest: "2.0", fix: null, complete: true };
+		s.installed.bat = { version: "1.0", size: 1, mtimeMs: 1, ino: 1 };
 	});
 	expect(loadState(t.paths).auto.bat).toBe(true);
 	expect(await engine.removeApp("bat")).toEqual({ ok: true });
 	const left = loadState(t.paths);
 	expect([left.auto, left.hold, left.skip, left.restart]).toEqual([{}, {}, {}, {}]);
+	expect(left.security.bat).toBeUndefined();
+	// The file stays, so the stamp of what Upkeep wrote there stays too; it vouches only while the file is unchanged.
+	expect(left.installed.bat?.version).toBe("1.0");
 	expect(events).toContainEqual({ type: "removed", key: "bat" });
 	expect(engine.snapshot().apps.some((a) => a.key === "bat")).toBe(false);
 	const file = join(t.paths.config, "apps.toml");
@@ -1354,6 +1379,41 @@ test("a wait in Settings holds a release younger than it until it settles, and I
 	expect((await engine.install(["fd"], true)).started).toBe(true);
 	await engine.idle();
 	expect(fd()).toMatchObject({ status: "done", settles: undefined });
+});
+
+test("a security fix only the release notes claim shows its chip but still waits", async () => {
+	const d = await deps();
+
+	const engine = createEngine({
+		...d,
+		now: () => new Date("2026-11-10T00:00:00Z"),
+		fetch: (url, init) => {
+			if (url.includes("/repos/sharkdp/fd/security-advisories")) {
+				return Promise.resolve(Response.json([]));
+			}
+
+			if (url.includes("/repos/sharkdp/fd/releases?")) {
+				return Promise.resolve(
+					Response.json([
+						{
+							tag_name: "v10.5.2",
+							body: "Includes a security fix for CVE-2026-0001.",
+							published_at: "2026-11-09T00:00:00Z",
+							assets: [],
+						},
+					]),
+				);
+			}
+
+			return d.fetch(url, init);
+		},
+	});
+
+	engine.setSettings({ waitDays: 3 });
+	await engine.check();
+	const fd = engine.snapshot().apps.find((a) => a.key === "fd");
+	expect(fd).toMatchObject({ status: "held", settles: "2026-11-12T00:00:00.000Z" });
+	expect(fd?.security?.ids.map((i) => i.id)).toEqual(["CVE-2026-0001"]);
 });
 
 test("a security fix is looked for once per latest, and skips the wait while Except security fixes is on", async () => {

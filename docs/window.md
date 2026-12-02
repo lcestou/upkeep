@@ -40,7 +40,7 @@ When an app has an update waiting, a check looks once whether that update fixes 
 
 A source that cannot be reached adds nothing and is asked again at the next check; it never shows as a problem. The row then wears a **Security fix** chip, and its pane lists the IDs found, each opening its page (cve.org, GitHub's advisory database or OSV.dev) in your browser, or says "Mentioned in the release notes" when only the words matched. `upkeep check` and `upkeep status` add `(security fix: …)` to the line.
 
-With **Wait before offering a new release** set in Settings, **Except security fixes** (on by default) offers such an update at once instead of waiting. It installs by itself only for an app set to install automatically, as any offered update does.
+With **Wait before offering a new release** set in Settings, **Except security fixes** (on by default) offers such an update at once instead of waiting, when the GitHub repo's advisories or OSV.dev list the fix. A fix only the release notes mention keeps its chip but still waits: whoever takes over a project's releases writes their notes too, and the wait is there for exactly that case. It installs by itself only for an app set to install automatically, as any offered update does.
 
 ## About
 

@@ -16,7 +16,8 @@ import { packageInstall } from "./kinds/package";
 import { ensureManifest, isRecord, loadManifest, parseManifest } from "./manifest";
 import { removeMenuFiles } from "./menu";
 import type { Paths } from "./paths";
-import { clampSettings, loadState, readWebhook, updateState, withStateLock, writeAtomic, writeWebhook } from "./store";
+import { clampSettings, loadState, readWebhook, updateState, withStateLock, writeWebhook } from "./store";
+import { writeAtomic } from "./atomic";
 import { addressProblem, maskAddress } from "./webhook";
 
 /**

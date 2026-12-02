@@ -79,6 +79,7 @@ import {
 	readToken,
 	writeToken,
 	openRunLog,
+	PER_APP,
 	pruneLogs,
 	readHistory,
 	readInflight,
@@ -765,7 +766,7 @@ export function createEngine(deps: EngineDeps): Engine {
 			return { status: "manual", held, detail, ...none };
 		}
 
-		const skipsWait = security !== undefined && state.settings.waitExceptSecurity;
+		const skipsWait = security?.confirmed === true && state.settings.waitExceptSecurity;
 		const settles = skipsWait ? undefined : settlesAt(c.publishedAt, state.settings.waitDays, deps.now());
 
 		if (settles) {
@@ -1324,6 +1325,32 @@ export function createEngine(deps: EngineDeps): Engine {
 		}
 	}
 
+	/**
+	 * After a check that threw partway (a full disk under state.json, say): each row it left on "checking" goes back
+	 * to its last result, so no row spins until the next check. Every row has one; a row whose table can no longer be
+	 * read shows the problem instead.
+	 */
+	function unstick(why: string): void {
+		let listed: Array<AppSpec> = [];
+
+		try {
+			listed = loadSpecs();
+		} catch {
+			// An unreadable list: every stuck row shows the problem instead.
+		}
+
+		for (const a of apps.values()) {
+			if (a.status !== "checking") {
+				continue;
+			}
+
+			const s = listed.find((x) => x.key === a.key);
+			const c = checked.get(a.key);
+			Object.assign(a, s && c ? resting(s, c) : { status: "problem", detail: why });
+			emitApp(a);
+		}
+	}
+
 	/** Hands the apps still waiting behind the current one, in run order, to the early downloads. */
 	function planAhead(): void {
 		const queue = runQueue;
@@ -1804,9 +1831,14 @@ export function createEngine(deps: EngineDeps): Engine {
 
 			const p = doCheck(keys, opts?.quietOffline)
 				.catch((cause: unknown) => {
-					say(null, `Check failed: ${cause instanceof Error ? cause.message : String(cause)}`);
+					const why = cause instanceof Error ? cause.message : String(cause);
+					say(null, `Check failed: ${why}`);
+					unstick(why);
+					log?.close();
+					log = null;
 					run = { ...run, phase: "idle", currentKey: null };
 					emitRun();
+					emitMeta();
 				})
 				.then(checkStale);
 
@@ -2613,18 +2645,9 @@ export function createEngine(deps: EngineDeps): Engine {
 			targets.delete(key);
 			// What the owner chose for this app goes with it: an app added again under the same key starts from the defaults, never as auto.
 			updateState(paths, (s) => {
-				delete s.skip[key];
-				delete s.hold[key];
-				delete s.pause[key];
-				delete s.auto[key];
-				delete s.prerelease[key];
-				delete s.restart[key];
-				delete s.menu[key];
-				delete s.seen[key];
-				delete s.changed[key];
-				delete s.origin[key];
-				delete s.swapped[key];
-				delete s.probation[key];
+				for (const map of PER_APP) {
+					delete s[map][key];
+				}
 			});
 			emit({ type: "removed", key });
 

@@ -424,7 +424,7 @@ export const TEXT = {
 		return "Except security fixes";
 	},
 	get waitExceptSecurityHint() {
-		return "An update that fixes a security problem is offered at once. It installs by itself only for an app set to Auto.";
+		return "An update whose fix a security advisory lists, on GitHub or OSV.dev, is offered at once. One only its release notes mention still waits. It installs by itself only for an app set to Auto.";
 	},
 	get installNowAnyway() {
 		return "Install now anyway";

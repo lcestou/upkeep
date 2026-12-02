@@ -10,6 +10,7 @@ import {
 	DEFAULT_SETTINGS,
 	loadRows,
 	loadState,
+	PER_APP,
 	openRunLog,
 	pruneLogs,
 	readHistory,
@@ -177,8 +178,9 @@ test("security looks read back as written, and a hand-edited entry of the wrong 
 				fd: {
 					latest: "10.5.2",
 					complete: true,
-					fix: { ids: [{ id: "CVE-2026-0001", url }, { id: "X", url: "http://plain" }, 7] },
+					fix: { ids: [{ id: "CVE-2026-0001", url }, { id: "X", url: "http://plain" }, 7], confirmed: true },
 				},
+				zen: { latest: "2", complete: true, fix: { ids: [], confirmed: "yes" } },
 				bat: { latest: "0.27.0", complete: false, fix: null },
 				bad: { latest: 3, complete: true, fix: null },
 				odd: { latest: "1", complete: true, fix: { ids: "none" } },
@@ -186,7 +188,8 @@ test("security looks read back as written, and a hand-edited entry of the wrong 
 		}),
 	);
 	expect(loadState(t.paths).security).toEqual({
-		fd: { latest: "10.5.2", complete: true, fix: { ids: [{ id: "CVE-2026-0001", url }] } },
+		fd: { latest: "10.5.2", complete: true, fix: { ids: [{ id: "CVE-2026-0001", url }], confirmed: true } },
+		zen: { latest: "2", complete: true, fix: { ids: [] } },
 		bat: { latest: "0.27.0", complete: false, fix: null },
 	});
 });
@@ -410,4 +413,12 @@ test("a seen release file keeps three strings, and a hand-edited entry missing o
 	const s = loadState(t.paths);
 	expect(s.seen).toEqual({ fd: { tag: "v1", file: "fd.tar.gz", hash: "sha256:ab" } });
 	expect(s.changed).toEqual({ fd: "v1" });
+});
+
+test("PER_APP names every per-app map in State but installed, so removing an app clears them all", () => {
+	const maps = Object.entries(loadState(t.paths))
+		.filter(([k, v]) => k !== "settings" && k !== "installed" && typeof v === "object")
+		.map(([k]) => k);
+
+	expect(PER_APP.map(String).toSorted()).toEqual(maps.toSorted());
 });

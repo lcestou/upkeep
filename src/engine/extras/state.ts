@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type { ExtrasSettings } from "../../shared/types";
 import { isRecord } from "../manifest";
 import type { Paths } from "../paths";
-import { writeAtomic } from "../store";
+import { writeAtomic } from "../atomic";
 
 /**
  * Kept apart from state.json so Settings and its tests stay as they are. Resetting state.json leaves these as

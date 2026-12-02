@@ -1,9 +1,10 @@
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { MESSAGES } from "../shared/messages";
 import type { AppKind, AppSpec, Serve, Service, Test } from "../shared/types";
 import { FORGES, forgeOf, hostKind, hostOf } from "./forge";
 import type { Paths } from "./paths";
+import { writeAtomic } from "./atomic";
 
 const KINDS: ReadonlyArray<AppKind> = [
 	"appimage",
@@ -102,6 +103,17 @@ export function isRecord(v: unknown): v is Record<string, unknown> {
  */
 // oxlint-disable-next-line no-control-regex -- control characters are what it finds
 const hasControl = (v: string) => /[\u0000-\u001f\u007f]/.test(v);
+
+/**
+ * A key lift accepts, made from any name: lower case, anything but letters, digits and dashes made a dash, and
+ * leading dashes dropped (".dotfiles" is "dotfiles", "@scope/tool" is "scope-tool"). A trailing dash stays, as
+ * earlier versions wrote it, so a key already in a list still matches. A name with no letter or digit gives "app".
+ */
+export const keyFrom = (name: string) =>
+	name
+		.toLowerCase()
+		.replaceAll(/[^a-z0-9-]/g, "-")
+		.replace(/^-+/, "") || "app";
 
 /** One [apps.<key>] table checked and lifted into an AppSpec, or the reason it is refused. */
 export function lift(key: string, table: Record<string, unknown>): AppSpec | string {
@@ -1093,12 +1105,10 @@ export function tomlTable(spec: AppSpec): string {
 	return `${lines.join("\n")}\n`;
 }
 
-/** Writes text to file through a temp name and a rename, keeping the old file as <file>.bak. */
+/** Writes text to file as writeAtomic does (synced before and after the rename), keeping the old file as <file>.bak. */
 export function replaceManifest(file: string, text: string): void {
 	copyFileSync(file, `${file}.bak`);
-	const tmp = `${file}.${process.pid}.tmp`;
-	writeFileSync(tmp, text);
-	renameSync(tmp, file);
+	writeAtomic(file, text);
 }
 
 /**

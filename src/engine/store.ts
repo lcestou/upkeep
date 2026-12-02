@@ -17,6 +17,7 @@ import { join } from "node:path";
 import { isLanguage } from "../shared/languages";
 import type { AppKind, HistoryRow, LogLine, SecurityFix, Settings, Stage } from "../shared/types";
 import type { RepoId } from "./github";
+import { writeAtomic } from "./atomic";
 import { isRecord } from "./manifest";
 import type { Paths } from "./paths";
 import type { Probation } from "./probation";
@@ -54,6 +55,27 @@ export type State = {
 	/** What the last look for a security fix found, by key, for the latest version it looked at. */
 	security: Record<string, SecurityLook>;
 };
+
+/**
+ * Every map in State keyed by app, so removing an app clears all of them. A new per-app map goes here too; a test
+ * fails when one of State's maps is missing. All but installed: its stamp vouches only for a file still unchanged on
+ * disk, and the file stays when the app is removed, so an app added again still knows the version Upkeep wrote.
+ */
+export const PER_APP = [
+	"skip",
+	"hold",
+	"pause",
+	"auto",
+	"prerelease",
+	"restart",
+	"menu",
+	"seen",
+	"changed",
+	"origin",
+	"swapped",
+	"probation",
+	"security",
+] as const satisfies ReadonlyArray<keyof State>;
 
 /** A version a probation keeps: a string, or null for one a check could not read. */
 const isVersion = (x: unknown) => typeof x === "string" || x === null;
@@ -118,7 +140,11 @@ function probationsOf(v: unknown): Record<string, Probation> {
  */
 export type SecurityLook = { latest: string; fix: SecurityFix | null; complete: boolean };
 
-/** The looks with a string latest, a complete flag and a fix of string id and https address pairs; anything else is dropped. */
+/**
+ * The looks with a string latest, a complete flag and a fix of string id and https address pairs; anything else is
+ * dropped. A fix keeps confirmed only when it is exactly true, so a hand edit cannot turn a notes-only flag into a
+ * skip of the release wait by writing "yes".
+ */
 function looksOf(v: unknown): Record<string, SecurityLook> {
 	const out: Record<string, SecurityLook> = {};
 
@@ -135,7 +161,7 @@ function looksOf(v: unknown): Record<string, SecurityLook> {
 			continue;
 		}
 
-		const fix =
+		const fix: SecurityFix | null =
 			ids === null
 				? null
 				: {
@@ -144,6 +170,10 @@ function looksOf(v: unknown): Record<string, SecurityLook> {
 							.filter((a) => typeof a.id === "string" && typeof a.url === "string" && a.url.startsWith("https://"))
 							.map((a) => ({ id: String(a.id), url: String(a.url) })),
 					};
+
+		if (fix && obj(r.fix).confirmed === true) {
+			fix.confirmed = true;
+		}
 
 		out[key] = { latest: r.latest, fix, complete: r.complete };
 	}
@@ -376,13 +406,6 @@ export function loadState(paths: Paths): State {
 		probation: probationsOf(raw.probation),
 		security: looksOf(raw.security),
 	};
-}
-
-/** A reader sees the old file or the new one, never half. The directory must exist; a crash can leave a .tmp file behind. */
-export function writeAtomic(file: string, text: string): void {
-	const tmp = `${file}.${process.pid}.tmp`;
-	writeFileSync(tmp, text);
-	renameSync(tmp, file);
 }
 
 /** How long a writer waits for another's lock, and how old a lock is before it counts as left behind whatever its pid. */

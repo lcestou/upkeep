@@ -200,6 +200,39 @@ test("the health address answers only with a 2xx in time; any fault is a miss", 
 	expect(await healthAnswers(hangs, "http://127.0.0.1:9/health", 10)).toBe(false);
 });
 
+test("a service stopped on purpose is not asked for its health, and its misses stay as they were", async () => {
+	let state = "inactive";
+	let asked = 0;
+
+	const fetch: FetchLike = async () => {
+		asked += 1;
+
+		return new Response("", { status: 503 });
+	};
+
+	const { run } = strictRun(() => ok(`NRestarts=0\nActiveState=${state}\n`));
+	const s = spec({ health: "http://127.0.0.1:9/health", restart: ["systemctl", "--user", "restart", "tool"] });
+	const deps = { run, fetch, paths: t.paths, now: new Date(AT + HOUR) };
+
+	const start: Probation = {
+		at: new Date(AT).toISOString(),
+		from: "1.0",
+		to: "1.1",
+		restarts: { "user:tool": 0 },
+		failed: [],
+		misses: 1,
+	};
+
+	const quiet = await look(s, await look(s, start, [], deps), [], deps);
+	expect(asked).toBe(0);
+	expect(quiet).toMatchObject({ misses: 1 });
+	expect(quiet.sign).toBeUndefined();
+	// Started again and still not answering: the count goes on from where it was.
+	state = "active";
+	expect(await look(s, quiet, [], deps)).toMatchObject({ misses: 2, sign: "health" });
+	expect(asked).toBe(1);
+});
+
 test("two health misses in a row make a sign; an answer between them starts the count again", async () => {
 	let up = false;
 	const fetch: FetchLike = async () => new Response("", { status: up ? 200 : 503 });
