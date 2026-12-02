@@ -3,6 +3,6 @@
 name = "GSSquared"
 kind = "appimage"
 repo = "jawaidbazyar2/gssquared"
-asset = '^GSSquared-x86_64\.AppImage$'
+asset = '^gssquared-.*-Linux\.AppImage$'
 dest = "~/.local/bin/gssquared.AppImage"
 probe = false

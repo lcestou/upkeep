@@ -3,7 +3,7 @@
 name = "Deepseek Harness Linux"
 kind = "appimage"
 repo = "Zhou-Yujing114514/deepseek-harness-linux"
-asset = '^deepseek-harness-.*-rc\.2-linux-x86_64\.AppImage$'
-asset_aarch64 = '^deepseek-harness-.*-rc\.2-linux-arm64\.AppImage$'
+asset = '^deepseek-harness-.*-linux-x86_64\.AppImage$'
+asset_aarch64 = '^deepseek-harness-.*-linux-arm64\.AppImage$'
 dest = "~/.local/bin/deepseek-harness-rc.AppImage"
 probe = false

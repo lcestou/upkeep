@@ -2,7 +2,7 @@
 [apps.sourcegit]
 name = "sourcegit"
 kind = "appimage"
-repo = "sourcegit-scm/sourcegit"
+repo = "sourcegit-org/sourcegit"
 asset = '^sourcegit-.*\.linux\.amd64\.AppImage$'
 asset_aarch64 = '^sourcegit-.*\.linux\.arm64\.AppImage$'
 dest = "~/.local/bin/sourcegit.AppImage"

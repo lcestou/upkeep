@@ -3,6 +3,7 @@
 name = "Hiddify"
 kind = "appimage"
 repo = "hiddify/hiddify-app"
-asset = '^Hiddify-Linux-x64-AppImage\.AppImage$'
+asset = '^Hiddify-Linux-x64\.AppImage$'
+asset_aarch64 = '^Hiddify-Linux-arm64\.AppImage$'
 dest = "~/.local/bin/hiddify.AppImage"
 probe = false

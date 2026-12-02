@@ -3,6 +3,6 @@
 name = "D-LAN"
 kind = "appimage"
 repo = "Ummon/D-LAN"
-asset = '^D-LAN-.*-2026-10-18_14-55-x86_64\.AppImage$'
+asset = '^D-LAN-.*-x86_64\.AppImage$'
 dest = "~/.local/bin/d-lan.AppImage"
 meta_path = "d-lan.desktop"

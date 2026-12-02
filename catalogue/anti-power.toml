@@ -2,7 +2,7 @@
 [apps.anti-power]
 name = "Anti Power"
 kind = "appimage"
-repo = "daoif/anti-power"
+repo = "mikessslxxx/anti-power"
 asset = '^anti-power-linux\.AppImage$'
 dest = "~/.local/bin/anti-power.AppImage"
 probe = false

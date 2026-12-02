@@ -2,7 +2,7 @@
 [apps.songloft]
 name = "Songloft Player"
 kind = "appimage"
-repo = "songloft-org/songloft-player"
+repo = "songloft-org/songloft-player-flutter"
 asset = '^songloft-linux-x64\.AppImage$'
 dest = "~/.local/bin/songloft.AppImage"
 probe = false

@@ -2,7 +2,7 @@
 [apps.arroxy]
 name = "Arroxy"
 kind = "appimage"
-repo = "antonio-orionus/Arroxy"
+repo = "Arroxy/Arroxy"
 asset = '^Arroxy-linux-x64\.AppImage$'
 dest = "~/.local/bin/arroxy.AppImage"
 meta_path = "arroxy.desktop"

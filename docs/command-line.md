@@ -14,6 +14,7 @@ upkeep install --all         # everything that is ready (a release still inside 
 upkeep install --auto        # only apps marked auto
 upkeep install --all --then poweroff   # shut the PC down after, only if every app updated
 upkeep restore fd            # put back the newest restore point
+upkeep restore fd 10.2.0     # put back the restore point of that version
 upkeep history
 upkeep recover               # finish or undo an update that was interrupted
 upkeep list                  # the apps in apps.toml, without a check
@@ -33,14 +34,14 @@ During `upkeep install`, the first Ctrl-C (or SIGTERM, or closing the terminal, 
 
 With **Wait before offering a new release** on in Settings, a release younger than the wait is a HELD line, `(offered from 2026-11-27)` with the local day. Naming the app (`upkeep install zen`) installs it at once, as Install now anyway does in the window; `--all` and `--auto` leave it waiting. When the wait runs out, the window's row turns Ready and the ready notice goes out on its own, but an app marked to install automatically installs at the next check, not at that moment.
 
-`check` exits 0; an app it could not check is a SKIP line, not a failure. `install` exits 0 when every app it ran ended updated. Every other command exits 0 when it did what was asked and 1 when it did not, and prints why.
+`check` exits 0; an app it could not check is a SKIP line, not a failure. `install` exits 0 when every app it ran ended updated. Every other command exits 0 when it did what was asked and 1 when it did not, and prints why. A command Upkeep cannot read (an unknown command, a bad `--then` or a `pause` outside 1 to 365 days) exits 2 and prints the usage or the reason.
 
 ## Status for a home server or a panel
 
 `upkeep status` prints what the last check found, read from what Upkeep saved after it: when it ran, how many apps are up to date, ready, held and failing, each ready, held and failing app with its versions and the row's reason (a held app's line reads as `check` prints it, with a pause's end, a skipped version or a release wait's end, and why Upkeep held it itself), an up-to-date app whose row says something (a bad version it kept clear of) as a `NOTE` line, whether an install, restore or import is under way (another process holds the run lock), and Upkeep's version. It never uses the network and never starts a check, so it is cheap enough for a panel widget that runs it every few seconds. Apps an install updated count as up to date at once, before the next check. Before the first check it prints `No check has run yet.` and exits 1; otherwise it exits 0.
 
 ```text
-Upkeep 0.2.0
+Upkeep 0.1.9
 Last check: 2026-11-25T10:00:00.000Z
 12 apps: 10 up to date, 1 ready, 1 held, 0 failing
   UPDATE: fd 10.2.0 -> 10.3.0
@@ -52,7 +53,7 @@ Last check: 2026-11-25T10:00:00.000Z
 `--metrics` prints the same numbers in Prometheus's text format and always exits 0 (before the first check, `upkeep_last_check_timestamp_seconds` is 0):
 
 ```text
-upkeep_info{version="0.2.0"} 1
+upkeep_info{version="0.1.9"} 1
 upkeep_last_check_timestamp_seconds 1795600800
 upkeep_run_in_progress 0
 upkeep_apps{state="up_to_date"} 10
@@ -82,4 +83,4 @@ Every command takes `--json` and then prints one JSON value per line instead of 
 
 An open window reads `apps.toml` again at its next check, so a list changed from the command line shows there after Check again. `import` holds the run lock, so it never lands during an install; it can still race an app added in the window at the same moment, and the later write wins.
 
-There is no network API on purpose: the command line already does everything the window does, and a listening socket that can install software would need an owner, a password and its own threat model.
+The command line works on this computer only and opens no port. To use Upkeep from another device, turn on [browser access](browser-access.md): it serves the window to a signed-in browser, and that page says what a browser can and cannot do. Some things stay in the window on the PC, such as adding an app, updating Upkeep itself and switching System installs on; the browser-access guide lists them.

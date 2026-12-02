@@ -3106,7 +3106,7 @@ msgstr "Ждать безлимитного подключения и питан
 
 #: src/mainview/lib/copy.ts
 msgid "Automatic app updates hold off on a metered connection or on battery. Checks still run, and Install always works. Upkeep's own update is not held."
-msgstr "Автоматические обновления приложений ждут при лимитном подключении или работе от батареи. Проверки идут, а «Установка» работает всегда. Обновление самого Upkeep не ждёт."
+msgstr "Автоматические обновления приложений ждут при лимитном подключении или работе от батареи. Проверки идут, а «Установить» работает всегда. Обновление самого Upkeep не ждёт."
 
 #: src/mainview/lib/copy.ts
 msgid "It turns off these settings, which are on on this computer:"
