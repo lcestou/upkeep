@@ -1,5 +1,6 @@
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
+import { writeAtomic } from "../engine/atomic";
 import { isRecord } from "../engine/manifest";
 
 export type WindowSize = { width: number; height: number };
@@ -76,14 +77,12 @@ export function loadWindowFrame(file: string, areas: Array<Rect>): WindowFrame {
 	}
 }
 
-/** Writes through a temp file and a rename, so a crash mid-write cannot leave a half file that loads as the default. Throws if the folder cannot be made. */
+/** Written as a whole (writeAtomic), so a crash or power cut mid-write cannot leave a half file that loads as the default. Throws if the folder cannot be made. */
 export function saveWindowFrame(file: string, frame: Rect): void {
 	mkdirSync(dirname(file), { recursive: true });
-	const tmp = `${file}.${process.pid}.tmp`;
 	const { x, y, width, height } = frame;
-	writeFileSync(
-		tmp,
+	writeAtomic(
+		file,
 		JSON.stringify({ x: Math.round(x), y: Math.round(y), width: Math.round(width), height: Math.round(height) }),
 	);
-	renameSync(tmp, file);
 }
