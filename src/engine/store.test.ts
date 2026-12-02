@@ -415,9 +415,9 @@ test("a seen release file keeps three strings, and a hand-edited entry missing o
 	expect(s.changed).toEqual({ fd: "v1" });
 });
 
-test("PER_APP names every per-app map in State, so removing an app clears them all", () => {
+test("PER_APP names every per-app map in State but installed, so removing an app clears them all", () => {
 	const maps = Object.entries(loadState(t.paths))
-		.filter(([k, v]) => k !== "settings" && typeof v === "object")
+		.filter(([k, v]) => k !== "settings" && k !== "installed" && typeof v === "object")
 		.map(([k]) => k);
 
 	expect(PER_APP.map(String).toSorted()).toEqual(maps.toSorted());

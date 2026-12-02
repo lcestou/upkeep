@@ -949,12 +949,15 @@ test("removing an app cuts its table, drops its row live, and keeps its files an
 		s.skip.bat = "1.0";
 		s.restart.bat = "2026-11-10T00:00:00.000Z";
 		s.security.bat = { latest: "2.0", fix: null, complete: true };
+		s.installed.bat = { version: "1.0", size: 1, mtimeMs: 1, ino: 1 };
 	});
 	expect(loadState(t.paths).auto.bat).toBe(true);
 	expect(await engine.removeApp("bat")).toEqual({ ok: true });
 	const left = loadState(t.paths);
 	expect([left.auto, left.hold, left.skip, left.restart]).toEqual([{}, {}, {}, {}]);
 	expect(left.security.bat).toBeUndefined();
+	// The file stays, so the stamp of what Upkeep wrote there stays too; it vouches only while the file is unchanged.
+	expect(left.installed.bat?.version).toBe("1.0");
 	expect(events).toContainEqual({ type: "removed", key: "bat" });
 	expect(engine.snapshot().apps.some((a) => a.key === "bat")).toBe(false);
 	const file = join(t.paths.config, "apps.toml");

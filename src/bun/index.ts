@@ -245,6 +245,11 @@ function readSystemLayout(): SystemLayout {
 			if (out.exitCode === 0 && out.stdout.toString().includes(":")) {
 				return parseButtonLayout(out.stdout.toString());
 			}
+
+			// Killed at the limit: the same service answers the next schema, so asking again would double the wait.
+			if (out.exitCode === null) {
+				break;
+			}
 		} catch {
 			// No gsettings on this desktop: fall through to the default.
 		}

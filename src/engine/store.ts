@@ -58,7 +58,8 @@ export type State = {
 
 /**
  * Every map in State keyed by app, so removing an app clears all of them. A new per-app map goes here too; a test
- * fails when one of State's maps is missing.
+ * fails when one of State's maps is missing. All but installed: its stamp vouches only for a file still unchanged on
+ * disk, and the file stays when the app is removed, so an app added again still knows the version Upkeep wrote.
  */
 export const PER_APP = [
 	"skip",
@@ -67,7 +68,6 @@ export const PER_APP = [
 	"auto",
 	"prerelease",
 	"restart",
-	"installed",
 	"menu",
 	"seen",
 	"changed",
