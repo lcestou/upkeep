@@ -853,6 +853,12 @@ export type Requests = {
 	};
 	/** The person's answer when the snapshot before a System install failed: go on without it, or stop. */
 	systemSnapshotAnswer: { params: { go: boolean }; response: { ok: boolean } };
+	/**
+	 * Done on a finished System install's or Cleanup's results: the main process forgets the result that started at
+	 * at, so a window opened later, or a browser, does not show it again. Not ok while that run goes on, or when a
+	 * newer result took its place.
+	 */
+	extrasDismiss: { params: { what: "system" | "cleanup"; at: string }; response: { ok: boolean } };
 	/** Measures every candidate again; the sizes come as extras events. */
 	cleanupMeasure: { params: Record<string, never>; response: { started: boolean } };
 	/** What deleting these picks would free and the commands it would run, each as its literal argv; nothing runs. */

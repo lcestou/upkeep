@@ -45,6 +45,7 @@ export const REQUEST_PLACE = {
 	systemPlan: "browser",
 	systemInstall: "browser",
 	systemSnapshotAnswer: "browser",
+	extrasDismiss: "browser",
 	cleanupMeasure: "browser",
 	cleanupReview: "browser",
 	cleanupRun: "browser",

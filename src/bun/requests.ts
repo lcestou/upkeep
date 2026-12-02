@@ -369,6 +369,7 @@ export function upkeepRequests(
 		// The person's press, after they read the commands: nothing else in Upkeep starts a System install.
 		systemInstall: ({ ids, commands }) => hooks.extras.installSystem(ids, commands),
 		systemSnapshotAnswer: ({ go }) => hooks.extras.answerSnapshot(go),
+		extrasDismiss: ({ what, at }) => hooks.extras.dismiss(what, at),
 		cleanupMeasure: () => hooks.extras.measureCleanup(),
 		cleanupReview: ({ picks }) => hooks.extras.reviewCleanup(picks),
 		cleanupRun: ({ picks, commands, typed }) => hooks.extras.runCleanup(picks, commands, typed),
