@@ -3,7 +3,7 @@
 name = "DSH-X"
 kind = "appimage"
 repo = "yyh-001/DSH-X"
-asset = '^DSH-X-.*-x86_64\.AppImage$'
-asset_aarch64 = '^DSH-X-.*-arm64\.AppImage$'
+asset = '^DSH-X-.*-linux-x64\.AppImage$'
+asset_aarch64 = '^DSH-X-.*-linux-arm64\.AppImage$'
 dest = "~/.local/bin/dsh-x.AppImage"
 meta_path = "DSH.desktop"

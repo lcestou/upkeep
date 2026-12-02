@@ -3,6 +3,6 @@
 name = "NxShell"
 kind = "appimage"
 repo = "nxshell/nxshell"
-asset = '^NxShell-x86_64-linux-.*-202303220832\.AppImage$'
+asset = '^NxShell-x86_64-linux-.*\.AppImage$'
 dest = "~/.local/bin/nxshell.AppImage"
 meta_path = "nxshell.desktop"

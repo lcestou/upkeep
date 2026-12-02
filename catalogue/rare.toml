@@ -3,6 +3,6 @@
 name = "Rare"
 kind = "appimage"
 repo = "RareDevs/Rare"
-asset = '^Rare-.*\.0-x86_64\.AppImage$'
+asset = '^Rare-.*-x86_64\.AppImage$'
 dest = "~/.local/bin/rare.AppImage"
 probe = false

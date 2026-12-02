@@ -3,7 +3,6 @@
 name = "QuiverLauncher"
 kind = "appimage"
 repo = "tgeorgiadis/quiver-launcher"
-asset = '^QuiverLauncher-linux-x64\.AppImage$'
-asset_aarch64 = '^QuiverLauncher-linux-arm64\.AppImage$'
+asset = '^QuiverLauncher_.*_amd64\.AppImage$'
 dest = "~/.local/bin/quiverlauncher.AppImage"
-meta_path = "QuiverLauncher.desktop"
+probe = false

@@ -3,6 +3,6 @@
 name = "Qt Dab"
 kind = "appimage"
 repo = "JvanKatwijk/qt-dab"
-asset = '^db-loader-x86_64\.AppImage$'
+asset = '^Qt_DAB-.*-x86_64\.AppImage$'
 dest = "~/.local/bin/qt-dab.AppImage"
 probe = false

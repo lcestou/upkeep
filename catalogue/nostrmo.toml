@@ -3,6 +3,6 @@
 name = "nostrmo"
 kind = "appimage"
 repo = "haorendashu/nostrmo"
-asset = '^nostrmo-.*\+37-linux\.AppImage$'
+asset = '^nostrmo-.*-linux\.AppImage$'
 dest = "~/.local/bin/nostrmo.AppImage"
 probe = false

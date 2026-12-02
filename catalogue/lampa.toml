@@ -3,6 +3,6 @@
 name = "Lampa Desktop"
 kind = "appimage"
 repo = "Kolovatoff/lampa-desktop"
-asset = '^lampa-x86_64-.*\.AppImage$'
+asset = '^lampa-.*-x86_64\.AppImage$'
 dest = "~/.local/bin/lampa.AppImage"
 meta_path = "lampa-desktop.desktop"

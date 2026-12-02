@@ -2,7 +2,7 @@
 [apps.lattice]
 name = "Lattice"
 kind = "appimage"
-repo = "leo1oel/lattice"
+repo = "lattice-writer/lattice"
 asset = '^Lattice_.*_amd64\.AppImage$'
 dest = "~/.local/bin/lattice.AppImage"
 probe = false

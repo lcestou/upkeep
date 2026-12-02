@@ -3,8 +3,8 @@
 name = "7zip"
 kind = "archive"
 repo = "ip7z/7zip"
-asset = '^7z2606-linux-x64\.tar\.xz$'
-asset_aarch64 = '^7z2606-linux-arm64\.tar\.xz$'
+asset = '^7z\d+-linux-x64\.tar\.xz$'
+asset_aarch64 = '^7z\d+-linux-arm64\.tar\.xz$'
 dest = "~/.local/bin/7zz"
 folder = "~/.local/share/7zz"
 bins = ["7zz", "7zzs"]

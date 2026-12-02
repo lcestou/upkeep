@@ -3,6 +3,7 @@
 name = "Decomp-Buddy"
 kind = "appimage"
 repo = "TanookiStudios/decomp-buddy"
-asset = '^Decomp\.Buddy-.*\.AppImage$'
+asset = '^Decomp\.Buddy-[0-9.]+\.AppImage$'
+asset_aarch64 = '^Decomp\.Buddy-.*-arm64\.AppImage$'
 dest = "~/.local/bin/decomp-buddy.AppImage"
 meta_path = "decomp-buddy.desktop"
