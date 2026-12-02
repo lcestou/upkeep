@@ -3,7 +3,7 @@
 name = "listmonk"
 kind = "archive"
 repo = "knadh/listmonk"
-asset = '^listmonk_.*-beta\.2_linux_amd64\.tar\.gz$'
-asset_aarch64 = '^listmonk_.*-beta\.2_linux_arm64\.tar\.gz$'
+asset = '^listmonk_.*_linux_amd64\.tar\.gz$'
+asset_aarch64 = '^listmonk_.*_linux_arm64\.tar\.gz$'
 dest = "~/.local/bin/listmonk"
 bins = ["listmonk"]

@@ -3,7 +3,7 @@
 name = "duplicati"
 kind = "appimage"
 repo = "duplicati/duplicati"
-asset = '^duplicati-.*_stable_2026-10-29-linux-x64-gui\.appimage$'
-asset_aarch64 = '^duplicati-.*_stable_2026-10-29-linux-arm64-gui\.appimage$'
+asset = '^duplicati-.*_stable_[0-9-]+-linux-x64-gui\.appimage$'
+asset_aarch64 = '^duplicati-.*_stable_[0-9-]+-linux-arm64-gui\.appimage$'
 dest = "~/.local/bin/duplicati-stable-gui.AppImage"
 probe = false

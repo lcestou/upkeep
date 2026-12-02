@@ -18,7 +18,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/platform-Linux-f4d340?style=flat&labelColor=0d3324&logo=linux&logoColor=white" alt="Linux" />
   <img src="https://img.shields.io/badge/arch-x86__64%20%C2%B7%20aarch64-f4d340?style=flat&labelColor=0d3324" alt="x86_64 and aarch64" />
-  <img src="https://img.shields.io/badge/catalogue-3218%20apps-f4d340?style=flat&labelColor=0d3324" alt="3218 apps in the catalogue" />
+  <img src="https://img.shields.io/badge/catalogue-3177%20apps-f4d340?style=flat&labelColor=0d3324" alt="3177 apps in the catalogue" />
   <img src="https://img.shields.io/badge/languages-10-f4d340?style=flat&labelColor=0d3324" alt="10 languages" />
   <img src="https://img.shields.io/badge/license-GPL--3.0-f4d340?style=flat&labelColor=0d3324" alt="GPL-3.0 or later" />
 </p>
@@ -43,13 +43,13 @@ Your distro's updater keeps its own packages current. Everything you installed y
 
 - **One list, one decision.** Every app is checked together. Tick what you want, press Install and walk away: nothing asks a question once the run starts, and each row shows its own step and progress.
 - **A way back.** The version an update replaces is kept as a restore point. An update that will not start is rolled back on the spot, and any restore point can be put back later from the app's pane.
-- **It works out the details.** Type an app's name, paste a repo or a link, drop a file, or scan the computer. Upkeep finds the release file that fits this machine, where the app is installed and which version you have. 3218 apps come ready-made in its catalogue.
+- **It works out the details.** Type an app's name, paste a repo or a link, drop a file, or scan the computer. Upkeep finds the release file that fits this machine, where the app is installed and which version you have. 3177 apps come ready-made in its catalogue.
 - **It knows where apps come from.** Releases on GitHub, GitLab, Codeberg and self-hosted Gitea or Forgejo, plain download pages, and tools installed with uv, pipx, npm or cargo.
 - **Quiet.** It sits in the tray, can start at login, and shows one count and one notification, which it can also send to ntfy or a web address. No app installs on its own until you mark it automatic. A run keeps the computer awake, can wait for an unmetered connection and mains power, and can suspend or shut down when it ends.
 - **On your phone too.** Switch on Browser access and the same window opens in a browser on your network, from a sign-in link or its QR code.
 - **Light on the machine.** The window is drawn by the processor and holds no graphics card memory, unless you switch on hardware acceleration.
 - **Extras you switch on.** The system's own updates in the same list (Flatpak, Snap, Cinnamon spices, and packages from Linux Mint's Update Manager, apt, dnf, pacman or zypper), firmware updates through fwupd, a Timeshift or Snapper snapshot before system updates, and a Cleanup tab for caches and leftovers. All are off until you turn them on.
-- **Yours.** No account and no telemetry. Upkeep contacts only the places your apps are released. The app list is one TOML file you can read, edit and move to another computer.
+- **Yours.** No account and no telemetry. Upkeep contacts where your apps are released, its own repo on GitHub (for its own updates and for catalogue tables newer than the copy it ships), OSV.dev to look up security fixes for tools from PyPI, npm and crates.io, and any address you give it, such as a notice address or an app's `health` address. The app list is one TOML file you can read, edit and move to another computer.
 - **It updates itself, carefully.** A new version of Upkeep is downloaded and started once as a test beside the one you have. Only a version that came up is swapped in, and the old one comes back if the new one will not start.
 - **Ten languages**, and a command line with JSON output for scripts.
 
@@ -153,7 +153,7 @@ flowchart LR
 - A running app is not closed. It keeps working, and its row says to restart it when you are ready.
 - Steps that need root use `sudo -n`. Where sudo wants a password the app fails with a message and nothing is changed; Upkeep never asks for one in the middle of a run.
 - An update that was cut off midway is not forgotten: the app's row says so and points at its restore point. **Stop now** ends a run at once and puts the app in progress back.
-- An update that fixes a security problem wears a **Security fix** chip, from OSV.dev's advisories.
+- An update that fixes a security problem wears a **Security fix** chip, found in the release notes, the GitHub repo's advisories and, for tools from PyPI, npm and crates.io, OSV.dev.
 - You choose how new a release must be: offered at once or after 1, 3 or 7 days, with versions you name skipped. A release whose file changed after Upkeep first saw it is held, with the reason.
 - For 3 days after an update, each check watches the app for crashes, a stopped service or a health address that stops answering, and its row says so.
 - An app built from source is tested against its running service: the service is stopped, the new build swapped in, started and asked to answer. A test that already failed before the update is not held against it.

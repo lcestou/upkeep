@@ -3,7 +3,7 @@
 name = "robrix"
 kind = "appimage"
 repo = "project-robius/robrix"
-asset = '^robrix-.*-beta\.7-x86_64\.AppImage$'
-asset_aarch64 = '^robrix-.*-beta\.7-aarch64\.AppImage$'
+asset = '^robrix-.*-x86_64\.AppImage$'
+asset_aarch64 = '^robrix-.*-aarch64\.AppImage$'
 dest = "~/.local/bin/robrix-beta.AppImage"
 probe = false

@@ -2,10 +2,20 @@
 	import { LOCKUP_SVG } from "../lib/brand";
 	import { SIGNIN, WIN } from "../lib/copy";
 	import { SIGNIN_KEY } from "../../shared/browser";
+	import { focusOptions } from "../lib/input";
 	import { helloHeaders } from '../lib/signin';
+	import type { Attachment } from "svelte/attachments";
 import type { SigninReason } from '../lib/signin';
 
 	let { reason }: { reason: SigninReason } = $props();
+
+	/**
+	 * The page replaces the whole window when the connection drops, so focus goes to its heading, which a screen reader
+	 * then reads with the sentence under it; without this the swap is silent and focus is lost with the old page.
+	 */
+	const takeFocus: Attachment<HTMLElement> = (heading) => {
+		heading.focus(focusOptions());
+	};
 
 	const lockup = LOCKUP_SVG.replace("<svg ", '<svg aria-hidden="true" focusable="false" ');
 
@@ -48,8 +58,10 @@ import type { SigninReason } from '../lib/signin';
 <main class="signin" data-testid="signin" data-reason={reason}>
 	<!-- The horizontal lockup for the dark ground carries the mark and the word. Trusted constant markup. -->
 	<span class="lockup" role="img" aria-label={WIN.word}>{@html lockup}</span>
-	<h1 data-testid="signin-title">{reason === "lost" ? SIGNIN.lostTitle : SIGNIN.title}</h1>
-	<p data-testid="signin-{reason}">{text}</p>
+	<h1 data-testid="signin-title" tabindex="-1" aria-describedby="signin-text" {@attach takeFocus}>
+		{reason === "lost" ? SIGNIN.lostTitle : SIGNIN.title}
+	</h1>
+	<p id="signin-text" data-testid="signin-{reason}">{text}</p>
 </main>
 
 <style>

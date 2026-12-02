@@ -3,6 +3,7 @@
 name = "Pond"
 kind = "appimage"
 repo = "raphaelsalaja/pond"
-asset = '^Pond-.*\.AppImage$'
+asset = '^Pond-.*-x64\.AppImage$'
+asset_aarch64 = '^Pond-.*-arm64\.AppImage$'
 dest = "~/.local/bin/pond.AppImage"
 meta_path = "pond.desktop"
