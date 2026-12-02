@@ -42,3 +42,13 @@ for (const [reason, title, text] of PAGES) {
 		await expect(page.getByTestId("header")).toHaveCount(0);
 	});
 }
+
+test("the sign-in page takes focus on its heading, which carries the page's sentence", async ({ page }) => {
+	await page.goto("/?signin=lost");
+	const title = page.getByTestId("signin-title");
+	await expect(title).toBeFocused();
+	await expect(title).toHaveAccessibleName("Upkeep is not answering");
+	await expect(title).toHaveAccessibleDescription(
+		"Upkeep may have quit or restarted, or the PC may be asleep. This page tries again every few seconds and opens Upkeep when it answers.",
+	);
+});

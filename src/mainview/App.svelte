@@ -213,7 +213,7 @@ import type { SigninReason } from './lib/signin';
 		}
 	}
 
-	/** Window shortcuts: Ctrl+W closes a self-drawn window, `/` or Ctrl+F focuses the filter, Tab wraps at the ends, Escape closes the log, then the pane. */
+	/** Window shortcuts: Ctrl+W closes a self-drawn window, `/` or Ctrl+F focuses the filter, Tab wraps at the ends (not in a browser), Escape closes the log, then the pane. */
 	function onkeydown(e: KeyboardEvent) {
 		const typing = isTypingField(e.target);
 
@@ -235,8 +235,9 @@ import type { SigninReason } from './lib/signin';
 			return;
 		}
 
-		// The tab loop never rests on the page: past the last control, Tab goes to the first.
-		if (e.key === "Tab") {
+		// The tab loop never rests on the page: past the last control, Tab goes to the first. In a browser Tab goes on to
+		// the browser's own controls (the address bar), so the page lets it leave.
+		if (e.key === "Tab" && !model?.inBrowser) {
 			const stops = [
 				...document.querySelectorAll<HTMLElement>(
 					'button:not([disabled]):not([tabindex="-1"]), input:not([disabled]):not([tabindex="-1"]), select:not([disabled]), [tabindex="0"]',
@@ -257,7 +258,8 @@ import type { SigninReason } from './lib/signin';
 			return;
 		}
 
-		if (e.key !== "Escape") {
+		// While a suspend or shut-down counts down, Escape is its Cancel (WhenDone.svelte), not a close.
+		if (e.key !== "Escape" || model?.whenDone.countdown) {
 			return;
 		}
 

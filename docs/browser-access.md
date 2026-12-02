@@ -2,7 +2,14 @@
 
 Upkeep can show its window in a web browser: on the same PC, on a phone or laptop on your network, or through a reverse proxy with its own domain. It is off until you turn it on in **Settings, Browser access**.
 
-A browser that is signed in can do the update work the window does. That means checking, installing and restoring the apps already in the list, holding, skipping and pausing them, removing one from the list, restarting an app's service, running System installs and Cleanup with the commands you review, and picking what happens when a run ends, suspend and shut down included. Steps that need root run with `sudo -n`, so where sudo works without a password on the PC, a browser can start them with nobody at the PC. Turn it on only if you are fine with that.
+A browser that is signed in can do the update work the window does. That means checking, installing and restoring the apps already in the list, holding, skipping and pausing them, removing one from the list, restarting an app's service, running System installs and Cleanup with the commands you review, and picking what happens when a run ends, suspend and shut down included. It can also change how updates arrive and where Upkeep sends what it knows:
+
+- switch an app to install automatically, follow its pre-releases, or install an older version from Other versions
+- replace or remove the GitHub token (a browser sees only its last four characters)
+- set or remove the notice address, which receives the names and versions of the apps with updates ready and each run's result, and choose when notices go out
+- change how often Upkeep checks, the release wait, the number of restore points, desktop notices, the language and the 3-day watch after an update
+
+Steps that need root run with `sudo -n`, so where sudo works without a password on the PC, a browser can start them with nobody at the PC. Turn it on only if you are fine with that.
 
 ## What a browser cannot do
 

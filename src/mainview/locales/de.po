@@ -3567,7 +3567,7 @@ msgstr "Adresse über einen Proxy (optional)"
 
 #: src/mainview/lib/copy.ts
 msgid "The address a reverse proxy, or a name on your network, serves Upkeep at. Upkeep then accepts sign-ins from it. The proxy has to pass WebSockets through, and a proxy on another machine needs Devices on my network."
-msgstr "Die Adresse, unter der ein Reverse-Proxy oder ein Name in deinem Netzwerk Upkeep bereitstellt. Upkeep nimmt dann Anmeldungen darüber an. Der Proxy muss WebSockets durchlassen, und ein Proxy auf einem anderen Rechner braucht Geräten in meinem Netzwerk."
+msgstr "Die Adresse, unter der ein Reverse-Proxy oder ein Name in deinem Netzwerk Upkeep bereitstellt. Upkeep nimmt dann Anmeldungen darüber an. Der Proxy muss WebSockets durchlassen, und ein Proxy auf einem anderen Rechner braucht die Auswahl „Geräten in meinem Netzwerk“."
 
 #: src/mainview/lib/copy.ts
 msgid "Give a whole address with no path, like https://upkeep.example.com."
