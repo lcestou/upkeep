@@ -86,3 +86,18 @@ test("a file from before places were kept, or one with a place that is not a num
 	writeFileSync(f, '{"x":1e999,"y":10,"width":1100,"height":800}');
 	expect(loadWindowFrame(f, AREAS)).toEqual({ width: 1100, height: 800 });
 });
+
+test("a monitor left of or above the main one, at a negative origin, keeps its place too", () => {
+	const f = file();
+
+	const areas = [
+		{ x: 0, y: 0, width: 1920, height: 1080 },
+		{ x: -1080, y: -400, width: 1080, height: 1920 },
+	];
+
+	saveWindowFrame(f, { x: -1000, y: -300, width: 900, height: 700 });
+	expect(loadWindowFrame(f, areas)).toEqual({ x: -1000, y: -300, width: 900, height: 700 });
+	// Hanging past that monitor's top edge, it is pulled down inside it.
+	saveWindowFrame(f, { x: -1000, y: -500, width: 900, height: 700 });
+	expect(loadWindowFrame(f, areas)).toEqual({ x: -1000, y: -400, width: 900, height: 700 });
+});

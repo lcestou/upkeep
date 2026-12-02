@@ -297,6 +297,8 @@ function frameKey(c: WindowChrome): string {
 /** The frame and the corners are fixed when a window is created, so a change of either closes the window and opens a new one. */
 function followFrameSetting(): void {
 	if (win && frameKey(chrome()) !== builtFrame) {
+		// The rebuilt window opens from the saved frame, so a move still waiting on the debounce is written first.
+		saveSize();
 		const old = win;
 		win = null;
 		rebuilding = true;
