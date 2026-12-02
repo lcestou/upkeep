@@ -201,6 +201,8 @@ test("Cleanup's requests go to the extras, and with Cleanup off nothing is measu
 		started: false,
 		reason: MESSAGES.cleanNothing(),
 	});
+	// Nothing has run, so there is no result to forget.
+	expect(await r.extrasDismiss({ what: "cleanup", at: "2026-12-01T10:00:00Z" })).toEqual({ ok: false });
 });
 
 test("an advisory opens only the page the engine built for one of the row's own IDs", async () => {

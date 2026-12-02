@@ -468,6 +468,8 @@ test("while a cleanup's command runs, its pid is kept for a quit, and another cl
 	await x.idle();
 	expect(x.installing()).toBe(false);
 	expect(x.snapshot().cleanup.phase).toBe("idle");
+	// A name the engine does not know, as a browser could send, is refused, not taken as Cleanup.
+	expect(x.dismiss("other", at)).toEqual({ ok: false });
 	// Once it ends, Done forgets its result for every window and browser.
 	expect(x.dismiss("cleanup", at)).toEqual({ ok: true });
 	expect(x.snapshot().cleanup.last).toBeNull();

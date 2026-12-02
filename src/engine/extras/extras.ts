@@ -49,8 +49,12 @@ export type Extras = {
 	installSystem(ids: Array<string>, commands: Array<Array<string>>): Requests["systemInstall"]["response"];
 	/** The person's answer after a failed snapshot: go installs without one. Not ok when nothing is asking. */
 	answerSnapshot(go: boolean): { ok: boolean };
-	/** Forgets the finished System install or Cleanup result that started at at; not while it runs or once a newer one took its place. */
-	dismiss(what: "system" | "cleanup", at: string): { ok: boolean };
+	/**
+	 * Forgets the finished System install ("system") or Cleanup result ("cleanup") that started at at; not while it
+	 * runs or once a newer one took its place. what is a plain string because a browser sends it: any other value is
+	 * refused, never read as Cleanup.
+	 */
+	dismiss(what: string, at: string): { ok: boolean };
 	/** Measures Cleanup's candidates again unless Cleanup is off, measuring or cleaning. Sizes come as events. */
 	measureCleanup(): { started: boolean };
 	/** What deleting the picks frees and the commands it runs; nothing runs. */
@@ -782,12 +786,14 @@ export function createExtras(deps: ExtrasDeps): Extras {
 
 				const { install: _done, ...rest } = system;
 				system = rest;
-			} else {
+			} else if (what === "cleanup") {
 				if (cleanup.phase === "cleaning" || cleanup.last?.at !== at) {
 					return { ok: false };
 				}
 
 				cleanup = { ...cleanup, last: null };
+			} else {
+				return { ok: false };
 			}
 
 			emit();
