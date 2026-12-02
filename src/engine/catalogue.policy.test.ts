@@ -147,8 +147,9 @@ function frozen(pattern: string, name: string, tag: string | undefined): string 
 	const text = pattern.replaceAll(/\\[dDwWsS]|\[[^\]]*\]|\{\d+(,\d*)?\}/g, " ").replaceAll(/\\(.)/g, "$1");
 	let plain = text.replaceAll(/ubuntu_?\d{4}/gi, " ");
 
+	// Only a whole word of the name is taken out: "Foo 1" must not hide the 1 inside a pinned 1234.
 	for (const word of name.split(/[^A-Za-z0-9]+/).filter((w) => /\d/.test(w))) {
-		plain = plain.replaceAll(word, " ");
+		plain = plain.replaceAll(new RegExp(`(?<![A-Za-z0-9])${word}(?![A-Za-z0-9])`, "gi"), " ");
 	}
 
 	const hit = /\d{4,}/.exec(plain)?.[0] ?? /(?:alpha|beta|rc|pre|preview|nightly)[._-]?\d+|\+\d+/i.exec(text)?.[0];
@@ -162,7 +163,8 @@ function frozen(pattern: string, name: string, tag: string | undefined): string 
 		.split(/[.+-]/)
 		.filter((p) => /^\d+$/.test(p));
 
-	return parts.length >= 2 ? (new RegExp(parts.join("[._-]?")).exec(text)?.[0] ?? null) : null;
+	// Its parts joined by a separator and bounded by non-digits, so tag 6.4 finds 6.4 or 6_4, not the 64 of x86_64 or amd64.
+	return parts.length >= 2 ? (new RegExp(`(?<!\\d)${parts.join("[._-]")}(?!\\d)`).exec(text)?.[0] ?? null) : null;
 }
 
 test("no catalogue file pattern pins a build number, date, pre-release or version", () => {
@@ -198,12 +200,18 @@ test("the frozen-number check catches what broke at the last release, and passes
 		expect(frozen(pattern, "app", tag)).not.toBeNull();
 	}
 
+	// A digit word of the name is taken out whole, never from inside a pinned number.
+	expect(frozen(String.raw`^foo-1-linux-build-1234\.AppImage$`, "Foo 1", "v2.0.0")).toBe("1234");
+
 	const passed: Array<[string, string, string]> = [
 		[String.raw`^Yakit-[0-9.]+-\d+-linux-amd64\.AppImage$`, "Yakit", "v1.4.9-1127"],
 		[String.raw`^7z\d+-linux-x64\.tar\.xz$`, "7zip", "26.06"],
 		[String.raw`^term2048_linux_amd64\.tar\.gz$`, "term2048", "v1.2.0"],
 		[String.raw`^Snapmaker_Orca_Linux_ubuntu_2404_V.*\.AppImage$`, "Snapmaker Orca", "v2.4.2"],
 		[String.raw`^ripgrep-.*-x86_64-unknown-linux-musl\.tar\.gz$`, "ripgrep", "15.1.0"],
+		// A two-part tag is not found inside the architecture's own digits.
+		[String.raw`^app-.*-x86_64\.AppImage$`, "app", "v6.4"],
+		[String.raw`^app_.*_linux_amd64\.tar\.gz$`, "app", "v6.4"],
 	];
 
 	for (const [pattern, name, tag] of passed) {
