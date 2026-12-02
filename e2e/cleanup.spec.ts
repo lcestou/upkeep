@@ -174,6 +174,8 @@ test("a confirmed cleanup shows each item's result and what it freed, and Histor
 	await expect(page.getByTestId("cleanup-part-leftovers-0")).toContainText("rg.upkeep-tmp");
 	await page.getByTestId("cleanup-dismiss").click();
 	await expect(page.getByTestId("cleanup-summary")).toHaveCount(0);
+	// The main process forgets the result too, so a window opened later does not show it again.
+	await expect.poll(() => ops(page)).toContain("extrasDismiss:cleanup");
 	await page.getByTestId("tab-history").click();
 	await expect(page.getByTestId("history-freed").first()).toHaveText(/ freed$/);
 	await expect(page.getByTestId("history").getByText("Thumbnails")).toBeVisible();

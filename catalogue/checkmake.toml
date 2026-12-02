@@ -3,6 +3,6 @@
 name = "checkmake"
 kind = "file"
 repo = "checkmake/checkmake"
-asset = '^checkmake\.1$'
+asset = '^checkmake-.*\.linux\.amd64$'
 dest = "~/.local/bin/checkmake"
 probe = false

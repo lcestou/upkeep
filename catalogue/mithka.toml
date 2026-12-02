@@ -3,7 +3,7 @@
 name = "mithka"
 kind = "appimage"
 repo = "iebb/mithka"
-asset = '^mithka-.*-20261115-linux-x64\.AppImage$'
-asset_aarch64 = '^mithka-.*-20261115-linux-arm64\.AppImage$'
+asset = '^mithka-[0-9.]+-\d+-linux-x64\.AppImage$'
+asset_aarch64 = '^mithka-[0-9.]+-\d+-linux-arm64\.AppImage$'
 dest = "~/.local/bin/mithka.AppImage"
 probe = false

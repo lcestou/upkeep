@@ -1,0 +1,48 @@
+# Weekly check of every catalogue table against its GitHub repo's latest release
+# (scripts/catalogue-fresh.ts, docs/catalogue.md). Read-only: it opens no issue and
+# commits nothing. The report is kept as an artifact. The run fails when an owner
+# a table points at is gone (exit 2, someone may register the name) or when the
+# check could not run (exit 3); broken tables alone are left to the report.
+name: Catalogue freshness
+
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile
+      - name: Check the catalogue
+        id: fresh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +e
+          bun scripts/catalogue-fresh.ts --out catalogue-fresh.md --json catalogue-fresh.json
+          code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          [ -f catalogue-fresh.md ] && cat catalogue-fresh.md >> "$GITHUB_STEP_SUMMARY"
+          exit 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: catalogue-fresh
+          path: catalogue-fresh.*
+          if-no-files-found: warn
+      - name: Fail on a gone owner or a check that could not run
+        if: steps.fresh.outputs.code == '2' || steps.fresh.outputs.code == '3'
+        run: |
+          echo "catalogue-fresh exited ${{ steps.fresh.outputs.code }}: see the report artifact." >&2
+          exit 1

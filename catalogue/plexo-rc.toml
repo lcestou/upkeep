@@ -3,7 +3,7 @@
 name = "plexo"
 kind = "appimage"
 repo = "anmolkapil/plexo"
-asset = '^plexo-.*-rc\.15-x86_64\.AppImage$'
-asset_aarch64 = '^plexo-.*-rc\.15-arm64\.AppImage$'
+asset = '^plexo-.*-x86_64\.AppImage$'
+asset_aarch64 = '^plexo-.*-arm64\.AppImage$'
 dest = "~/.local/bin/plexo-rc.AppImage"
 probe = false

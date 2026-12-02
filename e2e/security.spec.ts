@@ -1,3 +1,4 @@
+import { AxeBuilder } from "@axe-core/playwright";
 import type { Page } from "playwright/test";
 import { expect, load, test } from "./helpers";
 
@@ -46,3 +47,49 @@ test("Except security fixes shows only while there is a wait, and lets a fix thr
 	await page.getByTestId("setting-wait-days").selectOption("0");
 	await expect(page.getByTestId("setting-wait-security")).toHaveCount(0);
 });
+
+/**
+ * Puts fd's row in the glyph-only layout lib/fit.ts gives a row whose words overflow. fd's short name never overflows
+ * in the fixture at any width the desktop layout keeps, so the class is set by hand; fit.ts watches text, not classes.
+ */
+async function compact(page: Page) {
+	const line = page.getByTestId("row-fd").locator(".line");
+
+	await line.evaluate((el) => el.classList.add("compact"));
+	await expect(line).toHaveClass(/compact/);
+}
+
+test("on a narrow row the Security fix chip shows its shield and keeps its words for assistive tech", async ({
+	page,
+}) => {
+	await load(page);
+	await compact(page);
+	const chip = page.getByTestId("row-fd").getByTestId("chip-security");
+	await expect(chip.locator(".shield")).toBeVisible();
+
+	const ct = await chip
+		.locator(".ct")
+		.evaluate((el) => ({ display: getComputedStyle(el).display, width: el.getBoundingClientRect().width }));
+
+	expect(ct.display).not.toBe("none");
+	expect(ct.width).toBeLessThanOrEqual(1);
+	await expect(page.getByTestId("open-fd")).toHaveAccessibleName(/Security fix/);
+});
+
+for (const width of [1280, 920]) {
+	test(`a row with the Security fix chip passes the WCAG 2.2 AA scan at ${width} px`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 720 });
+		await load(page);
+
+		if (width < 1000) {
+			await compact(page);
+		}
+
+		const r = await new AxeBuilder({ page })
+			.include('[data-testid="row-fd"]')
+			.withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+			.analyze();
+
+		expect(r.violations.flatMap((v) => v.nodes.map((n) => `${v.id} | ${n.target.join(" ")}`))).toEqual([]);
+	});
+}

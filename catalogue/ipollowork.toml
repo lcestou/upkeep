@@ -3,7 +3,6 @@
 name = "IPolloWork"
 kind = "appimage"
 repo = "Devin-AXIS/iPolloWork"
-asset = '^ipollowork-linux-x86_64-.*\.AppImage$'
-asset_aarch64 = '^ipollowork-linux-arm64-.*\.AppImage$'
+asset = '^ipollowork-linux-x86_64-[0-9.]+\.AppImage$'
 dest = "~/.local/bin/ipollowork.AppImage"
 meta_path = "@ipolloworkdesktop.desktop"

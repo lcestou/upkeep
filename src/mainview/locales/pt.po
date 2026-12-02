@@ -2710,9 +2710,9 @@ msgstr "Reiniciando o Upkeep"
 #: src/mainview/lib/copy.ts
 msgid "Then Upkeep installs the # ticked app."
 msgid_plural "Then Upkeep installs the # ticked apps."
-msgstr[0] "Depois, o Upkeep instala a # app marcada."
-msgstr[1] "Depois, o Upkeep instala as # apps marcadas."
-msgstr[2] "Depois, o Upkeep instala as # apps marcadas."
+msgstr[0] "Depois, o Upkeep instala o # app marcado."
+msgstr[1] "Depois, o Upkeep instala os # apps marcados."
+msgstr[2] "Depois, o Upkeep instala os # apps marcados."
 
 #: src/mainview/lib/copy.ts
 msgid "Wait for the system updates to finish."
@@ -2900,7 +2900,7 @@ msgstr "Isso não parece um token do GitHub."
 #. 0: version; 1: shortDate(iso)
 #: src/mainview/lib/copy.ts
 msgid "{0} is offered from {1}, after the wait set in Settings."
-msgstr "{0} é oferecida a partir de {1}, após a espera definida em Ajustes."
+msgstr "{0} é oferecida a partir de {1}, após a espera definida nas Configurações."
 
 #. 0: last
 #: src/mainview/lib/copy.ts
@@ -2909,7 +2909,7 @@ msgstr "Há um token salvo terminado em {0}."
 
 #: src/mainview/lib/copy.ts
 msgid "Paste a GitHub token in Settings, or run gh auth login in a terminal, to raise it to 5,000 an hour."
-msgstr "Cole um token do GitHub em Ajustes, ou execute gh auth login num terminal, para subir para 5.000 por hora."
+msgstr "Cole um token do GitHub nas Configurações, ou execute gh auth login em um terminal, para subir para 5.000 por hora."
 
 #. 0: shortDate(app.settles)
 #: src/mainview/lib/copy.ts
@@ -2951,7 +2951,7 @@ msgstr "O GitHub recusou o token salvo, e o gh não está conectado. Cole um tok
 #. 0: version; 1: shortTime(iso)
 #: src/mainview/lib/copy.ts
 msgid "{0} is offered at {1} today, after the wait set in Settings."
-msgstr "{0} é oferecida hoje às {1}, após a espera definida em Ajustes."
+msgstr "{0} é oferecida hoje às {1}, após a espera definida nas Configurações."
 
 #. 0: shortTime(app.settles)
 #: src/mainview/lib/copy.ts
@@ -2972,7 +2972,7 @@ msgstr "Mostrar versões"
 
 #: src/mainview/lib/copy.ts
 msgid "Asking for the releases…"
-msgstr "A consultar as versões…"
+msgstr "Consultando as versões…"
 
 #: src/mainview/lib/copy.ts
 msgid "No releases listed."
@@ -3079,11 +3079,11 @@ msgstr "Encurta a espera antes de oferecer uma versão nova:"
 
 #: src/mainview/lib/copy.ts
 msgid "Wait for an unmetered connection and mains power for automatic app updates"
-msgstr "Esperar por uma ligação sem limite de dados e pela corrente para as atualizações automáticas das apps"
+msgstr "Esperar por uma conexão sem limite de dados e pela energia da tomada para as atualizações automáticas dos apps"
 
 #: src/mainview/lib/copy.ts
 msgid "Automatic app updates hold off on a metered connection or on battery. Checks still run, and Install always works. Upkeep's own update is not held."
-msgstr "As atualizações automáticas das apps esperam numa ligação limitada ou com bateria. As verificações continuam e Instalar funciona sempre. A atualização do próprio Upkeep não espera."
+msgstr "As atualizações automáticas dos apps esperam em uma conexão limitada ou na bateria. As verificações continuam e Instalar sempre funciona. A atualização do próprio Upkeep não espera."
 
 #: src/mainview/lib/copy.ts
 msgid "It turns off these settings, which are on on this computer:"
@@ -3221,22 +3221,22 @@ msgstr "O endereço de avisos {0} do arquivo não é um endereço https, nem um 
 
 #: src/mainview/lib/engine-text.ts
 msgid "The notice address from before could not be put back. Set it again in Settings."
-msgstr "Não foi possível repor o endereço de avisos de antes. Defina-o de novo nas Configurações."
+msgstr "Não foi possível restaurar o endereço de avisos de antes. Defina-o de novo nas Configurações."
 
 #. 0: v0; 1: v1; 2: v2
 #: src/mainview/lib/engine-text.ts
 msgid "{0} {1} needs {2}, which this system does not have, so nothing was installed."
-msgstr "{0} {1} precisa de {2}, que este sistema não tem, por isso nada foi instalado."
+msgstr "{0} {1} precisa de {2}, que este sistema não tem, então nada foi instalado."
 
 #. 0: v0; 1: v1; 2: v2; 3: v3
 #: src/mainview/lib/engine-text.ts
 msgid "{0} {1} needs glibc {2}; this system has {3}, so nothing was installed."
-msgstr "{0} {1} precisa da glibc {2}; este sistema tem a {3}, por isso nada foi instalado."
+msgstr "{0} {1} precisa da glibc {2}; este sistema tem a {3}, então nada foi instalado."
 
 #. 0: v0; 1: v1; 2: v2; 3: v3
 #: src/mainview/lib/engine-text.ts
 msgid "{0} {1} is built for {2}; this processor is {3}, so nothing was installed."
-msgstr "{0} {1} foi compilado para {2}; este processador é {3}, por isso nada foi instalado."
+msgstr "{0} {1} foi compilado para {2}; este processador é {3}, então nada foi instalado."
 
 #: src/mainview/lib/copy.ts
 msgid "When done"
@@ -3405,11 +3405,11 @@ msgstr "Usa o Timeshift. Um é criado antes de instalar as atualizações do sis
 
 #: src/mainview/lib/copy.ts
 msgid "Watch updated apps for 3 days"
-msgstr "Vigiar as apps atualizadas durante 3 dias"
+msgstr "Monitorar os apps atualizados por 3 dias"
 
 #: src/mainview/lib/copy.ts
 msgid "Each check reads crash reports, service state and an app's health address, and flags an app that started failing after its update. It never changes an app."
-msgstr "Cada verificação lê os relatórios de falhas, o estado do serviço e o endereço de saúde de uma app, e assinala uma app que começou a falhar depois da atualização. Nunca altera uma app."
+msgstr "Cada verificação lê os relatórios de falhas, o estado do serviço e o endereço de saúde de um app, e sinaliza um app que começou a falhar depois da atualização. Nunca altera um app."
 
 #: src/mainview/lib/copy.ts
 msgid "Crashed since update"
@@ -3425,7 +3425,7 @@ msgstr "Não responde desde a atualização"
 
 #: src/mainview/lib/copy.ts
 msgid "Seen since Upkeep updated it. Open the app to go back or to keep this version."
-msgstr "Visto desde que o Upkeep a atualizou. Abra a app para voltar atrás ou manter esta versão."
+msgstr "Visto desde que o Upkeep o atualizou. Abra o app para voltar atrás ou manter esta versão."
 
 #: src/mainview/lib/copy.ts
 msgid "It's fine"
@@ -3433,7 +3433,7 @@ msgstr "Está tudo bem"
 
 #: src/mainview/lib/copy.ts
 msgid "No restore point of the version before is left, so there is nothing to go back to."
-msgstr "Não resta nenhum ponto de restauração da versão anterior, por isso não há para onde voltar."
+msgstr "Não sobrou nenhum ponto de restauração da versão anterior, então não há para onde voltar."
 
 #. 0: v
 #: src/mainview/lib/copy.ts
@@ -3465,7 +3465,7 @@ msgstr "O endereço de saúde deixou de responder desde que {0} foi instalada {1
 #. 0: v0
 #: src/mainview/lib/engine-text.ts
 msgid "{0}: health must be an http or https address"
-msgstr "{0}: health tem de ser um endereço http ou https"
+msgstr "{0}: health precisa ser um endereço http ou https"
 
 #: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
@@ -3688,7 +3688,7 @@ msgstr "Cria um novo link de entrada e tira todos os navegadores, inclusive os s
 #. 0: v0
 #: src/mainview/lib/engine-text.ts
 msgid "Updated, but its test still fails: {0}. It failed before the update too, so the new version was kept."
-msgstr "Atualizado, mas o teste continua a falhar: {0}. Já falhava antes da atualização, por isso a nova versão foi mantida."
+msgstr "Atualizado, mas o teste ainda falha: {0}. Já falhava antes da atualização, então a nova versão foi mantida."
 
 #: src/mainview/lib/copy.ts
 msgid "An update whose fix a security advisory lists, on GitHub or OSV.dev, is offered at once. One only its release notes mention still waits. It installs by itself only for an app set to Auto."

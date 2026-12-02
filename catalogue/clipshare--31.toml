@@ -3,6 +3,6 @@
 name = "ClipShare"
 kind = "appimage"
 repo = "aa2013/ClipShare"
-asset = '^clipshare-.*\+31\.AppImage$'
-dest = "~/.local/bin/clipshare-+31.AppImage"
+asset = '^clipshare-[0-9.]+\+\d+\.AppImage$'
+dest = "~/.local/bin/clipshare.AppImage"
 probe = false

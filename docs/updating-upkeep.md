@@ -47,7 +47,7 @@ A version that failed its start test or was rolled back is not tried again on it
 
 ## Updating automatically
 
-**Update Upkeep automatically**, in Settings under About, is off by default. With it on, Upkeep does all of the above by itself, but only while its window is hidden and nothing is running, and it restarts itself in the tray. With it off, Upkeep tells you and waits.
+**Update Upkeep automatically**, in Settings under Updates, is off by default. With it on, Upkeep does all of the above by itself, but only while its window is closed and nothing is running, and it restarts itself in the tray. With it off, Upkeep tells you and waits.
 
 ## Where updates come from
 

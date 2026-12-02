@@ -87,12 +87,10 @@ amule
 anchor-wallet
 angkorgit
 ani
-ani-cli
 ani2xcursor
 anicraft
 anixapp
 ankiminer
-ankou-c2
 another
 another-redis-desktop-manager
 ant
@@ -100,7 +98,6 @@ antares
 anti-power
 antigravity
 antimicrox
-antra
 antumi
 anvil
 any-code
@@ -151,7 +148,6 @@ arnis
 arrowdl
 arroxy
 artisan
-ascendara
 ascii-image-converter
 asciidoctor-revealjs
 asciigraph
@@ -159,7 +155,6 @@ asciinema
 asdf
 ashub
 aspire
-assella
 assh
 ast-grep
 astra-beta
@@ -251,7 +246,6 @@ bforartists
 bible-song-pro-studio
 bigquery-emulator
 bilibili
-bilibili-danmu-crawling
 bilibilivideodownload
 bilimusic
 bilisail--6
@@ -259,7 +253,6 @@ bin
 biome
 bit
 bitbox
-bitwarden
 biu
 bk
 black
@@ -294,7 +287,6 @@ bottom
 boxplayer
 bpftop
 braincup
-bramble
 breaktimer
 brewmate
 brickstore
@@ -528,7 +520,6 @@ craft-anything
 crane
 crash-twinsanity
 crd-ref-docs
-crealityprint-v-release
 crew44
 crictl
 croc
@@ -580,7 +571,6 @@ datcord
 dayglance
 dayon
 db-toolkit
-db1000n
 dbdelve
 dbflux
 dbgate
@@ -648,7 +638,6 @@ dinosaurplanetrecompiled
 diny
 directordesk
 direnv
-discord-quest-helper
 discover-ai
 discrakt
 diskus
@@ -766,7 +755,6 @@ electerm
 electron-mail
 elecwhat
 eleven
-emberr
 emdash
 emojimart
 emudeck
@@ -855,7 +843,6 @@ fission
 fit-dashboard
 fizzy
 fjordlauncher
-flacidal
 flacon
 fladder
 flare-win
@@ -911,7 +898,6 @@ freecrawl-seo-tool
 freedom-guard
 freedv
 freefilesync-
-freegosy
 freelook
 freemkv
 freerouting
@@ -1042,7 +1028,6 @@ go-enum
 go-jsonschema
 go-mod-upgrade
 go2tv
-goanime
 gobang
 gobrew
 gobump
@@ -1295,7 +1280,6 @@ jan
 janet
 janice
 jaq
-javinizer
 jayjay
 jc
 jcli
@@ -1515,7 +1499,6 @@ lazyjira
 lazysql
 lazyssh
 lazytail
-lazytyper
 lce-emerald-launcher
 leagent
 lean-ctx
@@ -1553,7 +1536,6 @@ linkora
 linuxcommandlibrary
 linuxkit
 linwood-butterfly
-liquidlauncher
 lis
 listen-moe
 listen1
@@ -1567,7 +1549,6 @@ lla
 llauncher
 llm-wiki
 llmfit
-llmhub
 lmms
 lnav
 lnwjud
@@ -1670,7 +1651,6 @@ mcp-dock
 mcp-grafana
 md-reader
 mdbook
-mdcz
 mdhero
 mdsf
 mdsilo
@@ -1702,7 +1682,6 @@ meron
 meru
 mesh-client
 meshtastic-desktop
-metamask
 metrik
 metroidprimehuntersrecomp
 mgba
@@ -1817,7 +1796,6 @@ mutagen
 muxin
 muxy
 mvnd
-mycat
 mycrypto
 mykvm
 mypaint
@@ -1961,7 +1939,6 @@ omny
 omp
 omp-desktop
 onair
-oneanime
 onedrivegui
 onefetch
 onekey-wallet
@@ -1988,7 +1965,6 @@ opencalque
 openchamber
 openchatcut
 opencloud-desktop-gcc
-opencluely
 opencode
 opencodereview
 opencomic
@@ -2003,7 +1979,6 @@ opengoal-launcher
 openhuman
 openidea
 openjarvis
-openlib
 openmausbot
 opennow-qt
 openomf
@@ -2211,7 +2186,6 @@ pong
 pop
 popeye
 poptracker
-poracode
 portr
 pose-nudge
 postman-g
@@ -2234,7 +2208,6 @@ process-compose
 procraft-beta
 procs
 progressline
-projectlightninginstaller
 prom2json
 proma
 prometheus
@@ -2316,7 +2289,6 @@ rakazo
 ralph-desktop
 rambox
 rancher
-range2ip-
 rapidraw
 rare
 raspirus
@@ -2412,7 +2384,6 @@ runme
 runn
 runx
 rush
-rustatio
 rustconn
 rustdesk
 rustfs
@@ -2450,7 +2421,6 @@ scarb
 scc
 sccache
 sceneworks
-scihubeva
 scooter
 scopy
 scorecard
@@ -2477,7 +2447,6 @@ seerrng
 selenium-ide-beta
 selkies
 selvania-launcher
-senpwai
 sentry-cli
 seonbi
 serial-studio-pro
@@ -2517,7 +2486,6 @@ sigdigger-full
 sigil
 sigma-file-manager
 signex
-simpleinstabot
 simplenote
 simplexity-ai
 simpmusic
@@ -2549,7 +2517,6 @@ sleek
 slides
 slippi-launcher
 slipstream-gui
-sliver-gui
 sloglint
 slopus
 sloth
@@ -2598,7 +2565,6 @@ spectralfilmlut
 speedofsound
 speedtest-go
 spelunky-classic-hd
-spencer-macro-utilities
 spicedb
 spicetify
 spin
@@ -2661,7 +2627,6 @@ stoat
 storyboarder
 storytel-player
 streak
-streambert
 streamgrid
 streamline
 stretchly
@@ -2730,7 +2695,6 @@ tandem-tui
 task
 tasktrooper
 taskwarrior-tui
-tatap
 tattoy
 tauri-motrix
 tauthy
@@ -2923,7 +2887,6 @@ unbagrnd
 unbox
 ungoogled-chromium
 uni-switch
-uniclipboard
 unison
 unissh
 unofficial-homestuck-collection
@@ -3024,7 +2987,6 @@ vrrtest
 vscli
 vsh
 vt
-vtracer
 vultr-cli
 w4
 wacli
@@ -3069,13 +3031,11 @@ whispering
 whistle
 widelands
 wifi-heatmapper
-wiiudownloader
 will-be-done
 win11-clipboard-history
 winboat
 winc
 window-pet
-windsurf-account-manager
 winegui
 winpodx
 wirebrowser
@@ -3153,7 +3113,6 @@ yank-note
 yapfast
 yarc-launcher
 yazi
-yesplaymusic
 yj
 yo
 yololabel

@@ -3,6 +3,6 @@
 name = "WeMD"
 kind = "appimage"
 repo = "tenngoxars/WeMD"
-asset = '^WeMD-.*\.AppImage$'
+asset = '^WeMD_.*_amd64\.AppImage$'
 dest = "~/.local/bin/wemd.AppImage"
-meta_path = "wemd-electron.desktop"
+probe = false

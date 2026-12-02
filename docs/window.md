@@ -12,8 +12,6 @@ Closing the window while Upkeep has a tray icon closes it for real: the window a
 
 **Use hardware acceleration** is off by default. Off, Upkeep sets `WEBKIT_DISABLE_COMPOSITING_MODE=1` for its window before the window opens, so WebKit draws the page on the processor, and `WEBKIT_DISABLE_DMABUF_RENDERER=1`, a graphics-card path a window drawn on the processor never uses. The window then holds no graphics card memory (Upkeep's own process keeps the few MiB the graphics driver takes when WebKit starts), against up to about 330 MB with acceleration on, and looks and responds the same; the graphics memory stays free for apps that need it, such as local AI models and games. On, WebKit draws with the graphics card as it does by default. The choice is read once at start, so a change takes effect the next time Upkeep starts, and Settings says so until then. If you set `WEBKIT_DISABLE_COMPOSITING_MODE` or `WEBKIT_FORCE_COMPOSITING_MODE` yourself, Upkeep leaves compositing as it is, whatever the switch says, and a `WEBKIT_DISABLE_DMABUF_RENDERER` you set stays yours too. The variables are set for the window only: the commands Upkeep runs for your apps do not inherit them.
 
-A `WEBKIT_DISABLE_COMPOSITING_MODE` or `WEBKIT_FORCE_COMPOSITING_MODE` you set yourself, in the environment Upkeep starts from, wins over the switch: Upkeep leaves it as it is, so changing the switch then changes nothing.
-
 ## Stopping a run
 
 While a run installs, the footer shows **Stop after this one**: the app being installed runs to its end and the rest go back to ready. Once pressed, **Stop now** appears beside it. Stop now puts the app being installed back the way it was and ends the run there; the button reads "Stopping Zen Browser…" until it is done. A row whose step has printed nothing for two minutes says so ("No output for 3 min. It stops on its own in 7 min.") and carries its own Stop now. A stopped app reads Stopped, with what was put back, and History shows it as Stopped by you. What Stop now cuts and what it waits for is in [What an install does](how-an-install-works.md#stop-now).
@@ -68,7 +66,7 @@ The body:
 	"message": "1 update ready: fd",
 	"event": "ready",
 	"host": "desk",
-	"version": "0.2.0",
+	"version": "0.1.9",
 	"counts": { "apps": 12, "upToDate": 10, "ready": 1, "manual": 0, "held": 1, "failing": 0, "unchecked": 0 },
 	"apps": [{ "key": "fd", "name": "fd", "installed": "10.2.0", "latest": "10.3.0" }]
 }

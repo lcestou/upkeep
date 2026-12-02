@@ -3,6 +3,6 @@
 name = "ArcadeManager"
 kind = "appimage"
 repo = "cosmo0/arcade-manager"
-asset = '^ArcadeManager-linux-.*\.0\.AppImage$'
+asset = '^ArcadeManager-linux-.*\.AppImage$'
 dest = "~/.local/bin/arcademanager.AppImage"
 probe = false

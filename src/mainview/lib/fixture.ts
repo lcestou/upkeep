@@ -2468,6 +2468,26 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 
 			return commands.length > 0 ? { commands } : { commands, reason: MESSAGES.systemNothing() };
 		},
+		extrasDismiss: ({ what, at }) => {
+			sysOps.push(`extrasDismiss:${what}`);
+
+			if (what === "system") {
+				if (extras.system.install?.at !== at) {
+					return { ok: false };
+				}
+
+				const { install: _done, ...rest } = extras.system;
+				setExtras(rest);
+			} else {
+				if (extras.cleanup.last?.at !== at) {
+					return { ok: false };
+				}
+
+				setCleanup({ ...extras.cleanup, last: null });
+			}
+
+			return { ok: true };
+		},
 		systemSnapshotAnswer: ({ go }) => {
 			sysOps.push(`systemSnapshotAnswer:${go}`);
 

@@ -143,8 +143,8 @@ export const TRAY_TEXT = {
 		failed: "Não foi possível atualizar {name}. Abra o Upkeep para ver o registro.",
 		loginComment: "Verificar atualizações de apps ao entrar e ficar na bandeja",
 		selfReady: "O Upkeep {version} está pronto",
-		waitsMetered: "As atualizações automáticas esperam por uma ligação sem limite de dados.",
-		waitsBattery: "As atualizações automáticas esperam pela corrente.",
+		waitsMetered: "As atualizações automáticas esperam por uma conexão sem limite de dados.",
+		waitsBattery: "As atualizações automáticas esperam pela energia da tomada.",
 	},
 	de: {
 		open: "Upkeep öffnen",

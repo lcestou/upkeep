@@ -1,9 +1,8 @@
 # Drafted from atlas-engineer/nyxt's 4.0.0 release; its version is the one Upkeep installed.
 [apps.nyxt]
 name = "Nyxt"
-kind = "archive"
+kind = "appimage"
 repo = "atlas-engineer/nyxt"
-asset = '^Linux-Nyxt-x86_64\.tar\.gz$'
-dest = "~/.local/bin/nyxt"
-bins = ["Nyxt*"]
+asset = '^Nyxt-.*-x86_64\.AppImage$'
+dest = "~/.local/bin/nyxt.AppImage"
 probe = false

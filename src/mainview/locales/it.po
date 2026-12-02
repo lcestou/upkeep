@@ -3083,7 +3083,7 @@ msgstr "Attendi una connessione non a consumo e l'alimentazione di rete per gli 
 
 #: src/mainview/lib/copy.ts
 msgid "Automatic app updates hold off on a metered connection or on battery. Checks still run, and Install always works. Upkeep's own update is not held."
-msgstr "Gli aggiornamenti automatici delle app aspettano su una connessione a consumo o a batteria. I controlli continuano e Installazione funziona sempre. L'aggiornamento di Upkeep stesso non aspetta."
+msgstr "Gli aggiornamenti automatici delle app aspettano su una connessione a consumo o a batteria. I controlli continuano e Installa funziona sempre. L'aggiornamento di Upkeep stesso non aspetta."
 
 #: src/mainview/lib/copy.ts
 msgid "It turns off these settings, which are on on this computer:"

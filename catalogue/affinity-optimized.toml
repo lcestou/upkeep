@@ -3,6 +3,6 @@
 name = "Affinity-optimized"
 kind = "appimage"
 repo = "ryzendew/Linux-Affinity-Installer"
-asset = '^Affinity-.*\.4940-x86_64-optimized\.AppImage$'
+asset = '^Affinity-.*-x86_64-optimized\.AppImage$'
 dest = "~/.local/bin/affinity-optimized.AppImage"
 probe = false
