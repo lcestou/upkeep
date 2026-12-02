@@ -2,7 +2,7 @@ import { afterEach, expect, test } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { DEFAULT_SIZE, loadWindowSize, saveWindowSize } from "./window-size";
+import { DEFAULT_SIZE, loadWindowFrame, saveWindowFrame } from "./window-size";
 
 const dirs: Array<string> = [];
 
@@ -21,26 +21,68 @@ afterEach(() => {
 
 test("no file, or a file that is not a size, gives the default", () => {
 	const f = file();
-	expect(loadWindowSize(f)).toEqual(DEFAULT_SIZE);
-	saveWindowSize(f, { width: 1200, height: 800 });
+	expect(loadWindowFrame(f, [])).toEqual(DEFAULT_SIZE);
+	saveWindowFrame(f, { x: 0, y: 0, width: 1200, height: 800 });
 	writeFileSync(f, "not json");
-	expect(loadWindowSize(f)).toEqual(DEFAULT_SIZE);
+	expect(loadWindowFrame(f, [])).toEqual(DEFAULT_SIZE);
 	writeFileSync(f, '{"width":"wide","height":800}');
-	expect(loadWindowSize(f)).toEqual(DEFAULT_SIZE);
+	expect(loadWindowFrame(f, [])).toEqual(DEFAULT_SIZE);
 	writeFileSync(f, "null");
-	expect(loadWindowSize(f)).toEqual(DEFAULT_SIZE);
+	expect(loadWindowFrame(f, [])).toEqual(DEFAULT_SIZE);
 });
 
 test("a saved size comes back, rounded", () => {
 	const f = file();
-	saveWindowSize(f, { width: 1234.4, height: 801.6 });
-	expect(loadWindowSize(f)).toEqual({ width: 1234, height: 802 });
+	saveWindowFrame(f, { x: 0, y: 0, width: 1234.4, height: 801.6 });
+	expect(loadWindowFrame(f, [])).toEqual({ width: 1234, height: 802 });
 });
 
 test("a size outside what the layout supports is pulled back in", () => {
 	const f = file();
-	saveWindowSize(f, { width: 200, height: 100 });
-	expect(loadWindowSize(f)).toEqual({ width: 760, height: 520 });
-	saveWindowSize(f, { width: 99_999, height: 99_999 });
-	expect(loadWindowSize(f)).toEqual({ width: 3840, height: 2160 });
+	saveWindowFrame(f, { x: 0, y: 0, width: 200, height: 100 });
+	expect(loadWindowFrame(f, [])).toEqual({ width: 760, height: 520 });
+	saveWindowFrame(f, { x: 0, y: 0, width: 99_999, height: 99_999 });
+	expect(loadWindowFrame(f, [])).toEqual({ width: 3840, height: 2160 });
+});
+
+// Two monitors side by side, each with a 30 px panel along its bottom.
+const AREAS = [
+	{ x: 0, y: 0, width: 1920, height: 1050 },
+	{ x: 1920, y: 0, width: 2560, height: 1410 },
+];
+
+test("a saved place comes back when it is on a display connected now, on either monitor", () => {
+	const f = file();
+	saveWindowFrame(f, { x: 100.4, y: 80, width: 1000, height: 700 });
+	expect(loadWindowFrame(f, AREAS)).toEqual({ x: 100, y: 80, width: 1000, height: 700 });
+	saveWindowFrame(f, { x: 2400, y: 200, width: 1000, height: 700 });
+	expect(loadWindowFrame(f, AREAS)).toEqual({ x: 2400, y: 200, width: 1000, height: 700 });
+});
+
+test("a place on a monitor no longer connected, or with no display list, is dropped and the window centred", () => {
+	const f = file();
+	saveWindowFrame(f, { x: 2400, y: 200, width: 1000, height: 700 });
+	expect(loadWindowFrame(f, AREAS.slice(0, 1))).toEqual({ width: 1000, height: 700 });
+	expect(loadWindowFrame(f, [])).toEqual({ width: 1000, height: 700 });
+});
+
+test("a window hanging past its display's edge is moved inside it, and shrunk when the display got smaller", () => {
+	const f = file();
+	// Centre on the first monitor, right edge 300 px onto the second.
+	saveWindowFrame(f, { x: 1220, y: -40, width: 1000, height: 700 });
+	expect(loadWindowFrame(f, AREAS)).toEqual({ x: 920, y: 0, width: 1000, height: 700 });
+	// Saved on a 1440 tall screen, opened on a 1050 tall one.
+	saveWindowFrame(f, { x: 200, y: 100, width: 1200, height: 1400 });
+	expect(loadWindowFrame(f, AREAS)).toEqual({ x: 200, y: 0, width: 1200, height: 1050 });
+});
+
+test("a file from before places were kept, or one with a place that is not a number, opens centred", () => {
+	const f = file();
+	saveWindowFrame(f, { x: 0, y: 0, width: 1, height: 1 });
+	writeFileSync(f, '{"width":1100,"height":800}');
+	expect(loadWindowFrame(f, AREAS)).toEqual({ width: 1100, height: 800 });
+	writeFileSync(f, '{"x":"left","y":10,"width":1100,"height":800}');
+	expect(loadWindowFrame(f, AREAS)).toEqual({ width: 1100, height: 800 });
+	writeFileSync(f, '{"x":1e999,"y":10,"width":1100,"height":800}');
+	expect(loadWindowFrame(f, AREAS)).toEqual({ width: 1100, height: 800 });
 });

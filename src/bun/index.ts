@@ -40,7 +40,7 @@ import { browserRequests } from "./web-handlers";
 import { createBrowserAccess } from "./web-server";
 import type { BrowserAccess } from "./web-server";
 import { createWhenDone, WHEN_DONE } from "./when-done";
-import { loadWindowSize, saveWindowSize } from "./window-size";
+import { loadWindowFrame, saveWindowFrame } from "./window-size";
 import { refuse, trayAction } from "./framework-event";
 import { logError, logLine } from "./log";
 import {
@@ -115,7 +115,10 @@ function raiseSoon(tries: number): void {
 	}
 }
 
-/** Writes the window's size unless it is maximised; a size still waiting on the resize debounce is written now. */
+/**
+ * Writes the window's size and place unless it is maximised; one still waiting on the debounce is written now. Run on
+ * every close too, not only after a move event: a window manager that sends none still gets its place kept.
+ */
 function saveSize(): void {
 	if (sizeTimer) {
 		clearTimeout(sizeTimer);
@@ -125,11 +128,20 @@ function saveSize(): void {
 	// An exception in a timer ends the process, mid-run included; a size is not worth that.
 	try {
 		if (win && !win.isMaximized()) {
-			saveWindowSize(sizeFile, win.getSize());
+			saveWindowFrame(sizeFile, win.getFrame());
 		}
 	} catch {
 		// disk full or read-only: keep the old size
 	}
+}
+
+/** Restarts the half-second wait before the frame is written. */
+function saveSoon(): void {
+	if (sizeTimer) {
+		clearTimeout(sizeTimer);
+	}
+
+	sizeTimer = setTimeout(saveSize, 500);
 }
 
 /** `tab` opens the view on that tab: a window rebuilt from Settings comes back on Settings. */
@@ -153,22 +165,20 @@ function openWindow(tab = ""): void {
 		titleBarStyle: now.own ? "hiddenInset" : "default",
 		// Rounded corners need a see-through window: the view paints everything but the four corner cut-offs.
 		transparent: now.rounded,
-		// No x or y: the framework then centres the window itself, with no jump from the corner.
-		// SAFETY: the framework types a frame with x and y, but it centres the window when they are missing; the size file never holds a position.
-		frame: loadWindowSize(sizeFile),
+		// The last size and place, on a display connected now; with no place the framework centres the window itself.
+		frame: loadWindowFrame(
+			sizeFile,
+			Screen.getAllDisplays().map((d) => d.workArea),
+		),
 	});
 	// A window made fresh (the first open after a start at login) meets the same focus guard, and takes longer to map.
 	raiseSoon(20);
-	// A drag fires many resize events; the size is written once it has been still for half a second.
+	// A drag fires many resize and move events; the frame is written once it has been still for half a second.
 	win.on("resize", () => {
 		tellChrome();
-
-		if (sizeTimer) {
-			clearTimeout(sizeTimer);
-		}
-
-		sizeTimer = setTimeout(saveSize, 500);
+		saveSoon();
 	});
+	win.on("move", saveSoon);
 	// The framework destroys the window unless a handler refuses. With a tray it is let go (closeToTray's reason);
 	// without one, close quits, or during a run or a System install the window is kept, as nothing else can show it.
 	win.on("will-close", (event) => {
@@ -186,9 +196,7 @@ function openWindow(tab = ""): void {
 			return;
 		}
 
-		if (sizeTimer) {
-			saveSize();
-		}
+		saveSize();
 
 		win = null;
 		leftForTray();
@@ -201,9 +209,7 @@ function openWindow(tab = ""): void {
  * does, so a scroll position or an open pane does not survive a close.
  */
 function closeToTray(): void {
-	if (sizeTimer) {
-		saveSize();
-	}
+	saveSize();
 
 	const old = win;
 	win = null;
