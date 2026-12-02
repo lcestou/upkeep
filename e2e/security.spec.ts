@@ -33,7 +33,7 @@ test("Except security fixes shows only while there is a wait, and lets a fix thr
 	await page.getByTestId("setting-wait-days").selectOption("7");
 	await expect(page.getByTestId("setting-wait-security-label")).toHaveText("Except security fixes");
 	await expect(page.getByTestId("setting-wait-security-hint")).toHaveText(
-		"An update that fixes a security problem is offered at once. It installs by itself only for an app set to Auto.",
+		"An update whose fix a security advisory lists, on GitHub or OSV.dev, is offered at once. One only its release notes mention still waits. It installs by itself only for an app set to Auto.",
 	);
 	await expect(page.getByTestId("setting-wait-security")).toBeChecked();
 	await page.getByTestId("tab-updates").click();

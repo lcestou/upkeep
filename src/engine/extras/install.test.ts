@@ -293,6 +293,13 @@ test("a finished install runs apt before Flatpak in their own process groups, ch
 	expect(log).toContain("installing");
 	// Its own lock is given back.
 	expect(existsSync(join(t.paths.state, "run.lock"))).toBe(false);
+	// Done forgets the result for every window and browser; a stale start time forgets nothing.
+	const at = install?.at ?? "";
+	expect(x.dismiss("system", "2000-01-01T00:00:00.000Z")).toEqual({ ok: false });
+	expect(x.snapshot().system.install).toBeDefined();
+	expect(x.dismiss("system", at)).toEqual({ ok: true });
+	expect(x.snapshot().system.install).toBeUndefined();
+	expect(x.dismiss("system", at)).toEqual({ ok: false });
 });
 
 test("a row still listed after its step ran is failed, and a timed-out step names its command", async () => {

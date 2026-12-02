@@ -30,7 +30,7 @@ import {
 } from "./discover";
 import type { DiscoverCtx } from "./discover";
 import { aptRepoHas, copiesOf } from "./extras/system";
-import { tomlTable } from "./manifest";
+import { lift, tomlTable } from "./manifest";
 import fdRelease from "./fixtures/sharkdp_fd.json";
 import lazygitRelease from "./fixtures/jesseduffield_lazygit.json";
 import rustdeskRelease from "./fixtures/rustdesk_rustdesk.json";
@@ -487,6 +487,13 @@ test("names and keys", () => {
 	expect(displayName("LRCGET")).toBe("LRCGET");
 	expect(displayName("my_tool")).toBe("My Tool");
 	expect(keyOf("Zen.Browser")).toBe("zen-browser");
+	// A leading dot or underscore would give a key lift refuses.
+	expect(keyOf(".dotfiles")).toBe("dotfiles");
+	expect(keyOf("_tool")).toBe("tool");
+	expect(keyOf("...")).toBe("app");
+	expect(lift(keyOf("_tool"), { name: "T", kind: "file", repo: "a/b", asset: "x", dest: "~/bin/t" })).not.toBeTypeOf(
+		"string",
+	);
 	expect(bareName("rustdesk-1.5.1-x86_64.AppImage")).toBe("rustdesk");
 	expect(bareName("Cursor-2.0.1-x86_64.AppImage")).toBe("Cursor");
 	expect(bareName("lrcget")).toBe("lrcget");

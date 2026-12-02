@@ -935,8 +935,28 @@ export class Model {
 		await this.send("stopAfterCurrent", {});
 	}
 
-	/** Clears the run summary on the engine's side. */
+	/**
+	 * Done on the System install's results: hidden at once, and forgotten by the main process so a window opened
+	 * later does not show them again (closing the window throws this page away, systemSeen with it).
+	 */
+	dismissSystem(): void {
+		const at = this.extras?.system.install?.at;
+		this.systemSeen = at ?? null;
+
+		if (at) {
+			void this.send("extrasDismiss", { what: "system", at });
+		}
+	}
+
+	/** Done on Cleanup's results, kept by the main process as dismissSystem keeps the System install's. */
+	dismissCleanup(at: string): void {
+		void this.send("extrasDismiss", { what: "cleanup", at });
+	}
+
+	/** Clears the run summary on the engine's side, and the System install's results with it: one Done for the run. */
 	async dismiss(): Promise<void> {
+		this.dismissSystem();
+
 		// A note on why the PC was not suspended or shut down belongs to this summary and goes with it.
 		if (this.whenDone.cancelled && !this.whenDone.countdown) {
 			void this.cancelWhenDone();

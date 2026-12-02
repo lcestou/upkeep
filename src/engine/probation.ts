@@ -283,13 +283,17 @@ export async function healthAnswers(fetch: FetchLike, url: string, timeoutMs = H
 /** Whether a probation has run its three days at now. */
 export const expired = (p: Pick<Probation, "at">, now: Date) => now.getTime() - Date.parse(p.at) > PROBATION_MS;
 
+/** The unit states that mean a service is stopped, on purpose or on its way down, rather than failed. */
+const STOPPED: ReadonlySet<string> = new Set(["inactive", "deactivating"]);
+
 export type LookDeps = { run: Run; fetch: FetchLike; paths: Pick<Paths, "home">; now: Date; healthTimeoutMs?: number };
 
 /**
  * One look at an app on probation, during a check: its crashes (from crashes, read once for every app), each unit it
  * drives, and its health address, each read only. Returns the record as it stands after: a sign once set stays, the
  * crash count is refreshed, and a health miss counts toward two in a row (an answer resets it). The first sign found
- * is the one kept; crashes are looked at first.
+ * is the one kept; crashes are looked at first. While every unit it drives is stopped (inactive or deactivating),
+ * the health address is not asked and the miss count stays as it was; a unit that could not be read counts as running.
  */
 export async function look(spec: AppSpec, p: Probation, crashes: Array<Crash>, deps: LookDeps): Promise<Probation> {
 	const next: Probation = { ...p, restarts: { ...p.restarts }, failed: [...p.failed] };
@@ -324,7 +328,10 @@ export async function look(spec: AppSpec, p: Probation, crashes: Array<Crash>, d
 		}
 	}
 
-	if (spec.health) {
+	// A service the person stopped is not the new version's fault: its health is not asked and no miss counts.
+	const stopped = read.length > 0 && read.every((r) => r !== null && STOPPED.has(r.active));
+
+	if (spec.health && !stopped) {
 		const ok = await healthAnswers(deps.fetch, spec.health, deps.healthTimeoutMs);
 		next.misses = ok ? 0 : p.misses + 1;
 

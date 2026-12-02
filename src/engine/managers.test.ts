@@ -9,6 +9,7 @@ import {
 	parsePipxList,
 	parseUvList,
 	parseUvReceipt,
+	toolKey,
 	toolSpec,
 } from "./managers";
 import type { Tool } from "./managers";
@@ -279,4 +280,10 @@ test("a uv tool from a subfolder of a GitHub repo is left out, since its root do
 	expect(
 		parseUvReceipt(`[tool]\nrequirements = [{ name = "x", git = "https://github.com/o/r?subdirectory=pkg" }]\n`, "x"),
 	).toBeNull();
+});
+
+test("a tool's key never starts with a dash: a scoped npm name drops its @, a leading underscore its dash", () => {
+	expect(toolKey("@scope/tool")).toBe("scope-tool");
+	expect(toolKey("_private")).toBe("private");
+	expect(toolKey("Some.Tool")).toBe("some-tool");
 });

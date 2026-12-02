@@ -25,7 +25,7 @@ import { isPackage, PACKAGE_TOOL, readOnlyUsr } from "./kinds/package";
 import type { PackageKind } from "./kinds/package";
 import { installedFiles, unpackProblem } from "./kinds/release";
 import { listTools, toolSpec, toolKey } from "./managers";
-import { parseManifest } from "./manifest";
+import { keyFrom, parseManifest } from "./manifest";
 import { expandHome } from "./paths";
 import type { Paths } from "./paths";
 import { probeVersion } from "./probe";
@@ -329,8 +329,8 @@ export function displayName(repoName: string): string {
 		.join(" ");
 }
 
-/** Lower case with anything but letters, digits and dashes made a dash, so the key is a bare TOML key. */
-export const keyOf = (repoName: string) => repoName.toLowerCase().replaceAll(/[^a-z0-9-]/g, "-");
+/** A repo or program name as an app key: keyFrom's rules, so the key is a bare TOML key that lift accepts. */
+export const keyOf = (repoName: string) => keyFrom(repoName);
 
 const EXTENSION = /\.(tar\.gz|tgz|zip|appimage|deb|rpm|tar\.xz|tar\.zst|tar\.bz2|7z)$/i;
 const NOISE = new Set(["linux", "gnu", "musl", "unknown", "pc", "appimage", "setup", "installer", "portable", "bin"]);

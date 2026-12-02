@@ -37,7 +37,9 @@ fi
 grep -q "^## $VERSION" CHANGELOG.md || die "CHANGELOG.md has no section for $VERSION"
 
 echo "release: the gate"
-bun run validate >$OUT/validate.log 2>&1 || die "the gate failed; see $OUT/validate.log"
+# Three browser workers, not twelve: twelve run the RAM out beside a large local model. Bun hands the flag to the
+# gate's last step, the browser specs.
+bun run validate --workers=3 >$OUT/validate.log 2>&1 || die "the gate failed; see $OUT/validate.log"
 
 echo "release: the build"
 bun run build >$OUT/build.log 2>&1 || die "the build failed; see $OUT/build.log"

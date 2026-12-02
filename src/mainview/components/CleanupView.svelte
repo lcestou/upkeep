@@ -203,7 +203,13 @@
 					</li>
 				{/each}
 			</ul>
-			<button type="button" class="btn small" data-testid="cleanup-dismiss" onclick={() => (seen = last?.at ?? null)}
+			<button type="button" class="btn small" data-testid="cleanup-dismiss" onclick={() => {
+					seen = last?.at ?? null;
+
+					if (last) {
+						model.dismissCleanup(last.at);
+					}
+				}}
 				>{CLEAN.dismiss}</button
 			>
 		</div>

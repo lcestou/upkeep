@@ -724,6 +724,39 @@ test("a url test that already fails before the update does not roll it back: the
 	expect(lines).toContain("Test fails before the update, against the running version: a short generation");
 });
 
+test("a url test with no answer before the update is tried once more, and still rolls back a failing update", async () => {
+	const box = fakeBox();
+	const before: Array<string> = [];
+
+	// The running version is busy (the request is refused or times out); the new build answers with a real error.
+	const busy: KindCtx["fetch"] = async (url, init) => {
+		if (url.endsWith("/c")) {
+			if (box.svc.servedVersion === "f2918cabb") {
+				before.push("try");
+
+				throw new DOMException("The operation timed out.", "TimeoutError");
+			}
+
+			return new Response("model failed to load", { status: 500 });
+		}
+
+		return box.fetch(url, init);
+	};
+
+	const lines: Array<string> = [];
+
+	const s = spec({
+		serve: [{ ...SERVE, test: [{ name: "a short generation", url: "http://127.0.0.1:1/c", body: "{}" }] }],
+	});
+
+	expect(await installBuilt(s, target, { ...ctx(box), fetch: busy, log: (l) => lines.push(l) })).toMatchObject({
+		result: "rolled_back",
+	});
+	expect(before.length).toBeGreaterThanOrEqual(2);
+	expect(lines).toContain("Test got no answer before the update, so it still counts after it: a short generation");
+	expect(lines).not.toContain("Test fails before the update, against the running version: a short generation");
+});
+
 test("the early try covers url tests only, and only while a service in serve runs", async () => {
 	const box = fakeBox();
 	const order: Array<string> = [];

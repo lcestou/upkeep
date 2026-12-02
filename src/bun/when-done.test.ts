@@ -110,6 +110,30 @@ test("a clean run counts down, then asks logind once with interactive=true and q
 	expect(h.control.snapshot().countdown).toBeNull();
 });
 
+test("a chosen, counting or acting suspend is pending, so Upkeep's own update waits; Cancel or the end clears it", async () => {
+	const h = harness();
+	await h.control.probe();
+	expect(h.control.powerPending()).toBe(false);
+	h.control.choose("quit");
+	expect(h.control.powerPending()).toBe(false);
+	h.control.choose("suspend");
+	expect(h.control.powerPending()).toBe(true);
+	h.control.runEnded(ended(["a", "updated"]));
+	expect(h.control.snapshot().countdown).not.toBeNull();
+	expect(h.control.powerPending()).toBe(true);
+	h.control.cancel();
+	expect(h.control.powerPending()).toBe(false);
+
+	h.control.choose("poweroff");
+	h.control.runEnded(ended(["a", "updated"]));
+	h.timers.at(-1)?.fn();
+	// logind is being asked: the countdown is gone, but the power-off is still under way.
+	expect(h.control.snapshot().countdown).toBeNull();
+	expect(h.control.powerPending()).toBe(true);
+	await Bun.sleep(0);
+	expect(h.control.powerPending()).toBe(false);
+});
+
 test("a suspend logind took leaves Upkeep running", async () => {
 	const h = harness();
 	await h.control.probe();

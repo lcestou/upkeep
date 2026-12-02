@@ -3438,10 +3438,6 @@ msgstr "来自发行说明、项目在 GitHub 上的安全公告或 OSV.dev。�
 msgid "Except security fixes"
 msgstr "安全修复除外"
 
-#: src/mainview/lib/copy.ts
-msgid "An update that fixes a security problem is offered at once. It installs by itself only for an app set to Auto."
-msgstr "修复安全问题的更新会立即提供。只有设为“自动”的应用才会自行安装。"
-
 #. 0: tool
 #: src/mainview/lib/copy.ts
 msgid "Upkeep takes a {0} snapshot first, unless one is under 6 hours old."
@@ -3643,3 +3639,7 @@ msgstr "生成新的登录链接，并让所有浏览器退出登录，包括你
 #: src/mainview/lib/engine-text.ts
 msgid "Updated, but its test still fails: {0}. It failed before the update too, so the new version was kept."
 msgstr "已更新，但测试仍未通过：{0}。更新前就已失败，因此保留了新版本。"
+
+#: src/mainview/lib/copy.ts
+msgid "An update whose fix a security advisory lists, on GitHub or OSV.dev, is offered at once. One only its release notes mention still waits. It installs by itself only for an app set to Auto."
+msgstr "修复已列入 GitHub 或 OSV.dev 安全公告的更新会立即提供。只有发布说明提到的修复仍会等待。只有设为“自动”的应用才会自行安装。"

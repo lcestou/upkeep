@@ -154,6 +154,7 @@ test("the sources combine, with notes first and each ID once", async () => {
 				{ id: "CVE-2026-0001", url: advisoryUrl("CVE-2026-0001") },
 				{ id: "GHSA-aaaa-bbbb-cccc", url: advisoryUrl("GHSA-aaaa-bbbb-cccc") },
 			],
+			confirmed: true,
 		},
 	});
 	expect(asked).toEqual([`${API}/repos/o/r/security-advisories?state=published&per_page=100`]);
@@ -177,7 +178,16 @@ test("OSV is asked with the installed version for a package source", async () =>
 	const r = await lookSecurity({ latest: "npm:wrangler" }, "4.0.0", "4.2.0", [], { fetch, github: null });
 	expect(sent).toBe(`${OSV_QUERY} {"package":{"ecosystem":"npm","name":"wrangler"},"version":"4.0.0"}`);
 	expect(r.fix?.ids.map((i) => i.id)).toEqual(["GHSA-pppp-qqqq-rrrr"]);
+	expect(r.fix?.confirmed).toBe(true);
 	expect(r.complete).toBe(true);
+});
+
+test("an ID only the notes name is shown but not confirmed, since the release's author wrote it", async () => {
+	const { fetch } = fakeFetch({ [`${API}/repos/o/r/security-advisories`]: () => Response.json([]) });
+
+	expect(
+		await lookSecurity({ repo: "o/r" }, "1.1.0", "1.2.0", ["Fixes CVE-2026-0001"], { fetch, github: github(fetch) }),
+	).toEqual({ complete: true, fix: { ids: [{ id: "CVE-2026-0001", url: advisoryUrl("CVE-2026-0001") }] } });
 });
 
 test("words alone flag with no ID; nothing found is no flag", async () => {

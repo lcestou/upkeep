@@ -25,7 +25,8 @@ import { isDevBuild, playDevScript } from "./dev-script";
 import { startSchedule } from "./schedule";
 import { checkAndRetry, checkAtStart } from "./start-check";
 import { claimInstance, releaseInstance } from "./instance";
-import { countApps, selfPorts } from "./self-electrobun";
+import { selfPorts } from "./self-electrobun";
+import { countApps } from "./self-starttest";
 import { entryArgv, SELF_FILES } from "./self-shim";
 import { desktopShortcuts, uninstallUpkeep } from "./uninstall";
 import { CATALOGUE_URL } from "./about";
@@ -240,10 +241,20 @@ function readSystemLayout(): SystemLayout {
 
 	for (const schema of ["org.cinnamon.desktop.wm.preferences", "org.gnome.desktop.wm.preferences"]) {
 		try {
-			const out = Bun.spawnSync(["gsettings", "get", schema, "button-layout"], { stdin: "ignore", stderr: "ignore" });
+			// A hung settings service must not stop the window and the tray from ever showing.
+			const out = Bun.spawnSync(["gsettings", "get", schema, "button-layout"], {
+				timeout: 2000,
+				stdin: "ignore",
+				stderr: "ignore",
+			});
 
 			if (out.exitCode === 0 && out.stdout.toString().includes(":")) {
 				return parseButtonLayout(out.stdout.toString());
+			}
+
+			// Killed at the limit: the same service answers the next schema, so asking again would double the wait.
+			if (out.exitCode === null) {
+				break;
 			}
 		} catch {
 			// No gsettings on this desktop: fall through to the default.
@@ -451,6 +462,7 @@ const self: Self | null = selftest
 				deps,
 				env: process.env,
 				windowOpen: () => win?.isVisible() ?? false,
+				powerPending: () => whenDone.powerPending(),
 				// The framework asked the quit handler before it gave up: undo what the handler did. The socket is
 				// claimed again only when it was given away; asking for a socket Upkeep still owns would only make it
 				// show its own window.

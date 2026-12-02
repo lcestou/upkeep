@@ -183,6 +183,7 @@ const SEEDS: Array<Seed> = [
 				{ id: "CVE-2026-31337", url: "https://www.cve.org/CVERecord?id=CVE-2026-31337" },
 				{ id: "GHSA-q4w7-2v5m-9xjc", url: "https://github.com/advisories/GHSA-q4w7-2v5m-9xjc" },
 			],
+			confirmed: true,
 		},
 		stages: [
 			["download", 44],
@@ -1659,7 +1660,7 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 	function settleRows(days: number): void {
 		for (const a of apps) {
 			const at = Date.parse(a.publishedAt ?? "");
-			const skips = a.security !== undefined && settings.waitExceptSecurity;
+			const skips = a.security?.confirmed === true && settings.waitExceptSecurity;
 			const until = days > 0 && !skips && !Number.isNaN(at) && at + days * DAY > NOW ? iso(at + days * DAY) : undefined;
 
 			if (a.status === "ready" && until) {
@@ -2466,6 +2467,26 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 			const commands = fixturePlan(extras.system, ids);
 
 			return commands.length > 0 ? { commands } : { commands, reason: MESSAGES.systemNothing() };
+		},
+		extrasDismiss: ({ what, at }) => {
+			sysOps.push(`extrasDismiss:${what}`);
+
+			if (what === "system") {
+				if (extras.system.install?.at !== at) {
+					return { ok: false };
+				}
+
+				const { install: _done, ...rest } = extras.system;
+				setExtras(rest);
+			} else {
+				if (extras.cleanup.last?.at !== at) {
+					return { ok: false };
+				}
+
+				setCleanup({ ...extras.cleanup, last: null });
+			}
+
+			return { ok: true };
 		},
 		systemSnapshotAnswer: ({ go }) => {
 			sysOps.push(`systemSnapshotAnswer:${go}`);

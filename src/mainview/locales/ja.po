@@ -3438,10 +3438,6 @@ msgstr "リリースノート、GitHub 上のプロジェクトのアドバイ�
 msgid "Except security fixes"
 msgstr "セキュリティ修正は除く"
 
-#: src/mainview/lib/copy.ts
-msgid "An update that fixes a security problem is offered at once. It installs by itself only for an app set to Auto."
-msgstr "セキュリティの問題を修正する更新はすぐに提示されます。自動でインストールされるのは「自動」に設定したアプリだけです。"
-
 #. 0: tool
 #: src/mainview/lib/copy.ts
 msgid "Upkeep takes a {0} snapshot first, unless one is under 6 hours old."
@@ -3643,3 +3639,7 @@ msgstr "新しいサインインリンクを作り、自分のものも含めて
 #: src/mainview/lib/engine-text.ts
 msgid "Updated, but its test still fails: {0}. It failed before the update too, so the new version was kept."
 msgstr "更新しましたが、テストはまだ失敗します: {0}。更新前から失敗していたため、新しいバージョンをそのまま残しました。"
+
+#: src/mainview/lib/copy.ts
+msgid "An update whose fix a security advisory lists, on GitHub or OSV.dev, is offered at once. One only its release notes mention still waits. It installs by itself only for an app set to Auto."
+msgstr "GitHub または OSV.dev のセキュリティ勧告に修正が載っている更新はすぐに提示されます。リリースノートにしか書かれていない更新は待機を続けます。自動でインストールされるのは「自動」に設定したアプリだけです。"

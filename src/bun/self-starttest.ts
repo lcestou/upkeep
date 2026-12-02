@@ -1,7 +1,32 @@
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
+import { loadManifest } from "../engine/manifest";
 import { paths } from "../engine/paths";
+import { MESSAGES } from "../shared/messages";
 import { testEnv } from "./self-update";
+
+/**
+ * The ends of the refusals added since 0.1.8 for tables 0.1.8 loaded: a key's shape, a control character in a field,
+ * and a .. part in dest or in a config file. Each message starts with the key, so its end alone names the rule.
+ */
+const SINCE_018 = [
+	MESSAGES.liftBadKey(""),
+	MESSAGES.liftDestDotDot(""),
+	MESSAGES.liftConfigDotDot(""),
+	MESSAGES.liftControlChar("", "").slice(3),
+];
+
+/**
+ * How many apps the list at this config folder holds, counted the same way by the running Upkeep and a test start:
+ * the apps that load, plus the tables refused only by a rule added since 0.1.8. 0.1.8 passes a staged build's start
+ * test only when its answer equals 0.1.8's own count, which still holds those tables.
+ * shortcut: the refused tables are counted for 0.1.8's sake; drop them from the count once no 0.1.8 is left to update.
+ */
+export function countApps(config: string): number {
+	const { apps, errors } = loadManifest(join(config, "apps.toml"));
+
+	return apps.length + errors.filter((e) => SINCE_018.some((end) => e.endsWith(end))).length;
+}
 
 /** The launcher of the build the framework staged for a hash, or null when it is not there. Its folder is named after the app. */
 export function stagedLauncher(root: string, hash: string): string | null {
