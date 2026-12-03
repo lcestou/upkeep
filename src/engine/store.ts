@@ -134,11 +134,11 @@ function probationsOf(v: unknown): Record<string, Probation> {
 }
 
 /**
- * One app's security look: the latest version it was for, the fix found (null for none) and whether every source
- * answered. An incomplete look is shown but asked again at the next check; a complete one is never asked again for
- * the same latest.
+ * One app's security look: the latest and installed versions it was for, the fix found (null for none) and whether
+ * every source answered. An incomplete look is shown but asked again at the next check; a complete one is never asked
+ * again for the same pair. A look kept before installed was stored has none, so it is asked again once.
  */
-export type SecurityLook = { latest: string; fix: SecurityFix | null; complete: boolean };
+export type SecurityLook = { latest: string; installed?: string; fix: SecurityFix | null; complete: boolean };
 
 /**
  * The looks with a string latest, a complete flag and a fix of string id and https address pairs; anything else is
@@ -175,7 +175,13 @@ function looksOf(v: unknown): Record<string, SecurityLook> {
 			fix.confirmed = true;
 		}
 
-		out[key] = { latest: r.latest, fix, complete: r.complete };
+		const look: SecurityLook = { latest: r.latest, fix, complete: r.complete };
+
+		if (typeof r.installed === "string") {
+			look.installed = r.installed;
+		}
+
+		out[key] = look;
 	}
 
 	return out;

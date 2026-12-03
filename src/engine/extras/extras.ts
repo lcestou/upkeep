@@ -169,16 +169,23 @@ export function createExtras(deps: ExtrasDeps): Extras {
 		return structuredClone({ settings, system: shown, cleanup });
 	};
 
-	const emit = () => {
-		const extras = snapshot();
-
+	/** Hands one event to every listener; a listener that throws stops none of the others. */
+	const send = (e: EngineEvent) => {
 		for (const l of listeners) {
 			try {
-				l({ type: "extras", extras });
+				l(e);
 			} catch {
 				// a listener's failure is not ours
 			}
 		}
+	};
+
+	const emit = () => send({ type: "extras", extras: snapshot() });
+
+	/** Appends to history.jsonl and says so, so an open History shows a System install or a cleanup at once. */
+	const addHistory = (rows: Array<HistoryRow>) => {
+		appendHistory(deps.paths, rows);
+		send({ type: "history" });
 	};
 
 	/**
@@ -352,7 +359,7 @@ export function createExtras(deps: ExtrasDeps): Extras {
 
 			if (snap && stop) {
 				unwritten = null;
-				appendHistory(deps.paths, [snapshotRow(snap, Date.now() - started, runId, deps.now().toISOString())]);
+				addHistory([snapshotRow(snap, Date.now() - started, runId, deps.now().toISOString())]);
 				system = { ...system, phase: "idle" };
 				refuse(commands, MESSAGES.snapshotStopped());
 
@@ -407,7 +414,7 @@ export function createExtras(deps: ExtrasDeps): Extras {
 			}));
 
 			unwritten = null;
-			appendHistory(deps.paths, snap ? [snapshotRow(snap, ms, runId, at), ...rows] : rows);
+			addHistory(snap ? [snapshotRow(snap, ms, runId, at), ...rows] : rows);
 
 			for (const o of outcomes) {
 				say(`${o.name}: ${o.status}${o.detail ? `: ${o.detail}` : ""}`);
@@ -424,7 +431,7 @@ export function createExtras(deps: ExtrasDeps): Extras {
 		} finally {
 			if (unwritten) {
 				try {
-					appendHistory(deps.paths, [snapshotRow(unwritten, Date.now() - started, runId, deps.now().toISOString())]);
+					addHistory([snapshotRow(unwritten, Date.now() - started, runId, deps.now().toISOString())]);
 				} catch {
 					// History that cannot be written must not keep the lock held.
 				}
@@ -568,7 +575,7 @@ export function createExtras(deps: ExtrasDeps): Extras {
 				freed: o.freed,
 			}));
 
-			appendHistory(deps.paths, rows);
+			addHistory(rows);
 		} catch (error) {
 			say(`Cleanup history not written: ${error instanceof Error ? error.message : String(error)}`);
 		} finally {
