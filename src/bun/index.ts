@@ -652,6 +652,11 @@ putTrayUp(
 		iconDir: join(import.meta.dir, "../views/tray"),
 		onAction: onTrayAction,
 		onLost: () => {
+			// The bus closing as Upkeep quits is not a lost tray: a second icon must not flash up on the way out.
+			if (quitting) {
+				return;
+			}
+
 			logLine("tray: the tray item lost its bus or watcher; using the framework tray");
 			putTrayUp(legacyTray());
 		},
