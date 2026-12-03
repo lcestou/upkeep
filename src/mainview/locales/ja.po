@@ -3643,3 +3643,28 @@ msgstr "更新しましたが、テストはまだ失敗します: {0}。更新�
 #: src/mainview/lib/copy.ts
 msgid "An update whose fix a security advisory lists, on GitHub or OSV.dev, is offered at once. One only its release notes mention still waits. It installs by itself only for an app set to Auto."
 msgstr "GitHub または OSV.dev のセキュリティ勧告に修正が載っている更新はすぐに提示されます。リリースノートにしか書かれていない更新は待機を続けます。自動でインストールされるのは「自動」に設定したアプリだけです。"
+
+#. 0: v0; 1: v1; 2: v2
+#: src/mainview/lib/engine-text.ts
+msgid "The new version needs Python {0} or newer, and this tool runs on Python {1}, so it is still at {2}. Reinstall it with a newer Python, then update again."
+msgstr "新しいバージョンには Python {0} 以降が必要ですが、このツールは Python {1} で動いているため、{2} のままです。新しい Python で入れ直してから、もう一度更新してください。"
+
+#. 0: v0; 1: v1; 2: v2; 3: v3; 4: v3; 5: v0
+#: src/mainview/lib/engine-text.ts
+msgid "{0} {1} is built for {2} computers, and this one is {3}, so nothing was installed. Point the table's asset pattern at the {4} file, then update {5} again."
+msgstr "{0} {1} は {2} マシン用のビルドで、このマシンは {3} のため、何もインストールしませんでした。テーブルの asset パターンを {4} 用のファイルに向けてから、{5} をもう一度更新してください。"
+
+#. 0: v0; 1: v1; 2: v2; 3: v3; 4: v0
+#: src/mainview/lib/engine-text.ts
+msgid "{0} {1} needs the C++ library libstdc++ at GLIBCXX_{2}; this system has GLIBCXX_{3}, so nothing was installed. Update the system to a release with a newer libstdc++, then update {4} again."
+msgstr "{0} {1} には C++ ライブラリ libstdc++ の GLIBCXX_{2} が必要です。このシステムは GLIBCXX_{3} のため、何もインストールしませんでした。新しい libstdc++ を含むリリースにシステムを更新してから、{4} をもう一度更新してください。"
+
+#. 0: v0; 1: v1; 2: v2; 3: v3; 4: v4; 5: v0
+#: src/mainview/lib/engine-text.ts
+msgid "{0} {1} is built for CUDA {2}, which needs NVIDIA driver {3} or newer; this computer runs {4}, so nothing was installed. Update the NVIDIA driver with the system's updater and restart, then update {5} again."
+msgstr "{0} {1} は CUDA {2} 用のビルドで、NVIDIA ドライバー {3} 以降が必要です。このコンピューターは {4} のため、何もインストールしませんでした。システムの更新ツールで NVIDIA ドライバーを更新して再起動してから、{5} をもう一度更新してください。"
+
+#. 0: v0; 1: v1; 2: v0
+#: src/mainview/lib/engine-text.ts
+msgid "{0} {1} is built for AMD's ROCm, and this computer has no ROCm graphics driver, so nothing was installed. Set up ROCm first, or point the table's asset pattern at a build without ROCm, then update {2} again."
+msgstr "{0} {1} は AMD の ROCm 用のビルドですが、このコンピューターには ROCm のグラフィックドライバーがないため、何もインストールしませんでした。先に ROCm を用意するか、テーブルの asset パターンを ROCm なしのビルドに向けてから、{2} をもう一度更新してください。"

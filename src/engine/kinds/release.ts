@@ -15,7 +15,7 @@ import { basename, dirname, join } from "node:path";
 import { MESSAGES } from "../../shared/messages";
 import type { AppSpec, DownloadCheck } from "../../shared/types";
 import { packOlder, prune, relink, restoreBackup, swapFolder, takeBackup, takePoint } from "../backup";
-import { cannotRun } from "../preflight";
+import { cannotRun, gpuMismatch } from "../preflight";
 import { download, hashFile, needsSha512, signedIn, statedSize, verifyAsset } from "../download";
 import type { DownloadResult } from "../download";
 import { assetFor } from "../arch";
@@ -695,6 +695,13 @@ export async function installRelease(spec: AppSpec, target: Target, ctx: KindCtx
 			detail: MESSAGES.folderNotOurs(expandHome(spec.folder, ctx.paths.home)),
 			restartToApply: false,
 		});
+	}
+
+	// A build for a GPU runtime this machine lacks is known from its file name, before a download that may run to GBs.
+	const wrongGpu = gpuMismatch({ name: spec.name, version: target.version }, ctx, { name: asset.name });
+
+	if (wrongGpu) {
+		return finish({ result: "failed", installed: target.from, detail: wrongGpu, restartToApply: false });
 	}
 
 	try {

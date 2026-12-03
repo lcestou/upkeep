@@ -123,6 +123,8 @@ export type EngineDeps = {
 	/** The app's version, shown in Settings. */
 	version?: string;
 	procRoot?: string;
+	/** Where / is for the pre-flight's reads (/dev/kfd, the loader's cache). Default /; tests pass a temp dir. */
+	sysRoot?: string;
 	/** Tests point GitHub lookups at a local server. */
 	api?: string;
 	/** The machine's architecture, which decides each release file. Default x86_64; realDeps reads the real one. */
@@ -616,6 +618,7 @@ export function createEngine(deps: EngineDeps): Engine {
 			api: deps.api,
 			arch: deps.arch,
 			procRoot: deps.procRoot,
+			sysRoot: deps.sysRoot,
 			now: deps.now,
 			stallMs: deps.stallMs,
 			retryMs: deps.retryMs,

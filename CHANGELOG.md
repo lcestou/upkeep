@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- More downloads that cannot run on this computer are refused before anything changes, and the row says what to update first: a CUDA build the NVIDIA driver is too old for (checked from the file name, before the download), a ROCm build on a computer without AMD's compute driver, a file built for another architecture, and a build that needs a newer libstdc++ than the system has. The libraries a program brings in its download are now checked with it, so a build whose own libraries need a newer glibc than its program is caught too. A refusal stops only that app; the rest of the run goes on.
+- A tool updated through uv or pipx that stays at its old version because its new release needs a newer Python now says which Python it needs, instead of only "Still at".
 - The window opens where you left it, at the size you left it, instead of in the middle of the screen. If that place is on a monitor that is no longer connected, it opens in the middle as before; on a screen that got smaller it is moved and shrunk to fit. On Wayland the desktop decides where windows open, so this applies on X11.
 - A check that fails partway, on a full disk say, no longer leaves every row spinning until the next check: each row goes back to what it showed before.
 - Upkeep no longer waits forever at start when the desktop's settings service does not answer its question about the title bar buttons; after 2 seconds it uses the default layout.
