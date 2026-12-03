@@ -34,3 +34,21 @@ test("the header checkbox and Ctrl+A select all", async ({ page }) => {
 	await page.keyboard.press("Control+a");
 	await expect(page.getByTestId("install")).toHaveText("Install 4 updates");
 });
+
+test.describe("German at the window's narrowest", () => {
+	test.use({ locale: "de-DE", viewport: { width: 760, height: 520 } });
+
+	test("Select all and none step aside while they would run under Show log, and come back when there is room", async ({
+		page,
+	}) => {
+		await load(page);
+		await page.getByTestId("open-zen").click();
+		await expect(page.getByTestId("select-none")).toBeHidden();
+		await expect(page.getByTestId("selection")).toBeVisible();
+		await page.setViewportSize({ width: 1280, height: 720 });
+		await expect(page.getByTestId("select-none")).toBeVisible();
+		const none = await page.getByTestId("select-none").boundingBox();
+		const log = await page.getByTestId("log-toggle").boundingBox();
+		expect((none?.x ?? 0) + (none?.width ?? 0)).toBeLessThanOrEqual(log?.x ?? 0);
+	});
+});
