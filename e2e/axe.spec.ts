@@ -51,6 +51,24 @@ for (const locale of ["en-US", "de-DE"]) {
 					const found = await scan(page, "waiting row");
 					expect(found).toEqual([]);
 				});
+
+				test("the notes reader: its Settings fields with a key open, and its box in an app's pane", async ({
+					page,
+				}) => {
+					const found: Array<string> = [];
+					await load(page, "fixture&reader=on");
+					await page.getByTestId("open-zen").click();
+					await page.getByTestId("notes-reader-line").first().waitFor();
+					found.push(...(await scan(page, "pane reader box")));
+					await page.getByTestId("tab-settings").click();
+					await page.getByTestId("notes-reader-address").fill("https://models.example.com/v1");
+					await page.getByTestId("notes-reader-address").blur();
+					await page.getByTestId("notes-reader-where").waitFor();
+					await page.getByTestId("notes-reader-key-toggle").check();
+					await page.getByTestId("notes-reader-key").waitFor();
+					found.push(...(await scan(page, "Settings reader")));
+					expect(found).toEqual([]);
+				});
 			});
 		}
 	}
