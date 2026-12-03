@@ -1,7 +1,7 @@
 import { existsSync, writeFileSync } from "node:fs";
 import { hostname } from "node:os";
 import { dirname, join } from "node:path";
-import Electrobun, { BrowserWindow, Screen, Tray, Updater, Utils } from "electrobun/main";
+import Electrobun, { BrowserWindow, Screen, Tray, Utils } from "electrobun/main";
 import pkg from "../../package.json";
 import { createEngine } from "../engine/engine";
 import { createExtras } from "../engine/extras/extras";
@@ -26,7 +26,7 @@ import { startSchedule } from "./schedule";
 import { checkAndRetry, checkAtStart } from "./start-check";
 import { claimInstance, releaseInstance } from "./instance";
 import { selfPorts } from "./self-electrobun";
-import { countApps } from "./self-starttest";
+import { countApps, ownHash } from "./self-starttest";
 import { entryArgv, SELF_FILES } from "./self-shim";
 import { desktopShortcuts, uninstallUpkeep } from "./uninstall";
 import { CATALOGUE_URL } from "./about";
@@ -576,10 +576,10 @@ function makeRpc(onSnapshot?: () => void) {
 let rpc = makeRpc();
 
 if (selftest) {
-	const info = await Updater.getLocalInfo();
+	const hash = ownHash(process.execPath);
 	// The view asking for its snapshot proves the page loaded, its script ran and the channel works.
 	rpc = makeRpc(() => {
-		writeFileSync(selftest, startTestAnswer(info.hash, countApps(deps.paths.config)));
+		writeFileSync(selftest, startTestAnswer(hash, countApps(deps.paths.config)));
 		process.exit(0);
 	});
 	win = new BrowserWindow({

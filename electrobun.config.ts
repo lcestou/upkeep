@@ -18,7 +18,8 @@ export default {
 		exitOnLastWindowClosed: false,
 	},
 	// Puts the tray library Upkeep carries beside the launcher, before the app is packed (scripts/post-build.ts).
-	scripts: { postBuild: "scripts/post-build.ts" },
+	// Then writes the update document Upkeep 0.1.8 reads, beside the release files (scripts/post-package.ts).
+	scripts: { postBuild: "scripts/post-build.ts", postPackage: "scripts/post-package.ts" },
 	build: {
 		mainProcess: "bun",
 		bun: {

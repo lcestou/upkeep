@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { countApps, runStartTest, stagedLauncher } from "./self-starttest";
+import { countApps, ownHash, runStartTest, stagedLauncher } from "./self-starttest";
 
 let dir = "";
 let scratch = "";
@@ -165,4 +165,21 @@ test("the app count adds the tables only a rule newer than 0.1.8 refused, so 0.1
 		].join("\n"),
 	);
 	expect(countApps(dir)).toBe(4);
+});
+
+test("ownHash reads the hash from the Resources folder beside the binary's bin folder", () => {
+	mkdirSync(join(dir, "app", "bin"), { recursive: true });
+	mkdirSync(join(dir, "app", "Resources"));
+	const bun = join(dir, "app", "bin", "bun");
+
+	expect(ownHash(bun)).toBe("");
+
+	writeFileSync(
+		join(dir, "app", "Resources", "version.json"),
+		'{"version":"0.1.9","hash":"21mf2mw9aac9n","channel":"stable"}',
+	);
+	expect(ownHash(bun)).toBe("21mf2mw9aac9n");
+
+	writeFileSync(join(dir, "app", "Resources", "version.json"), '{"version":"0.1.9"}');
+	expect(ownHash(bun)).toBe("");
 });
