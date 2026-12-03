@@ -196,6 +196,7 @@ export type ImportSwitch =
 	| "selfAuto"
 	| "upkeepCommand"
 	| "waitExceptSecurity"
+	| "notesReader"
 	| "system"
 	| "systemInstall"
 	| "cleanup"
@@ -367,6 +368,26 @@ export type SecurityFix = { ids: Array<Advisory>; confirmed?: true };
 
 export type NotesSpan = { releases: Array<ReleaseNotes>; breaking: Array<BreakingLine>; older: number; more: boolean };
 
+/**
+ * What a model read in an update's notes: up to three lines that may need action, each quoted word for word from the
+ * notes of version, with the model's reason. read is how many releases were sent, of how many the span holds.
+ */
+export type NotesAdvice = {
+	model: string;
+	read: number;
+	of: number;
+	items: Array<{ version: string; quote: string; why: string }>;
+};
+
+/**
+ * Where the notes reader's saved address sends notes: this computer, the home network, or outside it (host names it),
+ * null with no usable address. keyKept says a key is kept.
+ */
+export type ReaderState = { keyKept: boolean; where: "computer" | "home" | "outside" | null; host: string };
+
+/** Why Settings' Test found no models: a refused address (see readerAddressProblem), no answer, the key refused, another status. */
+export type ModelTestProblem = "address" | "plain" | "key" | "unreachable" | "refused" | "status";
+
 export type RunPhase = "idle" | "checking" | "installing" | "summary";
 
 /**
@@ -452,6 +473,12 @@ export type Settings = {
 	 * Read once at start, before the first window: a change takes effect the next time Upkeep starts.
 	 */
 	hardwareAcceleration: boolean;
+	/** A model server reads an app's release notes when its pane opens. Off sends nothing. */
+	notesReader: boolean;
+	/** The model server's OpenAI-compatible address, ending in /v1 for most. Empty until the person types one. */
+	notesReaderAddress: string;
+	/** The model the notes reader asks, as the server names it. */
+	notesReaderModel: string;
 };
 
 /**
@@ -757,6 +784,20 @@ export type Requests = {
 	versions: { params: { key: string }; response: { versions: Array<VersionChoice>; problem?: string } };
 	/** The notes of every release between the installed version and the latest, asked for when the pane opens. */
 	releaseNotes: { params: { key: string }; response: NotesSpan & { problem?: string } };
+	/**
+	 * With the notes reader on, what its model finds in the notes of the app's pending update, or null for nothing to
+	 * show (off, no notes, no answer, nothing that passes the quote check). language is the window's, for the reasons.
+	 */
+	notesAdvice: { params: { key: string; language: string }; response: NotesAdvice | null };
+	/** Lists the models at address, for Settings' Test, with the kept key. */
+	modelTest: {
+		params: { address: string };
+		response: { ok: true; models: Array<string> } | { ok: false; problem: ModelTestProblem };
+	};
+	/** Whether a model-server key is kept (the key never comes back), and where the saved address sends notes. */
+	readerState: { params: Record<string, never>; response: ReaderState };
+	/** Keeps the model server's key, or forgets it with null. Refused for empty text or text with white space in it. */
+	setModelKey: { params: { key: string | null }; response: { ok: boolean; kept: boolean } };
 	/** Installs the release of tag through the usual run; an older one than the latest skips the latest once it is in. */
 	installVersion: { params: { key: string; tag: string }; response: { started: boolean; reason?: string } };
 	setMenu: { params: { key: string; menu: boolean }; response: { ok: boolean; detail?: string } };

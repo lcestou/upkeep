@@ -71,6 +71,10 @@ let listed: Array<Rel> | null = null;
 /** The id GET /repos/o/tool answers with; the repo's name and owner never change here. */
 let repoId = 7;
 
+/** The requests the notes reader sent to its model server, and the content the fake server answers with. */
+let modelCalls: Array<{ url: string; auth: string | null; body: string }> = [];
+let modelContent = "";
+
 let t: ReturnType<typeof tempHome>;
 
 beforeEach(() => {
@@ -124,7 +128,19 @@ async function setup(now = () => new Date()) {
 	listed = null;
 	repoId = 7;
 
+	modelCalls = [];
+
 	const fetch: FetchLike = async (url, init) => {
+		if (url.startsWith("http://127.0.0.1:9/v1/")) {
+			modelCalls.push({
+				url,
+				auth: new Headers(init?.headers).get("authorization"),
+				body: typeof init?.body === "string" ? init.body : "",
+			});
+
+			return Response.json({ choices: [{ message: { content: modelContent } }] });
+		}
+
 		if (url === "https://api.github.com/repos/o/tool") {
 			return Response.json({ id: repoId, full_name: "o/tool", owner: { id: 1 } });
 		}
@@ -571,4 +587,62 @@ test("the notes read every release, with or without a file for this machine", as
 	// An app that keeps no release list answers with no span and no problem.
 	expect(await engine.releaseNotes("cmd")).toEqual({ releases: [], breaking: [], older: 0, more: false });
 	expect(await engine.releaseNotes("nope")).toMatchObject({ problem: MESSAGES.noApp("nope") });
+});
+
+test("the notes reader asks its model only when switched on, once per update and model, and never for an app with no notes", async () => {
+	const { engine, asked } = await setup();
+	releases = [{ tag: "v1.3.0", notes: "- The --old flag was removed.\n- Faster start." }, ...START];
+	latestTag = "v1.3.0";
+	await engine.check();
+	modelContent = JSON.stringify({
+		items: [{ quote: "The --old flag was removed.", why: "Scripts using it stop working." }],
+	});
+	// Off by default: nothing is sent.
+	expect(await engine.notesAdvice("tool", "en")).toBeNull();
+	expect(modelCalls).toEqual([]);
+	engine.setSettings({ notesReader: true, notesReaderAddress: "http://127.0.0.1:9/v1", notesReaderModel: "m" });
+	// The pane asks for the notes first; the reader reuses that span instead of asking the forge again.
+	await engine.releaseNotes("tool");
+	const lists = asked.filter((a) => a.url.includes("per_page")).length;
+	const advice = await engine.notesAdvice("tool", "de");
+	expect(advice).toEqual({
+		model: "m",
+		read: 1,
+		of: 1,
+		items: [{ version: "1.3.0", quote: "The --old flag was removed.", why: "Scripts using it stop working." }],
+	});
+	expect(asked.filter((a) => a.url.includes("per_page")).length).toBe(lists);
+	expect(modelCalls.map((c) => c.url)).toEqual(["http://127.0.0.1:9/v1/chat/completions"]);
+	// The reasons come in the window's language, named as the language names itself.
+	expect(modelCalls[0]?.body).toContain("in Deutsch.");
+	expect(modelCalls[0]?.auth).toBeNull();
+	// A second open is answered from memory.
+	expect(await engine.notesAdvice("tool", "de")).toEqual(advice);
+	expect(modelCalls).toHaveLength(1);
+	// A command app has no notes, so nothing is sent; nor for a code the window does not know an app for.
+	expect(await engine.notesAdvice("cmd", "en")).toBeNull();
+	expect(await engine.notesAdvice("nope", "en")).toBeNull();
+	expect(modelCalls).toHaveLength(1);
+	// A kept key goes as a bearer token, and a new key asks again.
+	expect(engine.setModelKey("sk-test")).toBe(true);
+	expect(engine.readerState()).toEqual({ keyKept: true, where: "computer", host: "127.0.0.1:9" });
+	await engine.notesAdvice("tool", "de");
+	expect(modelCalls.map((c) => c.auth)).toEqual([null, "Bearer sk-test"]);
+	expect(engine.setModelKey("two words")).toBe(false);
+	expect(engine.setModelKey(null)).toBe(true);
+	expect(engine.readerState().keyKept).toBe(false);
+	// An answer with nothing that passes is not kept, so the next open asks again.
+	modelContent = '{"items": []}';
+	engine.setSettings({ notesReaderModel: "other" });
+	expect(await engine.notesAdvice("tool", "de")).toBeNull();
+	expect(await engine.notesAdvice("tool", "de")).toBeNull();
+	expect(modelCalls).toHaveLength(4);
+	// Test lists the server's models with the kept key.
+	modelContent = "";
+	expect(await engine.modelTest("http://127.0.0.1:9/v1")).toEqual({ ok: true, models: [] });
+	expect(await engine.modelTest("http://user:pw@127.0.0.1:9/v1")).toEqual({ ok: false, problem: "key" });
+	// Switched off again: nothing is sent, even with an answer in memory.
+	engine.setSettings({ notesReader: false });
+	expect(await engine.notesAdvice("tool", "de")).toBeNull();
+	expect(modelCalls).toHaveLength(5);
 });

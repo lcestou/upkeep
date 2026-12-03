@@ -752,6 +752,7 @@ const SWITCH_NAME = {
 	selfAuto: "Update Upkeep automatically",
 	upkeepCommand: "Add the upkeep command",
 	waitExceptSecurity: "Wait before offering a new release: except security fixes",
+	notesReader: "Read release notes with a model",
 	system: "Show system updates",
 	systemInstall: "Install system updates from Upkeep",
 	snapshotBeforeSystem: "Take a snapshot before system updates",

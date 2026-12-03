@@ -70,7 +70,7 @@ export function notesSpan(list: Array<Release>, installed: string, latest: strin
  * A line of notes as plain text: a leading heading, list or number mark and the inline marks **, __ and backticks
  * dropped. Other markdown (links, single * or _) stays as written: those can be part of the words.
  */
-function plain(raw: string): string {
+export function plain(raw: string): string {
 	// Inline marks first, so "**Breaking:**" does not leave a stray "*" for the list mark; a mark needs its space after
 	// it, so "2.0 is breaking" and "#123 …" keep their numbers.
 	return raw

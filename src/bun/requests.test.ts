@@ -164,6 +164,13 @@ test("the requests answer from the engine, and refuse what the engine refuses", 
 	expect(await r.setPrerelease({ key: "nope", prerelease: true })).toEqual({ ok: false });
 	expect(await r.versions({ key: "nope" })).toEqual({ versions: [], problem: "No app nope." });
 	expect(await r.releaseNotes({ key: "nope" })).toMatchObject({ releases: [], problem: "No app nope." });
+	// The notes reader: off sends nothing; its key is kept and forgotten here, and never comes back.
+	expect(await r.notesAdvice({ key: "tool", language: "en" })).toBeNull();
+	expect(await r.readerState({})).toEqual({ keyKept: false, where: null, host: "" });
+	expect(await r.setModelKey({ key: "sk-1" })).toEqual({ ok: true, kept: true });
+	expect(await r.setModelKey({ key: "a b" })).toEqual({ ok: false, kept: true });
+	expect(await r.setModelKey({ key: null })).toEqual({ ok: true, kept: false });
+	expect(await r.modelTest({ address: "ftp://x" })).toEqual({ ok: false, problem: "address" });
 	expect(await r.installVersion({ key: "nope", tag: "v1" })).toMatchObject({ started: false });
 	// A login entry that cannot be written does not lose the setting.
 	expect((await r.setSettings({ keepBackups: 3 })).keepBackups).toBe(3);

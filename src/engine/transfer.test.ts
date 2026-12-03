@@ -1,7 +1,16 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { loadState, readToken, readWebhook, updateState, writeBrowserToken, writeToken, writeWebhook } from "./store";
+import {
+	loadState,
+	readToken,
+	readWebhook,
+	updateState,
+	writeBrowserToken,
+	writeModelKey,
+	writeToken,
+	writeWebhook,
+} from "./store";
 import { tempHome } from "./testkit";
 import { commandsOf, exportSetup, importSetup } from "./transfer";
 
@@ -280,6 +289,32 @@ test("an import that turns Except security fixes back on asks first, like any sw
 		});
 		expect(importSetup(t.paths, seed, on, new Date(), true).ok).toBe(true);
 		expect(loadState(t.paths).settings.waitExceptSecurity).toBe(true);
+	} finally {
+		t.cleanup();
+	}
+});
+
+test("an import that turns the notes reader on asks first; its address and model travel, its key never does", () => {
+	const t = tempHome("transfer-reader");
+
+	try {
+		const seed = join(t.dir, "seed.toml");
+		writeFileSync(seed, "");
+		updateState(t.paths, (s) => {
+			s.settings.notesReaderAddress = "http://127.0.0.1:11434/v1";
+			s.settings.notesReaderModel = "m";
+		});
+		writeModelKey(t.paths, "sk-secret");
+		const out = exportSetup(t.paths, seed, new Date());
+		expect(JSON.stringify(out)).not.toContain("sk-secret");
+		expect(out.settings).toMatchObject({ notesReaderAddress: "http://127.0.0.1:11434/v1", notesReaderModel: "m" });
+		const on = JSON.stringify({ ...out, settings: { ...out.settings, notesReader: true } });
+		expect(importSetup(t.paths, seed, on, new Date())).toEqual({
+			ok: false,
+			ask: { apps: [], plain: 0, turnsOn: ["notesReader"], turnsOff: [] },
+		});
+		expect(importSetup(t.paths, seed, on, new Date(), true).ok).toBe(true);
+		expect(loadState(t.paths).settings.notesReader).toBe(true);
 	} finally {
 		t.cleanup();
 	}

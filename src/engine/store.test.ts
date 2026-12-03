@@ -4,6 +4,7 @@ import { join } from "node:path";
 import type { HistoryRow } from "../shared/types";
 import {
 	appendHistory,
+	clampSettings,
 	claimLock,
 	lockHeld,
 	clearInflight,
@@ -17,6 +18,7 @@ import {
 	readInflight,
 	readRunLog,
 	readBrowserToken,
+	readModelKey,
 	readToken,
 	releaseLock,
 	saveRows,
@@ -25,6 +27,7 @@ import {
 	updateState,
 	writeInflight,
 	writeBrowserToken,
+	writeModelKey,
 	writeToken,
 } from "./store";
 import { tempHome } from "./testkit";
@@ -219,6 +222,9 @@ test("state defaults, and updateState merges one change into what is on disk", (
 			webhookRun: false,
 			watchUpdates: true,
 			hardwareAcceleration: false,
+			notesReader: false,
+			notesReaderAddress: "",
+			notesReaderModel: "",
 		},
 		notified: "",
 		restart: {},
@@ -421,4 +427,31 @@ test("PER_APP names every per-app map in State but installed, so removing an app
 		.map(([k]) => k);
 
 	expect(PER_APP.map(String).toSorted()).toEqual(maps.toSorted());
+});
+
+test("the notes reader's address and model are trimmed text; anything else, or text past 500 characters, takes the default", () => {
+	expect(clampSettings({ notesReaderAddress: " http://127.0.0.1:1234/v1 ", notesReaderModel: "m" })).toMatchObject({
+		notesReader: false,
+		notesReaderAddress: "http://127.0.0.1:1234/v1",
+		notesReaderModel: "m",
+	});
+	expect(clampSettings({ notesReader: "yes", notesReaderAddress: 7, notesReaderModel: "x".repeat(501) })).toMatchObject(
+		{
+			notesReader: false,
+			notesReaderAddress: "",
+			notesReaderModel: "",
+		},
+	);
+});
+
+test("the model-server key is kept 0600, read back, refused with white space and forgotten with null", () => {
+	expect(readModelKey(t.paths)).toBeNull();
+	expect(writeModelKey(t.paths, " sk-1 ")).toBe(true);
+	expect(readModelKey(t.paths)).toBe("sk-1");
+	expect(statSync(join(t.paths.state, "model-key")).mode & 0o777).toBe(0o600);
+	expect(writeModelKey(t.paths, "two words")).toBe(false);
+	expect(writeModelKey(t.paths, "")).toBe(false);
+	expect(readModelKey(t.paths)).toBe("sk-1");
+	expect(writeModelKey(t.paths, null)).toBe(true);
+	expect(readModelKey(t.paths)).toBeNull();
 });

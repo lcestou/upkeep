@@ -1,6 +1,8 @@
 // The dev bridge: the 32 seeded apps with the real pending list of 2026-11-10, and a scripted run.
 import type {
+	NotesAdvice,
 	NotesSpan,
+	ReaderState,
 	VersionChoice,
 	AppKind,
 	AppState,
@@ -376,6 +378,42 @@ const iso = (ms: number) => new Date(ms).toISOString();
  * Zen's span from 1.24b: the latest release, an invented hotfix between with a migration and a breaking heading, one
  * release left out for size, and a list that did not reach 1.24b. Any other app answers with no span, so its pane keeps the latest's notes.
  */
+/** What the fixture's model finds in Zen's span: one line from each release, quoted as the notes have it. */
+const ZEN_ADVICE: NotesAdvice = {
+	model: "qwen3-8b",
+	read: 2,
+	of: 2,
+	items: [
+		{
+			version: "1.24.1b",
+			quote:
+				"'My Review Request' option for Pull Requests live folder now searches for 'user-review-requested:@me' instead of 'review-requested:@me'",
+			why: "A live folder built on this option will list different pull requests.",
+		},
+		{
+			version: "1.24.0.1b",
+			quote: "Workspaces made before 1.20 must be migrated: open Settings, Workspaces once.",
+			why: "Older workspaces need one visit to Settings after the update.",
+		},
+	],
+};
+
+/** Where the fixture's reader address sends notes: a rough stand-in for the engine's readerWhere, enough for the specs. */
+function fixtureWhere(address: string): Pick<ReaderState, "where" | "host"> {
+	try {
+		const url = new URL(address);
+		const host = url.hostname;
+
+		if (host === "localhost" || host.startsWith("127.")) {
+			return { where: "computer", host: url.host };
+		}
+
+		return { where: /^192\.168\.|\.lan$/.test(host) ? "home" : "outside", host: url.host };
+	} catch {
+		return { where: null, host: "" };
+	}
+}
+
 const ZEN_SPAN: NotesSpan = {
 	releases: [
 		{ version: "1.24.1b", tag: "1.24.1b", publishedAt: iso(NOW - 2 * DAY), notes: ZEN_NOTES },
@@ -858,6 +896,8 @@ export type FixtureOptions = {
 	quiet?: "cut" | "root";
 	/** "long": Zen's newest notes alone fill the notes budget, so its span holds one release and says older ones are left out. */
 	notes?: "long";
+	/** The notes reader is on with a model set: "on" answers Zen's pane with two lines after a moment, "fail" with nothing. */
+	reader?: "on" | "fail";
 	/** "no": logind allows neither suspend nor power-off, so the when-done choice offers Nothing and Quit only. */
 	power?: "no";
 	/** On: the bridge says it is a browser's, so window-only parts hide. */
@@ -905,6 +945,9 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 	const listeners = new Set<(e: EngineEvent) => void>();
 	let apps = seedsFor(variant);
 
+	/** Whether the fixture keeps a model-server key. */
+	let readerKey = false;
+
 	let settings: Settings = {
 		keepBackups: 1,
 		notify: true,
@@ -923,6 +966,9 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 		webhookRun: false,
 		watchUpdates: true,
 		hardwareAcceleration: false,
+		notesReader: opts.reader !== undefined,
+		notesReaderAddress: opts.reader ? "http://127.0.0.1:11434/v1" : "",
+		notesReaderModel: opts.reader ? "qwen3-8b" : "",
 	};
 
 	let chrome: WindowChrome = {
@@ -2019,6 +2065,33 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 			return opts.notes === "long"
 				? { ...ZEN_SPAN, releases: ZEN_SPAN.releases.slice(0, 1), breaking: [], older: 2 }
 				: ZEN_SPAN;
+		},
+		notesAdvice: async ({ key }) => {
+			// Long enough for the waiting line to be seen; the notes are already on screen.
+			await sleep(800);
+
+			if (!settings.notesReader || opts.reader === "fail" || key !== "zen") {
+				return null;
+			}
+
+			return ZEN_ADVICE;
+		},
+		modelTest: async ({ address }) => {
+			await sleep(120 / speed);
+
+			return /^https?:\/\/\S+$/.test(address)
+				? { ok: true, models: ["qwen3-8b", "llama3.1-8b"] }
+				: { ok: false, problem: "address" };
+		},
+		readerState: () => ({ keyKept: readerKey, ...fixtureWhere(settings.notesReaderAddress) }),
+		setModelKey: ({ key }) => {
+			const ok = key === null || /^\S+$/.test(key);
+
+			if (ok) {
+				readerKey = key !== null;
+			}
+
+			return { ok, kept: readerKey };
 		},
 		installVersion: ({ key, tag }) => {
 			const app = get(key);

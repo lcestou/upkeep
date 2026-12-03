@@ -1,6 +1,13 @@
 import { expect, test } from "bun:test";
 import type { AppState, RunResult, RunState } from "../../shared/types";
 import {
+	READER,
+	READER_PROBLEM,
+	readerFound,
+	readerHeading,
+	readerOutside,
+	readerReadOf,
+	readerWaiting,
 	BROWSER,
 	browserFailed,
 	browserPortTaken,
@@ -506,4 +513,20 @@ test("browser access's words, every one a sentence or a label, and its three lin
 	expect(browserPortTaken(8753)).toBe("Port 8753 is in use by another program. Pick another port.");
 	expect(browserFailed("EACCES")).toBe("Browser access could not start: EACCES");
 	expect(browsersNow(2)).toBe("Browsers connected now: 2");
+});
+
+test("the notes reader's words: every Settings line, every reason Test gives, and the pane's lines", () => {
+	expect(Object.values(Object.getOwnPropertyDescriptors(READER)).every((d) => typeof d.get?.() === "string")).toBe(
+		true,
+	);
+	expect(READER_PROBLEM.unreachable).toBe("No answer from this address.");
+	expect(Object.keys(READER_PROBLEM)).toHaveLength(6);
+	expect(Object.values(READER_PROBLEM).every((t) => t.endsWith("."))).toBe(true);
+	expect([readerFound(1), readerFound(3)]).toEqual(["Found 1 model.", "Found 3 models."]);
+	expect(readerOutside("api.example.com")).toBe(
+		"Notes go to api.example.com, outside your network: it learns which apps and versions you run.",
+	);
+	expect(readerHeading("m")).toBe("May need action (read by m)");
+	expect(readerWaiting("m")).toBe("Asking m…");
+	expect(readerReadOf(2, 5)).toBe("Read the newest 2 of 5 releases.");
 });

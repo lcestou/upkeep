@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { say } from "../lib/engine-say";
-	import type { BrowserAccessSettings, ImportAsk, ImportSwitch, Settings } from "../../shared/types";
+	import type { BrowserAccessSettings, ImportAsk, ImportSwitch, ReaderState, Settings } from "../../shared/types";
 	import {
 		BROWSER,
 		browserFailed,
@@ -9,6 +9,8 @@
 		CHECK_EVERY,
 		CLEAN,
 		IMPORT,
+		READER,
+		READER_PROBLEM,
 		SELF,
 		SYS,
 		TEXT,
@@ -20,6 +22,8 @@
 		importPlain,
 		importedNote,
 		rateText,
+		readerFound,
+		readerOutside,
 		setupFailed,
 		tokenKeptLine,
 		webhookKeptLine,
@@ -208,6 +212,99 @@
 		}
 	}
 
+	/** Where the notes reader's saved address sends notes, and whether its key is kept; null until the engine answers. */
+	let reader = $state<ReaderState | null>(null);
+
+	/** The models the last Test found, offered as the model field's suggestions. */
+	let readerModels = $state<Array<string>>([]);
+
+	/** The last Test's result in words, or null before one. */
+	let readerStatus = $state<string | null>(null);
+	let readerTesting = $state(false);
+
+	/** The address as typed; saved when the field changes, and before a Test so Test never lists the old one. */
+	let readerAddressDraft = $state("");
+
+	$effect(() => {
+		readerAddressDraft = model.settings.notesReaderAddress;
+	});
+
+	let readerKeyOpen = $state(false);
+	let readerKeyDraft = $state("");
+	let readerKeyRefused = $state(false);
+
+	/** Reads where notes go and whether a key is kept; no answer leaves both as they were. */
+	async function loadReader() {
+		const r = await model.send("readerState", {});
+
+		if (r) {
+			reader = r;
+		}
+	}
+
+	$effect(() => {
+		void loadReader();
+	});
+
+	/** Saves a new address; the last Test's models and words belonged to the old one, so they go. */
+	async function setReaderAddress(text: string) {
+		await set({ notesReaderAddress: text });
+		readerModels = [];
+		readerStatus = null;
+		await loadReader();
+	}
+
+	/** Lists the saved address's models. An empty model field takes the first one found, so one Test is enough to start. */
+	async function testReader() {
+		if (readerAddressDraft.trim() !== model.settings.notesReaderAddress) {
+			await setReaderAddress(readerAddressDraft);
+		}
+
+		readerTesting = true;
+		readerStatus = null;
+		const r = await model.send("modelTest", { address: model.settings.notesReaderAddress });
+		readerTesting = false;
+
+		if (!r) {
+			return;
+		}
+
+		if (!r.ok) {
+			readerModels = [];
+			readerStatus = READER_PROBLEM[r.problem];
+
+			return;
+		}
+
+		readerModels = r.models;
+		readerStatus = r.models.length > 0 ? readerFound(r.models.length) : READER.noneListed;
+		const first = r.models[0];
+
+		if (first !== undefined && model.settings.notesReaderModel === "") {
+			await set({ notesReaderModel: first });
+		}
+	}
+
+	/** Keeps the typed key, or forgets the kept one with null. A refused key stays in the field with the reason under it. */
+	async function setReaderKey(key: string | null) {
+		const r = await model.send("setModelKey", { key });
+
+		if (!r) {
+			return;
+		}
+
+		readerKeyRefused = !r.ok;
+
+		if (r.ok) {
+			readerKeyDraft = "";
+			readerKeyOpen = false;
+		}
+
+		if (reader) {
+			reader = { ...reader, keyKept: r.kept };
+		}
+	}
+
 	/** The kept notice address, masked past its host, or null; the address itself never reaches the window. */
 	let webhookMasked = $state<string | null>(null);
 	let webhookDraft = $state("");
@@ -252,6 +349,7 @@
 			selfAuto: SELF.auto,
 			upkeepCommand: TEXT.upkeepCommand,
 			waitExceptSecurity: TEXT.waitExceptSecurity,
+			notesReader: READER.setting,
 			system: SYS.setting,
 			systemInstall: SYS.installSetting,
 			snapshotBeforeSystem: SYS.snapshotSetting,
@@ -550,6 +648,109 @@
 					{tokenFallback === "gh" ? TEXT.tokenFallbackGh : TEXT.tokenFallbackNone}
 				</p>{/if}
 		</div>
+		<label class="row">
+			<span class="text">
+				<span data-testid="setting-notes-reader-label">{READER.setting}</span>
+				<span class="hint" data-testid="setting-notes-reader-hint">{READER.hint}</span>
+			</span>
+			<input
+				type="checkbox"
+				checked={model.settings.notesReader}
+				data-testid="setting-notes-reader"
+				onchange={(e) => set({ notesReader: e.currentTarget.checked })}
+			/>
+		</label>
+		{#if model.settings.notesReader}
+			<div class="row stack">
+				<span class="text" id="reader-address-label" data-testid="notes-reader-address-label">{READER.address}</span>
+				<span class="buttons">
+					<input
+						class="token"
+						type="url"
+						autocomplete="off"
+						spellcheck="false"
+						placeholder={READER.placeholder}
+						aria-labelledby="reader-address-label"
+						data-testid="notes-reader-address"
+						bind:value={readerAddressDraft}
+						onchange={() => void setReaderAddress(readerAddressDraft)}
+					/>
+					<button
+						type="button"
+						class="btn small"
+						data-testid="notes-reader-test"
+						disabled={readerTesting || readerAddressDraft.trim() === ""}
+						onclick={() => void testReader()}>{readerTesting ? READER.testing : READER.test}</button
+					>
+				</span>
+				{#if readerStatus}<p class="help" role="status" data-testid="notes-reader-status">{readerStatus}</p>{/if}
+				{#if reader?.where}<p class="help" data-testid="notes-reader-where">
+						{reader.where === "computer"
+							? READER.whereComputer
+							: reader.where === "home"
+								? READER.whereHome
+								: readerOutside(reader.host)}
+					</p>{/if}
+			</div>
+			<div class="row stack">
+				<span class="text" id="reader-model-label" data-testid="notes-reader-model-label">{READER.model}</span>
+				<input
+					class="token"
+					list="reader-models"
+					autocomplete="off"
+					spellcheck="false"
+					aria-labelledby="reader-model-label"
+					data-testid="notes-reader-model"
+					value={model.settings.notesReaderModel}
+					onchange={(e) => void set({ notesReaderModel: e.currentTarget.value })}
+				/>
+				<datalist id="reader-models">
+					{#each readerModels as m (m)}<option value={m}></option>{/each}
+				</datalist>
+			</div>
+			<div class="row stack">
+				{#if reader?.keyKept}
+					<span class="text">{READER.key}</span>
+					<span class="buttons">
+						<span class="kept" data-testid="notes-reader-key-kept">{READER.keyKept}</span>
+						<button
+							type="button"
+							class="btn small"
+							data-testid="notes-reader-key-remove"
+							onclick={() => void setReaderKey(null)}>{READER.removeKey}</button
+						>
+					</span>
+				{:else}
+					<label class="sub">
+						<input type="checkbox" data-testid="notes-reader-key-toggle" bind:checked={readerKeyOpen} />
+						{READER.keyToggle}
+					</label>
+					{#if readerKeyOpen}
+						<form
+							class="buttons"
+							onsubmit={(e) => {
+								e.preventDefault();
+								void setReaderKey(readerKeyDraft);
+							}}
+						>
+							<input
+								class="token"
+								type="password"
+								autocomplete="off"
+								spellcheck="false"
+								aria-label={READER.key}
+								data-testid="notes-reader-key"
+								bind:value={readerKeyDraft}
+							/>
+							<button type="submit" class="btn small" data-testid="notes-reader-key-save">{READER.saveKey}</button>
+						</form>
+					{/if}
+				{/if}
+				{#if readerKeyRefused}<p class="help" role="status" data-testid="notes-reader-key-refused">
+						{READER.keyRefused}
+					</p>{/if}
+			</div>
+		{/if}
 		{#if !model.inBrowser}
 		<label class="row">
 			<span class="text">
