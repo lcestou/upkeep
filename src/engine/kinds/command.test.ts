@@ -6,7 +6,7 @@ import type { FetchLike } from "../github";
 import { listBackups } from "../backup";
 import { ok, realRun, recordingRun, script, tempHome, withCancel } from "../testkit";
 import type { KindCtx } from "./context";
-import { checkCommand, installCommand, tagOf } from "./command";
+import { checkCommand, installCommand, pythonTooOld, tagOf } from "./command";
 
 let t: ReturnType<typeof tempHome>;
 let lines: Array<string> = [];
@@ -122,6 +122,30 @@ test("{tag} and {version} in the update argv are filled with the target's", asyn
 	const target = { from: "2.1.322", version: "2.1.400", tag: "v2.1.400" };
 	await installCommand(claude(["~/.local/bin/claude-up", "rev={tag}", "{version}"]), target, ctx());
 	expect(lines).toContain("got rev=v2.1.400 2.1.400");
+});
+
+test("a refusal over the tool's Python says which Python the new version needs", async () => {
+	fakeClaude("2.1.322");
+	const target = { from: "2.1.322", version: "2.1.400", tag: "2.1.400" };
+
+	const uv =
+		"echo '  ╰─▶ Because the current Python version (3.12.3) does not satisfy Python>=3.13 and claude==2.1.400 depends on Python>=3.13, we can conclude that claude==2.1.400 cannot be used.' >&2; exit 1";
+
+	expect(await installCommand(claude(["bash", "-c", uv]), target, ctx())).toMatchObject({
+		result: "failed",
+		detail:
+			"The new version needs Python 3.13 or newer, and this tool runs on Python 3.12.3, so it is still at 2.1.322. Reinstall it with a newer Python, then update again.",
+	});
+});
+
+test("pip's Python refusal is read, and one over a Python too new is not", () => {
+	expect(pythonTooOld("ERROR: Package 'pr-agent' requires a different Python: 3.10.12 not in '>=3.12'")).toEqual({
+		need: "3.12",
+		have: "3.10.12",
+	});
+	expect(pythonTooOld("ERROR: Package 'x' requires a different Python: 3.13.1 not in '>=3.9,<3.13'")).toBeNull();
+	expect(pythonTooOld("the current Python version (3.14.0) does not satisfy Python>=3.10, <3.14")).toBeNull();
+	expect(pythonTooOld("Resolved 12 packages in 40ms")).toBeNull();
 });
 
 test("a version that did not move is a failure", async () => {

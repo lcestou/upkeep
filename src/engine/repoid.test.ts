@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { join } from "node:path";
 import type { FetchLike, ReleaseOpts } from "./github";
 import { guardRepo } from "./repoid";
-import { loadState } from "./store";
+import { loadState, updateState } from "./store";
 import { tempHome } from "./testkit";
 
 let t: ReturnType<typeof tempHome>;
@@ -82,6 +82,19 @@ test("a table edited to name another repo starts afresh: its ids are read anew a
 	answer = 500;
 	await guard(true, { key: "tool", repo: "third/one" });
 	expect(loadState(t.paths)).toMatchObject({ origin: {}, swapped: {} });
+});
+
+test("a table edited to name another repo forgets the old repo's release file, its changed hold and its security look", async () => {
+	await guard(false);
+	updateState(t.paths, (s) => {
+		s.seen.tool = { tag: "v1.2", file: "tool.tar.gz", hash: "aa" };
+		s.changed.tool = "v1.2";
+		s.security.tool = { latest: "1.2", installed: "1.1", fix: { ids: [] }, complete: true };
+	});
+	answer = { name: "other/fork", id: 11, owner: 110 };
+	await guard(false, { key: "tool", repo: "other/fork" });
+	const { seen, changed, security } = loadState(t.paths);
+	expect([seen, changed, security]).toEqual([{}, {}, {}]);
 });
 
 test("no answer, another forge or no repo changes nothing", async () => {

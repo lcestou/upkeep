@@ -214,6 +214,12 @@ export type ElfFixture = {
 	isa?: number;
 	/** The note goes in a plain PT_NOTE segment instead of PT_GNU_PROPERTY, as older links do. */
 	plainNote?: boolean;
+	/** Libraries it links (DT_NEEDED), in a .dynamic section with its own string table. */
+	needed?: Array<string>;
+	/** Its DT_RUNPATH, as $ORIGIN/../lib. */
+	runpath?: string;
+	/** Version names it defines in a .gnu.version_d section, as libstdc++ defines GLIBCXX_3.4.33. */
+	defines?: Array<string>;
 };
 
 /**
@@ -291,6 +297,57 @@ export function elfFile(f: ElfFixture): Uint8Array<ArrayBuffer> {
 			w32(aux + 12, i === versions.length - 1 ? 0 : 16);
 		});
 		sections.push([3, f.stringsAt ?? str, o + 1, 0], [0x6f_ff_ff_fe, need, 16 + 16 * versions.length, 1]);
+	}
+
+	/** A string table of names at its own section index; the offset of each name in it, by name. */
+	const table = (names: Array<string>) => {
+		const str = put(names.join("\0").length + 2);
+		const at = new Map<string, number>();
+		let o = 1;
+
+		for (const n of names) {
+			at.set(n, o);
+			bytes(str + o, n);
+			o += n.length + 1;
+		}
+
+		sections.push([3, str, o + 1, 0]);
+
+		return { index: sections.length - 1, at: (n: string) => at.get(n) ?? 0 };
+	};
+
+	if (f.needed || f.runpath !== undefined) {
+		const names = [...(f.needed ?? []), ...(f.runpath === undefined ? [] : [f.runpath])];
+		const str = table(names);
+
+		const entries: Array<[number, number]> = [
+			...(f.needed ?? []).map((n): [number, number] => [1, str.at(n)]),
+			...(f.runpath === undefined ? [] : [[29, str.at(f.runpath)] satisfies [number, number]]),
+			[0, 0],
+		];
+
+		const size = wide ? 16 : 8;
+
+		const dyn = put(size * entries.length);
+		entries.forEach(([tag, val], i) => {
+			word(dyn + i * size, tag);
+			word(dyn + i * size + size / 2, val);
+		});
+		sections.push([6, dyn, size * entries.length, str.index]);
+	}
+
+	if (f.defines) {
+		const str = table(f.defines);
+		const def = put(28 * f.defines.length);
+		f.defines.forEach((n, i) => {
+			const at = def + 28 * i;
+			w16(at, 1);
+			w16(at + 6, 1);
+			w32(at + 12, 20);
+			w32(at + 16, i === (f.defines?.length ?? 0) - 1 ? 0 : 28);
+			w32(at + 20, str.at(n));
+		});
+		sections.push([0x6f_ff_ff_fd, def, 28 * f.defines.length, str.index]);
 	}
 
 	buf.setUint32(0, 0x7f_45_4c_46, false);

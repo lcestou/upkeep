@@ -71,6 +71,8 @@ A reverse proxy gives Upkeep an https address, like `https://upkeep.example.com`
 2. In the proxy, forward a whole host (not a path) to `http://<the PC's address>:<port>`, and let WebSockets through. Nginx Proxy Manager calls that switch **Websockets Support**.
 3. In Upkeep, put the proxy's address in **Address through a proxy**. The sign-in link then uses it, and Upkeep accepts sign-ins that come through it.
 
+Changing or clearing that address disconnects every open browser. Each one connects again on its own if the address it uses is still accepted, so a phone that came in through a removed address loses control at once.
+
 A path such as `https://example.com/upkeep` does not work: the page loads its files from the root of its address.
 
 ## The sign-in pages

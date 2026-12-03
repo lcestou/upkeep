@@ -35,11 +35,15 @@ export async function guardRepo(
 		return;
 	}
 
-	// Ids and a hold about the repo the table named before go, even when the new repo's answer does not come.
+	// Ids and a hold about the repo the table named before go, even when the new repo's answer does not come. So does
+	// what a check learned of its releases: a fork's file under the same tag is not "changed", and its fixes are its own.
 	if (kept && !was) {
 		updateState(paths, (s) => {
 			delete s.origin[spec.key];
 			delete s.swapped[spec.key];
+			delete s.seen[spec.key];
+			delete s.changed[spec.key];
+			delete s.security[spec.key];
 		});
 	}
 

@@ -412,6 +412,29 @@ test("requests answer on their own socket, events reach every browser, and New l
 	expect(a.view()).toMatchObject({ status: "off", link: null });
 });
 
+test("a change of the public address closes every browser, so one let in through the old address must connect again", async () => {
+	const { a } = make();
+	const { port, base, signin } = on(a);
+	a.set({ address: "https://upkeep.example.com" });
+	const s = socket(port, base, ["upkeep", `s.${signin}`]);
+	expect(await s.opened).toBe(true);
+	// The same address again closes nothing.
+	a.set({ address: "https://upkeep.example.com" });
+	await wait(60);
+	expect(a.view().browsers).toBe(1);
+	a.set({ address: "" });
+	expect(await s.closed).toBe(1012);
+});
+
+test("off forgets the wrong links counted against the old link, so the next link never starts paused", async () => {
+	const { a } = make();
+	const { port, base } = on(a);
+	await Promise.all(Array.from({ length: 10 }, (_, i) => fetch(`${base}/?token=bad${i}`)));
+	a.set({ on: false });
+	const token = new URL(a.set({ on: true, port }).link ?? "http://x/").searchParams.get("token");
+	expect(await (await fetch(`${base}/?token=${token}`)).text()).toContain("localStorage.setItem");
+});
+
 test("a frame that is not a request closes its socket", async () => {
 	const { a } = make();
 	const { port, base, signin } = on(a);

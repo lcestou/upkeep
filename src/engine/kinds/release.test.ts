@@ -391,6 +391,27 @@ test("install: a program that needs a newer glibc is refused after the download,
 	expect(readdirSync(join(t.paths.cache, "dl"))).toEqual([]);
 });
 
+test("install: a CUDA build the loaded NVIDIA driver is too old for is refused before the download", async () => {
+	const dest = installZen("1.17.9b");
+	mkdirSync(join(proc, "driver/nvidia"), { recursive: true });
+	writeFileSync(
+		join(proc, "driver/nvidia/version"),
+		"NVRM version: NVIDIA UNIX x86_64 Kernel Module  470.256.02  Thu May  2\n",
+	);
+	publish("1.18.0b", { "zen-cuda-12.8-x86_64.AppImage": bash('echo "zen 1.18.0b"') });
+	const c = ctx();
+	const outcome = await installRelease(zen(), await checkAndTarget(zen(), c), c);
+	expect(outcome).toMatchObject({
+		result: "failed",
+		installed: "1.17.9b",
+		detail:
+			"Zen Browser 1.18.0b is built for CUDA 12, which needs NVIDIA driver 525 or newer; this computer runs 470.256.02, so nothing was installed. Update the NVIDIA driver with the system's updater and restart, then update Zen Browser again.",
+	});
+	expect(Object.keys(outcome.stages)).toEqual([]);
+	expect(readFileSync(dest, "utf8")).toContain("zen 1.17.9b");
+	expect(existsSync(dlPath(t.paths, "zen", "zen-cuda-12.8-x86_64.AppImage"))).toBe(false);
+});
+
 test("install: an archive's program whose loader is missing is refused before anything changes", async () => {
 	const bin = join(t.paths.home, ".local/bin");
 	script(join(bin, "uv"), 'echo "uv 0.9.1"');

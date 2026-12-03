@@ -3804,3 +3804,28 @@ msgstr "Chiedo a {0}…"
 #: src/mainview/lib/copy.ts
 msgid "Read the newest {0} of {1} releases."
 msgstr "Lette le {0} più recenti di {1} versioni."
+
+#. 0: v0; 1: v1; 2: v2
+#: src/mainview/lib/engine-text.ts
+msgid "The new version needs Python {0} or newer, and this tool runs on Python {1}, so it is still at {2}. Reinstall it with a newer Python, then update again."
+msgstr "La nuova versione richiede Python {0} o più recente, e questo strumento usa Python {1}, quindi resta a {2}. Reinstallalo con un Python più recente, poi aggiorna di nuovo."
+
+#. 0: v0; 1: v1; 2: v2; 3: v3; 4: v3; 5: v0
+#: src/mainview/lib/engine-text.ts
+msgid "{0} {1} is built for {2} computers, and this one is {3}, so nothing was installed. Point the table's asset pattern at the {4} file, then update {5} again."
+msgstr "{0} {1} è compilato per macchine {2}, e questa è {3}, quindi non è stato installato nulla. Punta il pattern asset della tabella al file {4}, poi aggiorna di nuovo {5}."
+
+#. 0: v0; 1: v1; 2: v2; 3: v3; 4: v0
+#: src/mainview/lib/engine-text.ts
+msgid "{0} {1} needs the C++ library libstdc++ at GLIBCXX_{2}; this system has GLIBCXX_{3}, so nothing was installed. Update the system to a release with a newer libstdc++, then update {4} again."
+msgstr "{0} {1} richiede la libreria C++ libstdc++ con GLIBCXX_{2}; questo sistema ha GLIBCXX_{3}, quindi non è stato installato nulla. Porta il sistema a una versione con una libstdc++ più recente, poi aggiorna di nuovo {4}."
+
+#. 0: v0; 1: v1; 2: v2; 3: v3; 4: v4; 5: v0
+#: src/mainview/lib/engine-text.ts
+msgid "{0} {1} is built for CUDA {2}, which needs NVIDIA driver {3} or newer; this computer runs {4}, so nothing was installed. Update the NVIDIA driver with the system's updater and restart, then update {5} again."
+msgstr "{0} {1} è compilato per CUDA {2}, che richiede il driver NVIDIA {3} o più recente; questo computer ha {4}, quindi non è stato installato nulla. Aggiorna il driver NVIDIA con l'aggiornamento del sistema, riavvia, poi aggiorna di nuovo {5}."
+
+#. 0: v0; 1: v1; 2: v0
+#: src/mainview/lib/engine-text.ts
+msgid "{0} {1} is built for AMD's ROCm, and this computer has no ROCm graphics driver, so nothing was installed. Set up ROCm first, or point the table's asset pattern at a build without ROCm, then update {2} again."
+msgstr "{0} {1} è compilato per ROCm di AMD, e questo computer non ha un driver grafico ROCm, quindi non è stato installato nulla. Installa prima ROCm, oppure punta il pattern asset della tabella a una build senza ROCm, poi aggiorna di nuovo {2}."

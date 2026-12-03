@@ -402,10 +402,36 @@ describe("engine events", () => {
 			rate: { limit: 60, remaining: 7 },
 			checkedAt: "2026-11-10T09:00:00Z",
 			settings: { ...m.settings, notify: false },
+			token: { hint: "abcd", refused: "gh" },
+			webhook: "https://hooks.example.org/…",
 		});
 		expect(m.rate).toEqual({ limit: 60, remaining: 7 });
 		expect(m.checkedAt).toBe("2026-11-10T09:00:00Z");
 		expect(m.settings.notify).toBe(false);
+		// The token's hint and the notice address follow a change made in a browser tab or by an import.
+		expect(m.token).toEqual({ hint: "abcd", refused: "gh" });
+		expect(m.webhook).toBe("https://hooks.example.org/…");
+	});
+
+	test("a history event reloads History only while it is showing", async () => {
+		const fixture = createFixture({ speed: 40 });
+		const asked: Array<string> = [];
+
+		const m = new Model({
+			...fixture,
+			request: (name, params) => {
+				asked.push(name);
+
+				return fixture.request(name, params);
+			},
+		});
+
+		await m.start();
+		m.apply({ type: "history" });
+		expect(asked).not.toContain("history");
+		m.view = "history";
+		m.apply({ type: "history" });
+		expect(asked).toContain("history");
 	});
 
 	test("a removed app leaves the list, the ticks and the inspector", async () => {
@@ -593,6 +619,28 @@ describe("System rows in the footer's Install", () => {
 		m.selectNone();
 		expect(m.systemPicked).toEqual([]);
 		expect(m.tickedApps).toEqual([]);
+	});
+
+	test("an open System command sheet closes when a check or install from elsewhere changes the list", async () => {
+		const m = await withSystem("install");
+		m.tickSystem("apt:perl", true);
+		await m.installTicked();
+		const extras = m.extras;
+		expect(m.systemPlan?.ids).toEqual(["apt:perl"]);
+
+		if (!extras) {
+			throw new Error("no extras");
+		}
+
+		// An event with the same list (a setting changed elsewhere) keeps it.
+		m.apply({ type: "extras", extras });
+		expect(m.systemPlan?.ids).toEqual(["apt:perl"]);
+		m.apply({ type: "extras", extras: { ...extras, system: { ...extras.system, checkedAt: "2026-12-03T10:00:00Z" } } });
+		expect(m.systemPlan).toBeNull();
+		await m.installTicked();
+		expect(m.systemPlan?.ids).toEqual(["apt:perl"]);
+		m.apply({ type: "extras", extras: { ...extras, system: { ...extras.system, phase: "checking" } } });
+		expect(m.systemPlan).toBeNull();
 	});
 
 	test("with System rows ticked, Install shows the plan and nothing runs until confirmed; then the apps follow", async () => {

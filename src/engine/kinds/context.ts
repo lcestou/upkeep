@@ -34,6 +34,8 @@ export type KindCtx = {
 	/** The machine's architecture: which of a table's asset patterns a release kind uses. Default x86_64. */
 	arch?: Arch;
 	procRoot?: string;
+	/** Where / is for the pre-flight's reads (/dev/kfd, the loader's cache). Default /; tests pass a temp dir. */
+	sysRoot?: string;
 	/** Clock for restore point times. */
 	now?: () => Date;
 	/** Overrides for the download limits, for tests. */

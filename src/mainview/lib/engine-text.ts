@@ -148,6 +148,8 @@ export const ENGINE_COPY = {
 		`Would not start after the update. No restore point: the installed version was not known.`,
 	wouldNotStartNoRestoreCommand: () => `Would not start after the update. Its table has no restore command.`,
 	stillAtAfterCommand: (v0: string) => `Still at ${v0} after the update command.`,
+	needsNewerPython: (v0: string, v1: string, v2: string) =>
+		`The new version needs Python ${v0} or newer, and this tool runs on Python ${v1}, so it is still at ${v2}. Reinstall it with a newer Python, then update again.`,
 	reportsVersion: (v0: string) => `Reports ${v0}.`,
 	reasonUnrecovered: () => `An update was interrupted and could not be put back. Restore it from its row first.`,
 	willNotStart: (v0: string, v1: string) => `${v0} will not start (${v1}).`,
@@ -177,6 +179,14 @@ export const ENGINE_COPY = {
 		`${v0} ${v1} needs glibc ${v2}; this system has ${v3}, so nothing was installed.`,
 	cannotRunCpu: (v0: string, v1: string, v2: string, v3: string) =>
 		`${v0} ${v1} is built for ${v2}; this processor is ${v3}, so nothing was installed.`,
+	cannotRunArch: (v0: string, v1: string, v2: string, v3: string) =>
+		`${v0} ${v1} is built for ${v2} computers, and this one is ${v3}, so nothing was installed. Point the table's asset pattern at the ${v3} file, then update ${v0} again.`,
+	cannotRunCxx: (v0: string, v1: string, v2: string, v3: string) =>
+		`${v0} ${v1} needs the C++ library libstdc++ at GLIBCXX_${v2}; this system has GLIBCXX_${v3}, so nothing was installed. Update the system to a release with a newer libstdc++, then update ${v0} again.`,
+	cannotRunCuda: (v0: string, v1: string, v2: string, v3: string, v4: string) =>
+		`${v0} ${v1} is built for CUDA ${v2}, which needs NVIDIA driver ${v3} or newer; this computer runs ${v4}, so nothing was installed. Update the NVIDIA driver with the system's updater and restart, then update ${v0} again.`,
+	cannotRunRocm: (v0: string, v1: string) =>
+		`${v0} ${v1} is built for AMD's ROCm, and this computer has no ROCm graphics driver, so nothing was installed. Set up ROCm first, or point the table's asset pattern at a build without ROCm, then update ${v0} again.`,
 	archiveNeedsTool: (v0: string, v1: string) =>
 		`Opening ${v0} needs the ${v1} program, which is not installed. Install ${v1} from the system's packages, then try again.`,
 	couldNotInstallRestored: (v0: string, v1: string) => `Could not install ${v0}. Restored ${v1}.`,

@@ -28,11 +28,11 @@ const full: ElfFixture = {
 };
 
 test("reads the loader, the highest glibc and the ISA level of a 64-bit little-endian program", () => {
-	expect(read(full)).toEqual({ glibc: "2.39", x86Level: 3, interp: "/lib64/ld-linux-x86-64.so.2" });
+	expect(read(full)).toMatchObject({ glibc: "2.39", x86Level: 3, interp: "/lib64/ld-linux-x86-64.so.2" });
 });
 
 test("reads a 32-bit big-endian program the same way", () => {
-	expect(read({ ...full, wide: false, little: false })).toEqual({
+	expect(read({ ...full, wide: false, little: false })).toMatchObject({
 		glibc: "2.39",
 		x86Level: 3,
 		interp: "/lib64/ld-linux-x86-64.so.2",
@@ -45,8 +45,8 @@ test("finds the ISA note in a plain note segment, and reads it only for x86-64",
 });
 
 test("a static program needs nothing, and a program with no sections gives no glibc", () => {
-	expect(read({})).toEqual({ glibc: null, x86Level: null, interp: null });
-	expect(read({ interp: "/lib/ld-musl-x86_64.so.1" })).toEqual({
+	expect(read({})).toMatchObject({ glibc: null, x86Level: null, interp: null });
+	expect(read({ interp: "/lib/ld-musl-x86_64.so.1" })).toMatchObject({
 		glibc: null,
 		x86Level: null,
 		interp: "/lib/ld-musl-x86_64.so.1",
@@ -57,7 +57,7 @@ test("a file that is not ELF, has a cut header or is missing reads as nothing", 
 	expect(read(new TextEncoder().encode("#!/bin/sh\necho hi\n"))).toBeNull();
 	expect(read(elfFile(full).slice(0, 40))).toBeNull();
 	// Cut inside the sections: the header and the loader are whole, the glibc needs are gone.
-	expect(read(elfFile(full).slice(0, 600))).toEqual({
+	expect(read(elfFile(full).slice(0, 600))).toMatchObject({
 		glibc: null,
 		x86Level: 3,
 		interp: "/lib64/ld-linux-x86-64.so.2",
@@ -78,7 +78,7 @@ test("a weak glibc need is left out of the highest", () => {
 });
 
 test("a damaged string table leaves the glibc unknown and the loader and ISA note still read", () => {
-	expect(read({ ...full, stringsAt: 1_000_000 })).toEqual({
+	expect(read({ ...full, stringsAt: 1_000_000 })).toMatchObject({
 		glibc: null,
 		x86Level: 3,
 		interp: "/lib64/ld-linux-x86-64.so.2",
@@ -86,9 +86,26 @@ test("a damaged string table leaves the glibc unknown and the loader and ISA not
 });
 
 test("a version count past the section's end reads the entries that are there", () => {
-	expect(read({ ...full, count: 60_000 })).toEqual({
+	expect(read({ ...full, count: 60_000 })).toMatchObject({
 		glibc: "2.39",
 		x86Level: 3,
 		interp: "/lib64/ld-linux-x86-64.so.2",
 	});
+});
+
+test("reads the libraries a program links, its search path and the versions it defines", () => {
+	expect(read({ needed: ["libsd.so", "libc.so.6"], runpath: "$ORIGIN:$ORIGIN/../lib" })).toMatchObject({
+		needed: ["libsd.so", "libc.so.6"],
+		runpath: ["$ORIGIN", "$ORIGIN/../lib"],
+		glibcxxDefined: null,
+	});
+	expect(read({ wide: false, little: false, needed: ["libm.so.6"] })?.needed).toEqual(["libm.so.6"]);
+	expect(read({ defines: ["libstdc++.so.6", "GLIBCXX_3.4", "GLIBCXX_3.4.33", "CXXABI_1.3"] })?.glibcxxDefined).toBe(
+		"3.4.33",
+	);
+	expect(read({ versions: ["GLIBC_2.34", "GLIBCXX_3.4.32", "GLIBCXX_3.4.9"] })).toMatchObject({
+		glibc: "2.34",
+		glibcxx: "3.4.32",
+	});
+	expect(read({})).toMatchObject({ needed: [], runpath: [], glibcxx: null, machine: 62 });
 });

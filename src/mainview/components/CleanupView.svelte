@@ -86,7 +86,15 @@
 	);
 
 	// The review sheet: what the engine says the picks free and run. Nothing runs until Delete.
-	let sheet = $state.raw<{ picks: Array<CleanupPick>; bytes: number; commands: Array<Array<string>> } | null>(null);
+	let asked = $state.raw<{
+		at: string | null;
+		picks: Array<CleanupPick>;
+		bytes: number;
+		commands: Array<Array<string>>;
+	} | null>(null);
+	// Shown only for the measure it was made from: a measure or cleanup from another tab closes it, as the ticks reset.
+
+	const sheet = $derived(asked && asked.at === (cl?.measuredAt ?? null) && cl?.phase === "idle" ? asked : null);
 	let typed = $state("");
 	let reason = $state<string | null>(null);
 	let backBtn = $state<HTMLButtonElement | null>(null);
@@ -108,7 +116,7 @@
 		}
 
 		typed = "";
-		sheet = { picks: p, bytes: answer.bytes, commands: answer.commands };
+		asked = { at: cl?.measuredAt ?? null, picks: p, bytes: answer.bytes, commands: answer.commands };
 		await tick();
 		backBtn?.focus();
 	}
@@ -116,7 +124,7 @@
 	/** Deletes exactly what the sheet showed; the main process refuses it if anything moved meanwhile. */
 	async function confirm() {
 		const s = sheet;
-		sheet = null;
+		asked = null;
 
 		if (!s) {
 			return;
@@ -250,7 +258,7 @@
 					disabled={typing && typed.trim() !== WORD}
 					onclick={confirm}>{deleteLabel(formatBytes(sheet.bytes))}</button
 				>
-				<button type="button" class="btn small" data-testid="cleanup-back" bind:this={backBtn} onclick={() => (sheet = null)}
+				<button type="button" class="btn small" data-testid="cleanup-back" bind:this={backBtn} onclick={() => (asked = null)}
 					>{CLEAN.back}</button
 				>
 			</div>

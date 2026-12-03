@@ -369,6 +369,9 @@ test("the run lock: a cleanup is refused while an install holds it, deletes noth
 	expect(existsSync(file)).toBe(true);
 	expect(readFileSync(join(t.paths.state, "run.lock"), "utf8").split(" ").length).toBe(2);
 	releaseLock(t.paths, process.pid);
+	// An open History follows the rows the cleanup writes.
+	const told: Array<string> = [];
+	x.subscribe((e) => told.push(e.type));
 	// Free now: it runs, and while it runs the engine cannot claim the lock.
 	expect(x.runCleanup(picks, commands)).toEqual({ started: true });
 	expect(claimLock(t.paths, process.pid, "/proc")).toBe(false);
@@ -378,6 +381,7 @@ test("the run lock: a cleanup is refused while an install holds it, deletes noth
 	expect(existsSync(join(t.paths.state, "run.lock"))).toBe(false);
 	const rows = readHistory(t.paths, 10);
 	expect(rows.map((r) => [r.key, r.result, r.freed])).toEqual([["cleanup:thumbnails", "cleaned", 300]]);
+	expect(told).toContain("history");
 	expect(x.snapshot().cleanup.last?.outcomes).toEqual([{ id: "thumbnails", status: "done", freed: 300 }]);
 });
 

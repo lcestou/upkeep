@@ -3752,3 +3752,28 @@ msgstr "正在询问 {0}…"
 #: src/mainview/lib/copy.ts
 msgid "Read the newest {0} of {1} releases."
 msgstr "已阅读 {1} 个版本中最新的 {0} 个。"
+
+#. 0: v0; 1: v1; 2: v2
+#: src/mainview/lib/engine-text.ts
+msgid "The new version needs Python {0} or newer, and this tool runs on Python {1}, so it is still at {2}. Reinstall it with a newer Python, then update again."
+msgstr "新版本需要 Python {0} 或更高版本，而此工具运行在 Python {1} 上，因此仍为 {2}。请用更新的 Python 重新安装，然后再次更新。"
+
+#. 0: v0; 1: v1; 2: v2; 3: v3; 4: v3; 5: v0
+#: src/mainview/lib/engine-text.ts
+msgid "{0} {1} is built for {2} computers, and this one is {3}, so nothing was installed. Point the table's asset pattern at the {4} file, then update {5} again."
+msgstr "{0} {1} 是为 {2} 机器构建的，而此机器是 {3}，因此未安装任何内容。请将表中的 asset 模式指向 {4} 文件，然后再次更新 {5}。"
+
+#. 0: v0; 1: v1; 2: v2; 3: v3; 4: v0
+#: src/mainview/lib/engine-text.ts
+msgid "{0} {1} needs the C++ library libstdc++ at GLIBCXX_{2}; this system has GLIBCXX_{3}, so nothing was installed. Update the system to a release with a newer libstdc++, then update {4} again."
+msgstr "{0} {1} 需要 C++ 库 libstdc++ 的 GLIBCXX_{2}；此系统为 GLIBCXX_{3}，因此未安装任何内容。请将系统更新到带有更新 libstdc++ 的版本，然后再次更新 {4}。"
+
+#. 0: v0; 1: v1; 2: v2; 3: v3; 4: v4; 5: v0
+#: src/mainview/lib/engine-text.ts
+msgid "{0} {1} is built for CUDA {2}, which needs NVIDIA driver {3} or newer; this computer runs {4}, so nothing was installed. Update the NVIDIA driver with the system's updater and restart, then update {5} again."
+msgstr "{0} {1} 是为 CUDA {2} 构建的，需要 NVIDIA 驱动 {3} 或更高版本；此电脑为 {4}，因此未安装任何内容。请用系统的更新程序更新 NVIDIA 驱动并重启，然后再次更新 {5}。"
+
+#. 0: v0; 1: v1; 2: v0
+#: src/mainview/lib/engine-text.ts
+msgid "{0} {1} is built for AMD's ROCm, and this computer has no ROCm graphics driver, so nothing was installed. Set up ROCm first, or point the table's asset pattern at a build without ROCm, then update {2} again."
+msgstr "{0} {1} 是为 AMD 的 ROCm 构建的，而此电脑没有 ROCm 显卡驱动，因此未安装任何内容。请先安装 ROCm，或将表中的 asset 模式指向不含 ROCm 的版本，然后再次更新 {2}。"
