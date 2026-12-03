@@ -2553,7 +2553,10 @@ export function createEngine(deps: EngineDeps): Engine {
 				}
 
 				if (a.route === "command" && spec.restore) {
-					commandPoint(spec, spec.restore, a.to, tagOf(checked.get(a.key)?.target, a.to));
+					// The plan says its settings stay: this point keeps none, so restoring it swaps no settings and never asks
+					// to close the app first. The restore still keeps today's settings in the point of the version it replaces.
+					const bare = { ...spec, keep_with_restore: undefined };
+					commandPoint(bare, spec.restore, a.to, tagOf(checked.get(a.key)?.target, a.to));
 				}
 
 				// oxlint-disable-next-line no-await-in-loop -- each restore takes the run lock, so they go one at a time

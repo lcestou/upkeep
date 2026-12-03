@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { HistoryRow } from "../shared/types";
-import { createEngine, REASON_BUSY } from "./engine";
+import { createEngine, REASON_BUSY, REASON_CHECKING } from "./engine";
 import type { FetchLike } from "./github";
 import { appendHistory, readHistory } from "./store";
 import { recordingRun, script, tempHome } from "./testkit";
@@ -82,9 +82,10 @@ const row = (runId: string, key: string, from: string | null, to: string): Histo
 /**
  * The engine over a temp home with tool 1.1.0, cmd 2.0.0 and plain 3.0.0 installed, checked once. Run r1 took tool
  * from 1.0.0, cmd from 1.5.0 and plain from 2.9.0, and changed an app since removed; run r2 later took cmd on again.
+ * cmdExtra adds lines to cmd's table.
  */
-async function setup() {
-	writeFileSync(join(t.dir, "seed.toml"), MANIFEST);
+async function setup(cmdExtra = "") {
+	writeFileSync(join(t.dir, "seed.toml"), MANIFEST.replace('"{version}"]\n', `"{version}"]\n${cmdExtra}`));
 	const bin = join(t.paths.home, ".local/bin");
 	script(join(bin, "tool"), 'echo "tool 1.1.0"');
 	script(join(bin, "cmd"), 'echo "cmd 2.0.0"');
@@ -217,4 +218,24 @@ test("only the ticked apps go back, and nothing runs during a run", async () => 
 	expect(await busy).toMatchObject({ started: true });
 	expect(await engine.goBack("r1", ["cmd"])).toEqual({ started: false, reason: REASON_BUSY, problems: [] });
 	await engine.idle();
+});
+
+test("a command app that keeps settings goes back while it runs, and its settings stay as they are", async () => {
+	const conf = join(t.paths.home, ".config/cmd");
+	mkdirSync(conf, { recursive: true });
+	writeFileSync(join(conf, "cfg"), "today");
+	const { engine, installed } = await setup('keep_with_restore = ["~/.config/cmd"]\nprocess = "cmd"\n');
+	mkdirSync(join(t.dir, "proc", "4242"));
+	writeFileSync(join(t.dir, "proc", "4242", "comm"), "cmd\n");
+	expect((await engine.goBackPlan("r1")).apps.find((a) => a.key === "cmd")).toMatchObject({ settingsStay: true });
+	expect(await engine.goBack("r1", ["cmd"])).toEqual({ started: false, problems: [] });
+	expect(installed("cmd")).toBe("1.5.0");
+	expect(readFileSync(join(conf, "cfg"), "utf8")).toBe("today");
+});
+
+test("go back waits while a check runs", async () => {
+	const { engine } = await setup();
+	const checking = engine.check();
+	expect(await engine.goBack("r1", ["cmd"])).toEqual({ started: false, reason: REASON_CHECKING, problems: [] });
+	await checking;
 });
