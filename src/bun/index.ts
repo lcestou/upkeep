@@ -45,7 +45,7 @@ import { loadWindowFrame, saveWindowFrame } from "./window-size";
 import { refuse, trayAction } from "./framework-event";
 import { logError, logLine } from "./log";
 import {
-	afterAppEvent,
+	afterEvent,
 	createSettleWatch,
 	readyFingerprint,
 	readyNames,
@@ -877,9 +877,7 @@ const settled = createSettleWatch();
 engine.subscribe((event) => {
 	toView.offer(event);
 
-	if (event.type === "app") {
-		unticked = afterAppEvent(unticked, event.app);
-	}
+	unticked = afterEvent(unticked, event);
 
 	// A release whose wait ran out turned Ready without a check: say so as a check would. During a run or its summary
 	// the notice waits for idle; while a login or scheduled check holds its notice, that check says it.
@@ -888,8 +886,8 @@ engine.subscribe((event) => {
 	}
 
 	if (event.type !== "run") {
-		// A meta event carries the settings, which may switch the language the tray speaks.
-		if (event.type === "app" || event.type === "meta") {
+		// A meta event carries the settings, which may switch the language the tray speaks; a removed app leaves the count.
+		if (event.type === "app" || event.type === "meta" || event.type === "removed") {
 			refreshTray();
 		}
 
