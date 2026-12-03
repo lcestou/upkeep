@@ -1,8 +1,9 @@
-import { lstat, readdir, readFile, realpath, rmdir, unlink } from "node:fs/promises";
+import { lstat, readdir, realpath, rmdir, unlink } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, relative } from "node:path";
 import { MESSAGES } from "../../shared/messages";
 import type { CleanupId, CleanupItem, CleanupOutcome, CleanupPart, CleanupPick } from "../../shared/types";
 import type { Paths } from "../paths";
+import { nvidiaDriver } from "../preflight";
 import type { ProcessResult, Run } from "../run";
 import { SUDO_CHECK } from "./install";
 import { DRIVER_GL } from "./system";
@@ -448,15 +449,10 @@ async function driverVersions(ctx: CleanupCtx): Promise<Set<string>> {
 		}
 	}
 
-	try {
-		const module = await readFile(join(ctx.procRoot, "driver/nvidia/version"), "utf8");
-		const v = /\s(\d+\.\d+(?:\.\d+)?)\s/.exec(module.split("\n")[0] ?? "")?.[1];
+	const module = nvidiaDriver(ctx.procRoot);
 
-		if (v) {
-			out.add(v);
-		}
-	} catch {
-		// no NVIDIA module loaded
+	if (module) {
+		out.add(module);
 	}
 
 	return out;

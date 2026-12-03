@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
-import type { AppState, RunState, Snapshot, WhenDoneState } from "../shared/types";
+import type { AppState, EngineEvent, RunState, Snapshot, WhenDoneState } from "../shared/types";
 import { appState } from "../engine/testkit";
 import {
-	afterAppEvent,
+	afterEvent,
 	createSettleWatch,
 	failedNotice,
 	readyFingerprint,
@@ -285,8 +285,21 @@ test("the tray's Install counts only the apps it would install: the unticked one
 
 test("an unticked app that stops being ready leaves the list; ready again or being checked, it stays", () => {
 	const away: ReadonlySet<string> = new Set(["fd", "zen"]);
-	expect([...afterAppEvent(away, { key: "fd", status: "fresh" })]).toEqual(["zen"]);
-	expect(afterAppEvent(away, { key: "fd", status: "checking" })).toBe(away);
-	expect(afterAppEvent(away, { key: "fd", status: "ready" })).toBe(away);
-	expect(afterAppEvent(away, { key: "other", status: "fresh" })).toBe(away);
+
+	const ev = (key: string, status: AppState["status"]): EngineEvent => ({
+		type: "app",
+		app: appState({ key, status }),
+	});
+
+	expect([...afterEvent(away, ev("fd", "fresh"))]).toEqual(["zen"]);
+	expect(afterEvent(away, ev("fd", "checking"))).toBe(away);
+	expect(afterEvent(away, ev("fd", "ready"))).toBe(away);
+	expect(afterEvent(away, ev("other", "fresh"))).toBe(away);
+	expect(afterEvent(away, { type: "log", line: { at: "", key: "fd", text: "" } })).toBe(away);
+});
+
+test("a removed app leaves the unticked list, so one added back under its key comes in ticked", () => {
+	const away: ReadonlySet<string> = new Set(["fd", "zen"]);
+	expect([...afterEvent(away, { type: "removed", key: "fd" })]).toEqual(["zen"]);
+	expect(afterEvent(away, { type: "removed", key: "other" })).toBe(away);
 });

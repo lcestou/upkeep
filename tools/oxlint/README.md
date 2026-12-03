@@ -34,6 +34,8 @@ All exemptions are in `oxlint.config.ts` under `overrides`, each with its reason
   - `src/bun/framework-event.ts` (the event objects Electrobun hands its handlers (close, before-quit, tray-clicked), whose `response` and `data` fields its types leave out)
   - `src/bun/dbus.ts` (the D-Bus messages the session bus delivers, from any program on it)
   - `src/bun/sni.ts` (the arguments a panel sends the tray item and its menu over D-Bus)
+  - `src/bun/self-starttest.ts` (the framework's `Resources/version.json`, read for a staged build's hash)
+  - `src/bun/update-v2.ts` (the update and checksum documents Electrobun's build writes)
   - `src/mainview/lib/web-bridge.ts` (the /hello answer and the replies and pushes Upkeep's server sends a browser over the WebSocket)
   - the plugin's `no-runtime-typeof` and `require-safety-comment-for-type-assertion` rules (their options arrive from the lint config as untyped JSON)
 

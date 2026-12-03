@@ -8,12 +8,27 @@ export type ElfNeeds = {
 	x86Level: number | null;
 	/** The program loader it names (PT_INTERP); null for a static program. */
 	interp: string | null;
+	/** e_machine: 62 for x86-64, 183 for aarch64. */
+	machine: number;
+	/** The highest GLIBCXX_x.y.z it links against (libstdc++); null when it needs none or has no section headers. */
+	glibcxx: string | null;
+	/** The highest GLIBCXX_x.y.z it defines, which only libstdc++ itself does; null otherwise. */
+	glibcxxDefined: string | null;
+	/** The libraries it links (DT_NEEDED), as libcudart.so.12; empty for a static program or stripped section headers. */
+	needed: Array<string>;
+	/** Where it asks the loader to look first (DT_RUNPATH, else DT_RPATH), each entry as written, $ORIGIN unexpanded. */
+	runpath: Array<string>;
 };
 
 const PT_INTERP = 3;
 const PT_NOTE = 4;
 const PT_GNU_PROPERTY = 0x64_74_e5_53;
 const SHT_GNU_VERNEED = 0x6f_ff_ff_fe;
+const SHT_GNU_VERDEF = 0x6f_ff_ff_fd;
+const SHT_DYNAMIC = 6;
+const DT_NEEDED = 1;
+const DT_RPATH = 15;
+const DT_RUNPATH = 29;
 const EM_X86_64 = 62;
 const NT_GNU_PROPERTY_TYPE_0 = 5;
 
@@ -128,12 +143,27 @@ function isaInNotes(notes: DataView, little: boolean, wide: boolean): number | n
 	return null;
 }
 
-/**
- * The highest GLIBC_x.y in a .gnu.version_r section, its names read from the string table it links to. A weak need is
- * left out: the loader starts the program without it.
- */
-function glibcIn(verneed: DataView, strings: DataView, little: boolean): string | null {
+/** The highest of the names that match pattern (its first group is the version), or null for none. */
+function highest(names: Array<string>, pattern: RegExp): string | null {
 	let best: string | null = null;
+
+	for (const name of names) {
+		const v = pattern.exec(name)?.[1];
+
+		if (v && (best === null || versionAbove(v, best))) {
+			best = v;
+		}
+	}
+
+	return best;
+}
+
+/**
+ * Every version name in a .gnu.version_r section, as GLIBC_2.39, its names read from the string table it links to. A
+ * weak need is left out: the loader starts the program without it.
+ */
+function neededVersions(verneed: DataView, strings: DataView, little: boolean): Array<string> {
+	const names: Array<string> = [];
 	let need = 0;
 
 	// Each record and aux entry carries the offset to the next; a zero ends the chain, the guards end a looped one.
@@ -142,11 +172,8 @@ function glibcIn(verneed: DataView, strings: DataView, little: boolean): string 
 		let aux = need + verneed.getUint32(need + 8, little);
 
 		for (let i = 0; i < cnt && aux + 16 <= verneed.byteLength; i++) {
-			const weak = (verneed.getUint16(aux + 4, little) & VER_FLG_WEAK) !== 0;
-			const m = weak ? null : /^GLIBC_(\d+\.\d+(?:\.\d+)?)$/.exec(strAt(strings, verneed.getUint32(aux + 8, little)));
-
-			if (m?.[1] && (best === null || versionAbove(m[1], best))) {
-				best = m[1];
+			if ((verneed.getUint16(aux + 4, little) & VER_FLG_WEAK) === 0) {
+				names.push(strAt(strings, verneed.getUint32(aux + 8, little)));
 			}
 
 			const next = verneed.getUint32(aux + 12, little);
@@ -167,7 +194,58 @@ function glibcIn(verneed: DataView, strings: DataView, little: boolean): string 
 		need += next;
 	}
 
-	return best;
+	return names;
+}
+
+/** Every version name a .gnu.version_d section defines (each record's first aux entry), as GLIBCXX_3.4.33. */
+function definedVersions(verdef: DataView, strings: DataView, little: boolean): Array<string> {
+	const names: Array<string> = [];
+	let def = 0;
+
+	for (let n = 0; n < 4096 && def + 20 <= verdef.byteLength; n++) {
+		const aux = def + verdef.getUint32(def + 12, little);
+
+		if (aux + 8 <= verdef.byteLength) {
+			names.push(strAt(strings, verdef.getUint32(aux, little)));
+		}
+
+		const next = verdef.getUint32(def + 16, little);
+
+		if (next === 0) {
+			break;
+		}
+
+		def += next;
+	}
+
+	return names;
+}
+
+/** The libraries a .dynamic section links (DT_NEEDED) and its search path (DT_RUNPATH, else DT_RPATH). */
+function dynamicIn(dynamic: DataView, strings: DataView, little: boolean, wide: boolean) {
+	const size = wide ? 16 : 8;
+	const needed: Array<string> = [];
+	let runpath: string | null = null;
+	let rpath: string | null = null;
+
+	for (let at = 0; at + size <= dynamic.byteLength; at += size) {
+		const tag = wide ? Number(dynamic.getBigUint64(at, little)) : dynamic.getUint32(at, little);
+		const val = wide ? Number(dynamic.getBigUint64(at + 8, little)) : dynamic.getUint32(at + 4, little);
+
+		if (tag === 0) {
+			break;
+		}
+
+		if (tag === DT_NEEDED) {
+			needed.push(strAt(strings, val));
+		} else if (tag === DT_RUNPATH) {
+			runpath = strAt(strings, val);
+		} else if (tag === DT_RPATH) {
+			rpath = strAt(strings, val);
+		}
+	}
+
+	return { needed, runpath: (runpath ?? rpath ?? "").split(":").filter(Boolean) };
 }
 
 /**
@@ -236,12 +314,13 @@ export function elfNeeds(path: string): ElfNeeds | null {
 			}
 		}
 
-		const glibc =
+		// The section headers hold the version needs, the defines and the linked libraries; a stripped file has none.
+		const sections =
 			shnum && shoff
-				? part(() => {
+				? (part(() => {
 						const shs = readAt(fd, shoff, shentsize * shnum);
 
-						const section = (i: number) => {
+						return Array.from({ length: shnum }, (_, i) => {
 							const at = i * shentsize;
 
 							return {
@@ -250,25 +329,35 @@ export function elfNeeds(path: string): ElfNeeds | null {
 								size: word(shs, at + (wide ? 32 : 20)),
 								link: shs.getUint32(at + (wide ? 40 : 24), little),
 							};
-						};
+						});
+					}) ?? [])
+				: [];
 
-						for (let i = 0; i < shnum; i++) {
-							const s = section(i);
+		/** f over the first section of type and the string table it links to; null when there is none or it is damaged. */
+		const linked = <T>(type: number, f: (data: DataView, strings: DataView) => T): T | null => {
+			const s = sections.find((x) => x.type === type && x.link < sections.length);
+			const str = s ? sections[s.link] : undefined;
 
-							if (s.type !== SHT_GNU_VERNEED || s.link >= shnum) {
-								continue;
-							}
+			return s && str ? part(() => f(readAt(fd, s.offset, s.size), readAt(fd, str.offset, str.size))) : null;
+		};
 
-							const str = section(s.link);
+		const needs = linked(SHT_GNU_VERNEED, (d, str) => neededVersions(d, str, little)) ?? [];
+		const defines = linked(SHT_GNU_VERDEF, (d, str) => definedVersions(d, str, little)) ?? [];
+		const dynamic = linked(SHT_DYNAMIC, (d, str) => dynamicIn(d, str, little, wide));
+		const glibc = highest(needs, /^GLIBC_(\d+\.\d+(?:\.\d+)?)$/);
+		const glibcxx = highest(needs, /^GLIBCXX_(\d+\.\d+(?:\.\d+)?)$/);
+		const glibcxxDefined = highest(defines, /^GLIBCXX_(\d+\.\d+(?:\.\d+)?)$/);
 
-							return glibcIn(readAt(fd, s.offset, s.size), readAt(fd, str.offset, str.size), little);
-						}
-
-						return null;
-					})
-				: null;
-
-		return { glibc, x86Level, interp };
+		return {
+			glibc,
+			x86Level,
+			interp,
+			machine,
+			glibcxx,
+			glibcxxDefined,
+			needed: dynamic?.needed ?? [],
+			runpath: dynamic?.runpath ?? [],
+		};
 	} catch {
 		return null;
 	} finally {

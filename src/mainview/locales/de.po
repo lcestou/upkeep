@@ -3668,3 +3668,28 @@ msgstr "Aktualisiert, aber der Test schlägt weiter fehl: {0}. Er schlug schon v
 #: src/mainview/lib/copy.ts
 msgid "An update whose fix a security advisory lists, on GitHub or OSV.dev, is offered at once. One only its release notes mention still waits. It installs by itself only for an app set to Auto."
 msgstr "Ein Update, dessen Korrektur ein Sicherheitshinweis auf GitHub oder OSV.dev aufführt, wird sofort angeboten. Eines, das nur seine Versionshinweise erwähnen, wartet weiter. Von selbst installiert wird es nur bei einer App auf Auto."
+
+#. 0: v0; 1: v1; 2: v2
+#: src/mainview/lib/engine-text.ts
+msgid "The new version needs Python {0} or newer, and this tool runs on Python {1}, so it is still at {2}. Reinstall it with a newer Python, then update again."
+msgstr "Die neue Version braucht Python {0} oder neuer, und dieses Werkzeug läuft mit Python {1}, daher bleibt es bei {2}. Installiere es mit einem neueren Python neu und aktualisiere dann erneut."
+
+#. 0: v0; 1: v1; 2: v2; 3: v3; 4: v3; 5: v0
+#: src/mainview/lib/engine-text.ts
+msgid "{0} {1} is built for {2} computers, and this one is {3}, so nothing was installed. Point the table's asset pattern at the {4} file, then update {5} again."
+msgstr "{0} {1} ist für {2}-Rechner gebaut, und dieser ist {3}, daher wurde nichts installiert. Richte das asset-Muster der Tabelle auf die {4}-Datei und aktualisiere {5} dann erneut."
+
+#. 0: v0; 1: v1; 2: v2; 3: v3; 4: v0
+#: src/mainview/lib/engine-text.ts
+msgid "{0} {1} needs the C++ library libstdc++ at GLIBCXX_{2}; this system has GLIBCXX_{3}, so nothing was installed. Update the system to a release with a newer libstdc++, then update {4} again."
+msgstr "{0} {1} braucht die C++-Bibliothek libstdc++ mit GLIBCXX_{2}; dieses System hat GLIBCXX_{3}, daher wurde nichts installiert. Bringe das System auf eine Version mit neuerer libstdc++ und aktualisiere {4} dann erneut."
+
+#. 0: v0; 1: v1; 2: v2; 3: v3; 4: v4; 5: v0
+#: src/mainview/lib/engine-text.ts
+msgid "{0} {1} is built for CUDA {2}, which needs NVIDIA driver {3} or newer; this computer runs {4}, so nothing was installed. Update the NVIDIA driver with the system's updater and restart, then update {5} again."
+msgstr "{0} {1} ist für CUDA {2} gebaut, das den NVIDIA-Treiber {3} oder neuer braucht; dieser Rechner hat {4}, daher wurde nichts installiert. Aktualisiere den NVIDIA-Treiber mit dem Updater des Systems, starte neu und aktualisiere {5} dann erneut."
+
+#. 0: v0; 1: v1; 2: v0
+#: src/mainview/lib/engine-text.ts
+msgid "{0} {1} is built for AMD's ROCm, and this computer has no ROCm graphics driver, so nothing was installed. Set up ROCm first, or point the table's asset pattern at a build without ROCm, then update {2} again."
+msgstr "{0} {1} ist für AMDs ROCm gebaut, und dieser Rechner hat keinen ROCm-Grafiktreiber, daher wurde nichts installiert. Richte zuerst ROCm ein oder richte das asset-Muster der Tabelle auf einen Build ohne ROCm und aktualisiere {2} dann erneut."

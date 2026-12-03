@@ -36,7 +36,7 @@
 		"@sveltejs/vite-plugin-svelte": "^7.3.3",
 		"@types/bun": "latest",
 		"@wuchale/svelte": "0.21.4",
-		"electrobun": "2.0.6",
+		"electrobun": "2.0.8",
 		"fallow": "^3.53.0",
 		"oxfmt": "^0.81.0",
 		"oxlint": "^1.96.0",

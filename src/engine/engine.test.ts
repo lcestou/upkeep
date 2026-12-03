@@ -10,7 +10,7 @@ import { SUM_KEEP_MS } from "./checksums";
 import { readMeta, takePoint } from "./backup";
 import { loadManifest } from "./manifest";
 import { claimLock, loadState, readHistory, readInflight, updateState, writeInflight } from "./store";
-import { realRun, recordingRun, script, tempHome } from "./testkit";
+import { elfFile, realRun, recordingRun, script, tempHome } from "./testkit";
 
 let t: ReturnType<typeof tempHome>;
 let releases: Record<string, { tag: string; assets: Record<string, Uint8Array<ArrayBuffer>> }> = {};
@@ -518,6 +518,30 @@ test("a release's checksum file that disagrees with the download fails the row w
 	expect(readFileSync(join(bin, "fd"), "utf8")).toContain("fd 10.5.1");
 });
 
+test("a pre-flight refusal fails only its own app, and the next one in the run installs", async () => {
+	const engine = createEngine(await deps());
+	const fdAsset = "fd-v10.5.2-x86_64-unknown-linux-gnu.tar.gz";
+	// fd's new build is an aarch64 program, which this x86_64 machine cannot start.
+	const src = join(t.dir, "tar-arm");
+	mkdirSync(src);
+	writeFileSync(join(src, "fd"), elfFile({ machine: 183 }));
+	chmodSync(join(src, "fd"), 0o755);
+	const out = join(t.dir, "arm.tar.gz");
+	expect((await realRun(t.paths)(["tar", "czf", out, "-C", src, "."])).code).toBe(0);
+	releases["sharkdp/fd"] = { tag: "v10.5.2", assets: { [fdAsset]: new Uint8Array(readFileSync(out)) } };
+	await engine.check();
+	expect(await engine.install(["fd", "claude"])).toEqual({ started: true });
+	await engine.idle();
+	expect(engine.snapshot().run.results.map((r) => [r.key, r.result])).toEqual([
+		["fd", "failed"],
+		["claude", "updated"],
+	]);
+	expect(engine.snapshot().apps.find((a) => a.key === "fd")?.detail).toBe(
+		"fd 10.5.2 is built for aarch64 computers, and this one is x86_64, so nothing was installed. Point the table's asset pattern at the x86_64 file, then update fd again.",
+	);
+	expect(readFileSync(join(bin, "fd"), "utf8")).toContain("fd 10.5.1");
+});
+
 test("settings and auto are kept in state", async () => {
 	const engine = createEngine(await deps());
 	await engine.check();
@@ -958,7 +982,7 @@ test("removing an app cuts its table, drops its row live, and keeps its files an
 	expect(left.security.bat).toBeUndefined();
 	// The file stays, so the stamp of what Upkeep wrote there stays too; it vouches only while the file is unchanged.
 	expect(left.installed.bat?.version).toBe("1.0");
-	expect(events).toContainEqual({ type: "removed", key: "bat" });
+	expect(events.filter((e) => e.type === "removed")).toEqual([{ type: "removed", key: "bat" }]);
 	expect(engine.snapshot().apps.some((a) => a.key === "bat")).toBe(false);
 	const file = join(t.paths.config, "apps.toml");
 	expect(readFileSync(file, "utf8")).not.toContain("[apps.bat]");
@@ -2200,4 +2224,186 @@ test("a restore before the first check drops the interrupted note the cached row
 	await engine.check();
 	expect(fd()?.status).not.toBe("problem");
 	expect(fd()?.detail ?? "").not.toContain("interrupted");
+});
+
+/** apps.toml with one app's table cut, as an import, a hand edit or `upkeep remove` from another process leaves it. */
+function cutFromList(key: string): void {
+	const file = join(t.paths.config, "apps.toml");
+	const text = readFileSync(file, "utf8");
+	writeFileSync(file, text.replace(new RegExp(String.raw`\[apps\.${key}\][\s\S]*?(?=\n\[apps\.|$)`), ""));
+}
+
+test("an app cut from apps.toml outside Remove leaves the rows at the next check, with a removed event", async () => {
+	const engine = createEngine(await deps());
+	await engine.check();
+	const events: Array<EngineEvent> = [];
+	engine.subscribe((e) => events.push(e));
+	cutFromList("bat");
+	await engine.check();
+	expect(engine.snapshot().apps.some((a) => a.key === "bat")).toBe(false);
+	expect(events.filter((e) => e.type === "removed")).toEqual([{ type: "removed", key: "bat" }]);
+});
+
+test("an import during a check is checked again once that check is over: dropped apps leave, settings reach the rows", async () => {
+	const engine = createEngine(await deps());
+	await engine.check();
+	const events: Array<EngineEvent> = [];
+	engine.subscribe((e) => events.push(e));
+	const running = engine.check();
+	cutFromList("bat");
+	updateState(t.paths, (s) => {
+		s.settings = { ...s.settings, keepBackups: 5 };
+	});
+	engine.imported();
+	await running;
+	await engine.idle();
+	expect(engine.snapshot().apps.some((a) => a.key === "bat")).toBe(false);
+	expect(events.some((e) => e.type === "meta" && e.settings.keepBackups === 5)).toBe(true);
+	// The check under way had the old list; a second one ran for the new list.
+	expect(events.filter((e) => e.type === "run" && e.run.phase === "checking" && e.run.index === 0)).toHaveLength(2);
+});
+
+test("an app removed while a check runs does not come back when that check ends", async () => {
+	const engine = createEngine(await deps());
+	await engine.check();
+	const running = engine.check();
+	expect((await engine.removeApp("bat")).ok).toBe(true);
+	const events: Array<EngineEvent> = [];
+	engine.subscribe((e) => events.push(e));
+	await running;
+	await engine.idle();
+	expect(engine.snapshot().apps.some((a) => a.key === "bat")).toBe(false);
+	expect(events.some((e) => e.type === "app" && e.app.key === "bat")).toBe(false);
+});
+
+test("an import while idle checks every app of the new list at once", async () => {
+	const engine = createEngine(await deps());
+	await engine.check();
+	cutFromList("fd");
+	engine.imported();
+	await engine.idle();
+	expect(engine.snapshot().apps.some((a) => a.key === "fd")).toBe(false);
+});
+
+test("a security look is asked again when the installed version changes under the same latest", async () => {
+	const d = await deps();
+	let advisoryAsks = 0;
+
+	const engine = createEngine({
+		...d,
+		fetch: (url, init) => {
+			if (url.includes("/repos/sharkdp/fd/security-advisories")) {
+				advisoryAsks += 1;
+
+				return Promise.resolve(
+					Response.json([{ ghsa_id: "GHSA-aaaa-bbbb-cccc", vulnerabilities: [{ patched_versions: "10.5.2" }] }]),
+				);
+			}
+
+			return d.fetch(url, init);
+		},
+	});
+
+	const fd = () => engine.snapshot().apps.find((a) => a.key === "fd");
+	await engine.check(["fd"]);
+	expect(fd()?.security?.ids.map((i) => i.id)).toEqual(["GHSA-aaaa-bbbb-cccc"]);
+	expect(loadState(t.paths).security.fd).toMatchObject({ latest: "10.5.2", installed: "10.5.1" });
+	const asks = advisoryAsks;
+	// The look was for another installed version (an in-between update, a restore): its fix is not shown...
+	updateState(t.paths, (s) => {
+		const look = s.security.fd;
+
+		if (look) {
+			look.installed = "10.4.0";
+		}
+	});
+	engine.setSettings({ waitDays: 0 });
+	expect(fd()?.security).toBeUndefined();
+	// ...and the next check asks again, for the version now installed.
+	await engine.check(["fd"]);
+	expect(advisoryAsks).toBeGreaterThan(asks);
+	expect(loadState(t.paths).security.fd?.installed).toBe("10.5.1");
+	expect(fd()?.security?.ids).toHaveLength(1);
+});
+
+test("saving a token drops the old budget and tells every view: rate, hint and fallback ride on the meta event", async () => {
+	const d = await deps();
+
+	const engine = createEngine({
+		...d,
+		fetch: async (url, init) => {
+			if (url === "https://api.github.com/rate_limit") {
+				return new Response("{}", { status: 200 });
+			}
+
+			const r = await d.fetch(url, init);
+			const headers = new Headers(r.headers);
+			headers.set("x-ratelimit-remaining", "0");
+			headers.set("x-ratelimit-limit", "60");
+
+			return new Response(r.body, { status: r.status, headers });
+		},
+	});
+
+	await engine.check(["fd"]);
+	expect(engine.snapshot().rate?.limit).toBe(60);
+	const events: Array<EngineEvent> = [];
+	engine.subscribe((e) => events.push(e));
+	expect(await engine.setToken(`ghp_${"a".repeat(32)}wxyz`)).toBe("ok");
+	expect(engine.snapshot().rate).toBeNull();
+	expect(events.at(-1)).toMatchObject({ type: "meta", rate: null, token: { hint: "wxyz", refused: null } });
+});
+
+test("a notice address set or forgotten goes out masked on a meta event; a refused one changes nothing", async () => {
+	const engine = createEngine(await deps());
+	const events: Array<EngineEvent> = [];
+	engine.subscribe((e) => events.push(e));
+	expect(engine.setWebhook("ftp://x")).toBe("address");
+	expect(events).toEqual([]);
+	expect(engine.setWebhook(" https://ntfy.sh/secret-topic ")).toBeNull();
+	expect(events.at(-1)).toMatchObject({ type: "meta", webhook: "https://ntfy.sh/…" });
+	expect(engine.setWebhook(null)).toBeNull();
+	expect(events.at(-1)).toMatchObject({ type: "meta", webhook: null });
+});
+
+test("a restore says history changed, so an open History shows it without a reopen", async () => {
+	const engine = createEngine(await deps());
+	await engine.check();
+	await engine.install(["fd"]);
+	await engine.idle();
+	engine.dismissSummary();
+	const events: Array<EngineEvent> = [];
+	engine.subscribe((e) => events.push(e));
+	expect(await engine.restore("fd", "10.5.1")).toEqual({ ok: true });
+	expect(events).toContainEqual({ type: "history" });
+});
+
+test("an app another process added to apps.toml is refused, never written twice", async () => {
+	const engine = createEngine(await deps());
+	const other = createEngine(await deps());
+	expect((await other.addApps([rg()])).added).toEqual(["rg"]);
+	await other.idle();
+	expect(await engine.addApps([rg()])).toEqual({
+		added: [],
+		problems: [{ key: "rg", detail: MESSAGES.alreadyInList("rg") }],
+	});
+	const text = readFileSync(join(t.paths.config, "apps.toml"), "utf8");
+	expect(text.match(/\[apps\.rg\]/g)).toHaveLength(1);
+	await engine.idle();
+});
+
+test("an apps.toml that cannot be read keeps every row; Remove still drops its own with an error elsewhere", async () => {
+	const engine = createEngine(await deps());
+	await engine.check();
+	const file = join(t.paths.config, "apps.toml");
+	const good = readFileSync(file, "utf8");
+	const rows = engine.snapshot().apps.length;
+	writeFileSync(file, `${good}\n[apps.broken\n`);
+	await engine.check();
+	expect(engine.snapshot().apps).toHaveLength(rows);
+	// A table with an error beside a good one: the good app's Remove still takes its row.
+	writeFileSync(file, `${good}\n[apps.half]\nname = "Half"\n`);
+	expect(await engine.removeApp("bat")).toEqual({ ok: true });
+	expect(engine.snapshot().apps.some((a) => a.key === "bat")).toBe(false);
+	expect(engine.snapshot().apps).toHaveLength(rows - 1);
 });

@@ -56,6 +56,7 @@ import {
 } from "./kinds/release";
 import { canFetchEarly, createAhead } from "./ahead";
 import type { Ahead } from "./ahead";
+import { gpuMismatch } from "./preflight";
 import { recoverTree, restoreBuilt } from "./kinds/built";
 import { guardRepo } from "./repoid";
 import { checkSource, installSource } from "./kinds/source";
@@ -77,6 +78,8 @@ import {
 	loadState,
 	isTokenText,
 	readToken,
+	readWebhook,
+	writeWebhook,
 	writeToken,
 	openRunLog,
 	PER_APP,
@@ -89,6 +92,7 @@ import {
 	updateState,
 } from "./store";
 import type { KnownRow, RunLog, State } from "./store";
+import { addressProblem, maskAddress } from "./webhook";
 import { launchDetached, restartApp, terminate } from "./restart";
 import { isNewer, isPrerelease } from "./version";
 import { notesSpan } from "./notes";
@@ -123,6 +127,8 @@ export type EngineDeps = {
 	/** The app's version, shown in Settings. */
 	version?: string;
 	procRoot?: string;
+	/** Where / is for the pre-flight's reads (/dev/kfd, the loader's cache). Default /; tests pass a temp dir. */
+	sysRoot?: string;
 	/** Tests point GitHub lookups at a local server. */
 	api?: string;
 	/** The machine's architecture, which decides each release file. Default x86_64; realDeps reads the real one. */
@@ -196,6 +202,17 @@ export type Engine = {
 	 */
 	setMenu(key: string, menu: boolean): Promise<{ ok: boolean; detail?: string }>;
 	setSettings(patch: Partial<Settings>): Settings;
+	/**
+	 * After an import replaced apps.toml and state.json: rows re-derive from the imported settings, the meta goes out,
+	 * and every listed app is checked, once the check or run under way is over when there is one (that one read the
+	 * old list). Dropped apps leave at the load.
+	 */
+	imported(): void;
+	/**
+	 * Keeps the notice address, or forgets it with null or blank text, and sends the masked one out in a meta event.
+	 * Returns why an address was refused (not a web address, or plain http off the home network), writing nothing then.
+	 */
+	setWebhook(address: string | null): "address" | "plain" | null;
 	/** The pasted token's last four characters, and what the last check did when GitHub refused it (see TokenState). */
 	tokenState(): TokenState;
 	/**
@@ -385,7 +402,9 @@ const SECURITY_RESERVE = 50;
 function fixOf(state: State, key: string, c: Pick<Checked, "installed" | "latest">): SecurityFix | undefined {
 	const look = state.security[key];
 
-	return look?.fix && look.latest === c.latest && isNewer(c.installed, c.latest) ? look.fix : undefined;
+	return look?.fix && look.latest === c.latest && look.installed === c.installed && isNewer(c.installed, c.latest)
+		? look.fix
+		: undefined;
 }
 
 /** The statuses refresh re-derives from a row's check result; every other status waits for its run or check to end. */
@@ -447,7 +466,25 @@ export function createEngine(deps: EngineDeps): Engine {
 		emit({ type: "app", app: { ...a, restorePoints: [...a.restorePoints], stages: [...a.stages] } });
 
 	const emitRun = () => emit({ type: "run", run: { ...run, results: [...run.results] } });
-	const emitMeta = () => emit({ type: "meta", rate, checkedAt, settings: loadState(paths).settings });
+	/** Appends to history.jsonl and says so, so an open History shows a restore or a run's rows without a reopen. */
+
+	const addHistory = (rows: Array<HistoryRow>) => {
+		appendHistory(paths, rows);
+		emit({ type: "history" });
+	};
+
+	/** The token's hint and the notice address, masked, ride on every meta event so each view follows a change made elsewhere. */
+	const emitMeta = () => {
+		const hook = readWebhook(paths);
+		emit({
+			type: "meta",
+			rate,
+			checkedAt,
+			settings: loadState(paths).settings,
+			token: tokenNow(),
+			webhook: hook === null ? null : maskAddress(hook),
+		});
+	};
 
 	const say = (key: string | null, text: string) => {
 		const line: LogLine = { at: deps.now().toISOString(), key, text };
@@ -467,6 +504,20 @@ export function createEngine(deps: EngineDeps): Engine {
 		emit({ type: "log", line });
 	};
 
+	/** Forgets one app's row and result and tells every view; nothing in state.json changes. */
+	function dropRow(key: string): void {
+		apps.delete(key);
+		checked.delete(key);
+		targets.delete(key);
+		emit({ type: "removed", key });
+	}
+
+	/**
+	 * Reads apps.toml and drops the row of every app no longer in it, so an app cut by an import, a hand edit or the
+	 * command line leaves the window, browser tabs and tray at the next load. A file with any error keeps every row: a
+	 * typo that hides a table, or the whole file, must not empty the window. What the owner chose for an app in
+	 * state.json stays: only Remove (and import, for its own fields) forgets that.
+	 */
 	function loadSpecs(): Array<AppSpec> {
 		const file = ensureManifest(paths, deps.seedManifest);
 		const { apps: list, errors } = loadManifest(file);
@@ -476,6 +527,13 @@ export function createEngine(deps: EngineDeps): Engine {
 		}
 
 		specs = list;
+		const listed = new Set(list.map((s) => s.key));
+
+		for (const key of new Set([...apps.keys(), ...checked.keys()])) {
+			if (errors.length === 0 && !listed.has(key)) {
+				dropRow(key);
+			}
+		}
 
 		return list;
 	}
@@ -616,6 +674,7 @@ export function createEngine(deps: EngineDeps): Engine {
 			api: deps.api,
 			arch: deps.arch,
 			procRoot: deps.procRoot,
+			sysRoot: deps.sysRoot,
 			now: deps.now,
 			stallMs: deps.stallMs,
 			retryMs: deps.retryMs,
@@ -933,6 +992,11 @@ export function createEngine(deps: EngineDeps): Engine {
 	}
 
 	function accept(spec: AppSpec, c: Checked | null, history: Array<HistoryRow>): void {
+		// A check holds the list it started with: an app removed or imported away meanwhile must not get its row back.
+		if (!specs.some((s) => s.key === spec.key)) {
+			return;
+		}
+
 		if (!c) {
 			apps.delete(spec.key);
 			checked.delete(spec.key);
@@ -988,7 +1052,11 @@ export function createEngine(deps: EngineDeps): Engine {
 				return;
 			}
 
-			if (was?.latest === latest && was.complete) {
+			// The notes and advisories run from installed to latest, so a new installed version (an in-between update,
+			// a restore, an update done elsewhere) asks again even for the same latest.
+			const same = was?.latest === latest && was.installed === installed;
+
+			if (same && was.complete) {
 				return;
 			}
 
@@ -996,7 +1064,7 @@ export function createEngine(deps: EngineDeps): Engine {
 			const low = rate !== null && rate.remaining < SECURITY_RESERVE;
 
 			// A low budget learns nothing new for a latest already looked at: keep that answer rather than lose its advisories.
-			if (low && was?.latest === latest) {
+			if (low && same) {
 				return;
 			}
 
@@ -1023,7 +1091,7 @@ export function createEngine(deps: EngineDeps): Engine {
 
 			const r = await lookSecurity(spec, installed, latest, notes, { fetch: ctx.fetch, github: low ? null : github });
 			updateState(paths, (s) => {
-				s.security[spec.key] = { latest, fix: r.fix, complete: r.complete && listed };
+				s.security[spec.key] = { latest, installed, fix: r.fix, complete: r.complete && listed };
 			});
 		} catch (error) {
 			ctx.log(`Could not look for a security fix: ${error instanceof Error ? error.message : String(error)}`);
@@ -1362,9 +1430,20 @@ export function createEngine(deps: EngineDeps): Engine {
 		const at = queue.findIndex((s) => s.key === run.currentKey);
 		ahead.plan(
 			queue.slice(at + 1).flatMap((s) => {
-				const asset = targets.get(s.key)?.asset;
+				const target = targets.get(s.key);
+				const asset = target?.asset;
 
-				return canFetchEarly(s, asset) ? [{ key: s.key, asset, file: dlPath(paths, s.key, asset.name) }] : [];
+				// A build its turn will refuse by name (a CUDA or ROCm build this machine cannot run) is not fetched ahead.
+				const refused = (name: string) =>
+					gpuMismatch(
+						{ name: s.name, version: target?.version ?? "" },
+						{ ...kindCtx(s.key), log: () => {} },
+						{ name },
+					) !== null;
+
+				return canFetchEarly(s, asset) && !refused(asset.name)
+					? [{ key: s.key, asset, file: dlPath(paths, s.key, asset.name) }]
+					: [];
 			}),
 		);
 	}
@@ -1661,7 +1740,7 @@ export function createEngine(deps: EngineDeps): Engine {
 		try {
 			await eachApp(queue, history);
 		} finally {
-			appendHistory(paths, run.retry ? history.map((h) => ({ ...h, retry: true })) : history);
+			addHistory(run.retry ? history.map((h) => ({ ...h, retry: true })) : history);
 			rememberUpdated(history);
 		}
 
@@ -2059,7 +2138,7 @@ export function createEngine(deps: EngineDeps): Engine {
 				const app = apps.get(key);
 				const c = checked.get(key);
 				const at = deps.now();
-				appendHistory(paths, [
+				addHistory([
 					{
 						key,
 						name: spec.name,
@@ -2507,11 +2586,37 @@ export function createEngine(deps: EngineDeps): Engine {
 
 			return s.settings;
 		},
-		tokenState() {
-			const hint = readToken(paths)?.slice(-4) ?? null;
+		imported() {
+			// Every setting may have changed: the same refresh as when each is changed by hand, then the meta.
+			this.setSettings(loadState(paths).settings);
+			const keys = loadSpecs().map((s) => s.key);
 
-			return { hint, refused: hint ? tokenFallback : null };
+			// The same test check() hands the running check back on.
+			if (run.phase !== "installing" && run.phase !== "checking" && !starting) {
+				void this.check();
+
+				return;
+			}
+
+			// A check under way loaded the old list: every app of the new one is checked again once it is over.
+			for (const key of keys) {
+				stale.add(key);
+			}
 		},
+		setWebhook(address) {
+			const a = address?.trim() || null;
+			const problem = a === null ? null : addressProblem(a);
+
+			if (problem) {
+				return problem;
+			}
+
+			writeWebhook(paths, a);
+			emitMeta();
+
+			return null;
+		},
+		tokenState: () => tokenNow(),
 		async setToken(t) {
 			const trimmed = t?.trim() ?? null;
 
@@ -2527,9 +2632,12 @@ export function createEngine(deps: EngineDeps): Engine {
 				return "shape";
 			}
 
-			// The next check or search reads the file again; a token from before must not linger.
+			// The next check or search reads the file again; a token from before must not linger, nor the budget it
+			// was counted against (the bar would still read 60 an hour after a token is saved).
 			token = null;
 			tokenFallback = null;
+			rate = null;
+			emitMeta();
 
 			return "ok";
 		},
@@ -2586,6 +2694,8 @@ export function createEngine(deps: EngineDeps): Engine {
 		},
 		async addApps(list) {
 			const file = ensureManifest(paths, deps.seedManifest);
+			// The list as it is on disk now: an app another process added (`upkeep add`) is refused, never written twice.
+			loadSpecs();
 			const added: Array<string> = [];
 			const problems: Array<{ key: string; detail: string }> = [];
 
@@ -2640,16 +2750,18 @@ export function createEngine(deps: EngineDeps): Engine {
 			}
 
 			loadSpecs();
-			apps.delete(key);
-			checked.delete(key);
-			targets.delete(key);
+
+			// The load drops it, unless an error elsewhere in the file keeps every row.
+			if (apps.has(key) || checked.has(key)) {
+				dropRow(key);
+			}
+
 			// What the owner chose for this app goes with it: an app added again under the same key starts from the defaults, never as auto.
 			updateState(paths, (s) => {
 				for (const map of PER_APP) {
 					delete s[map][key];
 				}
 			});
-			emit({ type: "removed", key });
 
 			return { ok: true };
 		},
@@ -2812,7 +2924,7 @@ export function createEngine(deps: EngineDeps): Engine {
 		interrupted.delete(spec.key);
 		const installed = (await readInstalled(spec, kindCtx(spec.key)))?.installed ?? null;
 		const at = deps.now();
-		appendHistory(paths, [
+		addHistory([
 			{
 				key: spec.key,
 				name: spec.name,
@@ -2941,6 +3053,13 @@ export function createEngine(deps: EngineDeps): Engine {
 	/** Set by the last check when GitHub refused the pasted token: whether gh's sign-in stood in. Null otherwise. */
 	let tokenFallback: TokenState["refused"] = null;
 
+	/** The kept token's last four characters, and the last check's fallback only while a token is kept. */
+	function tokenNow(): TokenState {
+		const hint = readToken(paths)?.slice(-4) ?? null;
+
+		return { hint, refused: hint ? tokenFallback : null };
+	}
+
 	/**
 	 * GitHub's answer status for a token at /rate_limit, which costs none of the hour's budget; null on a network fault
 	 * or no answer within tokenWaitMs (10 s), so Save answers and a check never sits in checking. Asked only of the real
@@ -3004,7 +3123,13 @@ export function createEngine(deps: EngineDeps): Engine {
 		const pasted = readToken(paths);
 		const refused = pasted !== null && (await tokenRefused(pasted, force));
 		const t = await githubToken(deps.run, refused ? null : pasted);
-		tokenFallback = refused ? (t ? "gh" : "none") : null;
+		const fallback = refused ? (t ? "gh" : "none") : null;
+
+		// Find and Other versions end with no meta of their own: a change here goes out at once.
+		if (fallback !== tokenFallback) {
+			tokenFallback = fallback;
+			emitMeta();
+		}
 
 		return t;
 	}

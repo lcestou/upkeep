@@ -130,6 +130,8 @@ export default defineConfig({
 				"src/bun/framework-event.ts",
 				"src/bun/dbus.ts",
 				"src/bun/sni.ts",
+				"src/bun/self-starttest.ts",
+				"src/bun/update-v2.ts",
 				"src/mainview/lib/web-bridge.ts",
 				"tools/oxlint/anti-slop/rules/no-runtime-typeof.ts",
 				"tools/oxlint/anti-slop/rules/require-safety-comment-for-type-assertion.ts",

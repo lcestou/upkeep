@@ -47,8 +47,11 @@ beforeEach(() => {
 
 afterEach(() => t.cleanup());
 
-/** The engine over a temp home. fd's file is served at once, or held until its fetch is aborted when hold is set. */
-async function setup(hold = false) {
+/**
+ * The engine over a temp home. fd's file is served at once, or held until its fetch is aborted when hold is set. asset
+ * names the file the release carries.
+ */
+async function setup(hold = false, asset = ASSET) {
 	writeFileSync(join(t.dir, "seed.toml"), MANIFEST);
 	const bin = join(t.paths.home, ".local/bin");
 	const version = join(t.dir, "slow-version");
@@ -76,11 +79,11 @@ async function setup(hold = false) {
 				html_url: "https://github.com/sharkdp/fd/releases/tag/v10.5.2",
 				published_at: "2026-11-09T00:00:00Z",
 				body: "",
-				assets: [{ name: ASSET, browser_download_url: `https://dl.test/${ASSET}`, size: tar.length, digest: null }],
+				assets: [{ name: asset, browser_download_url: `https://dl.test/${asset}`, size: tar.length, digest: null }],
 			});
 		}
 
-		if (url !== `https://dl.test/${ASSET}`) {
+		if (url !== `https://dl.test/${asset}`) {
 			return new Response("missing", { status: 404 });
 		}
 
@@ -144,7 +147,7 @@ async function setup(hold = false) {
 	});
 	await engine.check();
 
-	return { engine, fetched, fd, aborted, file: dlPath(t.paths, "fd", ASSET) };
+	return { engine, fetched, fd, aborted, file: dlPath(t.paths, "fd", asset) };
 }
 
 test("a release app behind a slow one downloads while it works, waits marked, and skips its download at its turn", async () => {
@@ -162,6 +165,22 @@ test("a release app behind a slow one downloads while it works, waits marked, an
 		["fd", "updated"],
 	]);
 	expect(engine.snapshot().apps.find((a) => a.key === "fd")?.downloaded).toBeUndefined();
+});
+
+test("a CUDA build the NVIDIA driver is too old for is never fetched ahead, and is refused at its turn", async () => {
+	mkdirSync(join(t.dir, "proc/driver/nvidia"), { recursive: true });
+	writeFileSync(
+		join(t.dir, "proc/driver/nvidia/version"),
+		"NVRM version: NVIDIA UNIX x86_64 Kernel Module  470.82.01  Tue Oct 26 2021\n",
+	);
+	const { engine, fetched } = await setup(false, "fd-v10.5.2-cuda-12.4-x86_64-unknown-linux-gnu.tar.gz");
+	expect(await engine.install(["slow", "fd"])).toEqual({ started: true });
+	await engine.idle();
+	expect(fetched).toEqual([]);
+	expect(engine.snapshot().run.results.map((r) => [r.key, r.result])).toEqual([
+		["slow", "updated"],
+		["fd", "failed"],
+	]);
 });
 
 test("Stop while the first app works stops the early download, deletes its file, and the row is ready", async () => {
