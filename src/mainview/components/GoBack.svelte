@@ -13,23 +13,47 @@
 	let notes = $state<Array<string>>([]);
 	const busy = $derived(model.run.phase === "installing" || model.run.phase === "checking");
 
-	/** Asks for the plan when it opens; every app that has a way back starts ticked. A request that timed out closes it. */
-	async function load() {
+	/**
+	 * Asks for the plan. Every app with a way back is ticked, except one the person unticked in the plan shown before:
+	 * a plan worked out again keeps their choices. A first request that timed out closes it; a later one keeps the plan.
+	 */
+	async function load(live: () => boolean) {
 		const res = await model.send("goBackPlan", { runId });
 
+		if (!live()) {
+			return;
+		}
+
 		if (res === null) {
-			onclose();
+			if (items === null) {
+				onclose();
+			}
 
 			return;
 		}
 
+		const unticked = new Set((items ?? []).filter((a) => a.route !== "none" && !ticked.includes(a.key)).map((a) => a.key));
 		items = res.apps;
-		ticked = res.apps.filter((a) => a.route !== "none").map((a) => a.key);
+		ticked = res.apps.filter((a) => a.route !== "none" && !unticked.has(a.key)).map((a) => a.key);
 	}
 
-	// Once, when the plan opens: nothing load reads may ask again and reset what the person unticked.
+	/** The version installed of every app, as one string, so the plan wakes when one changes and not on every app event. */
+	const installed = $derived(model.apps.map((a) => `${a.key} ${a.installed}`).join("\n"));
+
+	// The plan is worked out from history and what is installed now. A run that ends, or a restore or Go back here or in
+	// another tab, changes one of them, so it is asked again, never while a run is on. An older answer is dropped.
 	$effect(() => {
-		void untrack(load);
+		void model.history;
+		void installed;
+
+		if (busy) {
+			return;
+		}
+
+		let live = true;
+		void untrack(() => load(() => live));
+
+		return () => (live = false);
 	});
 
 	/** The row's route line: how it comes back, or why it cannot, in the forge's words when it gave some. */

@@ -105,4 +105,18 @@ test("an app that cannot go back right now says why, and the rest still go", asy
 		"Ghostty Terminal: Close Ghostty Terminal first: its settings go back with this restore, and it could write over them when it quits.",
 	);
 	await expect(plan).toBeVisible();
+	// The plan is worked out again: Ghostty is still there and ticked, and the apps unticked here stay unticked.
+	await expect(page.getByTestId("go-back-tick-ghostty")).toBeChecked();
+	await expect(page.getByTestId("go-back-tick-starship")).not.toBeChecked();
+});
+
+test("an app put back from another tab leaves the open plan, and the person's unticks stay", async ({ page }) => {
+	await openPlan(page);
+	await page.getByTestId("go-back-tick-yazi").uncheck();
+	await expect(app(page, "fzf")).toHaveCount(1);
+	await page.evaluate(() => globalThis.upkeepElsewhere?.restore({ key: "fzf", version: "0.67.0" }));
+	await expect(app(page, "fzf")).toHaveCount(0);
+	await expect(page.getByTestId("go-back-app")).toHaveCount(6);
+	await expect(page.getByTestId("go-back-tick-yazi")).not.toBeChecked();
+	await expect(page.getByTestId("go-back-tick-starship")).toBeChecked();
 });

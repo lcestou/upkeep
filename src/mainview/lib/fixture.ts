@@ -650,6 +650,8 @@ declare global {
 	var upkeepSysOps: Array<string> | undefined;
 	var upkeepFlood: ((lines: number) => Promise<void>) | undefined;
 	var upkeepCopied: string | undefined;
+	/** The fixture's own request handlers, for a spec to make a change as another browser tab would. */
+	var upkeepElsewhere: RequestHandlers | undefined;
 }
 
 /** How each built row's scripted run ends in the built variant: the starred sentences of plan 5 E. */
@@ -2687,6 +2689,8 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 			return { path: PICKED };
 		},
 	};
+
+	globalThis.upkeepElsewhere = handlers;
 
 	return {
 		browser: opts.browser === true ? true : undefined,
