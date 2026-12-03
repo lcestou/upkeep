@@ -21,35 +21,29 @@
 
 	/**
 	 * Hides Select all and none while the count and they do not fit the bar's start; the list's head tick and Ctrl+A still
-	 * select. Their width is taken only while they show, so hiding them never feeds the next measure; a language changed
-	 * while they are hidden keeps the old width until the window is resized.
+	 * select. Hidden, they keep their size out of the flow, so a new language or count is measured either way. The
+	 * attachment only writes tight: reading state here would rerun it on every write.
 	 */
 	function fit(node: HTMLElement) {
 		const label = node.querySelector<HTMLElement>(".count");
 		const links = node.querySelector<HTMLElement>(".links");
-		let need = 0;
-		// Kept here, not read from tight: reading state in an attachment would rerun it on every write.
-		let hidden = false;
 
 		const update = () => {
 			if (!label || !links) {
 				return;
 			}
 
-			if (!hidden) {
-				need = links.offsetWidth;
-			}
-
 			const gap = Number.parseFloat(getComputedStyle(node).columnGap) || 0;
-			hidden = need > 0 && label.offsetWidth + gap + need > node.clientWidth;
-			tight = hidden;
+			const need = links.offsetWidth;
+			tight = need > 0 && label.offsetWidth + gap + need > node.clientWidth;
 		};
 
 		const ro = new ResizeObserver(update);
-		ro.observe(node);
 
-		if (label) {
-			ro.observe(label);
+		for (const el of [node, label, links]) {
+			if (el) {
+				ro.observe(el);
+			}
 		}
 
 		update();
@@ -117,8 +111,10 @@
 		display: flex;
 		gap: var(--s2);
 	}
+	/* Out of sight and out of the flow, yet still measured; hidden this way they take no focus and no clicks. */
 	.links.tight {
-		display: none;
+		position: absolute;
+		visibility: hidden;
 	}
 	/* Narrow (a phone's browser): the count alone; Select all and none are the tick at the head of the list. */
 	@media (max-width: 759px) {

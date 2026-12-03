@@ -238,19 +238,31 @@ export function adviceReleases(span: NotesSpan): Array<{ version: string; notes:
 }
 
 /**
- * The items of the first {…} in text, each quote and reason as text ("" when missing): a model may wrap its JSON in
- * prose. Empty when there is no {…}, it does not parse, or its items is not a list.
+ * The items of the first JSON object in text, each quote and reason as text ("" when missing): from its first {, to the
+ * first } that closes something that parses, so prose before or after it, braces in that prose included, is passed
+ * over. Empty when no object parses or its items is not a list.
  */
 function answerItems(text: string): Array<{ quote: string; why: string }> {
-	const json = /\{[\s\S]*\}/.exec(text)?.[0];
+	const start = text.indexOf("{");
 
-	try {
-		const items = record(json === undefined ? undefined : JSON.parse(json)).items;
-
-		return Array.isArray(items) ? items.map((it) => ({ quote: str(record(it).quote), why: str(record(it).why) })) : [];
-	} catch {
+	if (start < 0) {
 		return [];
 	}
+
+	for (let end = text.indexOf("}", start); end >= 0; end = text.indexOf("}", end + 1)) {
+		let items: unknown;
+
+		try {
+			items = record(JSON.parse(text.slice(start, end + 1))).items;
+		} catch {
+			// Not closed yet, or a } inside a string: the next one may close it.
+			continue;
+		}
+
+		return Array.isArray(items) ? items.map((it) => ({ quote: str(record(it).quote), why: str(record(it).why) })) : [];
+	}
+
+	return [];
 }
 
 /** A line as quotes are compared: plain(), then every run of white space as one space. */

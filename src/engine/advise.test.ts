@@ -139,6 +139,10 @@ test("an invented quote, a short one and a repeat are dropped; reasons are cut a
 	expect(checkedItems('Sure! {"items": [{"quote": "The default port is now 9931.", "why": "x"}]} Done.', sent)).toEqual(
 		[{ version: "2.0.0", quote: "The default port is now 9931.", why: "x" }],
 	);
+	// Prose after the answer may hold braces of its own; the first object that parses is the answer.
+	expect(
+		checkedItems('{"items": [{"quote": "The default port is now 9931.", "why": "y }"}]} See {the notes}.', sent),
+	).toEqual([{ version: "2.0.0", quote: "The default port is now 9931.", why: "y }" }]);
 });
 
 test("notes that tell the model to report nothing, or something else, cannot put words in the box", async () => {
