@@ -411,3 +411,34 @@ test("an empty notice address in a file names none: the import keeps this machin
 		t.cleanup();
 	}
 });
+
+test("an import forgets the security look, probation and restart of an app it drops, and keeps a matching app's", () => {
+	const t = tempHome("transfer-per-install");
+
+	try {
+		const seed = join(t.dir, "seed.toml");
+		writeFileSync(seed, "");
+
+		const table = (key: string) =>
+			`[apps.${key}]\nname = "${key}"\nkind = "file"\nrepo = "o/${key}"\nasset = "${key}-linux"\ndest = "~/.local/bin/${key}"\n`;
+
+		mkdirSync(t.paths.config, { recursive: true });
+		writeFileSync(join(t.paths.config, "apps.toml"), `${table("t")}\n${table("gone")}`);
+		const watch = { at: "2026-12-01T00:00:00Z", from: "1.0", to: "1.1", restarts: {}, failed: [], misses: 0 };
+		updateState(t.paths, (s) => {
+			for (const k of ["t", "gone"]) {
+				s.security[k] = { latest: "1.2", installed: "1.1", fix: null, complete: true };
+				s.probation[k] = watch;
+				s.restart[k] = "1.1";
+			}
+		});
+		const doc = { ...exportSetup(t.paths, seed, new Date()), apps: table("t") };
+		expect(importSetup(t.paths, seed, JSON.stringify(doc), new Date(), true).ok).toBe(true);
+		const s = loadState(t.paths);
+		expect(Object.keys(s.security)).toEqual(["t"]);
+		expect(Object.keys(s.probation)).toEqual(["t"]);
+		expect(Object.keys(s.restart)).toEqual(["t"]);
+	} finally {
+		t.cleanup();
+	}
+});
