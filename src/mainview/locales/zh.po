@@ -2992,6 +2992,7 @@ msgstr "此文件中的应用会在这台电脑上运行以下命令。只有在
 
 #: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
+#: src/mainview/lib/copy.ts
 msgid "Cancel"
 msgstr "取消"
 
@@ -3752,6 +3753,63 @@ msgstr "正在询问 {0}…"
 #: src/mainview/lib/copy.ts
 msgid "Read the newest {0} of {1} releases."
 msgstr "已阅读 {1} 个版本中最新的 {0} 个。"
+
+msgid "Go back to before this run…"
+msgstr "回到此次运行之前…"
+
+#: src/mainview/lib/copy.ts
+msgid "Working out what to put back…"
+msgstr "正在确定要还原的内容…"
+
+#: src/mainview/lib/copy.ts
+msgid "Each ticked app goes back to the version it had just before this run."
+msgstr "每个勾选的应用都会回到此次运行之前的版本。"
+
+#: src/mainview/lib/copy.ts
+msgid "Every app is already at the version it had before this run."
+msgstr "所有应用都已是此次运行之前的版本。"
+
+#: src/mainview/lib/copy.ts
+msgid "From the kept copy"
+msgstr "从保留的副本"
+
+#: src/mainview/lib/copy.ts
+msgid "Runs its restore command"
+msgstr "运行其还原命令"
+
+#: src/mainview/lib/copy.ts
+msgid "Its settings stay as they are now."
+msgstr "其设置保持现状。"
+
+#: src/mainview/lib/copy.ts
+msgid "Go back"
+msgstr "回退"
+
+#: src/mainview/lib/copy.ts
+msgid "No longer in your list"
+msgstr "已不在你的列表中"
+
+#: src/mainview/lib/copy.ts
+msgid "Not installed before this run"
+msgstr "此次运行之前未安装"
+
+#: src/mainview/lib/copy.ts
+msgid "No kept copy of this version, and no way to fetch it again"
+msgstr "没有此版本的保留副本，也无法重新获取"
+
+#: src/mainview/lib/copy.ts
+msgid "This version is no longer among its releases"
+msgstr "此版本已不在其发布列表中"
+
+#. 0: v
+#: src/mainview/lib/copy.ts
+msgid "Downloads {0} again"
+msgstr "重新下载 {0}"
+
+#. 0: from; 1: to
+#: src/mainview/lib/copy.ts
+msgid "{0} to {1}"
+msgstr "{0} 改为 {1}"
 
 #. 0: v0; 1: v1; 2: v2
 #: src/mainview/lib/engine-text.ts

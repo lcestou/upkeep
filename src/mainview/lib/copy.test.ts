@@ -29,6 +29,10 @@ import {
 	CLEAN,
 	heldAt,
 	installVersionLabel,
+	GO_BACK,
+	goBackDownload,
+	goBackProblem,
+	goBackVersions,
 	copiesLine,
 	deleteLabel,
 	finalLine,
@@ -529,4 +533,29 @@ test("the notes reader's words: every Settings line, every reason Test gives, an
 	expect(readerHeading("m")).toBe("May need action (read by m)");
 	expect(readerWaiting("m")).toBe("Asking m…");
 	expect(readerReadOf(2, 5)).toBe("Read the newest 2 of 5 releases.");
+});
+
+test("Go back's plan words say how each app comes back, and why one cannot", () => {
+	expect(goBackDownload("5.1.3")).toBe("Downloads 5.1.3 again");
+	expect(goBackVersions("5.2.0", "5.1.3")).toBe("5.2.0 to 5.1.3");
+	expect(goBackProblem("Zen", "Close Zen first.")).toBe("Zen: Close Zen first.");
+	expect([GO_BACK.open, GO_BACK.loading, GO_BACK.intro, GO_BACK.nothing, GO_BACK.run, GO_BACK.cancel]).toEqual([
+		"Go back to before this run…",
+		"Working out what to put back…",
+		"Each ticked app goes back to the version it had just before this run.",
+		"Every app is already at the version it had before this run.",
+		"Go back",
+		"Cancel",
+	]);
+	expect([GO_BACK.point, GO_BACK.command, GO_BACK.settings]).toEqual([
+		"From the kept copy",
+		"Runs its restore command",
+		"Its settings stay as they are now.",
+	]);
+	expect([GO_BACK.why.gone, GO_BACK.why.new, GO_BACK.why.noWay, GO_BACK.why.notListed]).toEqual([
+		"No longer in your list",
+		"Not installed before this run",
+		"No kept copy of this version, and no way to fetch it again",
+		"This version is no longer among its releases",
+	]);
 });

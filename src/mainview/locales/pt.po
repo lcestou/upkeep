@@ -3034,6 +3034,7 @@ msgstr "Este arquivo tem apps que executam estes comandos neste computador. Impo
 
 #: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
+#: src/mainview/lib/copy.ts
 msgid "Cancel"
 msgstr "Cancelar"
 
@@ -3804,6 +3805,63 @@ msgstr "Perguntando a {0}…"
 #: src/mainview/lib/copy.ts
 msgid "Read the newest {0} of {1} releases."
 msgstr "Lidas as {0} mais recentes de {1} versões."
+
+msgid "Go back to before this run…"
+msgstr "Voltar ao estado antes desta execução…"
+
+#: src/mainview/lib/copy.ts
+msgid "Working out what to put back…"
+msgstr "Calculando o que restaurar…"
+
+#: src/mainview/lib/copy.ts
+msgid "Each ticked app goes back to the version it had just before this run."
+msgstr "Cada app marcado volta à versão que tinha logo antes desta execução."
+
+#: src/mainview/lib/copy.ts
+msgid "Every app is already at the version it had before this run."
+msgstr "Todos os apps já estão na versão de antes desta execução."
+
+#: src/mainview/lib/copy.ts
+msgid "From the kept copy"
+msgstr "Da cópia guardada"
+
+#: src/mainview/lib/copy.ts
+msgid "Runs its restore command"
+msgstr "Executa o comando de restauração dele"
+
+#: src/mainview/lib/copy.ts
+msgid "Its settings stay as they are now."
+msgstr "As configurações dele ficam como estão agora."
+
+#: src/mainview/lib/copy.ts
+msgid "Go back"
+msgstr "Voltar"
+
+#: src/mainview/lib/copy.ts
+msgid "No longer in your list"
+msgstr "Não está mais na sua lista"
+
+#: src/mainview/lib/copy.ts
+msgid "Not installed before this run"
+msgstr "Não estava instalado antes desta execução"
+
+#: src/mainview/lib/copy.ts
+msgid "No kept copy of this version, and no way to fetch it again"
+msgstr "Não há cópia guardada desta versão nem como baixá-la de novo"
+
+#: src/mainview/lib/copy.ts
+msgid "This version is no longer among its releases"
+msgstr "Esta versão não está mais entre os lançamentos dele"
+
+#. 0: v
+#: src/mainview/lib/copy.ts
+msgid "Downloads {0} again"
+msgstr "Baixa {0} de novo"
+
+#. 0: from; 1: to
+#: src/mainview/lib/copy.ts
+msgid "{0} to {1}"
+msgstr "{0} para {1}"
 
 #. 0: v0; 1: v1; 2: v2
 #: src/mainview/lib/engine-text.ts

@@ -172,6 +172,8 @@ test("the requests answer from the engine, and refuse what the engine refuses", 
 	expect(await r.setModelKey({ key: null })).toEqual({ ok: true, kept: false });
 	expect(await r.modelTest({ address: "ftp://x" })).toEqual({ ok: false, problem: "address" });
 	expect(await r.installVersion({ key: "nope", tag: "v1" })).toMatchObject({ started: false });
+	expect(await r.goBackPlan({ runId: "nope" })).toEqual({ apps: [] });
+	expect(await r.goBack({ runId: "nope", keys: ["tool"] })).toEqual({ started: false, problems: [] });
 	// A login entry that cannot be written does not lose the setting.
 	expect((await r.setSettings({ keepBackups: 3 })).keepBackups).toBe(3);
 	expect(await r.history({ limit: 5 })).toEqual([]);

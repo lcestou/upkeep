@@ -28,6 +28,8 @@ export const REQUEST_PLACE = {
 	readerState: "browser",
 	setModelKey: "browser",
 	installVersion: "browser",
+	goBackPlan: "browser",
+	goBack: "browser",
 	token: "browser",
 	webhook: "browser",
 	setWebhook: "browser",

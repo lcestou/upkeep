@@ -24,6 +24,21 @@ Closing the window while Upkeep has a tray icon closes it for real: the window a
 
 While a run installs, the footer shows **Stop after this one**: the app being installed runs to its end and the rest go back to ready. Once pressed, **Stop now** appears beside it. Stop now puts the app being installed back the way it was and ends the run there; the button reads "Stopping Zen Browser…" until it is done. A row whose step has printed nothing for two minutes says so ("No output for 3 min. It stops on its own in 7 min.") and carries its own Stop now. A stopped app reads Stopped, with what was put back, and History shows it as Stopped by you. What Stop now cuts and what it waits for is in [What an install does](how-an-install-works.md#stop-now).
 
+## Going back to before a run
+
+Each run in History that changed an app's version has **Go back to before this run…** on its heading. It opens a plan under the heading, and nothing changes until you press **Go back** there.
+
+The plan lists every app whose version changed in that run or in any run since, with the version it has now and the version it had just before that run. An app updated on Tuesday and again on Friday goes back past both when you pick Tuesday's run. Failed, rolled back and stopped rows changed nothing and do not count. Each app comes back the best way it has:
+
+- **From the kept copy**: a restore point of that version is still kept. Its settings come back too when the app's table lists them in `keep_with_restore`.
+- **Runs its restore command**: an app that updates itself and has a `restore` command in its table. Upkeep fills the command in for that version, so it does not need a kept copy.
+- **Downloads 5.1.3 again**: an app installed from GitHub, GitLab or Codeberg releases, when the release still has a file the table installs. This is the same install as picking the version under Other versions.
+- **Can't go back**, with the reason: the app is no longer in your list, it was first installed in that run, the release is gone, or it has no kept copy and no way to fetch the version again (a source build whose restore point was pruned, an app with neither a release list nor a restore command).
+
+"Its settings stay as they are now." under an app means only the program goes back. An older version that cannot read settings a newer one wrote may need them reset by hand.
+
+Every app that has a way back starts ticked; untick the ones to leave. Go back puts the kept copies and restore commands back first, one at a time, then installs the downloads as one usual run. Each step takes its own restore point and writes its own History rows, so going back can itself be undone from its own heading. An app that cannot go back at that moment, for example one that is running while its settings would come back, says why in the plan and the others still go. A downloaded older version skips the newer one until a newer release comes out, as Other versions does.
+
 ## Release notes
 
 An app's pane shows what changed in the release on offer. When the app comes from GitHub, GitLab or Codeberg releases and the installed version is more than one release behind, it shows the notes of every release after the installed one up to the latest, newest first, each under its version. Upkeep asks the forge for that list when the pane opens, and once during a check when an app has a new latest to look over for a security fix (below); an unchanged list is read from its cache. The list holds the forge's ten newest releases and about 40,000 characters of notes; past either, the pane says that older releases are not shown, and the release page has them all. Source builds show their commits instead, and an app updated by its own command keeps the notes it showed before.

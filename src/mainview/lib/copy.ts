@@ -2122,3 +2122,57 @@ export const readerWaiting = (model: string) => `Asking ${model}…`;
 
 /** When the model read fewer releases than the span holds. */
 export const readerReadOf = (read: number, of: number) => `Read the newest ${read} of ${of} releases.`;
+
+/** History's Go back to before a run: the heading's button, the plan under it and why an app cannot go back. */
+export const GO_BACK = {
+	get open() {
+		return "Go back to before this run…";
+	},
+	get loading() {
+		return "Working out what to put back…";
+	},
+	get intro() {
+		return "Each ticked app goes back to the version it had just before this run.";
+	},
+	get nothing() {
+		return "Every app is already at the version it had before this run.";
+	},
+	get point() {
+		return "From the kept copy";
+	},
+	get command() {
+		return "Runs its restore command";
+	},
+	get settings() {
+		return "Its settings stay as they are now.";
+	},
+	get run() {
+		return "Go back";
+	},
+	get cancel() {
+		return "Cancel";
+	},
+	why: {
+		get gone() {
+			return "No longer in your list";
+		},
+		get new() {
+			return "Not installed before this run";
+		},
+		get noWay() {
+			return "No kept copy of this version, and no way to fetch it again";
+		},
+		get notListed() {
+			return "This version is no longer among its releases";
+		},
+	},
+};
+
+/** A plan row's route when the release is fetched again; the version is the one it goes back to. */
+export const goBackDownload = (v: string) => `Downloads ${v} again`;
+
+/** A plan row's versions: what is installed now, then what it goes back to. */
+export const goBackVersions = (from: string, to: string) => `${from} to ${to}`;
+
+/** An app the plan could not put back while the rest went ahead; the reason is the engine's sentence, already in the language shown. */
+export const goBackProblem = (name: string, detail: string) => `${name}: ${detail}`;

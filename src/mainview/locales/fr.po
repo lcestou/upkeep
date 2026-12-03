@@ -3034,6 +3034,7 @@ msgstr "Ce fichier contient des applications qui lancent ces commandes sur cet o
 
 #: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
+#: src/mainview/lib/copy.ts
 msgid "Cancel"
 msgstr "Annuler"
 
@@ -3804,6 +3805,63 @@ msgstr "Question à {0}…"
 #: src/mainview/lib/copy.ts
 msgid "Read the newest {0} of {1} releases."
 msgstr "Lu les {0} plus récentes sur {1} versions."
+
+msgid "Go back to before this run…"
+msgstr "Revenir à avant cette exécution…"
+
+#: src/mainview/lib/copy.ts
+msgid "Working out what to put back…"
+msgstr "Calcul de ce qui sera remis…"
+
+#: src/mainview/lib/copy.ts
+msgid "Each ticked app goes back to the version it had just before this run."
+msgstr "Chaque application cochée revient à la version qu’elle avait juste avant cette exécution."
+
+#: src/mainview/lib/copy.ts
+msgid "Every app is already at the version it had before this run."
+msgstr "Chaque application est déjà à la version d’avant cette exécution."
+
+#: src/mainview/lib/copy.ts
+msgid "From the kept copy"
+msgstr "Depuis la copie conservée"
+
+#: src/mainview/lib/copy.ts
+msgid "Runs its restore command"
+msgstr "Lance sa commande de restauration"
+
+#: src/mainview/lib/copy.ts
+msgid "Its settings stay as they are now."
+msgstr "Ses réglages restent tels qu’ils sont maintenant."
+
+#: src/mainview/lib/copy.ts
+msgid "Go back"
+msgstr "Revenir"
+
+#: src/mainview/lib/copy.ts
+msgid "No longer in your list"
+msgstr "N’est plus dans votre liste"
+
+#: src/mainview/lib/copy.ts
+msgid "Not installed before this run"
+msgstr "Pas installée avant cette exécution"
+
+#: src/mainview/lib/copy.ts
+msgid "No kept copy of this version, and no way to fetch it again"
+msgstr "Aucune copie conservée de cette version, et aucun moyen de la récupérer"
+
+#: src/mainview/lib/copy.ts
+msgid "This version is no longer among its releases"
+msgstr "Cette version ne figure plus parmi ses publications"
+
+#. 0: v
+#: src/mainview/lib/copy.ts
+msgid "Downloads {0} again"
+msgstr "Retélécharge {0}"
+
+#. 0: from; 1: to
+#: src/mainview/lib/copy.ts
+msgid "{0} to {1}"
+msgstr "{0} vers {1}"
 
 #. 0: v0; 1: v1; 2: v2
 #: src/mainview/lib/engine-text.ts
