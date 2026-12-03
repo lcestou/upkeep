@@ -56,6 +56,7 @@ import {
 } from "./kinds/release";
 import { canFetchEarly, createAhead } from "./ahead";
 import type { Ahead } from "./ahead";
+import { gpuMismatch } from "./preflight";
 import { recoverTree, restoreBuilt } from "./kinds/built";
 import { guardRepo } from "./repoid";
 import { checkSource, installSource } from "./kinds/source";
@@ -1429,9 +1430,20 @@ export function createEngine(deps: EngineDeps): Engine {
 		const at = queue.findIndex((s) => s.key === run.currentKey);
 		ahead.plan(
 			queue.slice(at + 1).flatMap((s) => {
-				const asset = targets.get(s.key)?.asset;
+				const target = targets.get(s.key);
+				const asset = target?.asset;
 
-				return canFetchEarly(s, asset) ? [{ key: s.key, asset, file: dlPath(paths, s.key, asset.name) }] : [];
+				// A build its turn will refuse by name (a CUDA or ROCm build this machine cannot run) is not fetched ahead.
+				const refused = (name: string) =>
+					gpuMismatch(
+						{ name: s.name, version: target?.version ?? "" },
+						{ ...kindCtx(s.key), log: () => {} },
+						{ name },
+					) !== null;
+
+				return canFetchEarly(s, asset) && !refused(asset.name)
+					? [{ key: s.key, asset, file: dlPath(paths, s.key, asset.name) }]
+					: [];
 			}),
 		);
 	}
