@@ -285,7 +285,7 @@ const EXTRA_SWITCHES = ["system", "systemInstall", "snapshotBeforeSystem", "clea
  * Each setting and extra the import would turn on that is off on this machine, judged on the values as they would
  * land (through the same clamps), so a value the clamp throws away never counts. Turning something off, or changing
  * a neutral choice (language, frame, hardware acceleration, check interval, restore points to keep), is not listed:
- * it starts nothing.
+ * it starts nothing. The notes reader on here and sent to another address counts as turned on.
  */
 function switchesOn(
 	paths: Paths,
@@ -295,7 +295,12 @@ function switchesOn(
 	const now = loadState(paths).settings;
 	// SAFETY: clampSettings reads every field by its own checks; a wrong value takes its default.
 	const next = clampSettings({ ...now, ...(settings as Partial<Settings>) });
-	const on: Array<ImportSwitch> = SETTING_SWITCHES.filter((k) => next[k] && !now[k]);
+
+	// The notes reader already on but sent to another server counts as turned on: notes would go somewhere new.
+	const moved = (k: (typeof SETTING_SWITCHES)[number]) =>
+		k === "notesReader" && next.notesReaderAddress !== now.notesReaderAddress;
+
+	const on: Array<ImportSwitch> = SETTING_SWITCHES.filter((k) => next[k] && (!now[k] || moved(k)));
 
 	if (extras === null) {
 		return on;

@@ -162,3 +162,16 @@ test("an open pane keeps the reader's answer on screen when a setting changes el
 	await page.evaluate(() => globalThis.upkeepAsTab?.setSettings({ notesReader: false }));
 	await expect(pane.getByTestId("notes-reader")).toHaveCount(0);
 });
+
+test("a setting changed elsewhere does not ask the model again, even after it found nothing", async ({ page }) => {
+	await load(page, "fixture&reader=fail");
+	await page.getByTestId("open-zen").click();
+	const pane = page.getByTestId("detail-zen");
+	await expect(pane.getByTestId("notes-reader-waiting")).toHaveText("Asking qwen3-8b…");
+	await expect(pane.getByTestId("notes-reader-waiting")).toHaveCount(0);
+	await page.evaluate(() => globalThis.upkeepAsTab?.setSettings({ notify: false }));
+	await page.waitForTimeout(300);
+	await expect(pane.getByTestId("notes-reader-waiting")).toHaveCount(0);
+	const asks = await page.evaluate(() => (globalThis.upkeepOps ?? []).filter((o) => o === "advice zen").length);
+	expect(asks).toBe(1);
+});

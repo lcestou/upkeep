@@ -158,9 +158,12 @@ import type { Inline } from '../lib/notes';
 	/** The span, language, address and model the shown advice was asked with; not state, only compared. */
 	let adviceFor: Array<unknown> = [];
 
+	/** Counts questions asked; an answer is shown only while its question is still the last one. */
+	let asked = 0;
+
 	$effect(() => {
-		// Replaced by every meta event, which a key kept or forgotten in another tab sends too: the pane asks again, and
-		// the engine answers an unchanged question from memory.
+		// Replaced by every meta event (a run's end, any setting): only a changed question is asked again, so an open pane
+		// never calls the model over a setting it does not read. A key changed elsewhere is used from the next open.
 		const s = model.settings;
 		const code = language.code;
 
@@ -168,36 +171,34 @@ import type { Inline } from '../lib/notes';
 			advice = null;
 			adviceWaiting = false;
 			adviceFor = [];
+			asked++;
 
 			return;
 		}
 
 		const question = [span, code, s.notesReaderAddress, s.notesReaderModel];
 
-		// The same question asked again keeps its answer on screen until the new one comes, so a finished check never
-		// blinks the box out; another question clears it at once.
-		if (question.some((x, i) => x !== adviceFor[i])) {
-			advice = null;
+		if (question.every((x, i) => x === adviceFor[i])) {
+			return;
 		}
 
+		advice = null;
 		adviceFor = question;
-		adviceWaiting = untrack(() => advice === null);
+		adviceWaiting = true;
 		const key = untrack(() => app.key);
-		let live = true;
+		const mine = ++asked;
 
-		/** Shows what the model found while this effect is still current; nothing found or no answer shows nothing. */
+		/** Shows what the model found while its question is still the last one; nothing found or no answer shows nothing. */
 		async function loadAdvice() {
 			const res = await model.send("notesAdvice", { key, language: code });
 
-			if (live) {
+			if (mine === asked) {
 				adviceWaiting = false;
 				advice = res ?? null;
 			}
 		}
 
 		void loadAdvice();
-
-		return () => (live = false);
 	});
 
 	// One release alone is the latest's notes, unless older ones were left out: then the pane says so under it.

@@ -187,12 +187,16 @@ async function modelNames(res: Response): Promise<Array<string>> {
 	}
 }
 
-/** The message text of a chat answer's first choice ("" when it has none), or null when the body is not JSON. */
-async function answerText(res: Response): Promise<string | null> {
+/**
+ * The message text of a chat answer's first choice ("" when it has none) and whether the model ran out of tokens
+ * (finish_reason "length"), or null when the body is not JSON.
+ */
+async function answerText(res: Response): Promise<{ text: string; cut: boolean } | null> {
 	try {
 		const choices = record(await res.json()).choices;
+		const first = record(Array.isArray(choices) ? choices[0] : undefined);
 
-		return str(record(record(Array.isArray(choices) ? choices[0] : undefined).message).content);
+		return { text: str(record(first.message).content), cut: first.finish_reason === "length" };
 	} catch {
 		return null;
 	}
@@ -213,13 +217,13 @@ export function adviceSystem(language: string): string {
 
 /**
  * The releases sent, newest first: joined until the next would pass ADVICE_CHARS, always at least the newest, whose
- * notes are cut at ADVICE_CHARS. A span lists oldest first, so it is read from its end.
+ * notes are cut at ADVICE_CHARS. A span already lists newest first (notesSpan).
  */
 export function adviceReleases(span: NotesSpan): Array<{ version: string; notes: string }> {
 	const out: Array<{ version: string; notes: string }> = [];
 	let size = 0;
 
-	for (const r of span.releases.toReversed()) {
+	for (const r of span.releases) {
 		const notes = r.notes.slice(0, ADVICE_CHARS);
 
 		if (out.length > 0 && size + notes.length > ADVICE_CHARS) {
@@ -353,7 +357,14 @@ export async function askModel(
 		return null;
 	}
 
-	const items = checkedItems(content, sent);
+	// A model that reasons first can spend the whole budget before it answers; what it wrote is cut, so none of it shows.
+	if (content.cut) {
+		log("notes reader: the model ran out of tokens before it finished");
+
+		return null;
+	}
+
+	const items = checkedItems(content.text, sent);
 
 	return items.length === 0 ? null : { model: ask.model.trim(), read: sent.length, of: span.releases.length, items };
 }

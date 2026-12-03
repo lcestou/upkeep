@@ -2069,6 +2069,7 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 				: ZEN_SPAN;
 		},
 		notesAdvice: async ({ key }) => {
+			globalThis.upkeepOps?.push(`advice ${key}`);
 			// Long enough for the waiting line to be seen; the notes are already on screen.
 			await sleep(800);
 

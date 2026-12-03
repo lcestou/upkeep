@@ -198,10 +198,15 @@ test("a refused key, no answer in time, a cut answer or an unusable setup shows 
 	expect(await askModel(span, ASK, hang, log, 20)).toBeNull();
 	// The answer stopped at the token budget: its JSON is cut, so nothing passes.
 	expect(await askModel(span, ASK, server(() => answer('{"items": [{"quote": "The default po')).fetch, log)).toBeNull();
+	// A server that marks the answer cut (finish_reason "length") is not read, and the log says why.
+	const whole = JSON.stringify({ items: [{ quote: "The default port is now 9931.", why: "" }] });
+	const cut = () => Response.json({ choices: [{ message: { content: whole }, finish_reason: "length" }] });
+	expect(await askModel(span, ASK, server(cut).fetch, log)).toBeNull();
 	expect(await askModel(span, ASK, server(() => new Response("not json")).fetch, log)).toBeNull();
 	expect(logged).toEqual([
 		"notes reader: answered 401",
 		"notes reader: no answer",
+		"notes reader: the model ran out of tokens before it finished",
 		"notes reader: answer was not JSON",
 	]);
 	// Nothing is sent with no release, no model or an address that cannot be used.
@@ -227,9 +232,9 @@ test("releases are joined newest first up to the budget, the newest always sent 
 		more: false,
 	});
 
-	// A span lists oldest first.
-	expect(adviceReleases(span(r("1", 5000), r("2", 4000), r("3", 6000))).map((x) => x.version)).toEqual(["3", "2"]);
-	const big = adviceReleases(span(r("1", 10), r("2", 30_000)));
+	// A span lists newest first, as notesSpan builds it.
+	expect(adviceReleases(span(r("3", 6000), r("2", 4000), r("1", 5000))).map((x) => x.version)).toEqual(["3", "2"]);
+	const big = adviceReleases(span(r("2", 30_000), r("1", 10)));
 	expect(big.map((x) => [x.version, x.notes.length])).toEqual([["2", ADVICE_CHARS]]);
 	expect(adviceReleases(span())).toEqual([]);
 });
@@ -237,8 +242,8 @@ test("releases are joined newest first up to the budget, the newest always sent 
 test("the answer says how many releases were read when fewer than the span holds", async () => {
 	const span: NotesSpan = {
 		releases: [
-			{ version: "1.0.0", tag: "v1", publishedAt: "", notes: "x".repeat(ADVICE_CHARS) },
 			{ version: "2.0.0", tag: "v2", publishedAt: "", notes: "- The default port is now 9931." },
+			{ version: "1.0.0", tag: "v1", publishedAt: "", notes: "x".repeat(ADVICE_CHARS) },
 		],
 		breaking: [],
 		older: 0,
