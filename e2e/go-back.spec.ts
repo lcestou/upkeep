@@ -114,7 +114,7 @@ test("an app put back from another tab leaves the open plan, and the person's un
 	await openPlan(page);
 	await page.getByTestId("go-back-tick-yazi").uncheck();
 	await expect(app(page, "fzf")).toHaveCount(1);
-	await page.evaluate(() => globalThis.upkeepElsewhere?.restore({ key: "fzf", version: "0.67.0" }));
+	await page.evaluate(() => globalThis.upkeepAsTab?.restore({ key: "fzf", version: "0.67.0" }));
 	await expect(app(page, "fzf")).toHaveCount(0);
 	await expect(page.getByTestId("go-back-app")).toHaveCount(6);
 	await expect(page.getByTestId("go-back-tick-yazi")).not.toBeChecked();
