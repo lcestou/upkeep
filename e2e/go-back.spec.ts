@@ -58,6 +58,11 @@ test("the plan lists each app with its versions, how it comes back and what stay
 		"No kept copy of this version, and no way to fetch it again",
 	);
 	await expect(page.getByTestId("go-back-tick-claude")).toBeDisabled();
+	// Each tick is described by how its app comes back, and whether its settings stay, for a screen reader.
+	await expect(page.getByTestId("go-back-tick-starship")).toHaveAccessibleDescription(
+		"Downloads 1.23.0 again Its settings stay as they are now.",
+	);
+	await expect(page.getByTestId("go-back-tick-ghostty")).toHaveAccessibleDescription("From the kept copy");
 	await expect(page.getByTestId("go-back-tick-claude")).not.toBeChecked();
 
 	await expect(page.getByTestId("go-back-run")).toHaveText("Go back");

@@ -116,6 +116,9 @@
 							value={a.key}
 							bind:group={ticked}
 							disabled={a.route === "none"}
+							aria-describedby={a.route !== "none" && a.settingsStay
+								? `go-back-route-${a.key} go-back-settings-${a.key}`
+								: `go-back-route-${a.key}`}
 							data-testid="go-back-tick-{a.key}"
 						/>
 						<span class="name">{a.name}</span>
@@ -123,8 +126,8 @@
 								>{a.from ? goBackVersions(a.from, a.to) : a.to}</span
 							>{/if}
 					</label>
-					<span class="route" class:none={a.route === "none"} data-testid="go-back-route">{routeText(a)}</span>
-					{#if a.route !== "none" && a.settingsStay}<span class="route" data-testid="go-back-settings"
+					<span class="route" class:none={a.route === "none"} id="go-back-route-{a.key}" data-testid="go-back-route">{routeText(a)}</span>
+					{#if a.route !== "none" && a.settingsStay}<span class="route" id="go-back-settings-{a.key}" data-testid="go-back-settings"
 							>{GO_BACK.settings}</span
 						>{/if}
 				</li>
