@@ -24,6 +24,8 @@ export const REQUEST_PLACE = {
 	versions: "browser",
 	releaseNotes: "browser",
 	installVersion: "browser",
+	goBackPlan: "browser",
+	goBack: "browser",
 	token: "browser",
 	webhook: "browser",
 	setWebhook: "browser",

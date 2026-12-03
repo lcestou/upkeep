@@ -163,6 +163,8 @@ export function upkeepRequests(
 		versions: ({ key }) => engine.versions(key),
 		releaseNotes: ({ key }) => engine.releaseNotes(key),
 		installVersion: ({ key, tag }) => engine.installVersion(key, tag),
+		goBackPlan: ({ runId }) => engine.goBackPlan(runId),
+		goBack: ({ runId, keys }) => engine.goBack(runId, keys),
 		setMenu: ({ key, menu }) => engine.setMenu(key, menu),
 		setSettings: (patch) => {
 			const settings = engine.setSettings(patch);

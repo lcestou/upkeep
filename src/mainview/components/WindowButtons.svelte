@@ -11,6 +11,7 @@
 
 <!-- Hover waits for the pointer after a close or minimize (model.buttonsCold): the button stays where the pointer left it. -->
 <div
+	role="group"
 	class="win {chrome.side}"
 	class:cold={model.buttonsCold}
 	data-testid="window-buttons"

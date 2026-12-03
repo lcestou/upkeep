@@ -4,6 +4,7 @@ import type {
 	AppSpec,
 	AppState,
 	EngineEvent,
+	GoBackItem,
 	HistoryRow,
 	LogLine,
 	Requests,
@@ -58,6 +59,7 @@ import { canFetchEarly, createAhead } from "./ahead";
 import type { Ahead } from "./ahead";
 import { gpuMismatch } from "./preflight";
 import { recoverTree, restoreBuilt } from "./kinds/built";
+import { routeOf, versionsBefore } from "./history-plan";
 import { guardRepo } from "./repoid";
 import { checkSource, installSource } from "./kinds/source";
 import { cutTable, ensureManifest, loadCatalogue, loadManifest, relift, replaceManifest, tomlTable } from "./manifest";
@@ -196,6 +198,16 @@ export type Engine = {
 	releaseNotes(key: string): Promise<Requests["releaseNotes"]["response"]>;
 	/** Installs one release by its tag through the usual run; one older than the latest skips the latest once it is in. */
 	installVersion(key: string, tag: string): Promise<{ started: boolean; reason?: string }>;
+	/**
+	 * What going back to just before a run would put back: each app whose version changed in that run or since, with the
+	 * version it had then and how it gets it back. Asks the forge for the apps that would download a release again.
+	 */
+	goBackPlan(runId: string): Promise<Requests["goBackPlan"]["response"]>;
+	/**
+	 * Goes back for the ticked apps of the plan, worked out again here: restore points (a command app's written now for
+	 * that version) one by one, then one usual run for the releases downloaded again. Refused during a check or a run.
+	 */
+	goBack(runId: string, keys: Array<string>): Promise<Requests["goBack"]["response"]>;
 	/**
 	 * Writes or deletes an AppImage's menu entry. Refused for another kind, during a run, and when another tool already
 	 * has an entry for the same file; detail says why when there is a sentence for it.
@@ -585,6 +597,150 @@ export function createEngine(deps: EngineDeps): Engine {
 	}
 
 	const specOf = (key: string) => specs.find((s) => s.key === key);
+
+	/**
+	 * Writes a restore point of version for a command app: only its restore argv filled with that version and tag, so a
+	 * point can be written for any version, not just the one installed. Nothing is copied; the argv installs it again.
+	 */
+	const commandPoint = (spec: AppSpec, restore: Array<string>, version: string, tag: string) =>
+		takePoint(
+			paths,
+			spec,
+			version,
+			{ command: restore.map((a) => fill(a, { version, tag })), tag },
+			deps.now().toISOString(),
+			kindCtx(spec.key).log,
+		);
+
+	/**
+	 * The target of one picked release, or the sentence why it cannot be installed: a row no check reached, an app whose
+	 * releases cannot be listed, a tag with no file this table installs, the version already in, a release whose file
+	 * changed since it was first seen (held until the person releases it), a repo name that answers as another repo.
+	 */
+	async function pickRelease(key: string, tag: string): Promise<{ target: Target } | { reason: string }> {
+		const spec = specOf(key);
+		const first = apps.get(key);
+
+		if (!spec || !first || !checked.has(key) || !canList(spec)) {
+			return { reason: MESSAGES.noApp(key) };
+		}
+
+		token = await freshToken();
+		const t = await versionTarget(spec, kindCtx(key), tag, first.installed);
+
+		if (isFailure(t)) {
+			return { reason: t.detail };
+		}
+
+		if (t.version === first.installed) {
+			return { reason: REASON_NOTHING };
+		}
+
+		const state = loadState(paths);
+
+		if (state.changed[key] === t.tag) {
+			return { reason: MESSAGES.releaseChanged(t.tag) };
+		}
+
+		const swapped = state.swapped[key];
+
+		return swapped === undefined ? { target: t } : { reason: MESSAGES.repoReplaced(swapped) };
+	}
+
+	/**
+	 * Installs the picked releases as one usual run, each taking its own restore point; one older than the latest skips
+	 * the latest once it is in. A summary on screen is dismissed first, since this is a new run and not its retry, and a
+	 * check that dismissal starts is waited for. A row gone meanwhile is left out; when the run does not start, every
+	 * row is put back as it was.
+	 */
+	async function startPicked(picks: Map<string, Target>): Promise<{ started: boolean; reason?: string }> {
+		if (run.phase === "summary") {
+			engine.dismissSummary();
+			// The run that left the summary is over, so busy is that check when one started, else already settled.
+			await busy;
+		}
+
+		const keys: Array<string> = [];
+
+		for (const [key, t] of picks) {
+			const a = apps.get(key);
+
+			if (a && checked.has(key)) {
+				chosen.add(key);
+				targets.set(key, t);
+				a.status = "ready";
+				keys.push(key);
+			}
+		}
+
+		if (keys.length === 0) {
+			return { started: false, reason: MESSAGES.noApp([...picks.keys()].join(", ")) };
+		}
+
+		const r = await engine.install(keys);
+
+		if (!r.started) {
+			for (const key of keys) {
+				const spec = specOf(key);
+				const a = apps.get(key);
+				const c = checked.get(key);
+				chosen.delete(key);
+
+				if (c?.target) {
+					targets.set(key, c.target);
+				} else {
+					targets.delete(key);
+				}
+
+				if (spec && a && c) {
+					Object.assign(a, resting(spec, c));
+					emitApp(a);
+				}
+			}
+		}
+
+		return r;
+	}
+
+	/**
+	 * One app's line in the plan to go back to before a run, or null when it is already at that version. A route to a
+	 * release is checked with the forge now, by the tag its form gives for that version, so one whose file is gone, or
+	 * whose tag is not found, says so here instead of failing in the run.
+	 */
+	async function goBackItem(key: string, name: string, version: string | null): Promise<GoBackItem | null> {
+		const spec = specOf(key);
+		const from = apps.get(key)?.installed ?? null;
+		const base = { key, name: spec?.name ?? name, from, to: version, settingsStay: false };
+
+		if (!spec) {
+			return { ...base, route: "none", why: "gone" };
+		}
+
+		if (version === null) {
+			return { ...base, route: "none", why: "new" };
+		}
+
+		if (from === version) {
+			return null;
+		}
+
+		const r = routeOf(spec, version, apps.get(key)?.restorePoints ?? []);
+
+		if (r.route !== "download") {
+			return { ...base, ...r };
+		}
+
+		const t = await pickRelease(key, tagOf(checked.get(key)?.target, version));
+
+		if ("reason" in t) {
+			return { ...base, route: "none", why: "notListed", detail: t.reason };
+		}
+
+		return t.target.version === version
+			? { ...base, ...r, tag: t.target.tag }
+			: { ...base, route: "none", why: "notListed" };
+	}
+
 	// Apps whose target is a version the person picked, until that install is in or the summary is dismissed.
 	const chosen = new Set<string>();
 	// Apps whose pre-release switch changed while a check or run was under way: checked again once it is over.
@@ -2112,8 +2268,7 @@ export function createEngine(deps: EngineDeps): Engine {
 						current,
 					);
 
-					const command = spec.restore.map((a) => fill(a, { version: current ?? "", tag }));
-					takePoint(paths, spec, current, { command, tag }, deps.now().toISOString(), kindCtx(key).log);
+					commandPoint(spec, spec.restore, current, tag);
 				} else if (canRestore(spec) && current && current !== version && !isPackage(spec.kind)) {
 					const files = installedFiles(spec, destOf(spec, { paths }), paths.home).filter((f) => existsSync(f));
 
@@ -2441,69 +2596,84 @@ export function createEngine(deps: EngineDeps): Engine {
 				return { started: false, reason: REASON_BUSY };
 			}
 
-			const spec = specOf(key);
-			const first = apps.get(key);
+			const t = await pickRelease(key, tag);
 
-			if (!spec || !first || !checked.has(key) || !canList(spec)) {
-				return { started: false, reason: MESSAGES.noApp(key) };
+			if ("reason" in t) {
+				return { started: false, reason: t.reason };
 			}
 
-			token = await freshToken();
-			const t = await versionTarget(spec, kindCtx(key), tag, first.installed);
+			return await startPicked(new Map([[key, t.target]]));
+		},
+		async goBackPlan(runId) {
+			// The whole file, not the 200 rows the view shows: a run's state depends on every row after it.
+			const before = versionsBefore(readHistory(paths, Infinity), runId);
+			const items = await Promise.all([...before].map(([key, b]) => goBackItem(key, b.name, b.version)));
 
-			if (isFailure(t)) {
-				return { started: false, reason: t.detail };
+			return { apps: items.filter((i) => i !== null) };
+		},
+		async goBack(runId, keys) {
+			if (run.phase === "checking") {
+				return { started: false, reason: REASON_CHECKING, problems: [] };
 			}
 
-			if (t.version === first.installed) {
-				return { started: false, reason: REASON_NOTHING };
+			if (run.phase === "installing" || starting) {
+				return { started: false, reason: REASON_BUSY, problems: [] };
 			}
 
-			// A release whose file changed since it was first seen stays held here too, until the person releases the hold.
-			if (loadState(paths).changed[key] === t.tag) {
-				return { started: false, reason: MESSAGES.releaseChanged(t.tag) };
-			}
+			// The plan is worked out again here: what the window sent is only which apps were ticked.
+			const plan = (await engine.goBackPlan(runId)).apps.filter((a) => keys.includes(a.key) && a.to !== null);
 
-			const swapped = loadState(paths).swapped[key];
+			// A ticked app that has no way back now (its release left the forge, its table was removed since the window
+			// asked) is named, not passed over: the window ticks only apps that had one.
+			const problems: Array<{ key: string; detail: string }> = plan
+				.filter((a) => a.route === "none")
+				.map((a) => ({
+					key: a.key,
+					detail: a.detail ?? (a.why === "gone" ? MESSAGES.noApp(a.key) : MESSAGES.noRestorePoint(a.to ?? "")),
+				}));
 
-			if (swapped !== undefined) {
-				return { started: false, reason: MESSAGES.repoReplaced(swapped) };
-			}
+			for (const a of plan) {
+				const spec = specOf(a.key);
 
-			// A new run, not a retry of the one on the summary. Dismissing may start the check a switch changed in the run
-			// was waiting for; the pick waits for it instead of being refused, then reads the row it left.
-			if (run.phase === "summary") {
-				engine.dismissSummary();
-				// The run that left the summary is over, so busy is that check when one started, else already settled.
-				await busy;
-			}
-
-			const a = apps.get(key);
-			const c = checked.get(key);
-
-			if (!a || !c) {
-				return { started: false, reason: MESSAGES.noApp(key) };
-			}
-
-			chosen.add(key);
-			targets.set(key, t);
-			a.status = "ready";
-			const r = await engine.install([key]);
-
-			if (!r.started) {
-				chosen.delete(key);
-
-				if (c.target) {
-					targets.set(key, c.target);
-				} else {
-					targets.delete(key);
+				if (!a.to || !spec || (a.route !== "point" && a.route !== "command")) {
+					continue;
 				}
 
-				Object.assign(a, resting(spec, c));
-				emitApp(a);
+				if (a.route === "command" && spec.restore) {
+					// The plan says its settings stay: this point keeps none, so restoring it swaps no settings and never asks
+					// to close the app first. The restore still keeps today's settings in the point of the version it replaces.
+					const bare = { ...spec, keep_with_restore: undefined };
+					commandPoint(bare, spec.restore, a.to, tagOf(checked.get(a.key)?.target, a.to));
+				}
+
+				// oxlint-disable-next-line no-await-in-loop -- each restore takes the run lock, so they go one at a time
+				const r = await engine.restore(a.key, a.to);
+
+				if (!r.ok) {
+					problems.push({ key: a.key, detail: r.detail ?? MESSAGES.noApp(a.key) });
+				}
 			}
 
-			return r;
+			const picks = new Map<string, Target>();
+
+			for (const a of plan) {
+				if (a.route === "download" && a.tag) {
+					// oxlint-disable-next-line no-await-in-loop -- the forge is asked one tag at a time, as a pick from the list is
+					const t = await pickRelease(a.key, a.tag);
+
+					if ("reason" in t) {
+						problems.push({ key: a.key, detail: t.reason });
+					} else {
+						picks.set(a.key, t.target);
+					}
+				}
+			}
+
+			if (picks.size === 0) {
+				return { started: false, problems };
+			}
+
+			return { ...(await startPicked(picks)), problems };
 		},
 		async setMenu(key, menu) {
 			const spec = specOf(key);

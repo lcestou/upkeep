@@ -2992,6 +2992,7 @@ msgstr "このファイルには、このコンピューターで次のコマン
 
 #: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
+#: src/mainview/lib/copy.ts
 msgid "Cancel"
 msgstr "キャンセル"
 
@@ -3643,6 +3644,64 @@ msgstr "更新しましたが、テストはまだ失敗します: {0}。更新�
 #: src/mainview/lib/copy.ts
 msgid "An update whose fix a security advisory lists, on GitHub or OSV.dev, is offered at once. One only its release notes mention still waits. It installs by itself only for an app set to Auto."
 msgstr "GitHub または OSV.dev のセキュリティ勧告に修正が載っている更新はすぐに提示されます。リリースノートにしか書かれていない更新は待機を続けます。自動でインストールされるのは「自動」に設定したアプリだけです。"
+
+#: src/mainview/lib/copy.ts
+msgid "Go back to before this run…"
+msgstr "この実行の前に戻す…"
+
+#: src/mainview/lib/copy.ts
+msgid "Working out what to put back…"
+msgstr "戻す内容を確認中…"
+
+#: src/mainview/lib/copy.ts
+msgid "Each ticked app goes back to the version it had just before this run."
+msgstr "チェックしたアプリは、この実行の直前のバージョンに戻ります。"
+
+#: src/mainview/lib/copy.ts
+msgid "Every app is already at the version it had before this run."
+msgstr "すべてのアプリはすでにこの実行の前のバージョンです。"
+
+#: src/mainview/lib/copy.ts
+msgid "From the kept copy"
+msgstr "保存したコピーから"
+
+#: src/mainview/lib/copy.ts
+msgid "Runs its restore command"
+msgstr "復元コマンドを実行"
+
+#: src/mainview/lib/copy.ts
+msgid "Its settings stay as they are now."
+msgstr "設定は今のまま残ります。"
+
+#: src/mainview/lib/copy.ts
+msgid "Go back"
+msgstr "戻す"
+
+#: src/mainview/lib/copy.ts
+msgid "No longer in your list"
+msgstr "リストにもうありません"
+
+#: src/mainview/lib/copy.ts
+msgid "Not installed before this run"
+msgstr "この実行の前はインストールされていません"
+
+#: src/mainview/lib/copy.ts
+msgid "No kept copy of this version, and no way to fetch it again"
+msgstr "このバージョンの保存コピーがなく、再取得もできません"
+
+#: src/mainview/lib/copy.ts
+msgid "This version is no longer among its releases"
+msgstr "このバージョンはもうリリース一覧にありません"
+
+#. 0: v
+#: src/mainview/lib/copy.ts
+msgid "Downloads {0} again"
+msgstr "{0} を再ダウンロード"
+
+#. 0: from; 1: to
+#: src/mainview/lib/copy.ts
+msgid "{0} to {1}"
+msgstr "{0} から {1}"
 
 #. 0: v0; 1: v1; 2: v2
 #: src/mainview/lib/engine-text.ts

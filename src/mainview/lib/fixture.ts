@@ -13,6 +13,7 @@ import type {
 	DownloadCheck,
 	EngineEvent,
 	ExtrasSettings,
+	GoBackItem,
 	ExtrasSnapshot,
 	HistoryRow,
 	LogLine,
@@ -649,6 +650,8 @@ declare global {
 	var upkeepSysOps: Array<string> | undefined;
 	var upkeepFlood: ((lines: number) => Promise<void>) | undefined;
 	var upkeepCopied: string | undefined;
+	/** The fixture's own request handlers, for a spec to make a change as another browser tab would. */
+	var upkeepAsTab: RequestHandlers | undefined;
 	/** Changes something as another tab, an import or a restore would, so a spec sees the window follow it. */
 	var upkeepElsewhere: ((what: "token" | "webhook" | "history" | "measure") => void) | undefined;
 }
@@ -1271,6 +1274,64 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 	};
 
 	const get = (key: string) => apps.find((a) => a.key === key);
+
+	/**
+	 * The fixture's plan to go back to before a run, as the engine's goBackPlan works it out from history: each app
+	 * changed in the run or since goes back to the from of its first change. A kept point comes first, then a release
+	 * downloaded again for a kind that has a list; a command app here has no restore command, a source build no release.
+	 */
+	function goBackItems(runId: string): Array<GoBackItem> {
+		const before = new Map<string, HistoryRow>();
+
+		for (let i = history.findLastIndex((r) => r.runId === runId); i >= 0; i--) {
+			const r = history[i];
+
+			if (
+				r &&
+				!r.key.includes(":") &&
+				!before.has(r.key) &&
+				["updated", "restored"].includes(r.result) &&
+				r.from !== r.to
+			) {
+				before.set(r.key, r);
+			}
+		}
+
+		return [...before.values()].flatMap((r): Array<GoBackItem> => {
+			const app = get(r.key);
+
+			const base = {
+				key: r.key,
+				name: app?.name ?? r.name,
+				from: app?.installed ?? null,
+				to: r.from,
+				settingsStay: false,
+			};
+
+			if (!app) {
+				return [{ ...base, route: "none", why: "gone" }];
+			}
+
+			if (r.from === null) {
+				return [{ ...base, route: "none", why: "new" }];
+			}
+
+			if (app.installed === r.from) {
+				return [];
+			}
+
+			const point = app.restorePoints.find((p) => p.version === r.from);
+
+			if (point) {
+				return [{ ...base, route: "point", settingsStay: point.config !== true }];
+			}
+
+			return EARLY_KINDS.has(app.kind)
+				? [{ ...base, route: "download", tag: `v${r.from}`, settingsStay: true }]
+				: [{ ...base, route: "none", why: "noWay" }];
+		});
+	}
+
 	// Signs hidden while Watch updated apps is off, as the engine keeps them in state, by key.
 	const hiddenWatch = new Map<string, Watch>();
 
@@ -2075,6 +2136,42 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 
 			return { started: true };
 		},
+		goBackPlan: ({ runId }) => ({ apps: goBackItems(runId) }),
+		goBack: async ({ runId, keys }) => {
+			if (run.phase === "checking") {
+				return { started: false, reason: MESSAGES.reasonChecking(), problems: [] };
+			}
+
+			if (run.phase === "installing") {
+				return { started: false, reason: MESSAGES.reasonBusy(), problems: [] };
+			}
+
+			const plan = goBackItems(runId).filter((a) => keys.includes(a.key) && a.to !== null);
+			const problems: Array<{ key: string; detail: string }> = [];
+
+			for (const a of plan) {
+				if (a.route === "point" && a.to) {
+					// oxlint-disable-next-line no-await-in-loop -- each restore swaps one app, one after the other, as the engine's
+					const r = await handlers.restore({ key: a.key, version: a.to });
+
+					if (!r.ok) {
+						problems.push({ key: a.key, detail: r.detail ?? "" });
+					}
+				}
+			}
+
+			const downloads = plan.filter((a) => a.route === "download");
+
+			for (const a of downloads) {
+				picked.set(a.key, a.to ?? "");
+			}
+
+			if (downloads.length > 0) {
+				void runQueue(downloads.map((a) => a.key));
+			}
+
+			return { started: downloads.length > 0, problems };
+		},
 		setMenu: ({ key, menu }) => {
 			const app = get(key);
 
@@ -2624,6 +2721,8 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 		},
 	};
 
+	globalThis.upkeepAsTab = handlers;
+
 	return {
 		browser: opts.browser === true ? true : undefined,
 		async request(name, params) {
@@ -2729,5 +2828,6 @@ function pastHistory(): Array<HistoryRow> {
 			"Would not start after the update. Restored 1.3.0.",
 		),
 		row("run-1", 9, "fzf", "fzf", "0.67.0", "0.68.0", 2100),
+		row("run-1", 9, "starship", "Starship", "1.23.0", "1.24.0", 3300),
 	];
 }
