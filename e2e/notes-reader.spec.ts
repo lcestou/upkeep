@@ -115,9 +115,7 @@ test("the reader's address, where it sends notes, Test's result and the kept key
 	await expect(page.getByTestId("notes-reader-status")).toHaveText("Found 2 models.");
 	await expect(page.locator("#reader-models option")).toHaveCount(2);
 	// Another tab points the reader at a server on the home network: this one follows, and drops the old server's Test.
-	await page.evaluate(() =>
-		globalThis.upkeepElsewhere?.setSettings({ notesReaderAddress: "http://192.168.1.9:8080/v1" }),
-	);
+	await page.evaluate(() => globalThis.upkeepAsTab?.setSettings({ notesReaderAddress: "http://192.168.1.9:8080/v1" }));
 	await expect(address).toHaveValue("http://192.168.1.9:8080/v1");
 	await expect(page.getByTestId("notes-reader-where")).toHaveText("Notes go to your home network.");
 	await expect(page.getByTestId("notes-reader-status")).toHaveCount(0);
@@ -125,13 +123,13 @@ test("the reader's address, where it sends notes, Test's result and the kept key
 	await expect(page.getByTestId("notes-reader-model")).toHaveValue("");
 	// A key kept or forgotten there shows here.
 	await expect(page.getByTestId("notes-reader-key-kept")).toHaveCount(0);
-	await page.evaluate(() => globalThis.upkeepElsewhere?.setModelKey({ key: "sk-there" }));
+	await page.evaluate(() => globalThis.upkeepAsTab?.setModelKey({ key: "sk-there" }));
 	await expect(page.getByTestId("notes-reader-key-kept")).toHaveText("A key is kept.");
-	await page.evaluate(() => globalThis.upkeepElsewhere?.setModelKey({ key: null }));
+	await page.evaluate(() => globalThis.upkeepAsTab?.setModelKey({ key: null }));
 	await expect(page.getByTestId("notes-reader-key-kept")).toHaveCount(0);
 	// An address half typed here stays while another setting changes elsewhere, and is saved when the field changes.
 	await address.fill("http://127.0.0.1:9");
-	await page.evaluate(() => globalThis.upkeepElsewhere?.setSettings({ notify: false }));
+	await page.evaluate(() => globalThis.upkeepAsTab?.setSettings({ notify: false }));
 	await expect(page.getByTestId("setting-notify")).not.toBeChecked();
 	await expect(address).toHaveValue("http://127.0.0.1:9");
 	await address.blur();
@@ -149,7 +147,7 @@ test("an open pane keeps the reader's answer on screen when a setting changes el
 	// A setting changed elsewhere sends a meta event: the answer stays, with no waiting line in its place. Read inside
 	// the page, since a waiting line that blinked in would be gone again before a polling expect gave up.
 	const shown = await page.evaluate(async () => {
-		await globalThis.upkeepElsewhere?.setSettings({ notify: false });
+		await globalThis.upkeepAsTab?.setSettings({ notify: false });
 		await new Promise((r) => {
 			setTimeout(r, 150);
 		});
@@ -161,6 +159,6 @@ test("an open pane keeps the reader's answer on screen when a setting changes el
 
 	expect(shown).toEqual({ heading: true, waiting: false });
 	// The reader switched off elsewhere takes the box away at once.
-	await page.evaluate(() => globalThis.upkeepElsewhere?.setSettings({ notesReader: false }));
+	await page.evaluate(() => globalThis.upkeepAsTab?.setSettings({ notesReader: false }));
 	await expect(pane.getByTestId("notes-reader")).toHaveCount(0);
 });
