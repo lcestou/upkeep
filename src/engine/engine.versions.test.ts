@@ -645,4 +645,13 @@ test("the notes reader asks its model only when switched on, once per update and
 	engine.setSettings({ notesReader: false });
 	expect(await engine.notesAdvice("tool", "de")).toBeNull();
 	expect(modelCalls).toHaveLength(5);
+	// Off keeps the address and model, so on again is one click; the same address saved again keeps the model too.
+	expect(engine.snapshot().settings.notesReaderModel).toBe("other");
+	engine.setSettings({ notesReaderAddress: " http://127.0.0.1:9/v1 " });
+	expect(engine.snapshot().settings.notesReaderModel).toBe("other");
+	// A new or cleared address clears the model, which named something on the old server.
+	engine.setSettings({ notesReaderAddress: "" });
+	expect(engine.snapshot().settings.notesReaderModel).toBe("");
+	engine.setSettings({ notesReaderAddress: "https://llm.example.com/v1", notesReaderModel: "kept" });
+	expect(engine.snapshot().settings.notesReaderModel).toBe("kept");
 });

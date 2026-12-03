@@ -217,6 +217,7 @@ export type Engine = {
 	 * has an entry for the same file; detail says why when there is a sentence for it.
 	 */
 	setMenu(key: string, menu: boolean): Promise<{ ok: boolean; detail?: string }>;
+	/** Saves settings. A new notes-reader address clears the model unless the same patch names one: it was the old server's. */
 	setSettings(patch: Partial<Settings>): Settings;
 	/** The pasted token's last four characters, and what the last check did when GitHub refused it (see TokenState). */
 	tokenState(): TokenState;
@@ -2575,7 +2576,17 @@ export function createEngine(deps: EngineDeps): Engine {
 		},
 		setSettings(patch) {
 			const s = updateState(paths, (st) => {
+				// A model name belongs to the server that listed it: a new address clears it, and the next Test fills it again.
+				const moved =
+					patch.notesReaderAddress !== undefined &&
+					patch.notesReaderModel === undefined &&
+					patch.notesReaderAddress.trim() !== st.settings.notesReaderAddress;
+
 				st.settings = { ...st.settings, ...patch };
+
+				if (moved) {
+					st.settings.notesReaderModel = "";
+				}
 			});
 
 			// A new wait moves rows between Ready and settling at once, without a check.

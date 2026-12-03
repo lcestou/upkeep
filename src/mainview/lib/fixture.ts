@@ -2153,11 +2153,21 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 				emit({ type: "chrome", chrome });
 			}
 
+			// As the engine: a new reader address clears the model the old server listed.
+			const moved =
+				patch.notesReaderAddress !== undefined &&
+				patch.notesReaderModel === undefined &&
+				patch.notesReaderAddress.trim() !== settings.notesReaderAddress;
+
 			settings = {
 				...settings,
 				...patch,
 				keepBackups: Math.min(5, Math.max(1, patch.keepBackups ?? settings.keepBackups)),
 			};
+
+			if (moved) {
+				settings.notesReaderModel = "";
+			}
 
 			if (patch.waitDays !== undefined || patch.waitExceptSecurity !== undefined) {
 				settleRows(settings.waitDays);
