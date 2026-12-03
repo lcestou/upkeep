@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A left click on the tray icon opens Upkeep on Cinnamon, MATE, Xfce and KDE, and a double click does on GNOME with the AppIndicator extension; the menu moved to the right click and still starts with Open Upkeep. A panel without a StatusNotifierItem watcher keeps the old icon, whose left click opens the menu, and `UPKEEP_TRAY=legacy` brings that icon back anywhere (docs/window.md).
 - More downloads that cannot run on this computer are refused before anything changes, and the row says what to update first: a CUDA build the NVIDIA driver is too old for (checked from the file name, before the download), a ROCm build on a computer without AMD's compute driver, a file built for another architecture, and a build that needs a newer libstdc++ than the system has. The libraries a program brings in its download are now checked with it, so a build whose own libraries need a newer glibc than its program is caught too. A refusal stops only that app; the rest of the run goes on.
 - A tool updated through uv or pipx that stays at its old version because its new release needs a newer Python now says which Python it needs, instead of only "Still at".
 - An app taken out of the list by an import, a hand edit of apps.toml or `upkeep remove` leaves the window, browser tabs and the tray count at the next check, instead of staying until Upkeep restarted. Removing an app updates the tray at once, and one added back under the same name comes in ticked for the tray's Install.

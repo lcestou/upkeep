@@ -27,7 +27,7 @@
 
 	// System tools the engine and the drive script start: GNOME's and Xfce's settings readers, Linux
 	// Mint's Update Manager, and iproute2's socket list.
-	"ignoreBinaries": ["gsettings", "xfconf-query", "mintupdate", "ss"],
+	"ignoreBinaries": ["gsettings", "xfconf-query", "mintupdate", "ss", "dbus-daemon"],
 
 	"ignoreExportsUsedInFile": true,
 
