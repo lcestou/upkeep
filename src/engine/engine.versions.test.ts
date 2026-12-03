@@ -637,6 +637,9 @@ test("the notes reader asks its model only when switched on, once per update and
 	expect(modelCalls.map((c) => c.auth)).toEqual([null, "Bearer sk-test"]);
 	expect(engine.setModelKey("two words")).toBe(false);
 	expect(metas).toHaveLength(1);
+	// A refused key changes nothing, so the kept answer still stands.
+	await engine.notesAdvice("tool", "de");
+	expect(modelCalls).toHaveLength(2);
 	expect(engine.setModelKey(null)).toBe(true);
 	expect(metas).toHaveLength(2);
 	expect((await engine.readerState()).keyKept).toBe(false);

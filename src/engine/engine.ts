@@ -2680,12 +2680,12 @@ export function createEngine(deps: EngineDeps): Engine {
 			return { keyKept: readModelKey(paths) !== null, ...where };
 		},
 		setModelKey(k) {
-			// A different key can get a different answer.
-			advice.clear();
 			const saved = writeModelKey(paths, k);
 
-			// No event carries the key itself, so a meta event tells every open window and tab to read the reader again.
+			// A different key can get a different answer; a refused one changes nothing. No event carries the key itself,
+			// so a meta event tells every open window and tab to read the reader again.
 			if (saved) {
+				advice.clear();
 				emitMeta();
 			}
 
