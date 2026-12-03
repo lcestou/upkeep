@@ -2,8 +2,8 @@ import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Engine, EngineDeps } from "../engine/engine";
 import type { Extras } from "../engine/extras/extras";
-import { claimLock, readWebhook, releaseLock, writeWebhook } from "../engine/store";
-import { addressProblem, maskAddress } from "../engine/webhook";
+import { claimLock, readWebhook, releaseLock } from "../engine/store";
+import { maskAddress } from "../engine/webhook";
 import { exportSetup, importSetup } from "../engine/transfer";
 import { MESSAGES } from "../shared/messages";
 import { aboutUrl, releasePage } from "./about";
@@ -184,16 +184,9 @@ export function upkeepRequests(
 		},
 		webhook: () => ({ masked: maskedWebhook() }),
 		setWebhook: ({ address }) => {
-			const a = address?.trim() || null;
-			const problem = a === null ? null : addressProblem(a);
+			const problem = engine.setWebhook(address);
 
-			if (problem) {
-				return { ok: false, problem, masked: maskedWebhook() };
-			}
-
-			writeWebhook(deps.paths, a);
-
-			return { ok: true, masked: maskedWebhook() };
+			return problem ? { ok: false, problem, masked: maskedWebhook() } : { ok: true, masked: maskedWebhook() };
 		},
 		history: ({ limit }) => engine.history(limit),
 		runLog: ({ runId }) => engine.runLog(runId),
@@ -348,7 +341,6 @@ export function upkeepRequests(
 			}
 
 			// The new settings, extras and list reach the window: settings and extras by their events, the list by a check.
-			engine.setSettings({});
 			hooks.extras.setSettings({});
 
 			// The login entry and the upkeep command follow the imported settings now, not at the next start.
@@ -358,7 +350,7 @@ export function upkeepRequests(
 				logError("login entry", error);
 			}
 
-			void engine.check();
+			engine.imported();
 
 			return { ok: true, apps: r.apps, autoOff: r.autoOff.length };
 		},

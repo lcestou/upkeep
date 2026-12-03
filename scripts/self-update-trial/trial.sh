@@ -362,7 +362,8 @@ JSON
 		sleep 3
 		healthy 0.1.0
 		expect test "$(launcher_pid)" = "$first"
-		expect logged "Failed to start update helper"
+		# Electrobun 2.0.8's wording; 2.0.6 logged "Failed to start update helper".
+		expect logged "Cannot apply update: AccessDenied"
 		refute test -e "$CH/app.keep"
 		refute test -e "$CH/.upkeep-update.json"
 		# Still the one Upkeep: a second start only asks it to show its window.

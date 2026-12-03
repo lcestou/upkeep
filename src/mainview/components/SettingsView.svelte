@@ -166,25 +166,25 @@
 	}
 
 	/** The last four characters of the kept GitHub token, or null; the token itself never reaches the window. */
-	let tokenHint = $state<string | null>(null);
+	const tokenHint = $derived(model.token?.hint ?? null);
 	let tokenDraft = $state("");
 
 	/** Why the last paste was not kept: not a token's characters, or GitHub answered it 401. */
 	let tokenProblem = $state<"shape" | "refused" | null>(null);
 
 	/** The last check found GitHub refusing the kept token: "gh" when gh's sign-in stood in. */
-	let tokenFallback = $state<"gh" | "none" | null>(null);
+	const tokenFallback = $derived(model.token?.refused ?? null);
 
-	/** Reads the kept token's hint and whether GitHub refused it; no answer leaves both as they were. */
+	/**
+	 * Reads the kept token's hint and whether GitHub refused it into the model, where meta events keep it current (a
+	 * token saved in a browser tab, a check finding it refused); no answer leaves it as it was.
+	 */
 	async function loadToken() {
 		const r = await model.send("token", {});
 
-		if (!r) {
-			return;
+		if (r) {
+			model.token = r;
 		}
-
-		tokenHint = r.hint;
-		tokenFallback = r.refused;
 	}
 
 	$effect(() => {
@@ -200,8 +200,7 @@
 		}
 
 		tokenProblem = r.ok ? null : (r.problem ?? "shape");
-		tokenHint = r.hint;
-		tokenFallback = r.refused;
+		model.token = { hint: r.hint, refused: r.refused };
 
 		if (r.ok) {
 			tokenDraft = "";
@@ -209,18 +208,21 @@
 	}
 
 	/** The kept notice address, masked past its host, or null; the address itself never reaches the window. */
-	let webhookMasked = $state<string | null>(null);
+	const webhookMasked = $derived(model.webhook ?? null);
 	let webhookDraft = $state("");
 
 	/** Why the last address was not kept: not a web address, or plain http off the home network. */
 	let webhookProblem = $state<"address" | "plain" | null>(null);
 
-	/** Reads the kept address, masked; no answer leaves it as it was. */
+	/**
+	 * Reads the kept address, masked, into the model, where meta events keep it current (an address set in a browser
+	 * tab or by an import); no answer leaves it as it was.
+	 */
 	async function loadWebhook() {
 		const r = await model.send("webhook", {});
 
 		if (r) {
-			webhookMasked = r.masked;
+			model.webhook = r.masked;
 		}
 	}
 
@@ -237,7 +239,7 @@
 		}
 
 		webhookProblem = r.ok ? null : (r.problem ?? "address");
-		webhookMasked = r.masked;
+		model.webhook = r.masked;
 
 		if (r.ok) {
 			webhookDraft = "";

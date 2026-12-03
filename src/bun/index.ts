@@ -1,7 +1,7 @@
 import { existsSync, writeFileSync } from "node:fs";
 import { hostname } from "node:os";
 import { dirname, join } from "node:path";
-import Electrobun, { BrowserWindow, Screen, Tray, Updater, Utils } from "electrobun/main";
+import Electrobun, { BrowserWindow, Screen, Tray, Utils } from "electrobun/main";
 import pkg from "../../package.json";
 import { createEngine } from "../engine/engine";
 import { createExtras } from "../engine/extras/extras";
@@ -26,7 +26,7 @@ import { startSchedule } from "./schedule";
 import { checkAndRetry, checkAtStart } from "./start-check";
 import { claimInstance, releaseInstance } from "./instance";
 import { selfPorts } from "./self-electrobun";
-import { countApps } from "./self-starttest";
+import { countApps, ownHash } from "./self-starttest";
 import { entryArgv, SELF_FILES } from "./self-shim";
 import { desktopShortcuts, uninstallUpkeep } from "./uninstall";
 import { CATALOGUE_URL } from "./about";
@@ -45,7 +45,7 @@ import { loadWindowFrame, saveWindowFrame } from "./window-size";
 import { refuse, trayAction } from "./framework-event";
 import { logError, logLine } from "./log";
 import {
-	afterAppEvent,
+	afterEvent,
 	createSettleWatch,
 	readyFingerprint,
 	readyNames,
@@ -576,10 +576,10 @@ function makeRpc(onSnapshot?: () => void) {
 let rpc = makeRpc();
 
 if (selftest) {
-	const info = await Updater.getLocalInfo();
+	const hash = ownHash(process.execPath);
 	// The view asking for its snapshot proves the page loaded, its script ran and the channel works.
 	rpc = makeRpc(() => {
-		writeFileSync(selftest, startTestAnswer(info.hash, countApps(deps.paths.config)));
+		writeFileSync(selftest, startTestAnswer(hash, countApps(deps.paths.config)));
 		process.exit(0);
 	});
 	win = new BrowserWindow({
@@ -877,9 +877,7 @@ const settled = createSettleWatch();
 engine.subscribe((event) => {
 	toView.offer(event);
 
-	if (event.type === "app") {
-		unticked = afterAppEvent(unticked, event.app);
-	}
+	unticked = afterEvent(unticked, event);
 
 	// A release whose wait ran out turned Ready without a check: say so as a check would. During a run or its summary
 	// the notice waits for idle; while a login or scheduled check holds its notice, that check says it.
@@ -888,8 +886,8 @@ engine.subscribe((event) => {
 	}
 
 	if (event.type !== "run") {
-		// A meta event carries the settings, which may switch the language the tray speaks.
-		if (event.type === "app" || event.type === "meta") {
+		// A meta event carries the settings, which may switch the language the tray speaks; a removed app leaves the count.
+		if (event.type === "app" || event.type === "meta" || event.type === "removed") {
 			refreshTray();
 		}
 

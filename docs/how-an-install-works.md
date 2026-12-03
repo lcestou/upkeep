@@ -49,6 +49,6 @@ XDG_CONFIG_HOME=$S/config XDG_STATE_HOME=$S/state XDG_DATA_HOME=$S/data XDG_CACH
   ~/.local/share/dev.afk.upkeep/stable/app/bin/launcher
 ```
 
-Quit any other Upkeep first. Its single-instance socket is `upkeep.sock` in `XDG_RUNTIME_DIR`, which both copies share, so the second start only shows the first one's window. The menu entry, the `upkeep` command and the apps themselves keep their usual places. The paths in the stick's list do too, so an app's `dest` still names this machine. With `XDG_CONFIG_HOME` moved, Start at login writes its entry to `$XDG_CONFIG_HOME/autostart`, where the desktop does not look. With `XDG_DATA_HOME` moved, AppImage menu entries go under it too.
+Quit any other Upkeep first. Its single-instance socket is `upkeep.sock` in `XDG_RUNTIME_DIR`, which both copies share, so the second start only shows the first one's window. The menu entry, the `upkeep` command and the apps themselves keep their usual places. The paths in the stick's list do too, so an app's `dest` still names this machine. With `XDG_CONFIG_HOME` moved, Start at login writes its entry to `$XDG_CONFIG_HOME/autostart`, where the desktop does not look. With `XDG_DATA_HOME` moved, AppImage menu entries go under it too. Upkeep's own update is off while `XDG_DATA_HOME` is moved: the framework updates only the copy in its own folder under that variable, and the copy started here is outside it.
 
 To move a setup to another machine instead, use Settings, Safety, **Export** there and **Import** on the other machine.

@@ -724,8 +724,19 @@ export type EngineEvent =
 	| { type: "app"; app: AppState }
 	| { type: "run"; run: RunState }
 	| { type: "log"; line: LogLine }
-	| { type: "meta"; rate: Snapshot["rate"]; checkedAt: string | null; settings: Settings }
+	| {
+			type: "meta";
+			rate: Snapshot["rate"];
+			checkedAt: string | null;
+			settings: Settings;
+			/** The kept GitHub token's hint, never the token. */
+			token: TokenState;
+			/** The kept notice address, masked past its host, or null. */
+			webhook: string | null;
+	  }
 	| { type: "removed"; key: string }
+	/** history.jsonl gained rows: a restore, a run, a System install or a cleanup. */
+	| { type: "history" }
 	| { type: "chrome"; chrome: WindowChrome }
 	| { type: "extras"; extras: ExtrasSnapshot }
 	| { type: "self"; self: SelfState }
