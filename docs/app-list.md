@@ -87,7 +87,7 @@ name = "Tool (NAS)"
 kind = "manual"
 check = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", "HOST", "/usr/local/bin/tool", "--version"]
 latest = "github:owner/tool"
-run = "ssh HOST /usr/local/bin/tool-update <version>"
+run = "ssh HOST /usr/local/bin/tool-update"
 ```
 
 Or let Upkeep run the update, as a `command` row:
@@ -103,9 +103,9 @@ update = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", "HOST", "/usr/
 
 - `BatchMode=yes` makes ssh fail at once instead of waiting for a password nobody can type. Use a key, and never `StrictHostKeyChecking=no`.
 - The other machine's command must not ask for a sudo password, since no prompt can reach you.
-- Give the full path of the remote program: a command run over ssh may not read the login profile that sets `PATH`.
+- Give the full path of the remote program: a command run over ssh may not read the login profile that sets `PATH`. A wrong path reads as "not installed" and the row is skipped; the log names it.
 - The check gets 10 seconds and the update 600. A machine that is off or asleep shows as a failed check, and nothing changes.
-- To let one machine try a release first, set Settings, Updates, "Wait before offering a new release" to 0 days on that one and 7 on the others.
+- To let one machine try a release first with `command` rows (a `manual` row never waits), set Settings, Updates, "Wait before offering a new release" to 0 days on that one and 7 on the others.
 
 ## Watching an app after an update
 

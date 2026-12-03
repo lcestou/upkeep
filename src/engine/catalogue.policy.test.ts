@@ -42,9 +42,10 @@ const FIELDS: ReadonlySet<string> = new Set<keyof AppSpec>([
 // A catalogue app may restart only its own service, through systemctl, which asks for a password itself.
 const RESTART = /^systemctl (--user )?restart [\w@.-]+$/;
 
-// ssh, scp, sftp and rsync as a command reach another machine; a tool merely named after ssh (ssh-manager --version) is fine.
+// ssh, scp, sftp and rsync as a command reach another machine, by path or inside sh -c too; a tool merely named after ssh
+// (ssh-manager --version, lazyssh) is fine.
 const DANGER =
-	/\b(curl|wget|nc|ncat|socat|eval|base64|xxd)\b|(^|[;&|(]\s*|\s)(ssh|scp|sftp|rsync)\s|\/dev\/(tcp|udp)|\|\s*(ba|z|da)?sh\b|\brm\s+-\S*r|\bchmod\s+[0-7]*[2467][0-7]{3}\b|\bsudo\b(?! make install$)/;
+	/\b(curl|wget|nc|ncat|socat|eval|base64|xxd)\b|(?<![\w-])(ssh|scp|sftp|rsync)\s|\/dev\/(tcp|udp)|\|\s*(ba|z|da)?sh\b|\brm\s+-\S*r|\bchmod\s+[0-7]*[2467][0-7]{3}\b|\bsudo\b(?! make install$)/;
 
 /** Every command string a table can make Upkeep run, with the field it came from. */
 const commands = (a: AppSpec): Array<[string, string]> =>
@@ -122,6 +123,10 @@ test("the policy catches what it is for", () => {
 		"ssh nas 'cat ~/.ssh/id_ed25519'",
 		"x --version && scp ~/.config/x host:",
 		"rsync -a ~/ host:/srv",
+		"/usr/bin/ssh nas x",
+		"x && /usr/bin/scp a b:",
+		"sh -c 'ssh nas x'",
+		"echo `ssh nas x`",
 	]) {
 		expect(DANGER.test(bad)).toBe(true);
 	}
@@ -134,6 +139,7 @@ test("the policy catches what it is for", () => {
 		"uv tool list",
 		"ssh-manager --version",
 		"lazyssh --version",
+		"/opt/ssh-tools/bin/tool --version",
 	]) {
 		expect(DANGER.test(fine)).toBe(false);
 	}
