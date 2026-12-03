@@ -186,7 +186,14 @@ test("an app already at its version before the run is left out", async () => {
 test("go back restores the command app by its argv and downloads the release app in one run", async () => {
 	const { engine, installed } = await setup();
 	const r = await engine.goBack("r1", ["tool", "cmd", "plain", "gone"]);
-	expect(r).toEqual({ started: true, problems: [] });
+	// plain and gone have no way back: ticked anyway (a plan that changed since the window asked), each is named.
+	expect(r).toEqual({
+		started: true,
+		problems: [
+			{ key: "plain", detail: "No restore point 2.9.0." },
+			{ key: "gone", detail: "No app gone." },
+		],
+	});
 	await engine.idle();
 	expect(installed("cmd")).toBe("1.5.0");
 	expect(installed("tool")).toBe("1.0.0");

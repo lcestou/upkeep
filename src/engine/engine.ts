@@ -2622,7 +2622,15 @@ export function createEngine(deps: EngineDeps): Engine {
 
 			// The plan is worked out again here: what the window sent is only which apps were ticked.
 			const plan = (await engine.goBackPlan(runId)).apps.filter((a) => keys.includes(a.key) && a.to !== null);
-			const problems: Array<{ key: string; detail: string }> = [];
+
+			// A ticked app that has no way back now (its release left the forge, its table was removed since the window
+			// asked) is named, not passed over: the window ticks only apps that had one.
+			const problems: Array<{ key: string; detail: string }> = plan
+				.filter((a) => a.route === "none")
+				.map((a) => ({
+					key: a.key,
+					detail: a.detail ?? (a.why === "gone" ? MESSAGES.noApp(a.key) : MESSAGES.noRestorePoint(a.to ?? "")),
+				}));
 
 			for (const a of plan) {
 				const spec = specOf(a.key);
