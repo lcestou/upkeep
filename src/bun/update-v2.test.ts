@@ -62,3 +62,15 @@ test("refuses a missing checksum file and a document that is not an object", () 
 	writeFileSync(join(dir, "stable-linux-x64-checksum.json"), "[]");
 	expect(() => writeUpdateV2(dir)).toThrow("not an object");
 });
+
+test("one bad build among several leaves no v2 document at all", () => {
+	build({ hash: "3cyp757dpwe1r", tarSha256: SHA, tarSize: 1 }, "stable-linux-arm64");
+	build({ hash: "otherbuild", tarSha256: SHA, tarSize: 1 }, "stable-linux-x64");
+
+	expect(() => writeUpdateV2(dir)).toThrow("name different builds");
+	expect(existsSync(join(dir, "stable-linux-arm64-update-v2.json"))).toBe(false);
+});
+
+test("refuses to run without an artifact folder", () => {
+	expect(() => writeUpdateV2("")).toThrow("ELECTROBUN_ARTIFACT_DIR");
+});

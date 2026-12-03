@@ -8,10 +8,16 @@ import { isRecord } from "../engine/manifest";
  * Upkeep 0.1.8 (Electrobun 2.0.6) asks for the v2 document first and checks the archive digest only when it finds one,
  * so without it that copy would update unchecked. The shape is 2.0.6's own: the update document with `tarSha256` and
  * `tarSize` added to `artifact`. Throws when a checksum file is missing, malformed or names another build, so a release
- * never goes out with a v2 document that would send old copies a wrong digest. Returns the files written.
+ * never goes out with a v2 document that would send old copies a wrong digest; every document is checked before any is
+ * written, so a throw leaves none. An empty dir (the hook run without Electrobun's artifact folder) throws too. Returns
+ * the files written.
  */
 export function writeUpdateV2(dir: string): Array<string> {
-	const written: Array<string> = [];
+	if (!dir) {
+		throw new Error("update-v2: no artifact folder (ELECTROBUN_ARTIFACT_DIR is not set)");
+	}
+
+	const out: Array<[string, string]> = [];
 
 	for (const name of readdirSync(dir)) {
 		const prefix = name.endsWith("-update.json") ? name.slice(0, -"-update.json".length) : "";
@@ -43,10 +49,15 @@ export function writeUpdateV2(dir: string): Array<string> {
 			throw new Error(`update-v2: ${prefix}-checksum.json has no valid tarSha256 and tarSize`);
 		}
 
-		const file = join(dir, `${prefix}-update-v2.json`);
-		writeFileSync(file, JSON.stringify({ ...update, artifact: { ...update.artifact, tarSha256, tarSize } }));
-		written.push(file);
+		out.push([
+			join(dir, `${prefix}-update-v2.json`),
+			JSON.stringify({ ...update, artifact: { ...update.artifact, tarSha256, tarSize } }),
+		]);
 	}
 
-	return written;
+	for (const [file, text] of out) {
+		writeFileSync(file, text);
+	}
+
+	return out.map(([file]) => file);
 }
