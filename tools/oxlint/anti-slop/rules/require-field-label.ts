@@ -60,8 +60,8 @@ export const requireFieldLabelRule = defineRule({
 						// `type="hidden"` and `type={"hidden"}` are the same field; any other expression stays unknown.
 						const value = attr.value?.type === "JSXExpressionContainer" ? attr.value.expression : attr.value;
 
-						if (value?.type === "Literal" && typeof value.value === "string") {
-							typeValue = value.value;
+						if (value?.type === "Literal") {
+							typeValue = String(value.value);
 						}
 					}
 				}
