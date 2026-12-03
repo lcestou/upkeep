@@ -188,7 +188,9 @@ function openWindow(tab = ""): void {
 		}
 
 		if (!tray.visible && !installing()) {
-			return quit();
+			quit();
+
+			return;
 		}
 
 		if (!tray.visible) {
@@ -734,7 +736,9 @@ let heldBack: "metered" | "battery" | undefined;
 /** The schedule's check. While automatic apps wait, it tries them again after the check and sends one notice after. */
 async function scheduledCheck(): Promise<void> {
 	if (!heldBack) {
-		return engine.check();
+		await engine.check();
+
+		return;
 	}
 
 	noticeHeld = true;

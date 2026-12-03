@@ -20,6 +20,8 @@ tester.run("anti-slop/require-field-label", requireFieldLabelRule, {
 		'const a = <input type="button" />;',
 		'const a = <input type="reset" />;',
 		'const a = <input type="image" />;',
+		// The same type written as an expression.
+		'const a = <input type={"hidden"} />;',
 		// A spread may carry the name.
 		"const a = <input {...props} />;",
 		// Not a form field, or not a plain element name.
@@ -30,6 +32,9 @@ tester.run("anti-slop/require-field-label", requireFieldLabelRule, {
 		{ code: 'const a = <input placeholder="Search" />;', errors: [error] },
 		{ code: "const a = <input />;", errors: [error] },
 		{ code: 'const a = <input type="text" />;', errors: [error] },
+		{ code: 'const a = <input type={"text"} />;', errors: [error] },
+		// A type only known at run time could be anything, so the field still needs a name.
+		{ code: "const a = <input type={kind} />;", errors: [error] },
 		{ code: "const a = <textarea />;", errors: [error] },
 		{ code: "const a = <select><option>en</option></select>;", errors: [error] },
 		// A label beside the field, not around it, does not name it.

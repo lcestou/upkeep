@@ -171,7 +171,9 @@ export function stopOnSignal(
 			if (gate.pending) {
 				out("Quit while an earlier interrupted update was being finished or undone. Run upkeep recover.");
 
-				return signals.exit(130);
+				signals.exit(130);
+
+				return;
 			}
 
 			gate.pending = true;
@@ -181,7 +183,9 @@ export function stopOnSignal(
 		}
 
 		if (run.phase !== "installing") {
-			return signals.exit(130);
+			signals.exit(130);
+
+			return;
 		}
 
 		if (run.stoppingNow) {
@@ -201,7 +205,9 @@ export function stopOnSignal(
 							: `Quit before ${name} was put back. Run upkeep recover.`,
 				);
 
-				return signals.exit(130);
+				signals.exit(130);
+
+				return;
 			});
 
 			return;

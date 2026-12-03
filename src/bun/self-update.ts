@@ -333,15 +333,21 @@ export function createSelf(p: SelfPorts): Self {
 
 		try {
 			if (p.busy()) {
-				return fail(MESSAGES.selfBusy());
+				fail(MESSAGES.selfBusy());
+
+				return;
 			}
 
 			if (!p.hasShell()) {
-				return fail(MESSAGES.selfNoShell());
+				fail(MESSAGES.selfNoShell());
+
+				return;
 			}
 
 			if (p.freeBytes(local.root) < ROOM * p.appBytes(join(local.root, "app"))) {
-				return fail(MESSAGES.selfNoSpace());
+				fail(MESSAGES.selfNoSpace());
+
+				return;
 			}
 
 			set({ phase: "preparing", from: want.from, version: want.version });
@@ -350,7 +356,9 @@ export function createSelf(p: SelfPorts): Self {
 			if (!got.ready || p.stagedHash() !== want.hash) {
 				p.log(`self-update: download failed: ${got.error || "the staged build is not the one offered"}`);
 
-				return fail(MESSAGES.selfDownload());
+				fail(MESSAGES.selfDownload());
+
+				return;
 			}
 
 			const answer = await p.startTest(local.root, want.hash);
@@ -361,7 +369,9 @@ export function createSelf(p: SelfPorts): Self {
 				// A build that will not start is not kept staged: it is a whole copy of the app.
 				rmSync(join(local.root, `app.prepared-${want.hash}`), { recursive: true, force: true });
 
-				return fail(MESSAGES.selfTestFailed(want.version));
+				fail(MESSAGES.selfTestFailed(want.version));
+
+				return;
 			}
 
 			tested = want.hash;
@@ -410,7 +420,9 @@ export function createSelf(p: SelfPorts): Self {
 		if (!newerSelf(local.version, want.version) || tested !== want.hash || p.stagedHash() !== want.hash) {
 			tested = "";
 
-			return fail(MESSAGES.selfNotApplied(want.version));
+			fail(MESSAGES.selfNotApplied(want.version));
+
+			return;
 		}
 
 		try {
@@ -431,7 +443,9 @@ export function createSelf(p: SelfPorts): Self {
 			p.log(`self-update: could not keep the running version: ${String(error)}`);
 			unwind(local.root);
 
-			return fail(MESSAGES.selfNotApplied(want.version));
+			fail(MESSAGES.selfNotApplied(want.version));
+
+			return;
 		}
 
 		set({ phase: "restarting", from: want.from, version: want.version });

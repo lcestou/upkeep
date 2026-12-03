@@ -269,7 +269,9 @@ export async function removeTree(path: string, dev: number, realRoot: string): P
 	await stillBelow(path, first, realRoot);
 
 	if (!first.isDirectory()) {
-		return unlink(path);
+		await unlink(path);
+
+		return;
 	}
 
 	for (const name of await readdir(path)) {

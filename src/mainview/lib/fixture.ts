@@ -1232,7 +1232,9 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 		setWhenDone({ choice: "nothing" });
 
 		if (choice === "quit") {
-			return void globalThis.upkeepOps?.push("quit");
+			globalThis.upkeepOps?.push("quit");
+
+			return;
 		}
 
 		const done = new Set(results.flatMap((r) => (r.result === "updated" ? [r.key] : [])));
@@ -1244,7 +1246,9 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 				: null;
 
 		if (why) {
-			return setWhenDone({ cancelled: { action: choice, why } });
+			setWhenDone({ cancelled: { action: choice, why } });
+
+			return;
 		}
 
 		setWhenDone({ countdown: { action: choice, at: Date.now() + 60_000 / speed } });

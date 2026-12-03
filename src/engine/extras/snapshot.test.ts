@@ -104,6 +104,33 @@ test("detectSnapshot: Timeshift with a backup device, else Snapper with a root c
 	expect(timeshiftConfig("not json")).toBeNull();
 });
 
+test("parseTimeshiftList reads a real Timeshift 24 list, with the log lines it prints after the table", () => {
+	// Captured from `sudo timeshift --list --scripted` in the C locale on Linux Mint 22 (device ids replaced).
+	const real = [
+		"Mounted '/dev/sda5' at '/run/timeshift/1428831/backup'",
+		"Device : /dev/sda5",
+		"UUID   : 00000000-0000-0000-0000-000000000000",
+		"Path   : /run/timeshift/1428831/backup",
+		"Mode   : RSYNC",
+		"Status : OK",
+		"2 snapshots, 166.2 GB free",
+		"",
+		"Num     Name                 Tags  Description                ",
+		"-".repeat(78),
+		"0    >  2026-12-03_00-39-34  O     Pre-upgrade auto-snapshot  ",
+		"1    >  2026-12-03_08-00-01  D                                ",
+		"",
+		"Removed: /var/log/timeshift/2026-11-15_16-00-01_backup.log",
+		"Removed: /var/log/timeshift/2026-11-15_17-00-01_backup.log",
+		"",
+	].join("\n");
+
+	expect(parseTimeshiftList(ok(real))).toEqual([
+		{ name: "2026-12-03_00-39-34", tags: "O", comment: "Pre-upgrade auto-snapshot" },
+		{ name: "2026-12-03_08-00-01", tags: "D", comment: "" },
+	]);
+});
+
 test("parseTimeshiftList reads names, tags and comments by the header's columns", () => {
 	const list = parseTimeshiftList(listed(MIXED));
 	expect(list).toHaveLength(8);
