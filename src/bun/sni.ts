@@ -220,6 +220,7 @@ export async function startSni(o: SniOptions): Promise<TrayLike | undefined> {
 	let bus: Bus | undefined;
 	let timedOut = false;
 
+	// Connects and registers; resolves undefined when the time limit passed first.
 	const attempt = (async () => {
 		bus = await (o.connect ?? connectBus)(socketPath, o.uid);
 
@@ -229,7 +230,15 @@ export async function startSni(o: SniOptions): Promise<TrayLike | undefined> {
 			return undefined;
 		}
 
-		return register(bus, o);
+		// A registration that finishes after the time limit belongs to a start already given up: its close is no loss.
+		return register(bus, {
+			...o,
+			onLost: () => {
+				if (!timedOut) {
+					o.onLost();
+				}
+			},
+		});
 	})().catch(() => {
 		bus?.close();
 

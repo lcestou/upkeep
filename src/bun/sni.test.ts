@@ -146,6 +146,28 @@ test("registration past the time limit gives no item, and a bus that comes late 
 	expect(s.lost()).toBe(0);
 });
 
+test("a registration that finishes past the time limit never reports a lost tray", async () => {
+	const fake = fakeBus();
+	const call = fake.bus.call;
+	let closed = false;
+	// A real socket reports its close a moment after close(); the watcher answers Register just before that.
+	fake.bus.call = async (m) =>
+		m.member === "RegisterStatusNotifierItem" ? Bun.sleep(20).then(() => call(m)) : call(m);
+	fake.bus.close = () => {
+		if (!closed) {
+			closed = true;
+			setTimeout(() => fake.bus.onClose(), 30);
+		}
+	};
+
+	const s = await start(fake, { timeoutMs: 10 });
+
+	expect(s.tray).toBeUndefined();
+	await Bun.sleep(50);
+	expect(closed).toBe(true);
+	expect(s.lost()).toBe(0);
+});
+
 test("the item registers with the watcher under its pid name and is not a menu", async () => {
 	const s = await start();
 	const name = "org.kde.StatusNotifierItem-123-1";
