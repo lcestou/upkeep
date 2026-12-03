@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- An app taken out of the list by an import, a hand edit of apps.toml or `upkeep remove` leaves the window, browser tabs and the tray count at the next check, instead of staying until Upkeep restarted. Removing an app updates the tray at once, and one added back under the same name comes in ticked for the tray's Install.
+- An import made while a check runs is checked again once that check ends, so the imported apps show up and the wait days and "Watch updated apps" from the file apply to the rows right away. An import also forgets the security finding, the watch after an update and the restart reminder of an app it drops or changes.
+- A security fix is looked for again when the installed version changes, even with the same newest release: after updating to an in-between version that already has the fix, or after a restore, the row no longer keeps an old "security fix" mark. Pointing an app's table at another repository forgets what was learned about the old one's release files and fixes, so a fork's file under the same tag is not held as "changed".
+- Saving a GitHub token clears the "0 of 60" budget it replaced, so the rate bar no longer stays up until the next check.
+- Settings follows a token or notice address saved in a browser tab or brought in by an import, and a check that finds the token refused, without being reopened. History shows a restore, a System install or a cleanup as soon as it is written. An open Cleanup review or System command sheet closes when another tab measures or checks again, instead of waiting to be refused.
+- Changing or removing browser access's public address signs out the browser tabs connected through it; each connects again only if its address is still allowed. Turning browser access off and on again no longer makes the new link wait because of wrong links tried against the old one.
+- Adding an app that `upkeep add` already put in the list from the command line is refused, instead of writing its table twice and breaking apps.toml.
 - The window opens where you left it, at the size you left it, instead of in the middle of the screen. If that place is on a monitor that is no longer connected, it opens in the middle as before; on a screen that got smaller it is moved and shrunk to fit. On Wayland the desktop decides where windows open, so this applies on X11.
 - A check that fails partway, on a full disk say, no longer leaves every row spinning until the next check: each row goes back to what it showed before.
 - Upkeep no longer waits forever at start when the desktop's settings service does not answer its question about the title bar buttons; after 2 seconds it uses the default layout.

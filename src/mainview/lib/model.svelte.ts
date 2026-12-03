@@ -14,6 +14,7 @@ import type {
 	Settings,
 	Snapshot,
 	SystemRow,
+	TokenState,
 	WhenDone,
 	WhenDoneState,
 	WindowButton,
@@ -147,6 +148,10 @@ export class Model {
 	buttonsCold = $state(false);
 	rate = $state<Snapshot["rate"]>(null);
 	checkedAt = $state<string | null>(null);
+	/** The kept GitHub token's hint; null until Settings first asks, then kept current by meta events. */
+	token = $state<TokenState | null>(null);
+	/** The kept notice address, masked; undefined until Settings first asks, then kept current by meta events. */
+	webhook = $state<string | null | undefined>(undefined);
 	version = $state("");
 	ticked = $state.raw<ReadonlySet<string>>(new Set());
 	/** The app shown in the inspector; null means the inspector is closed. */
@@ -536,7 +541,14 @@ export class Model {
 				return;
 			case "extras": {
 				const was = this.extras?.system.phase;
+				const checked = this.extras?.system.checkedAt;
 				this.extras = e.extras;
+
+				// A System check or install from another tab or the tray made the open command sheet's list old: it closes,
+				// and the next press shows the commands for the rows as they are now.
+				if (e.extras.system.phase !== "idle" || e.extras.system.checkedAt !== checked) {
+					this.systemPlan = null;
+				}
 
 				// A System install confirmed with apps ticked has ended: the apps run now.
 				if (this.#appsAfterSystem && was === "installing" && e.extras.system.phase !== "installing") {
@@ -572,7 +584,17 @@ export class Model {
 				this.rate = e.rate;
 				this.checkedAt = e.checkedAt;
 				this.settings = e.settings;
+				this.token = e.token;
+				this.webhook = e.webhook;
 				followSetting(this.settings.language, this.desktopLanguages);
+
+				return;
+
+			// A restore, a System install or a cleanup writes history without a run of its own: an open History follows.
+			case "history":
+				if (this.view === "history") {
+					void this.loadHistory();
+				}
 
 				return;
 		}

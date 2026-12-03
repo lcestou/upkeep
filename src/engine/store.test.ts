@@ -181,7 +181,8 @@ test("security looks read back as written, and a hand-edited entry of the wrong 
 					fix: { ids: [{ id: "CVE-2026-0001", url }, { id: "X", url: "http://plain" }, 7], confirmed: true },
 				},
 				zen: { latest: "2", complete: true, fix: { ids: [], confirmed: "yes" } },
-				bat: { latest: "0.27.0", complete: false, fix: null },
+				bat: { latest: "0.27.0", installed: "0.26.1", complete: false, fix: null },
+				uv: { latest: "0.9", installed: 9, complete: true, fix: null },
 				bad: { latest: 3, complete: true, fix: null },
 				odd: { latest: "1", complete: true, fix: { ids: "none" } },
 			},
@@ -190,7 +191,9 @@ test("security looks read back as written, and a hand-edited entry of the wrong 
 	expect(loadState(t.paths).security).toEqual({
 		fd: { latest: "10.5.2", complete: true, fix: { ids: [{ id: "CVE-2026-0001", url }], confirmed: true } },
 		zen: { latest: "2", complete: true, fix: { ids: [] } },
-		bat: { latest: "0.27.0", complete: false, fix: null },
+		bat: { latest: "0.27.0", installed: "0.26.1", complete: false, fix: null },
+		// An installed version that is not text reads as none: the look is asked again.
+		uv: { latest: "0.9", complete: true, fix: null },
 	});
 });
 

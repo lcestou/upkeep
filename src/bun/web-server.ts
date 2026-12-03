@@ -505,6 +505,8 @@ export function createBrowserAccess(deps: BrowserAccessDeps): BrowserAccess {
 		stopServer();
 		token = null;
 		forgetToken();
+		// The failures counted against the old link must not make the next one wait.
+		throttle.reset();
 		deps.log("browser access: off");
 		become("off");
 	}
@@ -564,6 +566,12 @@ export function createBrowserAccess(deps: BrowserAccessDeps): BrowserAccess {
 				stopServer();
 				start();
 			} else {
+				// A tab let in through the old public address must not keep control: it reconnects, and is let in again
+				// only if its origin is still allowed.
+				if (before.address !== settings.address) {
+					closeAll(RESTARTING);
+				}
+
 				tell();
 			}
 

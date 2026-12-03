@@ -1,5 +1,14 @@
 import type { LanguageCode } from "../shared/languages";
-import type { AppState, RunResult, SelfState, Snapshot, SystemState, WhenDone, WhenDoneState } from "../shared/types";
+import type {
+	AppState,
+	EngineEvent,
+	RunResult,
+	SelfState,
+	Snapshot,
+	SystemState,
+	WhenDone,
+	WhenDoneState,
+} from "../shared/types";
 import { countsOf } from "../engine/status";
 import type { NoticeApp, NoticeBody } from "../engine/webhook";
 import { count, TRAY_TEXT } from "./tray-text";
@@ -39,19 +48,23 @@ function whenDoneMenu(state: WhenDoneState, code: LanguageCode): TrayItem {
 }
 
 /**
- * The unticked list after one app's event: an app that stops being ready (installed by the schedule, or by hand
- * elsewhere) leaves it, so its next release is ticked like any newly ready app, as an open window would tick it. A row
- * being checked keeps its place. Returns the same set when nothing changed.
+ * The unticked list after one engine event: an app that stops being ready (installed by the schedule, or by hand
+ * elsewhere) leaves it, so its next release is ticked like any newly ready app, as an open window would tick it. A
+ * removed app leaves it too, so one added back under the same key comes in ticked. A row being checked keeps its
+ * place. Returns the same set when nothing changed.
  */
-export function afterAppEvent(
-	unticked: ReadonlySet<string>,
-	app: Pick<AppState, "key" | "status">,
-): ReadonlySet<string> {
-	if (!unticked.has(app.key) || app.status === "ready" || app.status === "checking") {
+export function afterEvent(unticked: ReadonlySet<string>, event: EngineEvent): ReadonlySet<string> {
+	const key = event.type === "removed" ? event.key : event.type === "app" ? event.app.key : null;
+
+	if (key === null || !unticked.has(key)) {
 		return unticked;
 	}
 
-	return new Set([...unticked].filter((key) => key !== app.key));
+	if (event.type === "app" && (event.app.status === "ready" || event.app.status === "checking")) {
+		return unticked;
+	}
+
+	return new Set([...unticked].filter((k) => k !== key));
 }
 
 /** Names of the apps an Install press would update right now, in list order. */
