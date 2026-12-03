@@ -315,6 +315,14 @@ test("an import that turns the notes reader on asks first; its address and model
 		});
 		expect(importSetup(t.paths, seed, on, new Date(), true).ok).toBe(true);
 		expect(loadState(t.paths).settings.notesReader).toBe(true);
+		// A hand-made file with a new address and no model clears the model, as Settings does: it named the old server's.
+		const { notesReaderModel: _, ...noModel } = out.settings;
+		const moved = JSON.stringify({ ...out, settings: { ...noModel, notesReaderAddress: "http://127.0.0.1:8080/v1" } });
+		expect(importSetup(t.paths, seed, moved, new Date(), true).ok).toBe(true);
+		expect(loadState(t.paths).settings).toMatchObject({
+			notesReaderAddress: "http://127.0.0.1:8080/v1",
+			notesReaderModel: "",
+		});
 	} finally {
 		t.cleanup();
 	}

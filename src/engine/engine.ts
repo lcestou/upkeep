@@ -79,6 +79,7 @@ import {
 	claimLock,
 	clearInflight,
 	loadState,
+	mergeSettings,
 	isTokenText,
 	readModelKey,
 	readToken,
@@ -431,9 +432,9 @@ export function createEngine(deps: EngineDeps): Engine {
 	const { paths } = deps;
 	const listeners = new Set<(e: EngineEvent) => void>();
 	const apps = new Map<string, AppState>();
-	/** The last notes span releaseNotes fetched per app, with the versions it spans, for notesAdvice to reuse. */
-	const lastSpan = new Map<string, { installed: string; latest: string; span: NotesSpan }>();
-	/** notesAdvice's answers (or the ask under way) by app, versions, address, model and language. */
+	/** The last notes span releaseNotes fetched per app, with the spanId it was read for, for notesAdvice to reuse. */
+	const lastSpan = new Map<string, { id: string; span: NotesSpan }>();
+	/** notesAdvice's answers (or the ask under way) by app, spanId, address, model and language. */
 	const advice = new Map<string, Promise<NotesAdvice | null>>();
 	const checked = new Map<string, Checked>();
 	const targets = new Map<string, Target>();
@@ -554,6 +555,15 @@ export function createEngine(deps: EngineDeps): Engine {
 	}
 
 	const specOf = (key: string) => specs.find((s) => s.key === key);
+
+	/**
+	 * Everything a notes span is read from besides the key: both versions, the pre-release switch and the app's table.
+	 * A switch flipped, or a table changed under the same key (removed and added again, an import, a hand edit), never
+	 * reuses the old span or its advice, by whichever path it changed.
+	 */
+	const spanId = (a: AppState): string =>
+		JSON.stringify([a.installed, a.latest, a.prerelease === true, specOf(a.key) ?? null]);
+
 	// Apps whose target is a version the person picked, until that install is in or the summary is dismissed.
 	const chosen = new Set<string>();
 	// Apps whose pre-release switch changed while a check or run was under way: checked again once it is over.
@@ -2374,7 +2384,7 @@ export function createEngine(deps: EngineDeps): Engine {
 			}
 
 			const span = notesSpan(list, app.installed, app.latest, app.prerelease === true);
-			lastSpan.set(key, { installed: app.installed, latest: app.latest, span });
+			lastSpan.set(key, { id: spanId(app), span });
 
 			return span;
 		},
@@ -2394,20 +2404,19 @@ export function createEngine(deps: EngineDeps): Engine {
 				language: LANGUAGES.find((l) => l.code === language)?.name ?? "English",
 			};
 
-			const id = JSON.stringify([key, app.installed, app.latest, ask.address, ask.model, language]);
+			const spanKey = spanId(app);
+			const id = JSON.stringify([key, spanKey, ask.address, ask.model, language]);
 			const kept = advice.get(id);
 
 			if (kept) {
 				return kept;
 			}
 
-			const { installed, latest } = app;
-
-			/** The span releaseNotes kept for these versions, or a fresh one when the pane's request has not run. */
+			/** The span releaseNotes kept for this spanId, or a fresh one when the pane's request has not run. */
 			const spanOf = async (): Promise<NotesSpan> => {
 				const last = lastSpan.get(key);
 
-				return last?.installed === installed && last.latest === latest ? last.span : engine.releaseNotes(key);
+				return last?.id === spanKey ? last.span : engine.releaseNotes(key);
 			};
 
 			const asking = spanOf()
@@ -2440,8 +2449,14 @@ export function createEngine(deps: EngineDeps): Engine {
 		setModelKey(k) {
 			// A different key can get a different answer.
 			advice.clear();
+			const saved = writeModelKey(paths, k);
 
-			return writeModelKey(paths, k);
+			// No event carries the key itself, so a meta event tells every open window and tab to read the reader again.
+			if (saved) {
+				emitMeta();
+			}
+
+			return saved;
 		},
 		async installVersion(key, tag) {
 			// A check under way is waited for, as one the summary's dismissal starts is below; one started meanwhile refuses.
@@ -2576,17 +2591,7 @@ export function createEngine(deps: EngineDeps): Engine {
 		},
 		setSettings(patch) {
 			const s = updateState(paths, (st) => {
-				// A model name belongs to the server that listed it: a new address clears it, and the next Test fills it again.
-				const moved =
-					patch.notesReaderAddress !== undefined &&
-					patch.notesReaderModel === undefined &&
-					patch.notesReaderAddress.trim() !== st.settings.notesReaderAddress;
-
-				st.settings = { ...st.settings, ...patch };
-
-				if (moved) {
-					st.settings.notesReaderModel = "";
-				}
+				st.settings = mergeSettings(st.settings, patch);
 			});
 
 			// A new wait moves rows between Ready and settling at once, without a check.

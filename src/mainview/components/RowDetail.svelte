@@ -155,21 +155,38 @@ import type { Inline } from '../lib/notes';
 	let advice = $state<NotesAdvice | null>(null);
 	let adviceWaiting = $state(false);
 
-	$effect(() => {
-		advice = null;
-		adviceWaiting = false;
+	/** The span, language, address and model the shown advice was asked with; not state, only compared. */
+	let adviceFor: Array<unknown> = [];
 
-		if (!span?.releases.length || !model.settings.notesReader || model.settings.notesReaderModel === "") {
+	$effect(() => {
+		// Replaced by every meta event, which a key kept or forgotten in another tab sends too: the pane asks again, and
+		// the engine answers an unchanged question from memory.
+		const s = model.settings;
+		const code = language.code;
+
+		if (!span?.releases.length || !s.notesReader || s.notesReaderModel === "") {
+			advice = null;
+			adviceWaiting = false;
+			adviceFor = [];
+
 			return;
 		}
 
+		const question = [span, code, s.notesReaderAddress, s.notesReaderModel];
+
+		// The same question asked again keeps its answer on screen until the new one comes, so a finished check never
+		// blinks the box out; another question clears it at once.
+		if (question.some((x, i) => x !== adviceFor[i])) {
+			advice = null;
+		}
+
+		adviceFor = question;
+		adviceWaiting = untrack(() => advice === null);
 		const key = untrack(() => app.key);
-		const code = language.code;
 		let live = true;
 
 		/** Shows what the model found while this effect is still current; nothing found or no answer shows nothing. */
 		async function loadAdvice() {
-			adviceWaiting = true;
 			const res = await model.send("notesAdvice", { key, language: code });
 
 			if (live) {

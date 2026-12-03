@@ -623,13 +623,22 @@ test("the notes reader asks its model only when switched on, once per update and
 	expect(await engine.notesAdvice("cmd", "en")).toBeNull();
 	expect(await engine.notesAdvice("nope", "en")).toBeNull();
 	expect(modelCalls).toHaveLength(1);
-	// A kept key goes as a bearer token, and a new key asks again.
+	// A kept key goes as a bearer token, and a new key asks again; a meta event tells open windows the key changed.
+	const metas: Array<string> = [];
+	engine.subscribe((e) => {
+		if (e.type === "meta") {
+			metas.push(e.type);
+		}
+	});
 	expect(engine.setModelKey("sk-test")).toBe(true);
+	expect(metas).toHaveLength(1);
 	expect(await engine.readerState()).toEqual({ keyKept: true, where: "computer", host: "127.0.0.1:9" });
 	await engine.notesAdvice("tool", "de");
 	expect(modelCalls.map((c) => c.auth)).toEqual([null, "Bearer sk-test"]);
 	expect(engine.setModelKey("two words")).toBe(false);
+	expect(metas).toHaveLength(1);
 	expect(engine.setModelKey(null)).toBe(true);
+	expect(metas).toHaveLength(2);
 	expect((await engine.readerState()).keyKept).toBe(false);
 	// An answer with nothing that passes is not kept, so the next open asks again.
 	modelContent = '{"items": []}';
@@ -654,4 +663,34 @@ test("the notes reader asks its model only when switched on, once per update and
 	expect(engine.snapshot().settings.notesReaderModel).toBe("");
 	engine.setSettings({ notesReaderAddress: "https://llm.example.com/v1", notesReaderModel: "kept" });
 	expect(engine.snapshot().settings.notesReaderModel).toBe("kept");
+});
+
+test("the notes reader reads the span again when the pre-release switch changes the releases it covers", async () => {
+	const { engine } = await setup();
+	releases = [
+		{ tag: "v1.3.0", notes: "- Faster start." },
+		{ tag: "v1.2.0-rc.1", prerelease: true, notes: "- The --old flag was removed." },
+		...START.filter((r) => r.tag !== "v1.2.0-rc.1"),
+	];
+	latestTag = "v1.3.0";
+	await engine.check();
+	modelContent = '{"items": [{"quote": "Faster start.", "why": "Nothing to do."}]}';
+	engine.setSettings({ notesReader: true, notesReaderAddress: "http://127.0.0.1:9/v1", notesReaderModel: "m" });
+	await engine.releaseNotes("tool");
+	await engine.notesAdvice("tool", "en");
+	expect(modelCalls).toHaveLength(1);
+	expect(modelCalls[0]?.body).not.toContain("--old");
+	// Same installed and latest versions, but the candidate now counts: the kept span and answer are not reused.
+	expect(engine.setPrerelease("tool", true)).toBe(true);
+	await engine.idle();
+	expect(engine.snapshot().apps.find((a) => a.key === "tool")?.latest).toBe("1.3.0");
+	await engine.notesAdvice("tool", "en");
+	expect(modelCalls).toHaveLength(2);
+	expect(modelCalls[1]?.body).toContain("--old");
+	// A table changed under the same key (here by hand; removed and added again or imported alike) reads again too.
+	const file = join(t.paths.config, "apps.toml");
+	writeFileSync(file, readFileSync(file, "utf8").replace('name = "Tool"', 'name = "Tool CLI"'));
+	await engine.check();
+	await engine.notesAdvice("tool", "en");
+	expect(modelCalls).toHaveLength(3);
 });

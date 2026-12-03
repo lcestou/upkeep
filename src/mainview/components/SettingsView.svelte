@@ -215,54 +215,64 @@
 	/** Where the notes reader's saved address sends notes, and whether its key is kept; null until the engine answers. */
 	let reader = $state<ReaderState | null>(null);
 
-	/** The models the last Test found, offered as the model field's suggestions. */
-	let readerModels = $state<Array<string>>([]);
+	/** The saved address alone, so what hangs on it wakes when it changes, not on every meta event that replaces settings. */
+	const savedReaderAddress = $derived(model.settings.notesReaderAddress);
 
-	/** The last Test's result in words, or null before one. */
-	let readerStatus = $state<string | null>(null);
+	/** The last Test's models and its result in words, with the address it listed; null before one or while one runs. */
+	let tested = $state<{ address: string; models: Array<string>; status: string } | null>(null);
+
+	// A Test describes the server it listed: an address changed here, in another tab or by Import drops its result.
+	const readerModels = $derived(tested?.address === savedReaderAddress ? tested.models : []);
+	const readerStatus = $derived(tested?.address === savedReaderAddress ? tested.status : null);
 	let readerTesting = $state(false);
 
-	/** The address as typed; saved when the field changes, and before a Test so Test never lists the old one. */
-	let readerAddressDraft = $state("");
-
-	$effect(() => {
-		readerAddressDraft = model.settings.notesReaderAddress;
-	});
+	/**
+	 * The address as the person typed it, or null to show the saved one. Null follows a change made in another tab or by
+	 * Import; typed text stays until it is saved, which happens when the field changes and before a Test.
+	 */
+	let readerAddressDraft = $state<string | null>(null);
+	const readerAddress = $derived(readerAddressDraft ?? savedReaderAddress);
 
 	let readerKeyOpen = $state(false);
 	let readerKeyDraft = $state("");
 	let readerKeyRefused = $state(false);
 
-	/** Reads where notes go and whether a key is kept; no answer leaves both as they were. */
-	async function loadReader() {
-		const r = await model.send("readerState", {});
-
-		if (r) {
-			reader = r;
-		}
-	}
-
 	$effect(() => {
+		// Every meta event replaces settings: the address may have moved here, in another tab or by Import, and a key
+		// kept or forgotten anywhere sends one too. An answer that comes after a newer ask is dropped.
+		void model.settings;
+		let live = true;
+
+		/** Reads where notes go and whether a key is kept; no answer leaves both as they were. */
+		async function loadReader() {
+			const r = await model.send("readerState", {});
+
+			if (live && r) {
+				reader = r;
+			}
+		}
+
 		void loadReader();
+
+		return () => (live = false);
 	});
 
-	/** Saves a new address; the last Test's models and words belonged to the old one, so they go. */
+	/** Saves the typed address, then shows the saved one again; Test's result for the old address goes with it. */
 	async function setReaderAddress(text: string) {
 		await set({ notesReaderAddress: text });
-		readerModels = [];
-		readerStatus = null;
-		await loadReader();
+		readerAddressDraft = null;
 	}
 
 	/** Lists the saved address's models. An empty model field takes the first one found, so one Test is enough to start. */
 	async function testReader() {
-		if (readerAddressDraft.trim() !== model.settings.notesReaderAddress) {
-			await setReaderAddress(readerAddressDraft);
+		if (readerAddress.trim() !== model.settings.notesReaderAddress) {
+			await setReaderAddress(readerAddress);
 		}
 
+		const address = model.settings.notesReaderAddress;
 		readerTesting = true;
-		readerStatus = null;
-		const r = await model.send("modelTest", { address: model.settings.notesReaderAddress });
+		tested = null;
+		const r = await model.send("modelTest", { address });
 		readerTesting = false;
 
 		if (!r) {
@@ -270,14 +280,16 @@
 		}
 
 		if (!r.ok) {
-			readerModels = [];
-			readerStatus = READER_PROBLEM[r.problem];
+			tested = { address, models: [], status: READER_PROBLEM[r.problem] };
 
 			return;
 		}
 
-		readerModels = r.models;
-		readerStatus = r.models.length > 0 ? readerFound(r.models.length) : READER.noneListed;
+		tested = {
+			address,
+			models: r.models,
+			status: r.models.length > 0 ? readerFound(r.models.length) : READER.noneListed,
+		};
 		const first = r.models[0];
 
 		if (first !== undefined && model.settings.notesReaderModel === "") {
@@ -672,14 +684,15 @@
 						placeholder={READER.placeholder}
 						aria-labelledby="reader-address-label"
 						data-testid="notes-reader-address"
-						bind:value={readerAddressDraft}
-						onchange={() => void setReaderAddress(readerAddressDraft)}
+						value={readerAddress}
+						oninput={(e) => (readerAddressDraft = e.currentTarget.value)}
+						onchange={(e) => void setReaderAddress(e.currentTarget.value)}
 					/>
 					<button
 						type="button"
 						class="btn small"
 						data-testid="notes-reader-test"
-						disabled={readerTesting || readerAddressDraft.trim() === ""}
+						disabled={readerTesting || readerAddress.trim() === ""}
 						onclick={() => void testReader()}>{readerTesting ? READER.testing : READER.test}</button
 					>
 				</span>

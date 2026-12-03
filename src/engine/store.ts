@@ -281,6 +281,22 @@ const WAITS = [0, 1, 3, 7] as const;
 /** A string setting trimmed, or fallback for a value that is not text or runs past 500 characters. */
 const shortText = (v: unknown, fallback: string) => (typeof v === "string" && v.length <= 500 ? v.trim() : fallback);
 
+/**
+ * Lays a patch over the saved settings and clamps the result. A model name belongs to the server that listed it, so a
+ * patch with a different notes reader address and no model clears the model. Settings, Import and the command line all
+ * save through here, so none of them keeps a model for the wrong server.
+ */
+export function mergeSettings(now: Settings, patch: { [K in keyof Settings]?: unknown }): Settings {
+	const next = clampSettings({ ...now, ...patch });
+
+	const moved =
+		typeof patch.notesReaderAddress === "string" &&
+		patch.notesReaderModel === undefined &&
+		next.notesReaderAddress !== now.notesReaderAddress;
+
+	return moved ? { ...next, notesReaderModel: "" } : next;
+}
+
 /** Any missing or out-of-range field takes its default; keepBackups is rounded into 1 to 5. */
 export function clampSettings(s: { [K in keyof Settings]?: unknown }): Settings {
 	const keep = Number(s.keepBackups ?? DEFAULT_SETTINGS.keepBackups);

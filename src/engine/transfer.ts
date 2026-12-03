@@ -16,7 +16,15 @@ import { packageInstall } from "./kinds/package";
 import { ensureManifest, isRecord, loadManifest, parseManifest } from "./manifest";
 import { removeMenuFiles } from "./menu";
 import type { Paths } from "./paths";
-import { clampSettings, loadState, readWebhook, updateState, withStateLock, writeWebhook } from "./store";
+import {
+	clampSettings,
+	loadState,
+	mergeSettings,
+	readWebhook,
+	updateState,
+	withStateLock,
+	writeWebhook,
+} from "./store";
 import { writeAtomic } from "./atomic";
 import { addressProblem, maskAddress } from "./webhook";
 
@@ -469,8 +477,7 @@ export function importSetup(
 
 		writeAtomic(files[0] ?? "", doc.apps);
 		updateState(paths, (s) => {
-			// SAFETY: the next loadState clamps every field of settings, so a wrong value reads as its default, never as this.
-			s.settings = { ...s.settings, ...(settings as Partial<Settings>) };
+			s.settings = mergeSettings(s.settings, settings);
 			const versionless = new Set(list.apps.filter((a) => a.versionless).map((a) => a.key));
 			// A versionless app has no version to skip; a skip on one would only keep it out of automatic runs unseen.
 			s.skip = Object.fromEntries(
