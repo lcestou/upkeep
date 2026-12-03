@@ -75,6 +75,38 @@ asset_aarch64 = 'aarch64-unknown-linux-gnu\.tar\.gz$'
 
 Upkeep reads the machine's architecture once at start and uses only that machine's pattern. An app added on an arm64 machine is written with `asset_aarch64`. A list moved to a machine of the other architecture (Export and Import) keeps its tables, and an app whose table has no pattern for that machine shows "The table for … names no release file for … machines." instead of installing another architecture's file. Add the missing pattern by hand to fix it.
 
+## An app on another machine
+
+A server, a NAS or another PC can have a row too, through plain `ssh` with your own keys. Nothing is installed on the other machine. `HOST` below is a name from your `~/.ssh/config`.
+
+Watch only, the safe start: the row shows the new version and the command to run, and you run it yourself.
+
+```toml
+[apps.nas-tool]
+name = "Tool (NAS)"
+kind = "manual"
+check = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", "HOST", "/usr/local/bin/tool", "--version"]
+latest = "github:owner/tool"
+run = "ssh HOST /usr/local/bin/tool-update <version>"
+```
+
+Or let Upkeep run the update, as a `command` row:
+
+```toml
+[apps.nas-tool]
+name = "Tool (NAS)"
+kind = "command"
+check = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", "HOST", "/usr/local/bin/tool", "--version"]
+latest = "github:owner/tool"
+update = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", "HOST", "/usr/local/bin/tool-update"]
+```
+
+- `BatchMode=yes` makes ssh fail at once instead of waiting for a password nobody can type. Use a key, and never `StrictHostKeyChecking=no`.
+- The other machine's command must not ask for a sudo password, since no prompt can reach you.
+- Give the full path of the remote program: a command run over ssh may not read the login profile that sets `PATH`.
+- The check gets 10 seconds and the update 600. A machine that is off or asleep shows as a failed check, and nothing changes.
+- To let one machine try a release first, set Settings, Updates, "Wait before offering a new release" to 0 days on that one and 7 on the others.
+
 ## Watching an app after an update
 
 For 3 days after Upkeep updates an app, each check (the timer, or Check again) also looks at how the new version is doing. It starts no timer or process of its own, and it only reads. Settings, Safety, "Watch updated apps for 3 days" turns it off, and then nothing is read.
