@@ -283,8 +283,8 @@ const shortText = (v: unknown, fallback: string) => (typeof v === "string" && v.
 
 /**
  * Lays a patch over the saved settings and clamps the result. A model name belongs to the server that listed it, so a
- * patch with a different notes reader address and no model clears the model. Settings, Import and the command line all
- * save through here, so none of them keeps a model for the wrong server.
+ * patch with a different notes reader address and no model clears the model. Settings (window, tray or browser tab)
+ * and Import both save through here, so neither keeps a model for the wrong server.
  */
 export function mergeSettings(now: Settings, patch: { [K in keyof Settings]?: unknown }): Settings {
 	const next = clampSettings({ ...now, ...patch });
