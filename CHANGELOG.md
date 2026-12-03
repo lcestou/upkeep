@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A left click on the tray icon opens Upkeep on Cinnamon, MATE, Xfce and KDE, and a double click does on GNOME with the AppIndicator extension; the menu moved to the right click and still starts with Open Upkeep. A panel without a StatusNotifierItem watcher keeps the old icon, whose left click opens the menu, and `UPKEEP_TRAY=legacy` brings that icon back anywhere (docs/window.md).
 - The window opens where you left it, at the size you left it, instead of in the middle of the screen. If that place is on a monitor that is no longer connected, it opens in the middle as before; on a screen that got smaller it is moved and shrunk to fit. On Wayland the desktop decides where windows open, so this applies on X11.
 - A check that fails partway, on a full disk say, no longer leaves every row spinning until the next check: each row goes back to what it showed before.
 - Upkeep no longer waits forever at start when the desktop's settings service does not answer its question about the title bar buttons; after 2 seconds it uses the default layout.

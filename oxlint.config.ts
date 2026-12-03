@@ -128,6 +128,8 @@ export default defineConfig({
 				"src/bun/web-access.ts",
 				"src/bun/web-server.ts",
 				"src/bun/framework-event.ts",
+				"src/bun/dbus.ts",
+				"src/bun/sni.ts",
 				"src/mainview/lib/web-bridge.ts",
 				"tools/oxlint/anti-slop/rules/no-runtime-typeof.ts",
 				"tools/oxlint/anti-slop/rules/require-safety-comment-for-type-assertion.ts",

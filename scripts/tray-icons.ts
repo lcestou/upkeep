@@ -12,11 +12,24 @@ const PY = `import sys, gi
 gi.require_version("GdkPixbuf", "2.0")
 from gi.repository import GdkPixbuf
 src, dst, px = sys.argv[1], sys.argv[2], int(sys.argv[3])
-GdkPixbuf.Pixbuf.new_from_file_at_size(src, px, px).savev(dst, "png", [], [])`;
+pb = GdkPixbuf.Pixbuf.new_from_file_at_size(src, px, px)
+pb.savev(dst, "png", [], [])
+if len(sys.argv) > 4:
+    # ARGB32 in network byte order, row after row with no padding: the StatusNotifierItem IconPixmap format.
+    data, n, stride, w, h = pb.get_pixels(), pb.get_n_channels(), pb.get_rowstride(), pb.get_width(), pb.get_height()
+    out = bytearray()
+    for y in range(h):
+        for x in range(w):
+            p = data[y * stride + x * n : y * stride + x * n + n]
+            out += bytes([p[3] if n == 4 else 255, p[0], p[1], p[2]])
+    open(sys.argv[4], "wb").write(out)`;
 
-/** Draws one SVG to a PNG of px by px through GdkPixbuf, because rsvg and Inkscape fill the knocked-out digits wrongly. Throws with Python's stderr on failure. */
-function render(svg: string, png: string, px: number): void {
-	const done = Bun.spawnSync(["python3", "-c", PY, svg, png, String(px)]);
+/**
+ * Draws one SVG to a PNG of px by px through GdkPixbuf, because rsvg and Inkscape fill the knocked-out digits wrongly,
+ * and to raw ARGB32 too when `argb` is given. Throws with Python's stderr on failure.
+ */
+function render(svg: string, png: string, px: number, argb?: string): void {
+	const done = Bun.spawnSync(["python3", "-c", PY, svg, png, String(px), ...(argb ? [argb] : [])]);
 
 	if (done.exitCode !== 0) {
 		throw new Error(`render failed for ${svg}: ${done.stderr.toString()}`);
@@ -25,7 +38,8 @@ function render(svg: string, png: string, px: number): void {
 
 // From the masters fitted by hand: 44 px for a 2x screen (<name>.png), 22 px for a 1x one (<name>-22.png), where the
 // 44 px pictures scaled down go soft. The light drawings are for a dark panel, the dark ones for a light panel
-// (<name>-dark.png, <name>-dark-22.png); src/bun/panel.ts picks the tone, src/bun/index.ts the size.
+// (<name>-dark.png, <name>-dark-22.png); src/bun/panel.ts picks the tone, src/bun/index.ts the size. Each also gets a
+// .argb twin for Upkeep's own tray item (src/bun/sni.ts), which hands the panel pixels, not files, and offers both sizes.
 mkdirSync(trayOut, { recursive: true });
 
 let count = 0;
@@ -41,7 +55,8 @@ for (const [dir, suffix, px] of SETS) {
 	const src = join(brand, dir);
 
 	for (const f of readdirSync(src).filter((name) => name.endsWith(".svg"))) {
-		render(join(src, f), join(trayOut, f.replace(/\.svg$/, `${suffix}.png`)), px);
+		const out = join(trayOut, f.replace(/\.svg$/, suffix));
+		render(join(src, f), `${out}.png`, px, `${out}.argb`);
 		count++;
 	}
 }
