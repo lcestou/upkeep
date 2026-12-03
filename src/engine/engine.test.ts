@@ -2239,6 +2239,19 @@ test("an import during a check is checked again once that check is over: dropped
 	expect(events.filter((e) => e.type === "run" && e.run.phase === "checking" && e.run.index === 0)).toHaveLength(2);
 });
 
+test("an app removed while a check runs does not come back when that check ends", async () => {
+	const engine = createEngine(await deps());
+	await engine.check();
+	const running = engine.check();
+	expect((await engine.removeApp("bat")).ok).toBe(true);
+	const events: Array<EngineEvent> = [];
+	engine.subscribe((e) => events.push(e));
+	await running;
+	await engine.idle();
+	expect(engine.snapshot().apps.some((a) => a.key === "bat")).toBe(false);
+	expect(events.some((e) => e.type === "app" && e.app.key === "bat")).toBe(false);
+});
+
 test("an import while idle checks every app of the new list at once", async () => {
 	const engine = createEngine(await deps());
 	await engine.check();

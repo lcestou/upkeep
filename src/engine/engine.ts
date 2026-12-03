@@ -988,6 +988,11 @@ export function createEngine(deps: EngineDeps): Engine {
 	}
 
 	function accept(spec: AppSpec, c: Checked | null, history: Array<HistoryRow>): void {
+		// A check holds the list it started with: an app removed or imported away meanwhile must not get its row back.
+		if (!specs.some((s) => s.key === spec.key)) {
+			return;
+		}
+
 		if (!c) {
 			apps.delete(spec.key);
 			checked.delete(spec.key);
