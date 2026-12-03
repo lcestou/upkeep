@@ -2354,3 +2354,19 @@ test("an app another process added to apps.toml is refused, never written twice"
 	expect(text.match(/\[apps\.rg\]/g)).toHaveLength(1);
 	await engine.idle();
 });
+
+test("an apps.toml that cannot be read keeps every row; Remove still drops its own with an error elsewhere", async () => {
+	const engine = createEngine(await deps());
+	await engine.check();
+	const file = join(t.paths.config, "apps.toml");
+	const good = readFileSync(file, "utf8");
+	const rows = engine.snapshot().apps.length;
+	writeFileSync(file, `${good}\n[apps.broken\n`);
+	await engine.check();
+	expect(engine.snapshot().apps).toHaveLength(rows);
+	// A table with an error beside a good one: the good app's Remove still takes its row.
+	writeFileSync(file, `${good}\n[apps.half]\nname = "Half"\n`);
+	expect(await engine.removeApp("bat")).toEqual({ ok: true });
+	expect(engine.snapshot().apps.some((a) => a.key === "bat")).toBe(false);
+	expect(engine.snapshot().apps).toHaveLength(rows - 1);
+});

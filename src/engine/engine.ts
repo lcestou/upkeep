@@ -501,10 +501,19 @@ export function createEngine(deps: EngineDeps): Engine {
 		emit({ type: "log", line });
 	};
 
+	/** Forgets one app's row and result and tells every view; nothing in state.json changes. */
+	function dropRow(key: string): void {
+		apps.delete(key);
+		checked.delete(key);
+		targets.delete(key);
+		emit({ type: "removed", key });
+	}
+
 	/**
-	 * Reads apps.toml and drops the row of every app no longer in it, sending removed for each, so an app cut by an
-	 * import, a hand edit or the command line leaves the window, browser tabs and tray at the next load. What the owner
-	 * chose for it in state.json stays: only Remove (and import, for its own fields) forgets that.
+	 * Reads apps.toml and drops the row of every app no longer in it, so an app cut by an import, a hand edit or the
+	 * command line leaves the window, browser tabs and tray at the next load. A file with any error keeps every row: a
+	 * typo that hides a table, or the whole file, must not empty the window. What the owner chose for an app in
+	 * state.json stays: only Remove (and import, for its own fields) forgets that.
 	 */
 	function loadSpecs(): Array<AppSpec> {
 		const file = ensureManifest(paths, deps.seedManifest);
@@ -518,11 +527,8 @@ export function createEngine(deps: EngineDeps): Engine {
 		const listed = new Set(list.map((s) => s.key));
 
 		for (const key of new Set([...apps.keys(), ...checked.keys()])) {
-			if (!listed.has(key)) {
-				apps.delete(key);
-				checked.delete(key);
-				targets.delete(key);
-				emit({ type: "removed", key });
+			if (errors.length === 0 && !listed.has(key)) {
+				dropRow(key);
 			}
 		}
 
@@ -2723,8 +2729,13 @@ export function createEngine(deps: EngineDeps): Engine {
 				await removeMenu(menu, { paths, run: deps.run });
 			}
 
-			// Drops the row and sends removed (see loadSpecs).
 			loadSpecs();
+
+			// The load drops it, unless an error elsewhere in the file keeps every row.
+			if (apps.has(key) || checked.has(key)) {
+				dropRow(key);
+			}
+
 			// What the owner chose for this app goes with it: an app added again under the same key starts from the defaults, never as auto.
 			updateState(paths, (s) => {
 				for (const map of PER_APP) {
