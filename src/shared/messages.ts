@@ -276,6 +276,9 @@ export const MESSAGES = {
 	wouldNotStartNoRestoreCommand: () => `Would not start after the update. Its table has no restore command.`,
 	/** kinds/command.ts. {0} version */
 	stillAtAfterCommand: (v0: Value) => `Still at ${v0} after the update command.`,
+	/** kinds/command.ts. {0} Python version the new release needs, as 3.13; {1} the tool's Python; {2} version it stays at */
+	needsNewerPython: (v0: Value, v1: Value, v2: Value) =>
+		`The new version needs Python ${v0} or newer, and this tool runs on Python ${v1}, so it is still at ${v2}. Reinstall it with a newer Python, then update again.`,
 	/** kinds/command.ts. {0} version the app reports after the update */
 	reportsVersion: (v0: Value) => `Reports ${v0}.`,
 	/** kinds/context.ts */
@@ -328,6 +331,18 @@ export const MESSAGES = {
 	/** preflight.ts. {0} app name; {1} new version; {2} level it is built for, as x86-64-v3; {3} this processor's level */
 	cannotRunCpu: (v0: Value, v1: Value, v2: Value, v3: Value) =>
 		`${v0} ${v1} is built for ${v2}; this processor is ${v3}, so nothing was installed.`,
+	/** preflight.ts. {0} app name; {1} new version; {2} the arch it is built for, as aarch64; {3} this machine's arch */
+	cannotRunArch: (v0: Value, v1: Value, v2: Value, v3: Value) =>
+		`${v0} ${v1} is built for ${v2} computers, and this one is ${v3}, so nothing was installed. Point the table's asset pattern at the ${v3} file, then update ${v0} again.`,
+	/** preflight.ts. {0} app name; {1} new version; {2} libstdc++ symbol version it needs, as 3.4.32; {3} this system's */
+	cannotRunCxx: (v0: Value, v1: Value, v2: Value, v3: Value) =>
+		`${v0} ${v1} needs the C++ library libstdc++ at GLIBCXX_${v2}; this system has GLIBCXX_${v3}, so nothing was installed. Update the system to a release with a newer libstdc++, then update ${v0} again.`,
+	/** preflight.ts. {0} app name; {1} new version; {2} CUDA major, as 12; {3} the oldest driver for it, as 525; {4} the loaded driver */
+	cannotRunCuda: (v0: Value, v1: Value, v2: Value, v3: Value, v4: Value) =>
+		`${v0} ${v1} is built for CUDA ${v2}, which needs NVIDIA driver ${v3} or newer; this computer runs ${v4}, so nothing was installed. Update the NVIDIA driver with the system's updater and restart, then update ${v0} again.`,
+	/** preflight.ts. {0} app name; {1} new version */
+	cannotRunRocm: (v0: Value, v1: Value) =>
+		`${v0} ${v1} is built for AMD's ROCm, and this computer has no ROCm graphics driver, so nothing was installed. Set up ROCm first, or point the table's asset pattern at a build without ROCm, then update ${v0} again.`,
 	/** kinds/release.ts, discover.ts. {0} archive file name; {1} the program tar needed: xz, bzip2 or zstd */
 	archiveNeedsTool: (v0: Value, v1: Value) =>
 		`Opening ${v0} needs the ${v1} program, which is not installed. Install ${v1} from the system's packages, then try again.`,

@@ -10,7 +10,7 @@ import { SUM_KEEP_MS } from "./checksums";
 import { readMeta, takePoint } from "./backup";
 import { loadManifest } from "./manifest";
 import { claimLock, loadState, readHistory, readInflight, updateState, writeInflight } from "./store";
-import { realRun, recordingRun, script, tempHome } from "./testkit";
+import { elfFile, realRun, recordingRun, script, tempHome } from "./testkit";
 
 let t: ReturnType<typeof tempHome>;
 let releases: Record<string, { tag: string; assets: Record<string, Uint8Array<ArrayBuffer>> }> = {};
@@ -515,6 +515,30 @@ test("a release's checksum file that disagrees with the download fails the row w
 		detail:
 			"Checksum does not match checksums.txt in the release, so nothing was installed. You can skip this version.",
 	});
+	expect(readFileSync(join(bin, "fd"), "utf8")).toContain("fd 10.5.1");
+});
+
+test("a pre-flight refusal fails only its own app, and the next one in the run installs", async () => {
+	const engine = createEngine(await deps());
+	const fdAsset = "fd-v10.5.2-x86_64-unknown-linux-gnu.tar.gz";
+	// fd's new build is an aarch64 program, which this x86_64 machine cannot start.
+	const src = join(t.dir, "tar-arm");
+	mkdirSync(src);
+	writeFileSync(join(src, "fd"), elfFile({ machine: 183 }));
+	chmodSync(join(src, "fd"), 0o755);
+	const out = join(t.dir, "arm.tar.gz");
+	expect((await realRun(t.paths)(["tar", "czf", out, "-C", src, "."])).code).toBe(0);
+	releases["sharkdp/fd"] = { tag: "v10.5.2", assets: { [fdAsset]: new Uint8Array(readFileSync(out)) } };
+	await engine.check();
+	expect(await engine.install(["fd", "claude"])).toEqual({ started: true });
+	await engine.idle();
+	expect(engine.snapshot().run.results.map((r) => [r.key, r.result])).toEqual([
+		["fd", "failed"],
+		["claude", "updated"],
+	]);
+	expect(engine.snapshot().apps.find((a) => a.key === "fd")?.detail).toBe(
+		"fd 10.5.2 is built for aarch64 computers, and this one is x86_64, so nothing was installed. Point the table's asset pattern at the x86_64 file, then update fd again.",
+	);
 	expect(readFileSync(join(bin, "fd"), "utf8")).toContain("fd 10.5.1");
 });
 
