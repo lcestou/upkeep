@@ -3780,6 +3780,7 @@ msgstr "Asking {0}…"
 msgid "Read the newest {0} of {1} releases."
 msgstr "Read the newest {0} of {1} releases."
 
+#: src/mainview/lib/copy.ts
 msgid "Go back to before this run…"
 msgstr "Go back to before this run…"
 

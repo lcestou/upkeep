@@ -3754,6 +3754,7 @@ msgstr "{0} に問い合わせ中…"
 msgid "Read the newest {0} of {1} releases."
 msgstr "{1} 件のリリースのうち新しい {0} 件を読みました。"
 
+#: src/mainview/lib/copy.ts
 msgid "Go back to before this run…"
 msgstr "この実行の前に戻す…"
 

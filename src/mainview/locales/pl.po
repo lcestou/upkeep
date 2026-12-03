@@ -3832,6 +3832,7 @@ msgstr "Pytam {0}…"
 msgid "Read the newest {0} of {1} releases."
 msgstr "Przeczytano {0} najnowszych z {1} wydań."
 
+#: src/mainview/lib/copy.ts
 msgid "Go back to before this run…"
 msgstr "Wróć do stanu sprzed tego przebiegu…"
 

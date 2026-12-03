@@ -3754,6 +3754,7 @@ msgstr "正在询问 {0}…"
 msgid "Read the newest {0} of {1} releases."
 msgstr "已阅读 {1} 个版本中最新的 {0} 个。"
 
+#: src/mainview/lib/copy.ts
 msgid "Go back to before this run…"
 msgstr "回到此次运行之前…"
 
