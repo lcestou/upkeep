@@ -1,3 +1,4 @@
+import { versionAbove } from "../elf";
 import { join } from "node:path";
 import { MESSAGES } from "../../shared/messages";
 import type { AppSpec } from "../../shared/types";
@@ -77,6 +78,20 @@ export function tagOf(target: Pick<Target, "tag" | "version"> | undefined, versi
 }
 
 /**
+ * The Python a tool's new release needs and the one it runs on, from the line uv ("the current Python version (3.12.3)
+ * does not satisfy Python>=3.13") or pip under pipx ("requires a different Python: 3.10.12 not in '>=3.11'") prints when
+ * it refuses. Only a lower bound above the tool's Python counts: a refusal over an upper bound (a Python too new) is
+ * null, and the generic sentence stands. A reworded message from either tool is null too.
+ */
+export function pythonTooOld(line: string): { need: string; have: string } | null {
+	const m =
+		/Python version \((\d+(?:\.\d+)*)\) does not satisfy Python\s*>=\s*(\d+(?:\.\d+)*)/.exec(line) ??
+		/requires a different Python: (\d+(?:\.\d+)*) not in '>=\s*(\d+(?:\.\d+)*)/.exec(line);
+
+	return m?.[1] && m[2] && versionAbove(m[2], m[1]) ? { have: m[1], need: m[2] } : null;
+}
+
+/**
  * Runs the tool's own update command, then checks the version moved. {tag} and {version} in its argv are filled in;
  * it runs without a shell, so a tag can only ever be one argument. With a restore argv in its table, the installed
  * version is a restore point first, and a tool that will not start after the update gets it back. Done asks for a
@@ -100,6 +115,8 @@ export async function installCommand(spec: AppSpec, target: Target, ctx: KindCtx
 	}
 
 	clock.start("install");
+	// The update's own lines say when it refused over the Python the tool runs on.
+	const said: Array<string> = [];
 	const update = (spec.update ?? []).map((a) => fill(a, { tag: target.tag, version: target.version }));
 	ctx.log(`$ ${update.join(" ")}`);
 
@@ -107,7 +124,10 @@ export async function installCommand(spec: AppSpec, target: Target, ctx: KindCtx
 	// Cuttable even without a restore command: the person pressed Stop now, and stoppedAfterCut says what is left.
 	const r = await ctx.run(update, {
 		timeoutMs: 600_000,
-		onLine: (l) => ctx.log(l),
+		onLine: (l) => {
+			ctx.log(l);
+			said.push(l);
+		},
 		cwd: ctx.paths.home,
 		// Never a root update: sudo cannot hand the kill on, so a cut would only orphan it.
 		cuttable: spec.sudo !== true && !runsAsRoot(update),
@@ -166,11 +186,15 @@ export async function installCommand(spec: AppSpec, target: Target, ctx: KindCtx
 		};
 	}
 
+	const python = said.map(pythonTooOld).find((p) => p !== null);
+
 	if (after.version === target.from) {
 		return {
 			result: "failed",
 			installed: after.version,
-			detail: MESSAGES.stillAtAfterCommand(after.version),
+			detail: python
+				? MESSAGES.needsNewerPython(python.need, python.have, after.version)
+				: MESSAGES.stillAtAfterCommand(after.version),
 			restartToApply: false,
 			stages,
 		};

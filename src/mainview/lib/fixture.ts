@@ -652,6 +652,8 @@ declare global {
 	var upkeepCopied: string | undefined;
 	/** The fixture's own request handlers, for a spec to make a change as another browser tab would. */
 	var upkeepAsTab: RequestHandlers | undefined;
+	/** Changes something as another tab, an import or a restore would, so a spec sees the window follow it. */
+	var upkeepElsewhere: ((what: "token" | "webhook" | "history" | "measure") => void) | undefined;
 }
 
 /** How each built row's scripted run ends in the built variant: the starred sentences of plan 5 E. */
@@ -1686,7 +1688,7 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 
 		checkedAt = iso(Date.now());
 		setRun({ phase: "idle", index: 0, total: 0 });
-		emit({ type: "meta", rate, checkedAt, settings });
+		meta();
 	}
 
 	/** The token pasted in Settings; the fixture keeps it in memory only. */
@@ -1707,6 +1709,33 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 		const rest = url.pathname !== "/" || url.search !== "" || url.hash !== "";
 
 		return { masked: `${url.protocol}//${url.host}${rest ? "/…" : "/"}` };
+	};
+
+	/** As the engine's meta event: settings, budget, and the kept token's hint and notice address, masked. */
+	const meta = () =>
+		emit({ type: "meta", rate, checkedAt, settings, token: tokenState(), webhook: webhookState().masked });
+
+	globalThis.upkeepElsewhere = (what) => {
+		if (what === "measure") {
+			void runMeasure();
+
+			return;
+		}
+
+		if (what === "history") {
+			history.unshift(row("run-elsewhere", 0, "zen", "Zen Browser", "1.18.2b", "1.18.1b", 1800, "restored"));
+			emit({ type: "history" });
+
+			return;
+		}
+
+		if (what === "token") {
+			tokenKept = `ghp_${"e".repeat(32)}else`;
+		} else {
+			webhookKept = "https://hooks.example.org/elsewhere/42";
+		}
+
+		meta();
 	};
 
 	/** As the engine's last check: GitHub refused the kept token and gh stood in. */
@@ -2209,7 +2238,7 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 				hiddenWatch.clear();
 			}
 
-			emit({ type: "meta", rate, checkedAt, settings });
+			meta();
 
 			return clone(settings);
 		},
@@ -2228,6 +2257,7 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 
 			tokenKept = t;
 			tokenFallback = null;
+			meta();
 
 			return { ok: true, ...tokenState() };
 		},
@@ -2255,6 +2285,7 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 			}
 
 			webhookKept = a;
+			meta();
 
 			return { ok: true, ...webhookState() };
 		},
@@ -2679,7 +2710,7 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 				settleRows(0);
 			}
 
-			emit({ type: "meta", rate, checkedAt, settings });
+			meta();
 
 			return variant === "built" ? { ok: true, apps: apps.length, autoOff: 1 } : { ok: true, apps: apps.length };
 		},

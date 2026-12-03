@@ -1,6 +1,6 @@
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
-import { join } from "node:path";
-import { loadManifest } from "../engine/manifest";
+import { dirname, join } from "node:path";
+import { isRecord, loadManifest } from "../engine/manifest";
 import { paths } from "../engine/paths";
 import { MESSAGES } from "../shared/messages";
 import { testEnv } from "./self-update";
@@ -26,6 +26,22 @@ export function countApps(config: string): number {
 	const { apps, errors } = loadManifest(join(config, "apps.toml"));
 
 	return apps.length + errors.filter((e) => SINCE_018.some((end) => e.endsWith(end))).length;
+}
+
+/**
+ * The build hash of the copy running from this binary, read from the `Resources/version.json` the framework writes
+ * beside its `bin` folder (the file its own updater reads). A start test asks here, not the framework: since
+ * Electrobun 2.0.8 the updater refuses to set itself up for a copy outside `<channel root>/app`, and a staged build
+ * always is. Empty when the file is missing or has no hash, so the answer never matches and the test fails.
+ */
+export function ownHash(execPath: string): string {
+	try {
+		const info: unknown = JSON.parse(readFileSync(join(dirname(execPath), "..", "Resources", "version.json"), "utf8"));
+
+		return isRecord(info) && typeof info.hash === "string" ? info.hash : "";
+	} catch {
+		return "";
+	}
 }
 
 /** The launcher of the build the framework staged for a hash, or null when it is not there. Its folder is named after the app. */

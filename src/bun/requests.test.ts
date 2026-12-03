@@ -214,7 +214,12 @@ test("an advisory opens only the page the engine built for one of the row's own 
 	mkdirSync(t.paths.state, { recursive: true });
 	const url = "https://www.cve.org/CVERecord?id=CVE-2026-0001";
 	updateState(t.paths, (st) => {
-		st.security.tool = { latest: "1.1.0", fix: { ids: [{ id: "CVE-2026-0001", url }] }, complete: true };
+		st.security.tool = {
+			latest: "1.1.0",
+			installed: "1.0.0",
+			fix: { ids: [{ id: "CVE-2026-0001", url }] },
+			complete: true,
+		};
 	});
 	const { r, did } = setup();
 	expect(await r.open({ what: "advisory", key: "tool", id: "CVE-2026-0001" })).toEqual({ ok: true });
