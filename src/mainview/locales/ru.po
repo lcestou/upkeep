@@ -3055,6 +3055,7 @@ msgstr "В этом файле есть приложения, которые в�
 
 #: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
+#: src/mainview/lib/copy.ts
 msgid "Cancel"
 msgstr "Отмена"
 
@@ -3718,3 +3719,61 @@ msgstr "Обновлено, но тест по-прежнему не прохо�
 #: src/mainview/lib/copy.ts
 msgid "An update whose fix a security advisory lists, on GitHub or OSV.dev, is offered at once. One only its release notes mention still waits. It installs by itself only for an app set to Auto."
 msgstr "Обновление, исправление в котором указано в бюллетене безопасности на GitHub или OSV.dev, предлагается сразу. Обновление, о котором говорят только заметки к выпуску, продолжает ждать. Само оно устанавливается только для приложения с режимом «Авто»."
+
+#: src/mainview/lib/copy.ts
+msgid "Go back to before this run…"
+msgstr "Вернуть состояние до этого запуска…"
+
+#: src/mainview/lib/copy.ts
+msgid "Working out what to put back…"
+msgstr "Выясняю, что вернуть…"
+
+#: src/mainview/lib/copy.ts
+msgid "Each ticked app goes back to the version it had just before this run."
+msgstr "Каждое отмеченное приложение вернётся к версии, которая была перед этим запуском."
+
+#: src/mainview/lib/copy.ts
+msgid "Every app is already at the version it had before this run."
+msgstr "Все приложения уже в версии, что была до этого запуска."
+
+#: src/mainview/lib/copy.ts
+msgid "From the kept copy"
+msgstr "Из сохранённой копии"
+
+#: src/mainview/lib/copy.ts
+msgid "Runs its restore command"
+msgstr "Запускает его команду восстановления"
+
+#: src/mainview/lib/copy.ts
+msgid "Its settings stay as they are now."
+msgstr "Его настройки останутся как сейчас."
+
+#: src/mainview/lib/copy.ts
+msgid "Go back"
+msgstr "Вернуть"
+
+#: src/mainview/lib/copy.ts
+msgid "No longer in your list"
+msgstr "Больше нет в списке"
+
+#: src/mainview/lib/copy.ts
+msgid "Not installed before this run"
+msgstr "До этого запуска не было установлено"
+
+#: src/mainview/lib/copy.ts
+msgid "No kept copy of this version, and no way to fetch it again"
+msgstr "Нет сохранённой копии этой версии и нет способа получить её снова"
+
+#: src/mainview/lib/copy.ts
+msgid "This version is no longer among its releases"
+msgstr "Этой версии больше нет среди его выпусков"
+
+#. 0: v
+#: src/mainview/lib/copy.ts
+msgid "Downloads {0} again"
+msgstr "Скачает {0} заново"
+
+#. 0: from; 1: to
+#: src/mainview/lib/copy.ts
+msgid "{0} to {1}"
+msgstr "{0} на {1}"

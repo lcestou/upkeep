@@ -2,11 +2,12 @@
 	import { isStopNote, say } from "../lib/engine-say";
 	import { SNAPSHOT_HISTORY_KEY } from '../../shared/types';
 import type { CleanupId, HistoryRow } from '../../shared/types';
-	import { CHECKED_SHORT, CLEAN, RUN_TEXT, SYS, TEXT, freedShort, installedText, runSentence } from "../lib/copy";
+	import { CHECKED_SHORT, CLEAN, GO_BACK, RUN_TEXT, SYS, TEXT, freedShort, installedText, runSentence } from "../lib/copy";
 	import { formatBytes, formatDuration, formatRunTime } from "../lib/format";
 	import type { Model } from "../lib/model.svelte";
 	import { CARE, glyphColor } from "../lib/state";
 	import Glyph from "./Glyph.svelte";
+	import GoBack from "./GoBack.svelte";
 
 	let { model }: { model: Model } = $props();
 
@@ -67,6 +68,13 @@ import type { CleanupId, HistoryRow } from '../../shared/types';
 
 		return [...byRun.entries()].map(([id, rows]) => ({ id, at: rows[0]?.at ?? "", rows }));
 	});
+
+	// The run whose Go back plan is open under its heading; one at a time.
+	let planFor = $state<string | null>(null);
+
+	/** A run that left another version of an app in place; only it has something to go back from. System and Cleanup keys hold a colon and are not apps. */
+	const changedApp = (rows: Array<HistoryRow>) =>
+		rows.some((r) => !r.key.includes(":") && (r.result === "updated" || r.result === "restored") && r.from !== r.to);
 </script>
 
 <!-- A scroll box is a tab stop, named as its tab, so the runs scroll from the keyboard when they overflow the window. -->
@@ -81,10 +89,20 @@ import type { CleanupId, HistoryRow } from '../../shared/types';
 	{#if runs.length > 0}
 		{#each runs as run (run.id)}
 			<section>
+				<div class="head">
 				<h2>{formatRunTime(run.at)} {#if run.rows.some((r) => r.result !== "restored")}<span class="counts" data-testid="history-counts"
 						>{runSentence(run.rows.filter((r) => r.key !== SNAPSHOT_HISTORY_KEY))}</span
 					>{/if}
 					{#if run.rows.some((r) => r.retry)}<span class="tag" data-testid="history-retry">{RUN_TEXT.retry}</span>{/if}</h2>
+					{#if changedApp(run.rows)}<button
+							type="button"
+							class="btn small quiet"
+							aria-expanded={planFor === run.id}
+							data-testid="history-go-back"
+							onclick={() => (planFor = planFor === run.id ? null : run.id)}>{GO_BACK.open}</button
+						>{/if}
+				</div>
+				{#if planFor === run.id}<GoBack runId={run.id} {model} onclose={() => (planFor = null)} />{/if}
 				<ul>
 					{#each run.rows as row (row.key)}
 						{@const status = STATUS[row.result]}
@@ -134,8 +152,16 @@ import type { CleanupId, HistoryRow } from '../../shared/types';
 		max-width: 820px;
 		margin: 0 auto var(--s5);
 	}
-	h2 {
+	.head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: var(--s2);
 		margin: 0 0 var(--s2);
+	}
+	h2 {
+		margin: 0;
 		font-size: var(--fs-13);
 		font-weight: 640;
 		color: var(--text);

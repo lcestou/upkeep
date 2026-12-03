@@ -3034,6 +3034,7 @@ msgstr "Este archivo tiene apps que ejecutan estos comandos en este equipo. Imp�
 
 #: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
+#: src/mainview/lib/copy.ts
 msgid "Cancel"
 msgstr "Cancelar"
 
@@ -3693,3 +3694,61 @@ msgstr "Actualizado, pero su prueba sigue fallando: {0}. Ya fallaba antes de la 
 #: src/mainview/lib/copy.ts
 msgid "An update whose fix a security advisory lists, on GitHub or OSV.dev, is offered at once. One only its release notes mention still waits. It installs by itself only for an app set to Auto."
 msgstr "Una actualización cuya corrección figura en un aviso de seguridad, en GitHub u OSV.dev, se ofrece de inmediato. Una que solo mencionan sus notas de versión sigue esperando. Solo se instala sola en una app configurada en Auto."
+
+#: src/mainview/lib/copy.ts
+msgid "Go back to before this run…"
+msgstr "Volver a antes de esta ejecución…"
+
+#: src/mainview/lib/copy.ts
+msgid "Working out what to put back…"
+msgstr "Calculando qué se restaura…"
+
+#: src/mainview/lib/copy.ts
+msgid "Each ticked app goes back to the version it had just before this run."
+msgstr "Cada app marcada vuelve a la versión que tenía justo antes de esta ejecución."
+
+#: src/mainview/lib/copy.ts
+msgid "Every app is already at the version it had before this run."
+msgstr "Todas las apps ya tienen la versión de antes de esta ejecución."
+
+#: src/mainview/lib/copy.ts
+msgid "From the kept copy"
+msgstr "Desde la copia guardada"
+
+#: src/mainview/lib/copy.ts
+msgid "Runs its restore command"
+msgstr "Ejecuta su comando de restauración"
+
+#: src/mainview/lib/copy.ts
+msgid "Its settings stay as they are now."
+msgstr "Su configuración se queda como está ahora."
+
+#: src/mainview/lib/copy.ts
+msgid "Go back"
+msgstr "Volver"
+
+#: src/mainview/lib/copy.ts
+msgid "No longer in your list"
+msgstr "Ya no está en tu lista"
+
+#: src/mainview/lib/copy.ts
+msgid "Not installed before this run"
+msgstr "No estaba instalada antes de esta ejecución"
+
+#: src/mainview/lib/copy.ts
+msgid "No kept copy of this version, and no way to fetch it again"
+msgstr "No hay copia guardada de esta versión ni forma de volver a obtenerla"
+
+#: src/mainview/lib/copy.ts
+msgid "This version is no longer among its releases"
+msgstr "Esta versión ya no está entre sus versiones publicadas"
+
+#. 0: v
+#: src/mainview/lib/copy.ts
+msgid "Downloads {0} again"
+msgstr "Vuelve a descargar {0}"
+
+#. 0: from; 1: to
+#: src/mainview/lib/copy.ts
+msgid "{0} to {1}"
+msgstr "{0} a {1}"

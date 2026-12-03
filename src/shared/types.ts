@@ -344,6 +344,24 @@ export type Watch = { sign: WatchSign; from: string | null; to: string | null; a
 /** One release a person may install from Install another version. */
 export type VersionChoice = { tag: string; version: string; publishedAt: string; prerelease: boolean };
 
+/**
+ * One app in the plan to go back to before a run. to: the version it had just before (null when the run first installed
+ * it). route: how it gets that back: point, a kept restore point; command, its restore command run for that version;
+ * download, the release of tag fetched again; none, no way, and why says which (detail: the forge's answer when it
+ * has one). settingsStay: its settings are left as they are now, which only a point that kept them puts back.
+ */
+export type GoBackItem = {
+	key: string;
+	name: string;
+	from: string | null;
+	to: string | null;
+	route: "point" | "command" | "download" | "none";
+	tag?: string;
+	settingsStay: boolean;
+	why?: "gone" | "new" | "noWay" | "notListed";
+	detail?: string;
+};
+
 /** One release's notes in the span a person skips over. */
 export type ReleaseNotes = { version: string; tag: string; publishedAt: string; notes: string };
 
@@ -759,6 +777,16 @@ export type Requests = {
 	releaseNotes: { params: { key: string }; response: NotesSpan & { problem?: string } };
 	/** Installs the release of tag through the usual run; an older one than the latest skips the latest once it is in. */
 	installVersion: { params: { key: string; tag: string }; response: { started: boolean; reason?: string } };
+	/** What going back to just before a run would put back, app by app; asks the forge for releases fetched again. */
+	goBackPlan: { params: { runId: string }; response: { apps: Array<GoBackItem> } };
+	/**
+	 * Goes back to just before a run for the ticked apps. reason: refused as a whole (a check or run under way);
+	 * problems: an app whose restore or pick failed while the rest went ahead; started: the run for downloads began.
+	 */
+	goBack: {
+		params: { runId: string; keys: Array<string> };
+		response: { started: boolean; reason?: string; problems: Array<{ key: string; detail: string }> };
+	};
 	setMenu: { params: { key: string; menu: boolean }; response: { ok: boolean; detail?: string } };
 	setSettings: { params: Partial<Settings>; response: Settings };
 	/** The pasted GitHub token's last four characters and whether the last check found it refused. The token never comes back. */

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- History has **Go back to before this run…** on each run that changed an app. It shows, app by app, the version each one had just before that run and how it comes back (a kept copy, its restore command, or the release downloaded again), and one press puts back the ones you leave ticked.
 - The window opens where you left it, at the size you left it, instead of in the middle of the screen. If that place is on a monitor that is no longer connected, it opens in the middle as before; on a screen that got smaller it is moved and shrunk to fit. On Wayland the desktop decides where windows open, so this applies on X11.
 - A check that fails partway, on a full disk say, no longer leaves every row spinning until the next check: each row goes back to what it showed before.
 - Upkeep no longer waits forever at start when the desktop's settings service does not answer its question about the title bar buttons; after 2 seconds it uses the default layout.
