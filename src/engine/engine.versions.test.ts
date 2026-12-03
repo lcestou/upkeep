@@ -625,12 +625,12 @@ test("the notes reader asks its model only when switched on, once per update and
 	expect(modelCalls).toHaveLength(1);
 	// A kept key goes as a bearer token, and a new key asks again.
 	expect(engine.setModelKey("sk-test")).toBe(true);
-	expect(engine.readerState()).toEqual({ keyKept: true, where: "computer", host: "127.0.0.1:9" });
+	expect(await engine.readerState()).toEqual({ keyKept: true, where: "computer", host: "127.0.0.1:9" });
 	await engine.notesAdvice("tool", "de");
 	expect(modelCalls.map((c) => c.auth)).toEqual([null, "Bearer sk-test"]);
 	expect(engine.setModelKey("two words")).toBe(false);
 	expect(engine.setModelKey(null)).toBe(true);
-	expect(engine.readerState().keyKept).toBe(false);
+	expect((await engine.readerState()).keyKept).toBe(false);
 	// An answer with nothing that passes is not kept, so the next open asks again.
 	modelContent = '{"items": []}';
 	engine.setSettings({ notesReaderModel: "other" });

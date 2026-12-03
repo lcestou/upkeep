@@ -98,7 +98,8 @@ import type { KnownRow, RunLog, State } from "./store";
 import { launchDetached, restartApp, terminate } from "./restart";
 import { isNewer, isPrerelease } from "./version";
 import { notesSpan } from "./notes";
-import { askModel, listModels, readerWhere } from "./advise";
+import { askModel, listModels, readerWhereResolved, systemResolve } from "./advise";
+import type { Resolve } from "./advise";
 import { expired, look as lookProbation, readCrashes, restartBaseline, watchOf } from "./probation";
 import { lookSecurity } from "./security";
 
@@ -118,6 +119,8 @@ export type EngineDeps = {
 	/** Where Add app asks for a catalogue table the shipped copy lacks: <url>/<key>.toml. Without it, the shipped copy only. */
 	catalogueUrl?: string;
 	fetch: FetchLike;
+	/** Looks up a host name, for where the notes reader's server is. Default the system resolver; tests pass a table. */
+	resolve?: Resolve;
 	run: Run;
 	/**
 	 * Runs the sleep lock during an install and the metered and battery questions. Without it no lock is taken and
@@ -204,7 +207,7 @@ export type Engine = {
 	/** The models a server lists at address, asked with the kept key, for Settings' Test. */
 	modelTest(address: string): Promise<Requests["modelTest"]["response"]>;
 	/** Whether a model-server key is kept, and where the saved address sends notes. */
-	readerState(): ReaderState;
+	readerState(): Promise<ReaderState>;
 	/** Keeps or forgets the model-server key; false, and nothing written, for empty text or text with white space. */
 	setModelKey(key: string | null): boolean;
 	/** Installs one release by its tag through the usual run; one older than the latest skips the latest once it is in. */
@@ -2425,8 +2428,13 @@ export function createEngine(deps: EngineDeps): Engine {
 
 			return "models" in r ? { ok: true, models: r.models } : { ok: false, problem: r.problem };
 		},
-		readerState() {
-			return { keyKept: readModelKey(paths) !== null, ...readerWhere(loadState(paths).settings.notesReaderAddress) };
+		async readerState() {
+			const where = await readerWhereResolved(
+				loadState(paths).settings.notesReaderAddress,
+				deps.resolve ?? systemResolve,
+			);
+
+			return { keyKept: readModelKey(paths) !== null, ...where };
 		},
 		setModelKey(k) {
 			// A different key can get a different answer.

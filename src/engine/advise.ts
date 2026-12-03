@@ -8,6 +8,8 @@ import type { NotesAdvice, NotesSpan, ReaderState } from "../shared/types";
 import { record, str } from "./github";
 import type { FetchLike } from "./github";
 import { plain } from "./notes";
+import { lookup } from "node:dns/promises";
+import { isIP } from "node:net";
 import { addressProblem, onHomeNetwork } from "./webhook";
 
 /** How long one answer may take. The notes show at once; the box fills in later or never. */
@@ -68,6 +70,53 @@ export function readerWhere(address: string): ReaderWhere {
 	}
 
 	return { where: onHomeNetwork(host) ? "home" : "outside", host: url.host };
+}
+
+/** The addresses a host name stands for on this machine; tests pass a table, Upkeep the system resolver. */
+export type Resolve = (host: string) => Promise<Array<string>>;
+
+/** The system's own resolver (hosts file, the router's DNS), as the request to the server will use it. */
+export const systemResolve: Resolve = async (host) => (await lookup(host, { all: true })).map((a) => a.address);
+
+/** How long a name lookup may take before the address counts as outside. */
+export const RESOLVE_TIMEOUT_MS = 3000;
+
+/**
+ * readerWhere for an address given by name, judged by what the name stands for here, which is where the request will go:
+ * llm.example.lan behind a home proxy is "home". Every address the name gives must be local for "computer" or on the
+ * home network for "home"; one outside address, no answer, or a lookup slower than RESOLVE_TIMEOUT_MS gives "outside",
+ * so the warning shows whenever it may be true. An IP address or localhost is judged as readerWhere judges it. timeoutMs
+ * is for tests.
+ */
+export async function readerWhereResolved(
+	address: string,
+	resolve: Resolve,
+	timeoutMs = RESOLVE_TIMEOUT_MS,
+): Promise<ReaderWhere> {
+	const first = readerWhere(address);
+
+	if (first.where !== "outside") {
+		return first;
+	}
+
+	const host = new URL(address.trim()).hostname.toLowerCase().replaceAll(/^\[|\]$/g, "");
+
+	if (isIP(host) !== 0) {
+		return first;
+	}
+
+	const timeout = new Promise<Array<string>>((done) => {
+		setTimeout(() => done([]), timeoutMs);
+	});
+
+	const ips = await Promise.race([resolve(host).catch(() => []), timeout]);
+	const kinds = ips.map((ip) => readerWhere(`http://${isIP(ip) === 6 ? `[${ip}]` : ip}/`).where);
+
+	if (kinds.length === 0 || kinds.some((k) => k !== "computer" && k !== "home")) {
+		return first;
+	}
+
+	return { where: kinds.every((k) => k === "computer") ? "computer" : "home", host: first.host };
 }
 
 /** The address with no slash at its end, so a path joins on as "/models". */

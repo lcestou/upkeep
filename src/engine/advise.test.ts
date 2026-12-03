@@ -9,8 +9,11 @@ import {
 	listModels,
 	readerAddressProblem,
 	readerWhere,
+	readerWhereResolved,
+	RESOLVE_TIMEOUT_MS,
+	systemResolve,
 } from "./advise";
-import type { AdviceAsk } from "./advise";
+import type { AdviceAsk, Resolve } from "./advise";
 import { record } from "./github";
 import type { FetchLike } from "./github";
 import RECORDED from "./fixtures/notes-advice.json";
@@ -258,6 +261,58 @@ test("an address must be http(s), plain http only at home, and carry no key; whe
 	expect(readerWhere("http://192.168.1.5:8000/v1")).toEqual({ where: "home", host: "192.168.1.5:8000" });
 	expect(readerWhere("https://api.example.com/v1")).toEqual({ where: "outside", host: "api.example.com" });
 	expect(readerWhere("")).toEqual({ where: null, host: "" });
+});
+
+test("a server given by name is judged by what the name stands for here, and the warning stays when that is unsure", async () => {
+	const table: Record<string, Array<string>> = {
+		"llm.nas.example.com": ["192.168.1.193"],
+		"box.example.com": ["127.0.1.1", "::1"],
+		"mixed.example.com": ["192.168.1.9", "203.0.113.7"],
+		"v6.example.com": ["fd00::5"],
+	};
+
+	const resolve: Resolve = async (host) => {
+		if (host === "fails.example.com") {
+			throw new Error("ENOTFOUND");
+		}
+
+		return table[host] ?? [];
+	};
+
+	expect(await readerWhereResolved("https://llm.nas.example.com/v1", resolve)).toEqual({
+		where: "home",
+		host: "llm.nas.example.com",
+	});
+	expect(await readerWhereResolved("https://box.example.com:8080/v1", resolve)).toEqual({
+		where: "computer",
+		host: "box.example.com:8080",
+	});
+	expect(await readerWhereResolved("https://v6.example.com/v1", resolve)).toEqual({
+		where: "home",
+		host: "v6.example.com",
+	});
+	// One outside address, no answer, a failed lookup: still outside.
+	expect((await readerWhereResolved("https://mixed.example.com/v1", resolve)).where).toBe("outside");
+	expect((await readerWhereResolved("https://api.example.com/v1", resolve)).where).toBe("outside");
+	expect((await readerWhereResolved("https://fails.example.com/v1", resolve)).where).toBe("outside");
+	// Addresses given as numbers, and refused ones, are never looked up.
+	const never: Resolve = () => Promise.reject(new Error("asked"));
+
+	expect(await readerWhereResolved("https://203.0.113.7/v1", never)).toEqual({ where: "outside", host: "203.0.113.7" });
+	expect(await readerWhereResolved("http://127.0.0.1:8080/v1", never)).toEqual({
+		where: "computer",
+		host: "127.0.0.1:8080",
+	});
+	expect(await readerWhereResolved("", never)).toEqual({ where: null, host: "" });
+	// The system resolver answers localhost from the hosts file.
+	expect((await systemResolve("localhost")).length).toBeGreaterThan(0);
+});
+
+test("a lookup that never answers counts as outside after the limit", async () => {
+	const slow: Resolve = () => new Promise(() => {});
+
+	expect(RESOLVE_TIMEOUT_MS).toBe(3000);
+	expect((await readerWhereResolved("https://slow.example.com/v1", slow, 20)).where).toBe("outside");
 });
 
 test("Test lists a server's model names, and says why when it cannot", async () => {

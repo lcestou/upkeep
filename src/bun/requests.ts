@@ -165,7 +165,11 @@ export function upkeepRequests(
 		notesAdvice: ({ key, language }) => engine.notesAdvice(key, language),
 		modelTest: ({ address }) => engine.modelTest(address),
 		readerState: () => engine.readerState(),
-		setModelKey: ({ key }) => ({ ok: engine.setModelKey(key), kept: engine.readerState().keyKept }),
+		setModelKey: async ({ key }) => {
+			const ok = engine.setModelKey(key);
+
+			return { ok, kept: (await engine.readerState()).keyKept };
+		},
 		installVersion: ({ key, tag }) => engine.installVersion(key, tag),
 		setMenu: ({ key, menu }) => engine.setMenu(key, menu),
 		setSettings: (patch) => {
