@@ -2083,6 +2083,10 @@ export const READER = {
 	get whereHome() {
 		return "Notes go to your home network.";
 	},
+	/** Under the reader's answer in an app's pane: asks the model anew instead of showing the kept answer. */
+	get again() {
+		return "Ask again";
+	},
 };
 
 /** How many models Test found. */

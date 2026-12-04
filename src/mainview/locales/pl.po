@@ -3924,3 +3924,7 @@ msgstr "{0} nie oznaczył niczego w tych informacjach. To nie znaczy, że nic si
 #: src/mainview/lib/copy.ts
 msgid "{0} did not answer. The log says why."
 msgstr "{0} nie odpowiedział. Dziennik podaje powód."
+
+#: src/mainview/lib/copy.ts
+msgid "Ask again"
+msgstr "Zapytaj ponownie"

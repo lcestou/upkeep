@@ -3898,3 +3898,7 @@ msgstr "{0} non ha segnalato nulla in queste note. Non significa che non sia cam
 #: src/mainview/lib/copy.ts
 msgid "{0} did not answer. The log says why."
 msgstr "{0} non ha risposto. Il registro dice perché."
+
+#: src/mainview/lib/copy.ts
+msgid "Ask again"
+msgstr "Chiedi di nuovo"

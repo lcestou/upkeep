@@ -3898,3 +3898,7 @@ msgstr "{0} não sinalizou nada nestas notas. Isso não significa que nada mudou
 #: src/mainview/lib/copy.ts
 msgid "{0} did not answer. The log says why."
 msgstr "{0} não respondeu. O registro diz por quê."
+
+#: src/mainview/lib/copy.ts
+msgid "Ask again"
+msgstr "Perguntar de novo"

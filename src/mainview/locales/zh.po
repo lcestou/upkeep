@@ -3846,3 +3846,7 @@ msgstr "{0} 在这些说明中没有标出任何内容。这并不表示没有�
 #: src/mainview/lib/copy.ts
 msgid "{0} did not answer. The log says why."
 msgstr "{0} 没有回应。原因见日志。"
+
+#: src/mainview/lib/copy.ts
+msgid "Ask again"
+msgstr "重新询问"

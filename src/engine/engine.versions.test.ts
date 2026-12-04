@@ -699,6 +699,12 @@ test("the notes reader asks its model only when switched on, once per update and
 	expect(await engine.notesAdvice("tool", "de")).toBeNull();
 	expect(modelCalls.length).toBeGreaterThan(once);
 	engine.setSettings({ notesReaderModel: "other" });
+	// The kept answer for "other" stands; Ask again drops it and asks the model anew.
+	const kept = modelCalls.length;
+	expect(await engine.notesAdvice("tool", "de")).toMatchObject({ items: [] });
+	expect(modelCalls).toHaveLength(kept);
+	await engine.notesAdvice("tool", "de", true);
+	expect(modelCalls.length).toBeGreaterThan(kept);
 	// Test lists the server's models with the kept key.
 	modelContent = "";
 	expect(await engine.modelTest("http://127.0.0.1:9/v1")).toEqual({ ok: true, models: [] });

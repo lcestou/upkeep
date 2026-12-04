@@ -817,7 +817,7 @@ export type Requests = {
 	 * With the notes reader on, what its model finds in the notes of the app's pending update, or null for nothing to
 	 * show (off, no notes, no answer, nothing that passes the quote check). language is the window's, for the reasons.
 	 */
-	notesAdvice: { params: { key: string; language: string }; response: NotesAdvice | null };
+	notesAdvice: { params: { key: string; language: string; again?: boolean }; response: NotesAdvice | null };
 	/** Lists the models at address, for Settings' Test, with the kept key. */
 	modelTest: {
 		params: { address: string };

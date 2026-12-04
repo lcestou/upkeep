@@ -3846,3 +3846,7 @@ msgstr "{0} はこのノートで何も指摘しませんでした。何も変�
 #: src/mainview/lib/copy.ts
 msgid "{0} did not answer. The log says why."
 msgstr "{0} から応答がありません。理由はログにあります。"
+
+#: src/mainview/lib/copy.ts
+msgid "Ask again"
+msgstr "もう一度尋ねる"

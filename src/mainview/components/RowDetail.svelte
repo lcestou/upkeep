@@ -29,6 +29,7 @@
 		PAUSE_DAYS,
 		skipLabel,
 		quietLine,
+		READER,
 		readerFailed,
 		readerHeading,
 		readerNothing,
@@ -187,29 +188,28 @@ import type { Inline } from '../lib/notes';
 			return;
 		}
 
+		adviceFor = question;
+		void untrack(() => askReader(false));
+	});
+
+	/**
+	 * Asks the notes reader about this pane's update and shows what it found while its question is still the last one:
+	 * its lines, a line saying it flagged nothing, or a line saying it did not answer. again (Ask again) drops the
+	 * answer the engine kept and asks the model anew.
+	 */
+	async function askReader(again: boolean) {
 		advice = null;
 		adviceFailed = false;
-		adviceFor = question;
 		adviceWaiting = true;
-		const key = untrack(() => app.key);
 		const mine = ++asked;
+		const res = await model.send("notesAdvice", { key: app.key, language: language.code, again });
 
-		/**
-		 * Shows what the model found while its question is still the last one: its lines, a line saying it flagged nothing,
-		 * or a line saying it did not answer.
-		 */
-		async function loadAdvice() {
-			const res = await model.send("notesAdvice", { key, language: code });
-
-			if (mine === asked) {
-				adviceWaiting = false;
-				advice = res ?? null;
-				adviceFailed = !res;
-			}
+		if (mine === asked) {
+			adviceWaiting = false;
+			advice = res ?? null;
+			adviceFailed = !res;
 		}
-
-		void loadAdvice();
-	});
+	}
 
 	// One release alone is the latest's notes, unless older ones were left out: then the pane says so under it.
 	const spanned = $derived(
@@ -755,26 +755,36 @@ import type { Inline } from '../lib/notes';
 					<p class="released" data-testid="breaking-hint">{TEXT.breakingHint}</p>
 				</div>
 			{/if}
-			{#if advice && advice.items.length > 0}
-				<div class="breaking" data-testid="notes-reader">
-					<p class="nh"><Glyph name="spark" color="var(--rust)" /><span data-testid="notes-reader-heading">{readerHeading(advice.model)}</span></p>
-					<ul>
-						{#each advice.items as item, i (i)}
-							<li data-testid="notes-reader-line">
-								<span class="mono">{item.version}</span> {item.quote}
-								{#if item.why}<span class="why">{item.why}</span>{/if}
-							</li>
-						{/each}
-					</ul>
+			{#if advice || adviceWaiting || adviceFailed}
+				<!-- Everything the notes reader says sits in its own card, apart from the project's notes below it. -->
+				<div class="reader-card" data-testid="notes-reader-card">
+				{#if advice && advice.items.length > 0}
+					<div class="breaking" data-testid="notes-reader">
+						<p class="nh"><Glyph name="spark" color="var(--rust)" /><span data-testid="notes-reader-heading">{readerHeading(advice.model)}</span></p>
+						<ul>
+							{#each advice.items as item, i (i)}
+								<li data-testid="notes-reader-line">
+									<span class="mono">{item.version}</span> {item.quote}
+									{#if item.why}<span class="why">{item.why}</span>{/if}
+								</li>
+							{/each}
+						</ul>
+						{#if advice.read < advice.of}<p class="released" data-testid="notes-reader-read">{readerReadOf(advice.read, advice.of)}</p>{/if}
+					</div>
+				{:else if advice}
+					<p class="released reader" data-testid="notes-reader-none"><Glyph name="spark" color="var(--water)" /><span>{readerNothing(advice.model)}</span></p>
 					{#if advice.read < advice.of}<p class="released" data-testid="notes-reader-read">{readerReadOf(advice.read, advice.of)}</p>{/if}
+				{:else if adviceWaiting}
+					<p class="released reader" data-testid="notes-reader-waiting"><Glyph name="spark" color="var(--water)" /><span>{readerWaiting(model.settings.notesReaderModel)}</span></p>
+				{:else if adviceFailed}
+					<p class="released reader" data-testid="notes-reader-failed"><Glyph name="spark" color="var(--water)" /><span>{readerFailed(model.settings.notesReaderModel)}</span></p>
+				{/if}
+				{#if advice || adviceFailed}
+					<button type="button" class="btn small quiet again" data-testid="notes-reader-again" onclick={() => askReader(true)}
+						>{READER.again}</button
+					>
+				{/if}
 				</div>
-			{:else if advice}
-				<p class="released reader" data-testid="notes-reader-none"><Glyph name="spark" color="var(--water)" /><span>{readerNothing(advice.model)}</span></p>
-				{#if advice.read < advice.of}<p class="released" data-testid="notes-reader-read">{readerReadOf(advice.read, advice.of)}</p>{/if}
-			{:else if adviceWaiting}
-				<p class="released reader" data-testid="notes-reader-waiting"><Glyph name="spark" color="var(--water)" /><span>{readerWaiting(model.settings.notesReaderModel)}</span></p>
-			{:else if adviceFailed}
-				<p class="released reader" data-testid="notes-reader-failed"><Glyph name="spark" color="var(--water)" /><span>{readerFailed(model.settings.notesReaderModel)}</span></p>
 			{/if}
 			{#if spanned && span}
 				<div class="notes" data-testid="notes">
@@ -1017,6 +1027,24 @@ import type { Inline } from '../lib/notes';
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--s2);
+	}
+	/* The notes reader's card: what a model said, set apart from the notes the project wrote. */
+	.reader-card {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s2);
+		padding: var(--s3);
+		border: 1px solid var(--line);
+		border-radius: var(--radius);
+		background: var(--raised);
+		max-width: 68ch;
+	}
+	.reader-card > :global(*) {
+		margin: 0;
+	}
+	/* Ask again sits at the card's foot, quiet, its left edge on the text's. */
+	.again {
+		align-self: flex-start;
 	}
 	/* The notes reader's own lines: its spark, then the sentence, wrapping beside it. */
 	.reader {

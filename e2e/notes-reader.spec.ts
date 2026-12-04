@@ -245,3 +245,18 @@ test("an app with no release list, a command or a source build, has its newest n
 		"qwen3-8b flagged nothing in these notes. That does not mean nothing changed.",
 	);
 });
+
+test("Ask again drops the kept answer and asks the model anew", async ({ page }) => {
+	await load(page, "fixture&reader=on");
+	await page.getByTestId("open-zen").click();
+	const pane = page.getByTestId("detail-zen");
+	await expect(pane.getByTestId("notes-reader-heading")).toBeVisible();
+	const asks = () => page.evaluate(() => (globalThis.upkeepOps ?? []).filter((o) => o === "advice zen").length);
+	expect(await asks()).toBe(1);
+	await expect(pane.getByTestId("notes-reader-again")).toHaveText("Ask again");
+	await pane.getByTestId("notes-reader-again").click();
+	await expect(pane.getByTestId("notes-reader-waiting")).toHaveText("Asking qwen3-8b…");
+	await expect(pane.getByTestId("notes-reader-again")).toHaveCount(0);
+	await expect(pane.getByTestId("notes-reader-heading")).toBeVisible();
+	expect(await asks()).toBe(2);
+});

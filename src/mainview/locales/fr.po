@@ -3898,3 +3898,7 @@ msgstr "{0} n'a rien signalé dans ces notes. Cela ne veut pas dire que rien n'a
 #: src/mainview/lib/copy.ts
 msgid "{0} did not answer. The log says why."
 msgstr "{0} n'a pas répondu. Le journal dit pourquoi."
+
+#: src/mainview/lib/copy.ts
+msgid "Ask again"
+msgstr "Redemander"

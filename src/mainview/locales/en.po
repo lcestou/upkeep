@@ -3872,3 +3872,7 @@ msgstr "{0} flagged nothing in these notes. That does not mean nothing changed."
 #: src/mainview/lib/copy.ts
 msgid "{0} did not answer. The log says why."
 msgstr "{0} did not answer. The log says why."
+
+#: src/mainview/lib/copy.ts
+msgid "Ask again"
+msgstr "Ask again"

@@ -3872,3 +3872,7 @@ msgstr "{0} hat in diesen Hinweisen nichts markiert. Das heißt nicht, dass sich
 #: src/mainview/lib/copy.ts
 msgid "{0} did not answer. The log says why."
 msgstr "{0} hat nicht geantwortet. Das Protokoll sagt, warum."
+
+#: src/mainview/lib/copy.ts
+msgid "Ask again"
+msgstr "Erneut fragen"

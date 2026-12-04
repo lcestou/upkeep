@@ -3924,3 +3924,7 @@ msgstr "{0} ничего не отметил в этих заметках. Эт�
 #: src/mainview/lib/copy.ts
 msgid "{0} did not answer. The log says why."
 msgstr "{0} не ответил. Причина — в журнале."
+
+#: src/mainview/lib/copy.ts
+msgid "Ask again"
+msgstr "Спросить снова"
