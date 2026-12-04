@@ -397,6 +397,8 @@ export class Model {
 			this.extras = extras;
 		}
 
+		// The list appears in its language: the catalog loads before `loaded` turns true.
+		await followSetting(snap.settings.language, this.desktopLanguages);
 		this.load(snap, away ?? []);
 
 		if (!this.inBrowser) {
@@ -445,7 +447,7 @@ export class Model {
 		this.apps = snap.apps;
 		this.run = snap.run;
 		this.settings = snap.settings;
-		followSetting(this.settings.language, this.desktopLanguages);
+		void followSetting(this.settings.language, this.desktopLanguages);
 		this.rate = snap.rate;
 		this.checkedAt = snap.checkedAt;
 		this.version = snap.version;
@@ -604,7 +606,7 @@ export class Model {
 				this.settings = e.settings;
 				this.token = e.token;
 				this.webhook = e.webhook;
-				followSetting(this.settings.language, this.desktopLanguages);
+				void followSetting(this.settings.language, this.desktopLanguages);
 
 				return;
 
