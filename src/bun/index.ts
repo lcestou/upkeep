@@ -17,7 +17,7 @@ import type { SystemLayout } from "./chrome";
 import { createCoalescer } from "./coalesce";
 import { applyAcceleration } from "./compositing";
 import { cEnv, dropStrayIcuData, setCEnv, unsetCEnv } from "./icu";
-import { kwinButtons, onPlasma, onXfce, panelIsLight } from "./panel";
+import { kwinButtons, onPlasma, onXfce, panelWatch } from "./panel";
 import { createRaiser, openX11 } from "./raise";
 import { resolveLanguage, systemLanguages } from "../shared/languages";
 import type { LanguageCode } from "../shared/languages";
@@ -83,6 +83,12 @@ const deps = {
 	),
 	version: VERSION,
 };
+
+/**
+ * The settings as state.json holds them now, as the engine's snapshot reads them, without the snapshot's clone of
+ * every row: a window drag asks at each resize event.
+ */
+const settingsNow = () => loadState(deps.paths).settings;
 
 // Before the first window, which is when WebKit reads them: off, the window draws on the processor and leaves the
 // graphics card's memory to other apps. The setting is read once; a change shows from the next start.
@@ -272,7 +278,7 @@ const systemLayout = readSystemLayout();
 
 /** The frame state the view should draw now: the settings, the desktop layout and whether the window is maximised. */
 function chrome(): WindowChrome {
-	return windowChrome(engine.snapshot().settings, systemLayout, win?.isMaximized() ?? false, gpuAtStart);
+	return windowChrome(settingsNow(), systemLayout, win?.isMaximized() ?? false, gpuAtStart);
 }
 
 let toldChrome = "";
@@ -349,7 +355,7 @@ function windowOp(op: WindowButton): void {
  * quit, so the window's close and the tray's Quit wait for both.
  */
 function installing(): boolean {
-	return engine.snapshot().run.phase === "installing" || extras.installing();
+	return engine.phase() === "installing" || extras.installing();
 }
 
 /** Starts argv with nothing attached and never waits on it. */
@@ -447,12 +453,12 @@ function applyLoginSetting(): void {
 	// self-update first; each falls back to the launcher when the script is not there.
 	const root = dirname(dirname(dirname(launcher)));
 	const command = entryArgv(root);
-	syncAutostart(deps.paths.config, engine.snapshot().settings.checkAtLogin, command, appIcon);
+	syncAutostart(deps.paths.config, settingsNow().checkAtLogin, command, appIcon);
 	syncMenuExec(menuEntry, command, launcher, SELF_FILES.shim);
 
 	// Its own try: a ~/.local/bin that cannot be written must not stop the frame setting that is applied after this.
 	try {
-		syncCommand(deps.paths.home, engine.snapshot().settings.upkeepCommand, root);
+		syncCommand(deps.paths.home, settingsNow().upkeepCommand, root);
 	} catch (error) {
 		logError("upkeep command", error);
 	}
@@ -595,8 +601,11 @@ if (selftest) {
 	await new Promise<never>(() => {});
 }
 
+// Asked every minute on Plasma and Xfce: spawns its readers only when their config files changed.
+const panelLight = panelWatch(process.env);
+
 /** "-dark" for the tray's dark pictures on a light panel (panel.ts), "" for the light ones. */
-const toneNow = () => (panelIsLight(process.env) ? "-dark" : "");
+const toneNow = () => (panelLight() ? "-dark" : "");
 let trayTone = toneNow();
 
 // The 22 px pictures on a 1x screen, where the 44 px ones scaled down go soft; a 2x or fractional screen keeps the 44 px
@@ -643,25 +652,28 @@ function putTrayUp(next: TrayLike): void {
 }
 
 // Upkeep's own tray item where the panel has a StatusNotifierWatcher, so a left click opens the window; Electrobun's
-// tray when it cannot start, and from the moment it stops. Only one of the two is ever up.
-putTrayUp(
-	(await startSni({
-		env: process.env,
-		pid: process.pid,
-		uid: process.getuid?.() ?? 0,
-		iconDir: join(import.meta.dir, "../views/tray"),
-		onAction: onTrayAction,
-		onLost: () => {
-			// The bus closing as Upkeep quits is not a lost tray: a second icon must not flash up on the way out.
-			if (quitting) {
-				return;
-			}
+// tray when it cannot start, and from the moment it stops. Only one of the two is ever up. Not awaited here: the rest
+// of the start goes on with the stand-in, and the registration is awaited beside self-update's settle, before the
+// window or the login check read tray.visible.
+let sniLost = false;
 
-			logLine("tray: the tray item lost its bus or watcher; using the framework tray");
-			putTrayUp(legacyTray());
-		},
-	})) ?? legacyTray(),
-);
+const sniStart = startSni({
+	env: process.env,
+	pid: process.pid,
+	uid: process.getuid?.() ?? 0,
+	iconDir: join(import.meta.dir, "../views/tray"),
+	onAction: onTrayAction,
+	onLost: () => {
+		// The bus closing as Upkeep quits is not a lost tray: a second icon must not flash up on the way out.
+		if (quitting) {
+			return;
+		}
+
+		sniLost = true;
+		logLine("tray: the tray item lost its bus or watcher; using the framework tray");
+		putTrayUp(legacyTray());
+	},
+});
 
 // Plasma and Xfce switch between light and dark without a restart: their colours are read again each minute, and the
 // icon redrawn when they flip. Other desktops keep the light pictures, so nothing is read there.
@@ -686,7 +698,7 @@ if (onPlasma(process.env) || onXfce(process.env)) {
 }
 
 /** The tray's and the notifications' language: the setting, or for "system" the desktop's from the environment. */
-function trayLanguage(settings = engine.snapshot().settings): LanguageCode {
+function trayLanguage(settings = settingsNow()): LanguageCode {
 	return resolveLanguage(settings.language, systemLanguages(process.env));
 }
 
@@ -750,7 +762,7 @@ function onTrayAction(action: string | undefined): void {
 		}
 
 		// During a run the menu offers Quit as a when-done choice; a stale menu's Quit is taken the same way.
-		if (engine.snapshot().run.phase === "installing") {
+		if (engine.phase() === "installing") {
 			whenDone.choose("quit");
 		} else if (!quitAfterSystem) {
 			quit();
@@ -760,7 +772,7 @@ function onTrayAction(action: string | undefined): void {
 	} else if (action?.startsWith("then-")) {
 		const choice = WHEN_DONE.find((c) => `then-${c}` === action);
 
-		if (choice && engine.snapshot().run.phase === "installing") {
+		if (choice && engine.phase() === "installing") {
 			whenDone.choose(choice);
 		}
 	}
@@ -768,7 +780,7 @@ function onTrayAction(action: string | undefined): void {
 
 /** Shows a desktop notice unless the owner turned notices off. */
 function notify(body: string): void {
-	if (engine.snapshot().settings.notify) {
+	if (settingsNow().notify) {
 		Utils.showNotification({ title: "Upkeep", body });
 	}
 }
@@ -868,7 +880,7 @@ let phase: RunPhase = "idle";
 
 // Checks on the owner's schedule for as long as Upkeep runs; any check, pressed or scheduled, restarts the wait.
 const schedule = startSchedule({
-	every: () => engine.snapshot().settings.checkEvery,
+	every: () => settingsNow().checkEvery,
 	idle: () => phase === "idle",
 	check: () => void scheduledCheck(),
 });
@@ -879,7 +891,7 @@ extras.subscribe((event) => {
 	whenDone.system(extras.snapshot().system);
 	refreshTray();
 
-	if (quitAfterSystem && !extras.installing() && engine.snapshot().run.phase !== "installing") {
+	if (quitAfterSystem && !extras.installing() && engine.phase() !== "installing") {
 		quit();
 	}
 });
@@ -1010,14 +1022,26 @@ try {
 	logError("login entry", error);
 }
 
-// What the last self-update attempt came to. After one, the window comes back as it was, whatever started this process.
-let wasOpen: boolean | null = null;
+/** What settling the last self-update said of the window; null without one, or when settling failed (logged). */
+async function settleSelf(): Promise<boolean | null> {
+	try {
+		return (await self?.settle()) ?? null;
+	} catch (error) {
+		// Settling writes beside the app folder; a failure there must not stop Upkeep from starting.
+		logError("self-update", error);
 
-try {
-	wasOpen = (await self?.settle()) ?? null;
-} catch (error) {
-	// Settling writes beside the app folder; a failure there must not stop Upkeep from starting.
-	logError("self-update", error);
+		return null;
+	}
+}
+
+// What the last self-update attempt came to. After one, the window comes back as it was, whatever started this process.
+// Settled after everything above, as before: its marker tells the start script this version came up. It runs while
+// the tray item is still registering, and both are awaited before tray.visible is read below.
+const [sni, wasOpen] = await Promise.all([sniStart, settleSelf()]);
+
+// An item lost while settle ran has already put the framework's tray up in its place.
+if (!sniLost) {
+	putTrayUp(sni ?? legacyTray());
 }
 
 const startHidden = wasOpen === null ? background : !wasOpen;

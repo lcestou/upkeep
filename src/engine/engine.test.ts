@@ -237,6 +237,23 @@ test("check: apps land in manifest order, absent apps are left out", async () =>
 	expect(engine.readyKeys(true)).toEqual(["fd", "claude", "plugins"]);
 });
 
+test("phase() answers the run's phase as each run event says it, without a snapshot", async () => {
+	const engine = createEngine(await deps());
+	expect(engine.phase()).toBe("idle");
+	const told: Array<[string, string]> = [];
+	engine.subscribe((e) => {
+		if (e.type === "run") {
+			told.push([e.run.phase, engine.phase()]);
+		}
+	});
+	await engine.check();
+	await engine.install(["fd"]);
+	await engine.idle();
+	expect(told.map(([said]) => said)).toEqual(expect.arrayContaining(["checking", "installing", "summary"]));
+	expect(told.every(([said, asked]) => said === asked)).toBe(true);
+	expect(engine.phase()).toBe(engine.snapshot().run.phase);
+});
+
 test("a check pressed while an install is starting does not run beside it", async () => {
 	const engine = createEngine(await deps());
 	await engine.check();
