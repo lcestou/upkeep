@@ -9,6 +9,7 @@ import {
 	onXfce,
 	panelIsLight,
 	panelWatch,
+	UNSET_KEEP_MS,
 	themeHasDark,
 	xfceLightPanel,
 	xfconfQuery,
@@ -216,6 +217,29 @@ test("panelWatch spawns the readers again only once a file they read changed", (
 		utimesSync(join(channels, "xsettings.xml"), 2, 2);
 		xfce();
 		expect(xreads).toBeGreaterThan(asked);
+
+		// An empty answer (an unset key, or a read that timed out) is asked again after UNSET_KEEP_MS, files unchanged.
+		let clock = 0;
+		let empties = 0;
+
+		const empty = panelWatch(
+			{ ...home, XDG_CURRENT_DESKTOP: "XFCE" },
+			kread,
+			() => {
+				empties += 1;
+
+				return null;
+			},
+			() => clock,
+		);
+
+		empty();
+		const once = empties;
+		empty();
+		expect(empties).toBe(once);
+		clock = UNSET_KEEP_MS;
+		empty();
+		expect(empties).toBeGreaterThan(once);
 	} finally {
 		rmSync(dir, { recursive: true, force: true });
 	}

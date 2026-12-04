@@ -164,33 +164,41 @@ function filesStamp(files: Array<string>): string {
 		.join("|");
 }
 
+/** How long an empty panel setting is believed before it is read again (an unset key, or a read that timed out). */
+export const UNSET_KEEP_MS = 10 * 60_000;
+
 /**
  * The reader, remembering each answer for as long as the files it reads keep their stamp. A changed stamp drops every
- * answer. shortcut: a read that timed out is remembered as unset until a file changes, as the reader cannot tell the
- * two apart.
+ * answer. An empty answer is kept only for UNSET_KEEP_MS: the reader cannot tell a key that is not set from a read that
+ * timed out, and a timeout must not keep the tray's tone wrong until a file happens to change.
  */
 function memoByFiles<A extends Array<string>>(
 	files: Array<string>,
 	read: (...args: A) => string | null,
+	now: () => number = Date.now,
 ): (...args: A) => string | null {
 	let seen = "";
-	let answers = new Map<string, string | null>();
+	let answers = new Map<string, { value: string | null; at: number }>();
 
 	return (...args: A) => {
-		const now = filesStamp(files);
+		const stamp = filesStamp(files);
 
-		if (now !== seen) {
-			seen = now;
+		if (stamp !== seen) {
+			seen = stamp;
 			answers = new Map();
 		}
 
 		const key = args.join("\0");
+		const kept = answers.get(key);
 
-		if (!answers.has(key)) {
-			answers.set(key, read(...args));
+		if (kept && (kept.value !== null || now() - kept.at < UNSET_KEEP_MS)) {
+			return kept.value;
 		}
 
-		return answers.get(key) ?? null;
+		const value = read(...args);
+		answers.set(key, { value, at: now() });
+
+		return value;
 	};
 }
 
@@ -204,8 +212,9 @@ export function panelWatch(
 	env: Record<string, string | undefined>,
 	kread: KdeRead = kreadconfig,
 	xfconf: XfconfRead = xfconfQuery,
+	now: () => number = Date.now,
 ): () => boolean {
-	const kde = memoByFiles(configPlaces(env, ["plasmarc", "kdeglobals"]), kread);
+	const kde = memoByFiles(configPlaces(env, ["plasmarc", "kdeglobals"]), kread, now);
 
 	const xfce = memoByFiles(
 		configPlaces(
@@ -213,6 +222,7 @@ export function panelWatch(
 			["xsettings.xml", "xfce4-panel.xml"].map((n) => join("xfce4/xfconf/xfce-perchannel-xml", n)),
 		),
 		xfconf,
+		now,
 	);
 
 	return () => panelIsLight(env, kde, xfce);

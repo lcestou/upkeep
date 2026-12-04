@@ -79,6 +79,9 @@ let sized: ResizeObserver | null = null;
 /** One observer for every line's words (a language switch or a chip's text changes them in place, box unchanged). */
 let worded: MutationObserver | null = null;
 
+/** True while a start-over of the words observer waits for the removals of this task to end. */
+let rewatch = false;
+
 /** What the words observer watches in a line: its text, wherever it changes. */
 const WORDS: MutationObserverInit = { childList: true, subtree: true, characterData: true };
 
@@ -106,11 +109,21 @@ export const fitLine: Attachment<HTMLElement> = (node) => {
 	return () => {
 		lines.delete(node);
 		sized?.unobserve(node);
-		// A MutationObserver cannot drop one node and would keep a removed row alive: it starts over on the lines left.
-		worded?.disconnect();
 
-		for (const line of lines) {
-			worded?.observe(line, WORDS);
+		// A MutationObserver cannot drop one node and would keep a removed row alive: it starts over on the lines left,
+		// once for all the rows a filter or a reload removes together.
+		if (rewatch) {
+			return;
 		}
+
+		rewatch = true;
+		queueMicrotask(() => {
+			rewatch = false;
+			worded?.disconnect();
+
+			for (const line of lines) {
+				worded?.observe(line, WORDS);
+			}
+		});
 	};
 };
