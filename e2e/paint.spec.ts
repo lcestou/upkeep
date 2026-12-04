@@ -40,7 +40,8 @@ test("a command cut to fit keeps the most whole words that fit, at every width",
 	await load(page);
 
 	const misses = await page.evaluate(async () => {
-		const where = "/lib/fit.ts";
+		// The page's own server serves the source; a URL keeps the dead-code check from resolving it as a file path.
+		const where = new URL("/lib/fit.ts", location.href).href;
 		const { fitWords }: Fit = await import(/* @vite-ignore */ where);
 		const text = "sudo apt-get install --only-upgrade some-package another-one and more words";
 		const words = text.split(" ");
@@ -93,7 +94,8 @@ test("a name line re-fits when its words change in place, and many lines fit in 
 	await load(page);
 
 	const classes = await page.evaluate(async () => {
-		const where = "/lib/fit.ts";
+		// The page's own server serves the source; a URL keeps the dead-code check from resolving it as a file path.
+		const where = new URL("/lib/fit.ts", location.href).href;
 		const { fitLine }: Fit = await import(/* @vite-ignore */ where);
 
 		const make = () => {
