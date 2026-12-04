@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { ZEN_NOTES } from "./fixture";
-import { inline, parseNotes } from "./notes";
+import { decodeEntities, inline, parseNotes } from "./notes";
 
 // The shape of a real Zen and fd release body, headings, bullets, links, code and a raw tag included.
 const BODY = `# Zen Stable Release
@@ -82,4 +82,16 @@ test("a single newline joins a paragraph; a blank line starts the next", () => {
 	expect(parseNotes("one\ntwo\n\nthree").map((b) => (b.t === "para" ? b.inline.map((i) => i.s).join("") : ""))).toEqual(
 		["one two", "three"],
 	);
+});
+
+test("character references read as their characters: a line of &nbsp; spacers is a blank line, never text", () => {
+	expect(parseNotes("Sponsored by A:\n\n&nbsp;&nbsp;&nbsp;&nbsp;\n\nFree & open")).toEqual([
+		{ t: "para", inline: [{ t: "text", s: "Sponsored by A:" }] },
+		{ t: "para", inline: [{ t: "text", s: "Free & open" }] },
+	]);
+	expect(decodeEntities("Tom &amp; Jerry &lt;b&gt; &#39;x&#x27; &copy;")).toBe("Tom & Jerry <b> 'x' &copy;");
+	// Read once: an escaped reference stays a reference, and a number out of range stays as written.
+	expect(decodeEntities("&amp;lt; &#99999999;")).toBe("&lt; &#99999999;");
+	// A decoded < is text, never a tag the parser would drop.
+	expect(parseNotes("Use &lt;b&gt; here")).toEqual([{ t: "para", inline: [{ t: "text", s: "Use <b> here" }] }]);
 });

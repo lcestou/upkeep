@@ -106,7 +106,7 @@ import type { KnownRow, RunLog, State } from "./store";
 import { addressProblem, maskAddress } from "./webhook";
 import { launchDetached, restartApp, terminate } from "./restart";
 import { isNewer, isPrerelease } from "./version";
-import { notesSpan } from "./notes";
+import { latestOnlySpan, notesSpan } from "./notes";
 import { askModel, listModels, readerWhereResolved, systemResolve } from "./advise";
 import type { Resolve } from "./advise";
 import { expired, look as lookProbation, readCrashes, restartBaseline, watchOf } from "./probation";
@@ -2682,9 +2682,17 @@ export function createEngine(deps: EngineDeps): Engine {
 				return { ...none, problem: MESSAGES.noApp(key) };
 			}
 
-			// A source build shows its commits and a command app has no release list: no span, and nothing wrong.
-			if (!canList(spec) || !app?.installed || !app.latest || !isNewer(app.installed, app.latest)) {
+			if (!app?.installed || !app.latest || !isNewer(app.installed, app.latest)) {
 				return none;
+			}
+
+			// A source build or a command app has no release list, only the newest release's notes from its check: that
+			// one release is the span, so the keyword box and the notes reader read it too. None: no span, nothing wrong.
+			if (!canList(spec)) {
+				const span = latestOnlySpan(app.latest, app.notes, app.publishedAt);
+				lastSpan.set(key, { id: spanId(app), span });
+
+				return span;
 			}
 
 			// A repo whose name now answers with another repository: the newcomer's notes are not this app's.

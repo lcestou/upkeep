@@ -13,6 +13,25 @@ export type Block =
 
 const TAG = /<\/?[a-zA-Z][^>]*>/g;
 
+const NAMED: Record<string, string> = { nbsp: " ", lt: "<", gt: ">", quot: '"', apos: "'", amp: "&" };
+
+/**
+ * Turns HTML character references into their characters (a body's "&nbsp;" spacer, "&amp;" in a name), after the tags
+ * are gone so a decoded "<" is never read as one. Each reference is read once, so "&amp;lt;" stays "&lt;"; an unknown
+ * name or a code point out of range is left as written. The result is text, never HTML.
+ */
+export function decodeEntities(text: string): string {
+	return text.replaceAll(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, ref: string) => {
+		if (!ref.startsWith("#")) {
+			return NAMED[ref.toLowerCase()] ?? whole;
+		}
+
+		const code = ref[1] === "x" || ref[1] === "X" ? Number.parseInt(ref.slice(2), 16) : Number(ref.slice(1));
+
+		return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : whole;
+	});
+}
+
 // Order matters: code first so nothing inside backticks is read as bold or a link.
 const INLINE =
 	/`([^`]+)`|\*\*([^*]+)\*\*|__([^_]+)__|\[([^\]]+)\]\(([^)\s]+)\)|(https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"])/g;
@@ -55,7 +74,7 @@ export function inline(text: string): Array<Inline> {
 	return out;
 }
 
-/** Reads a release body into headings, lists and paragraphs. HTML tags are dropped, not rendered; a list ends at the next blank line or non-item line. */
+/** Reads a release body into headings, lists and paragraphs. HTML tags are dropped, not rendered, and character references decoded; a list ends at the next blank line or non-item line. */
 export function parseNotes(body: string): Array<Block> {
 	const blocks: Array<Block> = [];
 	let para: Array<string> = [];
@@ -76,7 +95,7 @@ export function parseNotes(body: string): Array<Block> {
 	};
 
 	for (const raw of body.replaceAll(TAG, "").split(/\r?\n/)) {
-		const line = raw.trim();
+		const line = decodeEntities(raw).trim();
 		const heading = /^#{1,6}\s+(.*)$/.exec(line);
 		const item = /^[-*+]\s+(.*)$/.exec(line);
 

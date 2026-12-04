@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { Release } from "./github";
-import { BREAKING_MAX, breakingLines, NOTES_BUDGET, notesSpan } from "./notes";
+import { BREAKING_MAX, breakingLines, latestOnlySpan, NOTES_BUDGET, notesSpan } from "./notes";
 
 /** A release of version v with notes, as a forge list holds it. */
 const rel = (v: string, notes = "", prerelease = false): Release => ({
@@ -128,4 +128,24 @@ test("numbers, issue refs and a bold start survive the marks being dropped, and 
 	]);
 
 	expect(issue.map((l) => l.line)).toEqual(["#42 breaking: drops Y"]);
+});
+
+test("an app with no release list (a source build) has its newest release's notes as the span, with its breaking lines", () => {
+	const span = latestOnlySpan(
+		"0.2.26",
+		"\n## What's new\n- **Breaking:** the --old flag is gone.\n- Faster start.\n",
+		"2026-12-04T10:00:00Z",
+	);
+	expect(span.releases).toEqual([
+		{
+			version: "0.2.26",
+			tag: "0.2.26",
+			publishedAt: "2026-12-04T10:00:00Z",
+			notes: "## What's new\n- **Breaking:** the --old flag is gone.\n- Faster start.",
+		},
+	]);
+	expect(span.breaking.map((b) => b.version)).toEqual(["0.2.26"]);
+	expect({ ...span, releases: [], breaking: [] }).toEqual({ releases: [], breaking: [], older: 0, more: false });
+	expect(latestOnlySpan("1.0", "  \n", undefined)).toEqual({ releases: [], breaking: [], older: 0, more: false });
+	expect(latestOnlySpan("1.0", undefined, undefined).releases).toEqual([]);
 });
