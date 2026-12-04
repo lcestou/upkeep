@@ -516,7 +516,7 @@
 		}
 
 		model.settings = next;
-		followSetting(next.language, model.desktopLanguages);
+		await followSetting(next.language, model.desktopLanguages);
 	}
 </script>
 

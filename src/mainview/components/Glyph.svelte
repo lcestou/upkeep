@@ -63,8 +63,10 @@
 		fill: currentColor;
 		stroke: none;
 	}
+	/* Eight steps a cycle, not a repaint every frame: forty rows pulse at once during a check, and without hardware
+	   acceleration each frame of each dot is painted in software. Steps of 0.04 opacity read as a smooth pulse. */
 	.pulse {
-		animation: pulse 1.2s ease-in-out infinite;
+		animation: pulse 1.2s steps(4) infinite;
 	}
 	/* Between 0.85 and 1, so the dot never drops under 3:1, on the ground or under the scroll shade. */
 	@keyframes pulse {

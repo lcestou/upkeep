@@ -1,20 +1,13 @@
-import toRuntime from 'wuchale/runtime'
-import { locales } from './data.js'
+import { defaultCollection, registerLoaders } from 'wuchale/load-utils'
+import { loadCatalog, loadCount } from './.wuchale/main.proxy.js'
 
-let locale = $state(locales[0])
+const key = 'main'
 
-/**
- * @param {import('./data.js').Locale} newLocale
- */
-export function setLocale(newLocale) {
-    locale = newLocale
-}
+/** @type import('wuchale/runtime').Runtime[] */
+const runtimes = $state([])
 
 // for non-reactive
-/**
- * @param {{ [locale in import('./data.js').Locale]: import("wuchale/runtime").CatalogModule }} catalogs
- */
-export const getRuntime = catalogs => toRuntime(catalogs[locale], locale)
+export const getRuntime = registerLoaders(key, loadCatalog, loadCount, defaultCollection(runtimes))
 
 // same function, only will be inside $derived when used
 export const getRuntimeRx = getRuntime

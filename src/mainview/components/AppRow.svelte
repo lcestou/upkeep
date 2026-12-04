@@ -57,6 +57,9 @@ import type { Model } from '../lib/model.svelte';
 		return () => clearInterval(id);
 	});
 
+	// The command as a string: a new app object with the same command keeps the attachment, which re-fits only on a new text.
+	const runText = $derived(app.run ?? "");
+
 	const lastLine = $derived(app.status === "working" ? model.log.findLast((l) => l.key === app.key)?.at : undefined);
 	const quiet = $derived(quietOf(app, lastLine, now));
 
@@ -172,7 +175,7 @@ import type { Model } from '../lib/model.svelte';
 				<Stem {app} />
 			{:else if app.status === "manual" && app.run}
 				<span class="sr-only">{app.run}</span>
-				<span class="command mono" aria-hidden="true" title={app.run} data-testid="status-{app.key}" {@attach fitWords(app.run)}
+				<span class="command mono" aria-hidden="true" title={app.run} data-testid="status-{app.key}" {@attach fitWords(runText)}
 				></span>
 			{:else}
 				<span class="status-text" data-testid="status-{app.key}">{statusWord}</span>
