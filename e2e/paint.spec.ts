@@ -196,3 +196,69 @@ test("a row the list's bottom edge cuts is covered, measured once a frame howeve
 	// One pass reads the list and at most every row once; ten passes would read ten times that.
 	expect(seen?.reads).toBeLessThanOrEqual((seen?.rows ?? 0) + 1);
 });
+
+test("a pane whose content keeps growing reads its height once a frame, and still marks the hidden end", async ({
+	page,
+}) => {
+	await load(page);
+	await page.getByTestId("open-fd").click();
+	await expect(page.getByTestId("inspector")).toBeVisible();
+
+	const seen = await page.evaluate(async () => {
+		const scroll = document.querySelector<HTMLElement>('[data-testid="inspector"] .scroll');
+
+		if (!scroll) {
+			return null;
+		}
+
+		const own = Object.getOwnPropertyDescriptor(Element.prototype, "scrollHeight");
+		let reads = 0;
+
+		Object.defineProperty(Element.prototype, "scrollHeight", {
+			configurable: true,
+			get(this: Element) {
+				if (this === scroll) {
+					reads += 1;
+				}
+
+				const height: unknown = own?.get?.call(this);
+
+				return typeof height === "number" ? height : 0;
+			},
+		});
+
+		const added: Array<HTMLElement> = [];
+
+		// Fifty lines, each in a task of its own, as a log pours into the pane.
+		for (let i = 0; i < 50; i++) {
+			const line = document.createElement("p");
+			line.textContent = `line ${i}`;
+			line.style.height = "40px";
+			scroll.append(line);
+			added.push(line);
+
+			await new Promise((r) => {
+				setTimeout(r, 0);
+			});
+		}
+
+		await new Promise((r) => {
+			requestAnimationFrame(() => requestAnimationFrame(r));
+		});
+
+		if (own) {
+			Object.defineProperty(Element.prototype, "scrollHeight", own);
+		}
+
+		const more = scroll.hasAttribute("data-more-bottom");
+
+		for (const line of added) {
+			line.remove();
+		}
+
+		return { reads, more };
+	});
+
+	expect(seen?.more).toBe(true);
+	expect(seen?.reads).toBeLessThan(30);
+});
