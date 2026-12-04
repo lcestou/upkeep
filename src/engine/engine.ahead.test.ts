@@ -49,9 +49,10 @@ afterEach(() => t.cleanup());
 
 /**
  * The engine over a temp home. fd's file is served at once, or held until its fetch is aborted when hold is set. asset
- * names the file the release carries; byteByByte serves it one byte per chunk, as a slow network splits a file.
+ * names the file the release carries; byteByByte serves it one byte per chunk, as a slow network splits a file; body is
+ * the release's notes.
  */
-async function setup(hold = false, asset = ASSET, byteByByte = false) {
+async function setup(hold = false, asset = ASSET, byteByByte = false, body = "") {
 	writeFileSync(join(t.dir, "seed.toml"), MANIFEST);
 	const bin = join(t.paths.home, ".local/bin");
 	const version = join(t.dir, "slow-version");
@@ -78,7 +79,7 @@ async function setup(hold = false, asset = ASSET, byteByByte = false) {
 				tag_name: "v10.5.2",
 				html_url: "https://github.com/sharkdp/fd/releases/tag/v10.5.2",
 				published_at: "2026-11-09T00:00:00Z",
-				body: "",
+				body,
 				assets: [{ name: asset, browser_download_url: `https://dl.test/${asset}`, size: tar.length, digest: null }],
 			});
 		}
@@ -209,6 +210,22 @@ test("a file that comes in many small pieces sends its row once per percent, not
 	expect(engine.snapshot().run.results.map((r) => [r.key, r.result])).toEqual([["fd", "updated"]]);
 });
 
+test("download progress goes out without the release notes, and the row keeps them", async () => {
+	const { engine, fd } = await setup(false, ASSET, true, "Fixes a crash on start.");
+	expect(fd.at(-1)?.notes).toBe("Fixes a crash on start.");
+	expect(await engine.install(["fd"])).toEqual({ started: true });
+	await engine.idle();
+
+	// The stage's start and end come from other events; every percent step between goes out light.
+	const steps = fd.filter(
+		(a) => a.status === "working" && a.stage === "download" && a.stagePct !== 0 && a.stagePct !== 100,
+	);
+
+	expect(steps.length).toBeGreaterThan(1);
+	expect(steps.filter((a) => a.notes !== undefined || a.commits !== undefined)).toEqual([]);
+	expect(engine.snapshot().apps.find((a) => a.key === "fd")?.notes).toBe("Fixes a crash on start.");
+});
+
 test("Stop while the first app works stops the early download, deletes its file, and the row is ready", async () => {
 	const { engine, fetched, aborted, file } = await setup(true);
 	let stopped = false;
@@ -294,7 +311,7 @@ dest = "~/.local/bin/fd"
 				tag_name: tags[name],
 				html_url: `https://github.com/o/${name}/releases/tag/${tags[name]}`,
 				published_at: "2026-11-09T00:00:00Z",
-				body: "",
+				body,
 				assets: [{ name, browser_download_url: `https://dl.test/${name}`, size: body.length, digest: null }],
 			});
 		}

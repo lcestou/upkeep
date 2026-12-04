@@ -86,6 +86,9 @@ export function runLabel(phase: RunState["phase"]): string {
 
 export type Group = { id: GroupId; label: string; apps: Array<AppState> };
 
+/** Name order that ignores case and accents; one collator, as localeCompare with options builds a new one per call. */
+const byName = new Intl.Collator(undefined, { sensitivity: "base" }).compare;
+
 // The window keeps the newest lines only; the whole run is in its log file (Open log file). Each row's pane reads
 // its own lines from these, so a quiet app's early lines last as long as 2000 do.
 const LOG_CAP = 2000;
@@ -238,7 +241,7 @@ export class Model {
 		const order = this.run.queue;
 
 		if (id !== "run" || !order) {
-			return apps.toSorted((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+			return apps.toSorted((a, b) => byName(a.name, b.name));
 		}
 
 		const at = (k: string) => {
@@ -471,7 +474,10 @@ export class Model {
 		this.log = all.length > LOG_CAP ? all.slice(-LOG_CAP) : all;
 	}
 
-	/** Folds one engine event into the state. An app that is being checked again keeps its last known versions and its place in the list. */
+	/**
+	 * Folds one engine event into the state. An app that is being checked again keeps its last known versions and its
+	 * place in the list; a working app keeps the notes and commits its progress events leave out.
+	 */
 	apply(e: EngineEvent): void {
 		switch (e.type) {
 			case "app": {
@@ -479,11 +485,14 @@ export class Model {
 				const i = this.apps.findIndex((a) => a.key === key);
 				const before = i === -1 ? undefined : this.apps[i];
 
-				// A row being checked keeps its last known versions until the answer arrives.
+				// A row being checked keeps its last known versions until the answer arrives. A working row's progress comes
+				// without its notes and commits (the engine sends them once, not with every percent), so it keeps the ones it had.
 				const app: AppState =
 					e.app.status === "checking" && before
 						? { ...e.app, installed: e.app.installed ?? before.installed, latest: e.app.latest ?? before.latest }
-						: e.app;
+						: e.app.status === "working" && before
+							? { ...e.app, notes: e.app.notes ?? before.notes, commits: e.app.commits ?? before.commits }
+							: e.app;
 
 				if (i === -1) {
 					this.apps.push(app);
