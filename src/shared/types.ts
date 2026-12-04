@@ -388,10 +388,12 @@ export type NotesSpan = { releases: Array<ReleaseNotes>; breaking: Array<Breakin
 
 /**
  * What a model read in an update's notes: up to three lines that may need action, each quoted word for word from the
- * notes of version, with the model's reason. read is how many releases were sent, of how many the span holds.
+ * notes of version, with the model's reason. read is how many releases were sent, of how many the span holds. at is
+ * the ISO time the answer arrived, so an answer the engine kept still shows when it was read.
  */
 export type NotesAdvice = {
 	model: string;
+	at: string;
 	read: number;
 	of: number;
 	items: Array<{ version: string; quote: string; why: string }>;

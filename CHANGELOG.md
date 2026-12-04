@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- The notes reader now reads a source build's or a command app's newest release notes when you open it (Strata, say); its pane never asked before. Everything the reader shows carries a small spark, so a model's words are told apart from the keyword box.
+- The notes reader now reads a source build's or a command app's newest release notes when you open its pane (Strata, say); before, it never asked. Its answer sits in its own card, marked with a small spark so it is never mistaken for the keyword box: the lines that may need action, each quoted from the notes with the model's reason, or a plain line saying nothing was flagged (never "safe"). The card names the model and the time it answered, and Ask again has it read the notes anew.
 - `upkeep check` names a table `apps.toml` cannot read and exits 1, as `upkeep list` does; before, it skipped it without a word and exited 0.
 - The notes reader and the Breaking changes box now read a source build's release notes too (Strata, say); before, only apps with a release list got them. Release notes show `&nbsp;` and other HTML character references as the characters they stand for instead of the raw text.
 - Updates and restores no longer freeze the window and tray while files copy: taking a restore point, putting a new AppImage or folder in place and putting saved settings back now copy without blocking, where a 300–400 MB folder app used to stop the window for up to a second and a half. An update shows Done without waiting for the older restore point to be compressed; that runs afterwards, and a restore or another update of the same app waits for it to finish.

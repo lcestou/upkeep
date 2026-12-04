@@ -295,7 +295,7 @@ Sources: `app.css`, `App.svelte`, the component styles. Corners are small and pr
 
 The window itself rounds to 8 px (`--window-radius`) to match Linux Mint's Mint-Y theme. Rounding needs a see-through window, and the desktop draws no shadow under a see-through window, so a rounded Upkeep window has no shadow; Settings says so ("A rounded window has no shadow from the desktop."). The shell is clipped with `clip-path` as well as the radius so fixed layers stay inside the corners. With its own frame and not maximised, the page draws a 1 px `line` edge inside the window. Square corners and maximised windows have no radius and keep the desktop's shadow.
 
-Bands are 4 px solid stripes on the row's left edge. Status glyphs are 16 px line drawings, 1.6 px stroke, round caps. The notes reader's lines carry a four-point spark (water on its own lines, rust on its May need action heading), so what a model said never looks like the keyword box's bang.
+Bands are 4 px solid stripes on the row's left edge. Status glyphs are 16 px line drawings, 1.6 px stroke, round caps. The notes reader's lines carry a four-point spark (water while it asks, rust when it found lines that may need action, text-3 otherwise), so what a model said never looks like the keyword box's bang.
 
 ## Components
 

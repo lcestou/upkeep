@@ -632,7 +632,8 @@ test("the notes read every release, with or without a file for this machine", as
 });
 
 test("the notes reader asks its model only when switched on, once per update and model, and never for an app with no notes", async () => {
-	const { engine, asked } = await setup();
+	let clock = Date.parse("2026-12-01T10:00:00Z");
+	const { engine, asked } = await setup(() => new Date(clock));
 	releases = [{ tag: "v1.3.0", notes: "- The --old flag was removed.\n- Faster start." }, ...START];
 	latestTag = "v1.3.0";
 	await engine.check();
@@ -649,6 +650,7 @@ test("the notes reader asks its model only when switched on, once per update and
 	const advice = await engine.notesAdvice("tool", "de");
 	expect(advice).toEqual({
 		model: "m",
+		at: "2026-12-01T10:00:00.000Z",
 		read: 1,
 		of: 1,
 		items: [{ version: "1.3.0", quote: "The --old flag was removed.", why: "Scripts using it stop working." }],
@@ -658,13 +660,17 @@ test("the notes reader asks its model only when switched on, once per update and
 	// The reasons come in the window's language, named as the language names itself.
 	expect(modelCalls[0]?.body).toContain("in Deutsch.");
 	expect(modelCalls[0]?.auth).toBeNull();
-	// A second open is answered from memory.
+	// A second open is answered from memory, with the time the model answered, not the time it was shown again.
+	clock += 5 * 60_000;
 	expect(await engine.notesAdvice("tool", "de")).toEqual(advice);
 	expect(modelCalls).toHaveLength(1);
 	// A command app has no notes, so nothing is sent; nor for a code the window does not know an app for.
 	expect(await engine.notesAdvice("cmd", "en")).toBeNull();
 	expect(await engine.notesAdvice("nope", "en")).toBeNull();
 	expect(modelCalls).toHaveLength(1);
+	// Ask again asks anew, so its answer carries the new time.
+	expect(await engine.notesAdvice("tool", "de", true)).toMatchObject({ at: "2026-12-01T10:05:00.000Z" });
+	expect(modelCalls).toHaveLength(2);
 	// A kept key goes as a bearer token, and a new key asks again; a meta event tells open windows the key changed.
 	const metas: Array<string> = [];
 	engine.subscribe((e) => {
@@ -676,12 +682,12 @@ test("the notes reader asks its model only when switched on, once per update and
 	expect(metas).toHaveLength(1);
 	expect(await engine.readerState()).toEqual({ keyKept: true, where: "computer", host: "127.0.0.1:9" });
 	await engine.notesAdvice("tool", "de");
-	expect(modelCalls.map((c) => c.auth)).toEqual([null, "Bearer sk-test"]);
+	expect(modelCalls.map((c) => c.auth)).toEqual([null, null, "Bearer sk-test"]);
 	expect(engine.setModelKey("two words")).toBe(false);
 	expect(metas).toHaveLength(1);
 	// A refused key changes nothing, so the kept answer still stands.
 	await engine.notesAdvice("tool", "de");
-	expect(modelCalls).toHaveLength(2);
+	expect(modelCalls).toHaveLength(3);
 	expect(engine.setModelKey(null)).toBe(true);
 	expect(metas).toHaveLength(2);
 	expect((await engine.readerState()).keyKept).toBe(false);
@@ -690,7 +696,7 @@ test("the notes reader asks its model only when switched on, once per update and
 	engine.setSettings({ notesReaderModel: "other" });
 	expect(await engine.notesAdvice("tool", "de")).toMatchObject({ model: "other", items: [] });
 	expect(await engine.notesAdvice("tool", "de")).toMatchObject({ items: [] });
-	expect(modelCalls).toHaveLength(3);
+	expect(modelCalls).toHaveLength(4);
 	// No usable answer is not kept: the next open asks again.
 	modelContent = "no list here";
 	engine.setSettings({ notesReaderModel: "third" });

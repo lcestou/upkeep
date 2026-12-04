@@ -3739,16 +3739,6 @@ msgstr "サーバーがエラーを返しました。"
 msgid "Notes go to {0}, outside your network: it learns which apps and versions you run."
 msgstr "ノートはネットワーク外の {0} に送られます。使っているアプリとバージョンが相手に伝わります。"
 
-#. 0: model
-#: src/mainview/lib/copy.ts
-msgid "May need action (read by {0})"
-msgstr "対応が必要かもしれません（{0} が読みました）"
-
-#. 0: model
-#: src/mainview/lib/copy.ts
-msgid "Asking {0}…"
-msgstr "{0} に問い合わせ中…"
-
 #. 0: read; 1: of
 #: src/mainview/lib/copy.ts
 msgid "Read the newest {0} of {1} releases."
@@ -3837,16 +3827,34 @@ msgstr "{0} {1} は CUDA {2} 用のビルドで、NVIDIA ドライバー {3} 以
 msgid "{0} {1} is built for AMD's ROCm, and this computer has no ROCm graphics driver, so nothing was installed. Set up ROCm first, or point the table's asset pattern at a build without ROCm, then update {2} again."
 msgstr "{0} {1} は AMD の ROCm 用のビルドですが、このコンピューターには ROCm のグラフィックドライバーがないため、何もインストールしませんでした。先に ROCm を用意するか、テーブルの asset パターンを ROCm なしのビルドに向けてから、{2} をもう一度更新してください。"
 
-#. 0: model
-#: src/mainview/lib/copy.ts
-msgid "{0} flagged nothing in these notes. That does not mean nothing changed."
-msgstr "{0} はこのノートで何も指摘しませんでした。何も変わっていないという意味ではありません。"
-
-#. 0: model
-#: src/mainview/lib/copy.ts
-msgid "{0} did not answer. The log says why."
-msgstr "{0} から応答がありません。理由はログにあります。"
-
 #: src/mainview/lib/copy.ts
 msgid "Ask again"
 msgstr "もう一度尋ねる"
+
+#: src/mainview/lib/copy.ts
+msgid "May need action"
+msgstr "対応が必要かもしれません"
+
+#. 0: model
+#: src/mainview/lib/copy.ts
+msgid "Asking {0} to read these notes. This can take a minute."
+msgstr "{0} にこのノートを読んでもらっています。1 分ほどかかることがあります。"
+
+#: src/mainview/lib/copy.ts
+msgid "Nothing in these notes was flagged. That does not mean nothing changed."
+msgstr "このノートでは何も指摘されませんでした。何も変わっていないという意味ではありません。"
+
+#. 0: model
+#: src/mainview/lib/copy.ts
+msgid "{0} gave no answer Upkeep could use. The log below says why."
+msgstr "{0} から Upkeep が使える応答がありませんでした。理由は下のログにあります。"
+
+#. 0: model; 1: time
+#: src/mainview/lib/copy.ts
+msgid "Read by {0} at {1}. A model can miss things."
+msgstr "{0} が {1} に読みました。モデルは見落とすことがあります。"
+
+#: src/mainview/lib/copy.ts
+msgid "# line may need action."
+msgid_plural "# lines may need action."
+msgstr[0] "# 行が対応を必要とするかもしれません。"

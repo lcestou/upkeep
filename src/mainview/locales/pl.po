@@ -3817,16 +3817,6 @@ msgstr "Serwer odpowiedział błędem."
 msgid "Notes go to {0}, outside your network: it learns which apps and versions you run."
 msgstr "Informacje trafiają do {0}, poza twoją sieć: dowie się, jakich aplikacji i wersji używasz."
 
-#. 0: model
-#: src/mainview/lib/copy.ts
-msgid "May need action (read by {0})"
-msgstr "Może wymagać działania (przeczytał {0})"
-
-#. 0: model
-#: src/mainview/lib/copy.ts
-msgid "Asking {0}…"
-msgstr "Pytam {0}…"
-
 #. 0: read; 1: of
 #: src/mainview/lib/copy.ts
 msgid "Read the newest {0} of {1} releases."
@@ -3915,16 +3905,37 @@ msgstr "{0} {1} jest zbudowany dla CUDA {2}, która wymaga sterownika NVIDIA {3}
 msgid "{0} {1} is built for AMD's ROCm, and this computer has no ROCm graphics driver, so nothing was installed. Set up ROCm first, or point the table's asset pattern at a build without ROCm, then update {2} again."
 msgstr "{0} {1} jest zbudowany dla ROCm firmy AMD, a ten komputer nie ma sterownika graficznego ROCm, więc niczego nie zainstalowano. Najpierw zainstaluj ROCm albo skieruj wzorzec asset w tabeli na wersję bez ROCm, a potem zaktualizuj {2} jeszcze raz."
 
-#. 0: model
-#: src/mainview/lib/copy.ts
-msgid "{0} flagged nothing in these notes. That does not mean nothing changed."
-msgstr "{0} nie oznaczył niczego w tych informacjach. To nie znaczy, że nic się nie zmieniło."
-
-#. 0: model
-#: src/mainview/lib/copy.ts
-msgid "{0} did not answer. The log says why."
-msgstr "{0} nie odpowiedział. Dziennik podaje powód."
-
 #: src/mainview/lib/copy.ts
 msgid "Ask again"
 msgstr "Zapytaj ponownie"
+
+#: src/mainview/lib/copy.ts
+msgid "May need action"
+msgstr "Może wymagać działania"
+
+#. 0: model
+#: src/mainview/lib/copy.ts
+msgid "Asking {0} to read these notes. This can take a minute."
+msgstr "Proszę {0} o przeczytanie tych informacji. To może potrwać minutę."
+
+#: src/mainview/lib/copy.ts
+msgid "Nothing in these notes was flagged. That does not mean nothing changed."
+msgstr "W tych informacjach nic nie oznaczono. To nie znaczy, że nic się nie zmieniło."
+
+#. 0: model
+#: src/mainview/lib/copy.ts
+msgid "{0} gave no answer Upkeep could use. The log below says why."
+msgstr "{0} nie dał odpowiedzi, której Upkeep może użyć. Dziennik poniżej podaje powód."
+
+#. 0: model; 1: time
+#: src/mainview/lib/copy.ts
+msgid "Read by {0} at {1}. A model can miss things."
+msgstr "Przeczytał {0} o {1}. Model może coś przeoczyć."
+
+#: src/mainview/lib/copy.ts
+msgid "# line may need action."
+msgid_plural "# lines may need action."
+msgstr[0] "# wiersz może wymagać działania."
+msgstr[1] "# wiersze mogą wymagać działania."
+msgstr[2] "# wierszy może wymagać działania."
+msgstr[3] "# wiersza może wymagać działania."

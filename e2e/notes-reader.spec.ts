@@ -1,5 +1,8 @@
 import { expect, load, test } from "./helpers";
 
+/** The waiting sentence, on screen and for screen readers alike. */
+const WAITING = "Asking qwen3-8b to read these notes. This can take a minute.";
+
 test("the notes reader is off by default; on, it shows its address, Test fills the model, and a key hides behind Uses a key", async ({
 	page,
 }) => {
@@ -88,26 +91,52 @@ test("an app's pane asks the model after the notes show, then quotes what may ne
 	const pane = page.getByTestId("detail-zen");
 	// The notes and the keyword box never wait for the model.
 	await expect(pane.getByTestId("breaking-line")).toHaveCount(1);
-	await expect(pane.getByTestId("notes-reader-waiting")).toHaveText("Asking qwen3-8b…");
-	await expect(pane.getByTestId("notes-reader-heading")).toHaveText("May need action (read by qwen3-8b)");
+	await expect(pane.getByTestId("notes-reader-waiting")).toHaveText(WAITING);
+	await expect(pane.getByTestId("notes-reader-heading")).toHaveText("May need action");
 	await expect(pane.getByTestId("notes-reader-waiting")).toHaveCount(0);
 	await expect(pane.getByTestId("notes-reader-line")).toHaveText([
 		"1.24.1b 'My Review Request' option for Pull Requests live folder now searches for 'user-review-requested:@me' instead of 'review-requested:@me' A live folder built on this option will list different pull requests.",
 		"1.24.0.1b Workspaces made before 1.20 must be migrated: open Settings, Workspaces once. Older workspaces need one visit to Settings after the update.",
 	]);
+	// Each quote is the notes' own words, set in the language's quote marks, with the model's reason under it.
+	await expect(pane.getByTestId("notes-reader-line").first().locator("q")).toHaveCount(1);
+	// The footer names the model and the time it answered, with Ask again beside it.
+	await expect(pane.getByTestId("notes-reader-by")).toHaveText(
+		/^Read by qwen3-8b at \d{1,2}:\d{2}(\s?[AP]M)?\. A model can miss things\.$/,
+	);
+	await expect(pane.getByTestId("notes-reader-again")).toHaveText("Ask again");
 	// Every release in the span was read, so nothing says otherwise; and nothing ever says "safe".
 	await expect(pane.getByTestId("notes-reader-read")).toHaveCount(0);
 	await expect(pane).not.toContainText("safe");
+});
+
+test("a screen reader hears the waiting sentence, then what the model found, from one status line", async ({
+	page,
+}) => {
+	await load(page, "fixture&reader=on");
+	await page.getByTestId("open-zen").click();
+	const pane = page.getByTestId("detail-zen");
+	const said = pane.getByTestId("notes-reader-said");
+	await expect(said).toHaveAttribute("role", "status");
+	await expect(said).toHaveText(WAITING);
+	await expect(said).toHaveText("2 lines may need action.");
+	// The card itself is not a live region, so nothing is read twice.
+	await expect(pane.getByTestId("notes-reader-card")).not.toHaveAttribute("aria-live");
 });
 
 test("a model that flags nothing says it read the notes, and never that the update is safe", async ({ page }) => {
 	await load(page, "fixture&reader=none");
 	await page.getByTestId("open-zen").click();
 	const pane = page.getByTestId("detail-zen");
-	await expect(pane.getByTestId("notes-reader-waiting")).toHaveText("Asking qwen3-8b…");
+	await expect(pane.getByTestId("notes-reader-waiting")).toHaveText(WAITING);
 	await expect(pane.getByTestId("notes-reader-none")).toHaveText(
-		"qwen3-8b flagged nothing in these notes. That does not mean nothing changed.",
+		"Nothing in these notes was flagged. That does not mean nothing changed.",
 	);
+	await expect(pane.getByTestId("notes-reader-said")).toHaveText(
+		"Nothing in these notes was flagged. That does not mean nothing changed.",
+	);
+	await expect(pane.getByTestId("notes-reader-by")).toHaveText(/^Read by qwen3-8b at .+\. A model can miss things\.$/);
+	await expect(pane.getByTestId("notes-reader-again")).toHaveText("Ask again");
 	await expect(pane.getByTestId("notes-reader")).toHaveCount(0);
 	await expect(pane.getByTestId("notes-reader-failed")).toHaveCount(0);
 	await expect(pane.getByTestId("breaking-line")).toHaveCount(1);
@@ -118,9 +147,17 @@ test("a model that does not answer says so, and no box shows", async ({ page }) 
 	await load(page, "fixture&reader=fail");
 	await page.getByTestId("open-zen").click();
 	const pane = page.getByTestId("detail-zen");
-	await expect(pane.getByTestId("notes-reader-waiting")).toHaveText("Asking qwen3-8b…");
-	await expect(pane.getByTestId("notes-reader-failed")).toHaveText("qwen3-8b did not answer. The log says why.");
+	await expect(pane.getByTestId("notes-reader-waiting")).toHaveText(WAITING);
+	await expect(pane.getByTestId("notes-reader-failed")).toHaveText(
+		"qwen3-8b gave no answer Upkeep could use. The log below says why.",
+	);
 	await expect(pane.getByTestId("notes-reader-waiting")).toHaveCount(0);
+	await expect(pane.getByTestId("notes-reader-said")).toHaveText(
+		"qwen3-8b gave no answer Upkeep could use. The log below says why.",
+	);
+	// No answer, so no line names a reader or a time; Ask again is there to try once more.
+	await expect(pane.getByTestId("notes-reader-by")).toHaveCount(0);
+	await expect(pane.getByTestId("notes-reader-again")).toHaveText("Ask again");
 	await expect(pane.getByTestId("notes-reader")).toHaveCount(0);
 	await expect(pane.getByTestId("notes-reader-none")).toHaveCount(0);
 });
@@ -132,6 +169,7 @@ test("with the reader off, an app's pane asks nothing", async ({ page }) => {
 	await expect(pane.getByTestId("breaking-line")).toHaveCount(1);
 	await expect(pane.getByTestId("notes-reader-waiting")).toHaveCount(0);
 	await expect(pane.getByTestId("notes-reader")).toHaveCount(0);
+	await expect(pane.getByTestId("notes-reader-said")).toHaveText("");
 });
 
 test("the reader's address, where it sends notes, Test's result and the kept key follow a change made in another tab", async ({
@@ -172,7 +210,7 @@ test("an open pane keeps the reader's answer on screen when a setting changes el
 	await load(page, "fixture&reader=on");
 	await page.getByTestId("open-zen").click();
 	const pane = page.getByTestId("detail-zen");
-	await expect(pane.getByTestId("notes-reader-heading")).toHaveText("May need action (read by qwen3-8b)");
+	await expect(pane.getByTestId("notes-reader-heading")).toHaveText("May need action");
 
 	// A setting changed elsewhere sends a meta event: the answer stays, with no waiting line in its place. Read inside
 	// the page, since a waiting line that blinked in would be gone again before a polling expect gave up.
@@ -197,7 +235,7 @@ test("a setting changed elsewhere does not ask the model again, even after it fo
 	await load(page, "fixture&reader=fail");
 	await page.getByTestId("open-zen").click();
 	const pane = page.getByTestId("detail-zen");
-	await expect(pane.getByTestId("notes-reader-waiting")).toHaveText("Asking qwen3-8b…");
+	await expect(pane.getByTestId("notes-reader-waiting")).toHaveText(WAITING);
 	await expect(pane.getByTestId("notes-reader-waiting")).toHaveCount(0);
 	await page.evaluate(() => globalThis.upkeepAsTab?.setSettings({ notify: false }));
 	await page.waitForTimeout(300);
@@ -240,9 +278,9 @@ test("an app with no release list, a command or a source build, has its newest n
 	await load(page, "fixture&reader=on");
 	await page.getByTestId("open-wrangler").click();
 	const pane = page.getByTestId("detail-wrangler");
-	await expect(pane.getByTestId("notes-reader-waiting")).toHaveText("Asking qwen3-8b…");
+	await expect(pane.getByTestId("notes-reader-waiting")).toHaveText(WAITING);
 	await expect(pane.getByTestId("notes-reader-none")).toHaveText(
-		"qwen3-8b flagged nothing in these notes. That does not mean nothing changed.",
+		"Nothing in these notes was flagged. That does not mean nothing changed.",
 	);
 });
 
@@ -254,9 +292,42 @@ test("Ask again drops the kept answer and asks the model anew", async ({ page })
 	const asks = () => page.evaluate(() => (globalThis.upkeepOps ?? []).filter((o) => o === "advice zen").length);
 	expect(await asks()).toBe(1);
 	await expect(pane.getByTestId("notes-reader-again")).toHaveText("Ask again");
-	await pane.getByTestId("notes-reader-again").click();
-	await expect(pane.getByTestId("notes-reader-waiting")).toHaveText("Asking qwen3-8b…");
-	await expect(pane.getByTestId("notes-reader-again")).toHaveCount(0);
+	const again = pane.getByTestId("notes-reader-again");
+	await again.click();
+	await expect(pane.getByTestId("notes-reader-waiting")).toHaveText(WAITING);
+	// The button stays while the model reads, marked unavailable, and a second press asks nothing more.
+	await expect(again).toHaveAttribute("aria-disabled", "true");
+	await expect(again).not.toHaveAttribute("disabled");
+	// Playwright waits on aria-disabled before a click, so the press goes in as the browser would send it.
+	await again.dispatchEvent("click");
 	await expect(pane.getByTestId("notes-reader-heading")).toBeVisible();
+	await expect(again).not.toHaveAttribute("aria-disabled");
 	expect(await asks()).toBe(2);
+});
+
+test("keyboard focus stays on Ask again through a re-ask, and the card is in order: keyword box, reader, notes", async ({
+	page,
+}) => {
+	await load(page, "fixture&reader=on");
+	await page.getByTestId("open-zen").click();
+	const pane = page.getByTestId("detail-zen");
+	await expect(pane.getByTestId("notes-reader-heading")).toBeVisible();
+
+	const order = await pane.evaluate((el) =>
+		["breaking", "notes-reader-card", "notes"].map((id) => {
+			const all = [...el.querySelectorAll("[data-testid]")];
+
+			return all.findIndex((n) => n.getAttribute("data-testid") === id);
+		}),
+	);
+
+	expect(order[0]).toBeLessThan(order[1] ?? 0);
+	expect(order[1]).toBeLessThan(order[2] ?? 0);
+	await pane.getByTestId("notes-reader-again").focus();
+	await page.keyboard.press("Enter");
+	await expect(pane.getByTestId("notes-reader-waiting")).toHaveText(WAITING);
+	await expect(pane.getByTestId("notes-reader-said")).toHaveText(WAITING);
+	await expect(pane.getByTestId("notes-reader-heading")).toBeVisible();
+	await expect(pane.getByTestId("notes-reader-said")).toHaveText("2 lines may need action.");
+	expect(await page.evaluate(() => document.activeElement?.getAttribute("data-testid"))).toBe("notes-reader-again");
 });

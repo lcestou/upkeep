@@ -379,8 +379,11 @@ const iso = (ms: number) => new Date(ms).toISOString();
  * Zen's span from 1.24b: the latest release, an invented hotfix between with a migration and a breaking heading, one
  * release left out for size, and a list that did not reach 1.24b. Any other app answers with no span, so its pane keeps the latest's notes.
  */
-/** What the fixture's model finds in Zen's span: one line from each release, quoted as the notes have it. */
-const ZEN_ADVICE: NotesAdvice = {
+/**
+ * What the fixture's model finds in Zen's span: one line from each release, quoted as the notes have it. The time it
+ * answered is stamped when the fixture answers, as the engine does.
+ */
+const ZEN_ADVICE: Omit<NotesAdvice, "at"> = {
 	model: "qwen3-8b",
 	read: 2,
 	of: 2,
@@ -2180,16 +2183,18 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 				return null;
 			}
 
+			const answer = { ...ZEN_ADVICE, at: iso(Date.now()) };
+
 			// Only Zen's notes hold lines the fixture's model flags; any other app's notes it reads and flags nothing.
 			if (key !== "zen") {
-				return { ...ZEN_ADVICE, read: 1, of: 1, items: [] };
+				return { ...answer, read: 1, of: 1, items: [] };
 			}
 
 			if (opts.reader === "none") {
-				return { ...ZEN_ADVICE, items: [] };
+				return { ...answer, items: [] };
 			}
 
-			return ZEN_ADVICE;
+			return answer;
 		},
 		modelTest: async ({ address }) => {
 			await sleep(120 / speed);

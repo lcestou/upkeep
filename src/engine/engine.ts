@@ -2757,9 +2757,12 @@ export function createEngine(deps: EngineDeps): Engine {
 				.then((a) => {
 					if (a === null) {
 						advice.delete(id);
+
+						return null;
 					}
 
-					return a;
+					// Stamped once, when the model answered: a kept answer shows when it was read, not when it was shown.
+					return { ...a, at: deps.now().toISOString() };
 				});
 
 			advice.set(id, asking);

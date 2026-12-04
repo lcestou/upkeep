@@ -2118,18 +2118,23 @@ export const READER_PROBLEM = {
 export const readerOutside = (host: string) =>
 	`Notes go to ${host}, outside your network: it learns which apps and versions you run.`;
 
-/** Over the lines the model found. */
-export const readerHeading = (model: string) => `May need action (read by ${model})`;
+/** Over the lines the model found; the card's footer names the model. */
+export const readerHeading = () => "May need action";
 
-/** While the model reads. */
-export const readerWaiting = (model: string) => `Asking ${model}…`;
+/** While the model reads: one sentence, no timer, so it reads the same to a screen reader as on screen. */
+export const readerWaiting = (model: string) => `Asking ${model} to read these notes. This can take a minute.`;
 
 /** When the model read the notes and none of its lines passed: said plainly, and never as "safe". */
-export const readerNothing = (model: string) =>
-	`${model} flagged nothing in these notes. That does not mean nothing changed.`;
+export const readerNothing = () => "Nothing in these notes was flagged. That does not mean nothing changed.";
 
-/** When the model gave no usable answer; the log line says what happened. */
-export const readerFailed = (model: string) => `${model} did not answer. The log says why.`;
+/** When the model gave no usable answer; the log line under the card says what happened. */
+export const readerFailed = (model: string) => `${model} gave no answer Upkeep could use. The log below says why.`;
+
+/** The card's footer: which model read the notes and when it answered (time already in the window's language). */
+export const readerBy = (model: string, time: string) => `Read by ${model} at ${time}. A model can miss things.`;
+
+/** What a screen reader hears when the model's lines arrive. */
+export const readerFlagged = (n: number) => plural(n, ["# line may need action.", "# lines may need action."]);
 
 /** When the model read fewer releases than the span holds. */
 export const readerReadOf = (read: number, of: number) => `Read the newest ${read} of ${of} releases.`;

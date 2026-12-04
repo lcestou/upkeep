@@ -312,7 +312,7 @@ export type AdviceAsk = { address: string; model: string; key: string | null; la
  * The lines in span that the model says may need action, after the quote check: an empty list when the model answered
  * and nothing passed, null when it gave no usable answer: no release, a refused address, no answer in time, a status
  * other than 200 (a 400 is asked once more without response_format, which some servers refuse), an answer cut short or
- * not JSON. log gets one English line for each failure. Never throws.
+ * not JSON. log gets one English line for each failure. Never throws. The caller stamps the time (it holds the clock).
  */
 export async function askModel(
 	span: NotesSpan,
@@ -320,7 +320,7 @@ export async function askModel(
 	fetch: FetchLike,
 	log: (line: string) => void,
 	timeoutMs = ADVICE_TIMEOUT_MS,
-): Promise<NotesAdvice | null> {
+): Promise<Omit<NotesAdvice, "at"> | null> {
 	const sent = adviceReleases(span);
 
 	if (sent.length === 0 || ask.model.trim() === "" || readerAddressProblem(ask.address) !== null) {
