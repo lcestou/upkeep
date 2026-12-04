@@ -1,7 +1,7 @@
 <script lang="ts">
-	import type { AppState } from "../../shared/types";
 	import { ADD, BROWSER, COLUMN, TEXT, allFreshLine, emptyLine, noMatch } from "../lib/copy";
-	import type { Group, Model } from "../lib/model.svelte";
+	import type { GroupId } from "../lib/copy";
+	import type { Model } from "../lib/model.svelte";
 	import { ms } from "../lib/motion";
 	import { shade } from "../lib/shade";
 	import type { Attachment } from "svelte/attachments";
@@ -16,7 +16,8 @@
 
 	let { model }: { model: Model } = $props();
 
-	type Item = { id: string; group: Group; app?: AppState };
+	/** One drawn line of the list: a group's header, or an app's row (`key` set). */
+	type Item = { id: string; group: GroupId; key?: string };
 
 	// Fresh starts folded; the choice lasts for the session. A filter opens it while it is active.
 	const FRESH_KEY = "upkeep.freshOpen";
@@ -61,23 +62,41 @@
 	const filtering = $derived(model.filter.trim() !== "");
 	const freshShown = $derived(freshOpen || filtering);
 
+	/** The list drawn last; `items` hands it back while nothing moved. */
+	let lastItems: Array<Item> = [];
+
+	/**
+	 * The list's lines as keys only, in screen order. An app event rebuilds the groups, but while every key, its group
+	 * and its place stay the same this returns the previous array, so the each block does not reconcile and flip does
+	 * not measure every row; the rows read their app through `appByKey`, which does follow every change.
+	 */
 	const items: Array<Item> = $derived.by(() => {
 		const out: Array<Item> = [];
 
 		for (const group of model.groups) {
-			out.push({ id: `g:${group.id}`, group });
+			out.push({ id: `g:${group.id}`, group: group.id });
 
 			if (group.id === "fresh" && !freshShown) {
 				continue;
 			}
 
 			for (const app of group.apps) {
-				out.push({ id: app.key, group, app });
+				out.push({ id: app.key, group: group.id, key: app.key });
 			}
 		}
 
-		return out;
+		const same =
+			out.length === lastItems.length && out.every((item, i) => item.id === lastItems[i]?.id && item.group === lastItems[i]?.group);
+
+		if (!same) {
+			lastItems = out;
+		}
+
+		return lastItems;
 	});
+
+	const groupById = $derived(new Map(model.groups.map((g) => [g.id, g])));
+	const appByKey = $derived(new Map(model.groups.flatMap((g) => g.apps.map((a) => [a.key, a]))));
 
 	const idle = $derived(model.run.phase === "idle");
 
@@ -89,7 +108,7 @@
 
 	// One tab stop for the whole list: the open row, else the last focused row, else the first.
 	let focusKey = $state<string | null>(null);
-	const rowKeys = $derived(items.flatMap((i) => (i.app ? [i.app.key] : [])));
+	const rowKeys = $derived(items.flatMap((i) => (i.key ? [i.key] : [])));
 
 	const tabKey = $derived(
 		[model.openKey, focusKey].find((k) => k !== null && rowKeys.includes(k)) ?? rowKeys[0] ?? null,
@@ -367,12 +386,14 @@
 			{/if}
 
 			{#each items as item (item.id)}
-				<div class="item" class:head={!item.app} animate:flip={{ duration: ms(320) }}>
-					{#if item.app}
-						<AppRow app={item.app} {model} tabbable={item.app.key === tabKey} />
-					{:else}
-						<div class="ghead" class:first={item.group === model.groups[0]}>
-							{#if item.group.id === "fresh"}
+				{@const app = item.key ? appByKey.get(item.key) : undefined}
+				{@const group = groupById.get(item.group)}
+				<div class="item" class:head={!item.key} animate:flip={{ duration: ms(320) }}>
+					{#if app}
+						<AppRow {app} {model} tabbable={app.key === tabKey} />
+					{:else if group}
+						<div class="ghead" class:first={group.id === model.groups[0]?.id}>
+							{#if group.id === "fresh"}
 								<h2>
 									<button
 										type="button"
@@ -384,16 +405,16 @@
 										<svg class="chev" class:open={freshShown} viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"
 											><path d="M4.5 2.5 8 6l-3.5 3.5" /></svg
 										>
-										<span data-testid="group-fresh">{item.group.label}</span>
-										<span class="count mono">{item.group.apps.length}</span>
+										<span data-testid="group-fresh">{group.label}</span>
+										<span class="count mono">{group.apps.length}</span>
 									</button>
 								</h2>
 							{:else}
-								<h2 data-testid="group-{item.group.id}">{item.group.label}</h2>
-								<span class="count mono" data-testid="count-{item.group.id}">{item.group.apps.length}</span>
+								<h2 data-testid="group-{group.id}">{group.label}</h2>
+								<span class="count mono" data-testid="count-{group.id}">{group.apps.length}</span>
 							{/if}
 						</div>
-						{#if item.group.id === "restart"}<RestartAll apps={item.group.apps} {model} />{/if}
+						{#if group.id === "restart"}<RestartAll apps={group.apps} {model} />{/if}
 					{/if}
 				</div>
 			{/each}
