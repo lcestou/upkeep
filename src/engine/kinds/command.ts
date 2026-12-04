@@ -105,7 +105,7 @@ export async function installCommand(spec: AppSpec, target: Target, ctx: KindCtx
 		clock.start("backup");
 		const tag = tagOf(target, target.from);
 		const command = spec.restore.map((a) => fill(a, { version: target.from ?? "", tag }));
-		takePoint(ctx.paths, spec, target.from, { command, tag }, (ctx.now?.() ?? new Date()).toISOString(), ctx.log);
+		await takePoint(ctx.paths, spec, target.from, { command, tag }, (ctx.now?.() ?? new Date()).toISOString(), ctx.log);
 		point = target.from;
 		ctx.log(`Restore point ${target.from} taken`);
 	}
@@ -201,7 +201,7 @@ export async function installCommand(spec: AppSpec, target: Target, ctx: KindCtx
 	}
 
 	if (point) {
-		prune(ctx.paths, spec.key, ctx.settings.keepBackups);
+		await prune(ctx.paths, spec.key, ctx.settings.keepBackups);
 	}
 
 	const detail = after.version !== target.version ? MESSAGES.reportsVersion(after.version) : undefined;

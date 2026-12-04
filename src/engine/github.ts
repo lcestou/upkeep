@@ -276,13 +276,43 @@ export type Comparison = {
 	commits: Array<{ sha: string; title: string }>;
 };
 
-/** How far head is ahead of base on GitHub, with up to 30 of the newest commits up to head. base is a sha or a tag. */
+/**
+ * The last comparison per cache folder, API and repo: a check that finds the same build and the same tag spends no
+ * budget and does not fetch GitHub's large compare answer again. One per repo, so a new build or tag replaces it.
+ * shortcut: a tag force-moved onto other commits keeps its old count until the build or tag changes or Upkeep restarts;
+ * revalidate with an etag if that ever matters.
+ */
+const compared = new Map<string, { base: string; head: string; result: Comparison }>();
+
+/**
+ * How far head is ahead of base on GitHub, with up to 30 of the newest commits up to head. base is a sha or a tag. The
+ * same pair asked again answers from memory; a failure is never kept.
+ */
 export async function compareRefs(
 	repo: string,
 	base: string,
 	head: string,
 	opts: ReleaseOpts,
 ): Promise<Comparison | Failure> {
+	const key = `${opts.cacheDir}\n${opts.api ?? GITHUB_API}\n${repo}`;
+	const last = compared.get(key);
+
+	if (last?.base === base && last.head === head) {
+		// Copies down to each commit, so a caller that changes its answer never changes the one kept.
+		return { ...last.result, commits: last.result.commits.map((c) => ({ sha: c.sha, title: c.title })) };
+	}
+
+	const r = await askCompare(repo, base, head, opts);
+
+	if (!isFailure(r)) {
+		compared.set(key, { base, head, result: r });
+	}
+
+	return r;
+}
+
+/** compareRefs's two GETs: the compare for status and count, then the commit list newest first. */
+async function askCompare(repo: string, base: string, head: string, opts: ReleaseOpts): Promise<Comparison | Failure> {
 	const cmp = await githubJson(`/repos/${repo}/compare/${base}...${head}?per_page=1`, opts);
 
 	if (isFailure(cmp)) {

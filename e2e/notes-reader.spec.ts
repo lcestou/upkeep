@@ -100,14 +100,29 @@ test("an app's pane asks the model after the notes show, then quotes what may ne
 	await expect(pane).not.toContainText("safe");
 });
 
-test("a model that finds nothing or does not answer shows no box at all", async ({ page }) => {
+test("a model that flags nothing says it read the notes, and never that the update is safe", async ({ page }) => {
+	await load(page, "fixture&reader=none");
+	await page.getByTestId("open-zen").click();
+	const pane = page.getByTestId("detail-zen");
+	await expect(pane.getByTestId("notes-reader-waiting")).toHaveText("Asking qwen3-8b…");
+	await expect(pane.getByTestId("notes-reader-none")).toHaveText(
+		"qwen3-8b flagged nothing in these notes. That does not mean nothing changed.",
+	);
+	await expect(pane.getByTestId("notes-reader")).toHaveCount(0);
+	await expect(pane.getByTestId("notes-reader-failed")).toHaveCount(0);
+	await expect(pane.getByTestId("breaking-line")).toHaveCount(1);
+	await expect(pane).not.toContainText("safe");
+});
+
+test("a model that does not answer says so, and no box shows", async ({ page }) => {
 	await load(page, "fixture&reader=fail");
 	await page.getByTestId("open-zen").click();
 	const pane = page.getByTestId("detail-zen");
 	await expect(pane.getByTestId("notes-reader-waiting")).toHaveText("Asking qwen3-8b…");
+	await expect(pane.getByTestId("notes-reader-failed")).toHaveText("qwen3-8b did not answer. The log says why.");
 	await expect(pane.getByTestId("notes-reader-waiting")).toHaveCount(0);
 	await expect(pane.getByTestId("notes-reader")).toHaveCount(0);
-	await expect(pane.getByTestId("breaking-line")).toHaveCount(1);
+	await expect(pane.getByTestId("notes-reader-none")).toHaveCount(0);
 });
 
 test("with the reader off, an app's pane asks nothing", async ({ page }) => {

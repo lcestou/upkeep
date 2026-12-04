@@ -35,6 +35,7 @@ import {
 	stillBelow,
 	TIMESHIFT_SNAPSHOTS,
 	TMP_SIZE,
+	touchedBy,
 } from "./cleanup";
 import type { CleanupCtx } from "./cleanup";
 import { createExtras } from "./extras";
@@ -115,6 +116,27 @@ test("sole-link sizes: a hard-linked pair frees nothing, a file with one link co
 	linkSync(join(dir, "a"), join(dir, "b"));
 	put(join(dir, "sub", "c"), 50);
 	expect((await measureTree(dir)).bytes).toBe(50);
+});
+
+test("a walk that is overtaken stops: it reads no folder after live turns false", async () => {
+	const dir = join(t.dir, "cache", "uv");
+	put(join(dir, "top"), 10);
+	put(join(dir, "sub", "deep"), 50);
+	let asked = 0;
+	// live holds for the top folder only, so the walk never enters sub.
+	expect((await measureTree(dir, () => asked++ < 1)).bytes).toBe(10);
+	expect((await measureTree(dir)).bytes).toBe(60);
+
+	// A measure overtaken before it starts walks nothing, developer caches included.
+	const { run } = box({
+		"uv --version": ok("uv"),
+		"bun --version": missing,
+		"npm --version": missing,
+		"pip --version": missing,
+	});
+
+	const m = await measure(ctxOf(run, { devCaches: true, live: () => false }));
+	expect(itemOf(m.items, "uv")?.bytes).toBe(0);
 });
 
 test("insideRoot holds a path strictly below the root, by name", () => {
@@ -503,6 +525,46 @@ test("turning developer caches on or off measures again", async () => {
 	// Nothing runs, so a quit that cannot wait has nothing to end.
 	x.stopSystem();
 	expect(x.installing()).toBe(false);
+});
+
+test("after a clean only the cleaned items are measured again; a big cache nobody picked keeps its size", async () => {
+	put(join(thumbs(), "normal", "a.png"), 300);
+	const uv = join(t.dir, "cache", "uv");
+	put(join(uv, "wheel"), 64);
+
+	const { run, calls } = box({
+		"uv --version": ok("uv"),
+		"bun --version": missing,
+		"npm --version": missing,
+		"pip --version": missing,
+	});
+
+	const x = extrasOn(run);
+	x.setSettings({ devCaches: true });
+	await x.idle();
+	expect(x.snapshot().cleanup.items.map((i) => i.id)).toEqual(["thumbnails", "uv"]);
+	const picks = [{ id: "thumbnails" as const, partIds: ["all"] }];
+	const { commands } = x.reviewCleanup(picks);
+	// Grown since the measure: a walk after the clean would see 64 + 1000.
+	put(join(uv, "more"), 1000);
+	const before = calls.length;
+	expect(x.runCleanup(picks, commands)).toEqual({ started: true });
+	await x.idle();
+	expect(x.snapshot().cleanup.phase).toBe("idle");
+	expect(x.snapshot().cleanup.items.map((i) => [i.id, i.bytes])).toEqual([["uv", 64]]);
+	expect(calls.slice(before).some((c) => c.argv[0] === "uv")).toBe(false);
+	// The kept part still guards its delete: grown since, it is skipped, not cleared.
+	const uvPick = [{ id: "uv" as const, partIds: ["all"] }];
+	expect(x.runCleanup(uvPick, x.reviewCleanup(uvPick).commands)).toEqual({ started: true });
+	await x.idle();
+	expect(x.snapshot().cleanup.last?.outcomes).toEqual([
+		{ id: "uv", status: "skipped", freed: 0, detail: MESSAGES.cleanChanged() },
+	]);
+});
+
+test("a clean measures again what its delete can change: a deleted restore point, the leftover beside it", () => {
+	expect([...touchedBy(["restore-points"])]).toEqual(["restore-points", "leftovers"]);
+	expect([...touchedBy(["autoremove", "thumbnails"])]).toEqual(["autoremove", "kernels", "leftovers", "thumbnails"]);
 });
 
 test("an interrupted update's marker refuses the whole cleanup, deletes nothing and gives the lock back", async () => {

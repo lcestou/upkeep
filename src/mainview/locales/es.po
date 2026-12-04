@@ -3888,3 +3888,13 @@ msgstr "{0} {1} está hecho para CUDA {2}, que necesita el controlador NVIDIA {3
 #: src/mainview/lib/engine-text.ts
 msgid "{0} {1} is built for AMD's ROCm, and this computer has no ROCm graphics driver, so nothing was installed. Set up ROCm first, or point the table's asset pattern at a build without ROCm, then update {2} again."
 msgstr "{0} {1} está hecho para ROCm de AMD, y este equipo no tiene un controlador gráfico ROCm, así que no se instaló nada. Instala ROCm primero, o apunta el patrón asset de la tabla a una compilación sin ROCm, y vuelve a actualizar {2}."
+
+#. 0: model
+#: src/mainview/lib/copy.ts
+msgid "{0} flagged nothing in these notes. That does not mean nothing changed."
+msgstr "{0} no marcó nada en estas notas. Eso no significa que nada haya cambiado."
+
+#. 0: model
+#: src/mainview/lib/copy.ts
+msgid "{0} did not answer. The log says why."
+msgstr "{0} no respondió. El registro dice por qué."

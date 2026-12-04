@@ -2,7 +2,7 @@ import { existsSync, lstatSync, readFileSync, renameSync, rmSync, statSync, writ
 import { dirname, join } from "node:path";
 import { MESSAGES } from "../../shared/messages";
 import type { AppSpec, Serve, Service, Test } from "../../shared/types";
-import { listBackups, packOlder, prune, readMeta, unpackPoint } from "../backup";
+import { listBackups, packLater, prune, readMeta, unpackPoint } from "../backup";
 import { isRecord } from "../manifest";
 import { dropTree } from "../drop";
 import { stripEscapes } from "../probe";
@@ -1244,8 +1244,9 @@ export async function installBuilt(spec: AppSpec, target: Target, ctx: KindCtx):
 	}
 
 	// Verify passed: the update stays. A Stop now from here waits out the finish below and only ends the run.
-	prune(ctx.paths, spec.key, ctx.settings.keepBackups);
-	await packOlder(ctx.paths, spec.key, ctx.run, ctx.log);
+	await prune(ctx.paths, spec.key, ctx.settings.keepBackups);
+	// Packed after Done, not before: tar of a source build's kept trees takes seconds and the row would stay busy.
+	packLater(ctx.paths, spec.key, ctx.run, ctx.log);
 	await pruneBuilds(spec, ctx, built);
 	// Only now: until verify passed, the held copy is what a rollback renames back.
 	dropHeld(spec, ctx, built.dir);

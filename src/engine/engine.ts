@@ -28,7 +28,7 @@ import {
 	backupDir,
 	configPath,
 	listBackups,
-	packOlder,
+	packLater,
 	prune,
 	readMeta,
 	restoreBackup,
@@ -106,7 +106,7 @@ import type { KnownRow, RunLog, State } from "./store";
 import { addressProblem, maskAddress } from "./webhook";
 import { launchDetached, restartApp, terminate } from "./restart";
 import { isNewer, isPrerelease } from "./version";
-import { notesSpan } from "./notes";
+import { latestOnlySpan, notesSpan } from "./notes";
 import { askModel, listModels, readerWhereResolved, systemResolve } from "./advise";
 import type { Resolve } from "./advise";
 import { expired, look as lookProbation, readCrashes, restartBaseline, watchOf } from "./probation";
@@ -523,8 +523,20 @@ export function createEngine(deps: EngineDeps): Engine {
 		}
 	};
 
-	const emitApp = (a: AppState) =>
-		emit({ type: "app", app: { ...a, restorePoints: [...a.restorePoints], stages: [...a.stages] } });
+	/**
+	 * Sends a copy of the row. A light one leaves out notes and commits (a long release can be 36 KB of them): progress
+	 * goes out several times a second, and every view keeps the notes the row's earlier event carried.
+	 */
+	const emitApp = (a: AppState, light = false) => {
+		const app = { ...a, restorePoints: [...a.restorePoints], stages: [...a.stages] };
+
+		if (light) {
+			delete app.notes;
+			delete app.commits;
+		}
+
+		emit({ type: "app", app });
+	};
 
 	const emitRun = () => emit({ type: "run", run: { ...run, results: [...run.results] } });
 	/** Appends to history.jsonl and says so, so an open History shows a restore or a run's rows without a reopen. */
@@ -600,12 +612,25 @@ export function createEngine(deps: EngineDeps): Engine {
 	}
 
 	loadSpecs();
-	// Read once: the catalogue ships with the app and does not change while it runs.
-	const catalogue = deps.catalogueDir ? loadCatalogue(deps.catalogueDir) : { apps: [], errors: [] };
+	let catalogueApps: Array<AppSpec> | undefined;
 
-	for (const e of catalogue.errors) {
-		say(null, e);
-	}
+	/**
+	 * The catalogue's tables, read on first use and kept: it ships with the app and does not change while it runs, and
+	 * reading it at start slowed the tray and every command line call that never adds an app. Its errors are logged then.
+	 */
+	const catalogue = (): Array<AppSpec> => {
+		if (catalogueApps === undefined) {
+			const read = deps.catalogueDir ? loadCatalogue(deps.catalogueDir) : { apps: [], errors: [] };
+
+			for (const e of read.errors) {
+				say(null, e);
+			}
+
+			catalogueApps = read.apps;
+		}
+
+		return catalogueApps;
+	};
 
 	sweepTrash(paths);
 
@@ -883,7 +908,7 @@ export function createEngine(deps: EngineDeps): Engine {
 					a.stage = stage;
 					a.stagePct = pct;
 					a.activeAt = now.toISOString();
-					emitApp(a);
+					emitApp(a, true);
 				}
 
 				// The current app's own download has the line to itself; early downloads start once it moves on.
@@ -2359,12 +2384,12 @@ export function createEngine(deps: EngineDeps): Engine {
 						current,
 					);
 
-					commandPoint(spec, spec.restore, current, tag);
+					await commandPoint(spec, spec.restore, current, tag);
 				} else if (canRestore(spec) && current && current !== version && !isPackage(spec.kind)) {
 					const files = installedFiles(spec, destOf(spec, { paths }), paths.home).filter((f) => existsSync(f));
 
 					if (files.length > 0) {
-						takeBackup(paths, spec, current, files, deps.now().toISOString(), kindCtx(key).log);
+						await takeBackup(paths, spec, current, files, deps.now().toISOString(), kindCtx(key).log);
 					}
 				}
 
@@ -2376,9 +2401,9 @@ export function createEngine(deps: EngineDeps): Engine {
 
 				// A restore that went through leaves nothing interrupted to report at the next check.
 				interrupted.delete(key);
-				prune(paths, key, loadState(paths).settings.keepBackups);
+				await prune(paths, key, loadState(paths).settings.keepBackups);
 				await refreshMenu(spec);
-				await packOlder(paths, key, deps.run, kindCtx(key).log);
+				packLater(paths, key, deps.run, kindCtx(key).log);
 				const probe = await probeInstalled(spec, kindCtx(key));
 				const installed = "version" in probe ? probe.version : null;
 				const app = apps.get(key);
@@ -2657,9 +2682,17 @@ export function createEngine(deps: EngineDeps): Engine {
 				return { ...none, problem: MESSAGES.noApp(key) };
 			}
 
-			// A source build shows its commits and a command app has no release list: no span, and nothing wrong.
-			if (!canList(spec) || !app?.installed || !app.latest || !isNewer(app.installed, app.latest)) {
+			if (!app?.installed || !app.latest || !isNewer(app.installed, app.latest)) {
 				return none;
+			}
+
+			// A source build or a command app has no release list, only the newest release's notes from its check: that
+			// one release is the span, so the keyword box and the notes reader read it too. None: no span, nothing wrong.
+			if (!canList(spec)) {
+				const span = latestOnlySpan(app.latest, app.notes, app.publishedAt);
+				lastSpan.set(key, { id: spanId(app), span });
+
+				return span;
 			}
 
 			// A repo whose name now answers with another repository: the newcomer's notes are not this app's.
@@ -2813,7 +2846,8 @@ export function createEngine(deps: EngineDeps): Engine {
 					// The plan says its settings stay: this point keeps none, so restoring it swaps no settings and never asks
 					// to close the app first. The restore still keeps today's settings in the point of the version it replaces.
 					const bare = { ...spec, keep_with_restore: undefined };
-					commandPoint(bare, spec.restore, a.to, tagOf(checked.get(a.key)?.target, a.to));
+					// oxlint-disable-next-line no-await-in-loop -- each point is taken right before its own restore
+					await commandPoint(bare, spec.restore, a.to, tagOf(checked.get(a.key)?.target, a.to));
 				}
 
 				// oxlint-disable-next-line no-await-in-loop -- each restore takes the run lock, so they go one at a time
@@ -3043,7 +3077,7 @@ export function createEngine(deps: EngineDeps): Engine {
 			const problems: Array<{ key: string; detail: string }> = [];
 
 			// A command table that is not the catalogue's is checked against the tool managers' own records, read again here.
-			const managed = list.some((s) => s.kind === "command" && !catalogue.apps.some((c) => c.key === s.key))
+			const managed = list.some((s) => s.kind === "command" && !catalogue().some((c) => c.key === s.key))
 				? await managedSpecs(deps.run, paths.home)
 				: [];
 
@@ -3177,7 +3211,7 @@ export function createEngine(deps: EngineDeps): Engine {
 			fetch: watchedFetch,
 			token,
 			specs,
-			catalogue: catalogue.apps,
+			catalogue: catalogue(),
 			catalogueUrl: deps.catalogueUrl,
 			log: (text) => say(null, text),
 			api: deps.api,
@@ -3204,7 +3238,7 @@ export function createEngine(deps: EngineDeps): Engine {
 			return Bun.deepEquals(want, s);
 		};
 
-		const tested = same(catalogue.apps.find((c) => c.key === s.key)) || same(managed.find((m) => m.key === s.key));
+		const tested = same(catalogue().find((c) => c.key === s.key)) || same(managed.find((m) => m.key === s.key));
 
 		if (!ADDABLE.has(s.kind) && !tested) {
 			return MESSAGES.kindNotAddable(s.key);

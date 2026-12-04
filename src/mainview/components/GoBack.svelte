@@ -40,20 +40,25 @@
 	/** The version installed of every app, as one string, so the plan wakes when one changes and not on every app event. */
 	const installed = $derived(model.apps.map((a) => `${a.key} ${a.installed}`).join("\n"));
 
-	// The plan is worked out from history and what is installed now. A run that ends, or a restore or Go back here or in
-	// another tab, changes one of them, so it is asked again, never while a run is on. An older answer is dropped.
-	$effect(() => {
-		void model.history;
-		void installed;
+	/** What the plan on screen was asked for: history's length and newest row, and every installed version. */
+	let askedFor = "";
 
-		if (busy) {
+	/** Counts the plans asked for; an answer is used only while its ask is still the last one. */
+	let asking = 0;
+
+	// The plan is worked out from history and what is installed now. A run that ends, or a restore or Go back here or in
+	// another tab, changes one of them, so it is asked again, never while a run is on, and not when only a check ended
+	// with both unchanged (each ask can reach the forge once per app it downloads). An older answer is dropped.
+	$effect(() => {
+		const key = `${model.history.length}|${model.history[0]?.at ?? ""}|${installed}`;
+
+		if (busy || key === askedFor) {
 			return;
 		}
 
-		let live = true;
-		void untrack(() => load(() => live));
-
-		return () => (live = false);
+		askedFor = key;
+		const mine = ++asking;
+		void untrack(() => load(() => mine === asking));
 	});
 
 	/** The row's route line: how it comes back, or why it cannot, in the forge's words when it gave some. */

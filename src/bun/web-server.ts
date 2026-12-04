@@ -660,7 +660,8 @@ export function createBrowserAccess(deps: BrowserAccessDeps): BrowserAccess {
 			return view();
 		},
 		broadcast(event) {
-			if (event.type === "browser" || event.type === "chrome" || server === null) {
+			// With no browser connected there is nobody to stringify a row for (a row with its notes runs to 36 KB).
+			if (event.type === "browser" || event.type === "chrome" || server === null || sockets.size === 0) {
 				return;
 			}
 

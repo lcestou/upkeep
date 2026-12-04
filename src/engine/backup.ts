@@ -1,6 +1,4 @@
 import {
-	copyFileSync,
-	cpSync,
 	existsSync,
 	lstatSync,
 	mkdirSync,
@@ -16,6 +14,7 @@ import {
 	symlinkSync,
 	writeFileSync,
 } from "node:fs";
+import { copyFile, cp, lstat, open, readdir, readlink } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { MESSAGES } from "../shared/messages";
 import type { AppSpec, RestorePoint } from "../shared/types";
@@ -63,7 +62,7 @@ export type BackupMeta = {
 };
 
 /** Under data, not cache, so clearing the cache never costs a restore point. The key is not checked here. */
-export function backupDir(paths: Paths, key: string): string {
+export function backupDir(paths: Pick<Paths, "data">, key: string): string {
 	return join(paths.data, "backups", key);
 }
 
@@ -83,16 +82,18 @@ export function pointName(version: string): string {
  * A point for an app whose files are not Upkeep's to copy: a .deb or .rpm (pass the kind and the old version's package) or a
  * command app (pass the argv that installs this version again as command). Built aside and renamed in, as takeBackup's.
  */
-export function takePoint(
+export async function takePoint(
 	paths: Paths,
 	spec: Pick<AppSpec, "key" | "keep_with_restore">,
 	version: string,
 	how: { package: PackageKind; file: string } | { command: Array<string>; tag?: string },
 	at = new Date().toISOString(),
 	log: (line: string) => void = () => undefined,
-): RestorePoint {
+): Promise<RestorePoint> {
 	const dir = join(backupDir(paths, spec.key), pointName(version));
 	const tmp = `${dir}.upkeep-tmp`;
+	// A pack of this app's points may still run from the last update, and may hold a point of this same version.
+	await whenPacked(paths, spec.key);
 	rmSync(tmp, { recursive: true, force: true });
 	mkdirSync(tmp, { recursive: true });
 
@@ -101,7 +102,7 @@ export function takePoint(
 
 		if ("package" in how) {
 			const name = basename(how.file);
-			copyFileSync(how.file, join(tmp, name));
+			await copyFile(how.file, join(tmp, name));
 			meta.files.push({ name, dest: "", mode: "644" });
 			meta[how.package] = true;
 		} else {
@@ -109,7 +110,7 @@ export function takePoint(
 			meta.tag = how.tag;
 		}
 
-		const config = saveConfig(tmp, spec, paths, log);
+		const config = await saveConfig(tmp, spec, paths, log);
 
 		if (config.length > 0) {
 			meta.config = config;
@@ -126,18 +127,23 @@ export function takePoint(
 	return { version, at };
 }
 
-/** Copies each installed file aside before an install, and the app's keep_with_restore paths. files are absolute paths that exist. */
-export function takeBackup(
+/**
+ * Copies each installed file aside before an install, and the app's keep_with_restore paths. files are absolute paths
+ * that exist. The copies are awaited, not synchronous, so a big folder app never stalls the tray and window; the point
+ * is whole only once this resolves, so nothing may be replaced before then.
+ */
+export async function takeBackup(
 	paths: Paths,
 	spec: Pick<AppSpec, "key" | "sudo" | "keep_with_restore">,
 	version: string,
 	files: Array<string>,
 	at = new Date().toISOString(),
 	log: (line: string) => void = () => undefined,
-): RestorePoint {
+): Promise<RestorePoint> {
 	const dir = join(backupDir(paths, spec.key), pointName(version));
 	// Built aside and renamed in: a copy that fails (disk full, unreadable file) must not cost the old point.
 	const tmp = `${dir}.upkeep-tmp`;
+	await whenPacked(paths, spec.key);
 	rmSync(tmp, { recursive: true, force: true });
 	mkdirSync(tmp, { recursive: true });
 
@@ -154,15 +160,17 @@ export function takeBackup(
 				meta.files.push({ name, dest: file, mode, link: readlinkSync(file) });
 			} else if (st.isDirectory()) {
 				// Its own name in the point: a folder app's folder and its program share a base name (kitty).
-				cpSync(file, join(tmp, `folder-${name}`), { recursive: true, verbatimSymlinks: true });
+				// oxlint-disable-next-line no-await-in-loop -- one copy at a time, in the order meta.files lists them
+				await cp(file, join(tmp, `folder-${name}`), { recursive: true, verbatimSymlinks: true });
 				meta.files.push({ name: `folder-${name}`, dest: file, mode, dir: true });
 			} else {
-				copyFileSync(file, join(tmp, name));
+				// oxlint-disable-next-line no-await-in-loop -- as above
+				await copyFile(file, join(tmp, name));
 				meta.files.push({ name, dest: file, mode });
 			}
 		}
 
-		const config = saveConfig(tmp, spec, paths, log);
+		const config = await saveConfig(tmp, spec, paths, log);
 
 		if (config.length > 0) {
 			meta.config = config;
@@ -311,7 +319,8 @@ async function putBack(
 				if (f.link !== undefined) {
 					relink(f.link, f.dest);
 				} else {
-					swapFolder(join(dir, f.name), f.dest, paths, true);
+					// oxlint-disable-next-line no-await-in-loop -- files go back one at a time so a failure stops the rest
+					await swapFolder(join(dir, f.name), f.dest, paths, true);
 				}
 			} catch (error) {
 				return {
@@ -339,15 +348,15 @@ async function putBack(
 }
 
 /** putConfigBack as a restore result: ok, or the path that could not go back and why. */
-function configBack(
+async function configBack(
 	point: string,
 	meta: BackupMeta,
 	paths: Paths,
 	key: string,
 	config: Array<string>,
-): { ok: boolean; detail?: string } {
+): Promise<{ ok: boolean; detail?: string }> {
 	try {
-		putConfigBack(point, meta.config ?? [], paths, key, config);
+		await putConfigBack(point, meta.config ?? [], paths, key, config);
 
 		return { ok: true };
 	} catch (error) {
@@ -417,17 +426,49 @@ function configPathProblem(p: string, paths: Paths): string | null {
 	return null;
 }
 
+/** Bytes compared per read in sameFile: big enough to be quick, small enough to never hold a whole profile. */
+const COMPARE_CHUNK = 1 << 20;
+
+/**
+ * Whether two regular files of the same size hold the same bytes, read a chunk at a time from both: a settings file can
+ * run to CONFIG_CAP (200 MB), and neither is held whole nor read on the main thread in one go.
+ */
+async function sameFile(a: string, b: string, size: number): Promise<boolean> {
+	const [fa, fb] = await Promise.all([open(a, "r"), open(b, "r")]);
+
+	try {
+		const ba = Buffer.alloc(Math.min(COMPARE_CHUNK, size));
+		const bb = Buffer.alloc(ba.length);
+
+		for (let at = 0; at < size; at += ba.length) {
+			// oxlint-disable-next-line no-await-in-loop -- one chunk of each file at a time, in order
+			const [ra, rb] = await Promise.all([fa.read(ba, 0, ba.length, at), fb.read(bb, 0, bb.length, at)]);
+
+			if (ra.bytesRead !== rb.bytesRead || !ba.subarray(0, ra.bytesRead).equals(bb.subarray(0, rb.bytesRead))) {
+				return false;
+			}
+
+			if (ra.bytesRead === 0) {
+				break;
+			}
+		}
+
+		return true;
+	} finally {
+		await Promise.all([fa.close(), fb.close()]);
+	}
+}
+
 /** Whether the trees at a and b hold the same names, links and bytes. Links are compared, never followed. */
-function sameTree(a: string, b: string): boolean {
-	const sa = lstatSync(a, { throwIfNoEntry: false });
-	const sb = lstatSync(b, { throwIfNoEntry: false });
+async function sameTree(a: string, b: string): Promise<boolean> {
+	const [sa, sb] = await Promise.all([lstat(a).catch(() => null), lstat(b).catch(() => null)]);
 
 	if (!sa || !sb) {
 		return false;
 	}
 
 	if (sa.isSymbolicLink() || sb.isSymbolicLink()) {
-		return sa.isSymbolicLink() && sb.isSymbolicLink() && readlinkSync(a) === readlinkSync(b);
+		return sa.isSymbolicLink() && sb.isSymbolicLink() && (await readlink(a)) === (await readlink(b));
 	}
 
 	if (sa.isDirectory() !== sb.isDirectory()) {
@@ -435,13 +476,23 @@ function sameTree(a: string, b: string): boolean {
 	}
 
 	if (sa.isDirectory()) {
-		const na = readdirSync(a).toSorted();
-		const nb = readdirSync(b).toSorted();
+		const [na, nb] = (await Promise.all([readdir(a), readdir(b)])).map((l) => l.toSorted());
 
-		return na.length === nb.length && na.every((n, i) => n === nb[i] && sameTree(join(a, n), join(b, n)));
+		if (!na || !nb || na.length !== nb.length || na.some((n, i) => n !== nb[i])) {
+			return false;
+		}
+
+		for (const n of na) {
+			// oxlint-disable-next-line no-await-in-loop -- stops at the first difference
+			if (!(await sameTree(join(a, n), join(b, n)))) {
+				return false;
+			}
+		}
+
+		return true;
 	}
 
-	return sa.isFile() && sb.isFile() && sa.size === sb.size && readFileSync(a).equals(readFileSync(b));
+	return sa.isFile() && sb.isFile() && sa.size === sb.size && sameFile(a, b, sa.size);
 }
 
 /**
@@ -450,12 +501,12 @@ function sameTree(a: string, b: string): boolean {
  * line: settings never cost the update. The copy is taken while the app may run, so a file it is writing that moment
  * can be caught half-written.
  */
-export function saveConfig(
+export async function saveConfig(
 	into: string,
 	spec: Pick<AppSpec, "key" | "keep_with_restore">,
 	paths: Paths,
 	log: (line: string) => void,
-): Array<SavedConfig> {
+): Promise<Array<SavedConfig>> {
 	const saved: Array<SavedConfig> = [];
 	const leftOut = (raw: string, why: string) => log(`Left ${raw} out of the restore point of ${spec.key}: ${why}.`);
 
@@ -484,7 +535,8 @@ export function saveConfig(
 
 		try {
 			mkdirSync(join(into, CONFIG_DIR), { recursive: true });
-			cpSync(path, join(into, name), { recursive: true, verbatimSymlinks: true, preserveTimestamps: true });
+			// oxlint-disable-next-line no-await-in-loop -- one path at a time, each up to CONFIG_CAP
+			await cp(path, join(into, name), { recursive: true, verbatimSymlinks: true, preserveTimestamps: true });
 			saved.push({ path, name });
 		} catch (error) {
 			rmSync(join(into, name), { recursive: true, force: true });
@@ -506,7 +558,7 @@ export function saveConfig(
  * live path is moved back from the aside. A path missing from the point is left as it is. Throws on the first path
  * that cannot go back, or that is now a link or a mount point, before touching it.
  */
-export function putConfigBack(
+export async function putConfigBack(
 	point: string,
 	saved: Array<SavedConfig>,
 	paths: Paths,
@@ -514,7 +566,7 @@ export function putConfigBack(
 	config: Array<string>,
 	at = new Date().toISOString(),
 	rename: (from: string, to: string) => void = renameSync,
-): void {
+): Promise<void> {
 	const named = new Set(config.map((c) => configPath(c, paths.home)));
 	const todo = saved.filter((c) => named.has(c.path) && there(join(point, c.name)));
 
@@ -553,13 +605,15 @@ export function putConfigBack(
 				}
 			}
 
-			if (sameTree(src, c.path)) {
+			// oxlint-disable-next-line no-await-in-loop -- each path is put back in turn, as the copy after it is
+			if (await sameTree(src, c.path)) {
 				continue;
 			}
 
 			rmSync(next, { recursive: true, force: true });
 			mkdirSync(dirname(c.path), { recursive: true });
-			cpSync(src, next, { recursive: true, verbatimSymlinks: true, preserveTimestamps: true });
+			// oxlint-disable-next-line no-await-in-loop -- paths go back one at a time so a failure stops the rest
+			await cp(src, next, { recursive: true, verbatimSymlinks: true, preserveTimestamps: true });
 
 			if (there(c.path)) {
 				mkdirSync(aside, { recursive: true });
@@ -570,7 +624,8 @@ export function putConfigBack(
 					moved = true;
 				} catch {
 					// Data on another file system: a whole copy in the aside first, then the live path goes by a rename beside it.
-					cpSync(c.path, to, { recursive: true, verbatimSymlinks: true, preserveTimestamps: true });
+					// oxlint-disable-next-line no-await-in-loop -- as above
+					await cp(c.path, to, { recursive: true, verbatimSymlinks: true, preserveTimestamps: true });
 					// From here the aside holds all of it, so a failure below puts the live path back from there.
 					moved = true;
 					rename(c.path, `${c.path}.upkeep-old`);
@@ -588,7 +643,8 @@ export function putConfigBack(
 
 			// The live path is never left missing: what was moved aside goes back where it was.
 			if (moved && !there(c.path)) {
-				cpSync(to, c.path, { recursive: true, verbatimSymlinks: true, preserveTimestamps: true });
+				// oxlint-disable-next-line no-await-in-loop -- the loop ends here
+				await cp(to, c.path, { recursive: true, verbatimSymlinks: true, preserveTimestamps: true });
 			}
 
 			throw fail(error instanceof Error ? error.message : String(error), error);
@@ -637,18 +693,23 @@ export function relink(target: string, link: string): void {
  * the folder is missing only between the renames. The old folder is dropped. copy keeps src (a restore point's copy);
  * without it src is moved, falling back to a copy across file systems.
  */
-export function swapFolder(src: string, folder: string, paths: Pick<Paths, "cache">, copy = false): void {
+export async function swapFolder(
+	src: string,
+	folder: string,
+	paths: Pick<Paths, "cache">,
+	copy = false,
+): Promise<void> {
 	const next = `${folder}.upkeep-new`;
 	rmSync(next, { recursive: true, force: true });
 	mkdirSync(dirname(folder), { recursive: true });
 
 	if (copy) {
-		cpSync(src, next, { recursive: true, verbatimSymlinks: true });
+		await cp(src, next, { recursive: true, verbatimSymlinks: true });
 	} else {
 		try {
 			renameSync(src, next);
 		} catch {
-			cpSync(src, next, { recursive: true, verbatimSymlinks: true });
+			await cp(src, next, { recursive: true, verbatimSymlinks: true });
 		}
 	}
 
@@ -666,9 +727,11 @@ export function swapFolder(src: string, folder: string, paths: Pick<Paths, "cach
 /**
  * Deletes the oldest restore points beyond keep. At least one is always kept.
  * Also deletes every point left half-built by a process that died: takeBackup clears only its own version's.
+ * Waits for a pack of key still running first, so a point is never deleted under tar.
  */
-export function prune(paths: Paths, key: string, keep: number): void {
+export async function prune(paths: Paths, key: string, keep: number): Promise<void> {
 	const root = backupDir(paths, key);
+	await settled(root);
 
 	if (existsSync(root)) {
 		for (const name of readdirSync(root)) {
@@ -807,12 +870,53 @@ export async function packOlder(paths: Paths, key: string, run: Run, log: (line:
 	}
 }
 
+/** The pack running for each app's backup folder, each chained after the one before it. Removed once settled. */
+const packing = new Map<string, Promise<void>>();
+
+/** Resolves once no pack runs in the backup folder root. A pack that failed has already logged and counts as settled. */
+const settled = (root: string): Promise<void> => packing.get(root) ?? Promise.resolve();
+
+/** Resolves once no pack of key's restore points runs in this process. Another process's pack is not seen. */
+export function whenPacked(paths: Pick<Paths, "data">, key: string): Promise<void> {
+	return settled(backupDir(paths, key));
+}
+
+/** Resolves once every pack this process started has settled: a command line awaits it before it exits. */
+export async function allPacked(): Promise<void> {
+	await Promise.all(packing.values());
+}
+
 /**
- * Makes a packed point plain again before it is put back: unpacked beside it into <point>.upkeep-unpack, each entry
+ * Starts packOlder for key without waiting for it, after any pack of key already running, so an update shows Done
+ * without waiting on tar. Whatever reads or changes key's points (takeBackup, takePoint, prune, unpackPoint, a tree
+ * point) waits for it first. Quitting mid-pack is safe: packOlder renames a whole tarball in or leaves the point plain.
+ * A failure only logs, as packOlder does; one it did not expect is logged here rather than left unhandled.
+ */
+export function packLater(paths: Paths, key: string, run: Run, log: (line: string) => void): void {
+	const root = backupDir(paths, key);
+
+	const next = settled(root)
+		.then(() => packOlder(paths, key, run, log))
+		.catch((cause: unknown) => {
+			log(`Could not pack the restore points of ${key}: ${cause instanceof Error ? cause.message : String(cause)}`);
+		});
+
+	packing.set(root, next);
+	void next.finally(() => {
+		if (packing.get(root) === next) {
+			packing.delete(root);
+		}
+	});
+}
+
+/**
+ * Makes a packed point plain again before it is put back, after any pack of its app still running: unpacked beside it into <point>.upkeep-unpack, each entry
  * renamed in over what a cut pack left, then the tarball removed. A plain point is left as it is. Throws when tar
  * fails, with the tarball kept, so nothing of the point is lost.
  */
 export async function unpackPoint(point: string, paths: Pick<Paths, "cache">, run: Run): Promise<void> {
+	// A pack still running drops the plain files after its rename: seen half way, the point would look plain and short.
+	await settled(dirname(point));
 	const packed = join(point, PACKED);
 
 	if (!existsSync(packed)) {

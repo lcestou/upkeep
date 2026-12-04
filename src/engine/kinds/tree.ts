@@ -13,7 +13,7 @@ import {
 import { basename, dirname, isAbsolute, join, normalize, relative } from "node:path";
 import { MESSAGES } from "../../shared/messages";
 import type { AppSpec } from "../../shared/types";
-import { backupDir, CONFIG_DIR, pointName, putConfigBack, readMeta, saveConfig } from "../backup";
+import { backupDir, CONFIG_DIR, pointName, putConfigBack, readMeta, saveConfig, whenPacked } from "../backup";
 import type { BackupMeta } from "../backup";
 import { expandHome } from "../paths";
 import type { Paths } from "../paths";
@@ -173,6 +173,8 @@ export async function takeTree(
 	const scope = scopeOf(dir, o.vars.stage);
 	const point = pointOf(ctx.paths, spec.key, o.version);
 	const tmp = `${point}.upkeep-tmp`;
+	// A pack of this app's points may still run from the last update, and may hold a point of this same version.
+	await whenPacked(ctx.paths, spec.key);
 	rmSync(tmp, { recursive: true, force: true });
 	mkdirSync(tmp, { recursive: true });
 
@@ -268,7 +270,7 @@ export async function takeTree(
 		}
 
 		const meta: BackupMeta = { version: o.version, at: o.at, files: [], sudo: false, tree };
-		const config = saveConfig(tmp, spec, ctx.paths, ctx.log);
+		const config = await saveConfig(tmp, spec, ctx.paths, ctx.log);
 
 		if (config.length > 0) {
 			meta.config = config;
@@ -450,7 +452,7 @@ async function putBack(point: string, ctx: TreeCtx, withPlaced: boolean): Promis
 
 	// Settings only after the stop: before it the new version never ran, so they are as the point saved them.
 	if (withPlaced) {
-		putConfigBack(point, meta.config ?? [], ctx.paths, tree.spec.key, ctx.config ?? []);
+		await putConfigBack(point, meta.config ?? [], ctx.paths, tree.spec.key, ctx.config ?? []);
 	}
 
 	// A finished put-back leaves no marks, so a later restore from this point copies every kept path again.

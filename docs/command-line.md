@@ -34,7 +34,7 @@ During `upkeep install`, the first Ctrl-C (or SIGTERM, or closing the terminal, 
 
 With **Wait before offering a new release** on in Settings, a release younger than the wait is a HELD line, `(offered from 2026-11-27)` with the local day. Naming the app (`upkeep install zen`) installs it at once, as Install now anyway does in the window; `--all` and `--auto` leave it waiting. When the wait runs out, the window's row turns Ready and the ready notice goes out on its own, but an app marked to install automatically installs at the next check, not at that moment.
 
-`check` exits 0; an app it could not check is a SKIP line, not a failure. `install` exits 0 when every app it ran ended updated. Every other command exits 0 when it did what was asked and 1 when it did not, and prints why. A command Upkeep cannot read (an unknown command, a bad `--then` or a `pause` outside 1 to 365 days) exits 2 and prints the usage or the reason.
+`check` exits 0; an app it could not check is a SKIP line, not a failure. A table `apps.toml` cannot read is named after the rows (`apps.toml: …`, as `list` names it) and makes `check` exit 1. `install` exits 0 when every app it ran ended updated. Every other command exits 0 when it did what was asked and 1 when it did not, and prints why. A command Upkeep cannot read (an unknown command, a bad `--then` or a `pause` outside 1 to 365 days) exits 2 and prints the usage or the reason.
 
 ## Status for a home server or a panel
 

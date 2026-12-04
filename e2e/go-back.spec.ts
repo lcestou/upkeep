@@ -125,3 +125,13 @@ test("an app put back from another tab leaves the open plan, and the person's un
 	await expect(page.getByTestId("go-back-tick-yazi")).not.toBeChecked();
 	await expect(page.getByTestId("go-back-tick-starship")).toBeChecked();
 });
+
+test("a check that changes nothing does not ask for the plan again", async ({ page }) => {
+	await openPlan(page);
+	const plans = () => page.evaluate(() => (globalThis.upkeepOps ?? []).filter((o) => o.startsWith("plan ")).length);
+	await expect.poll(plans).toBe(1);
+	await page.getByTestId("check").click();
+	await expect(page.getByTestId("check")).not.toHaveAttribute("aria-disabled", "true", { timeout: 15_000 });
+	await page.waitForTimeout(300);
+	expect(await plans()).toBe(1);
+});

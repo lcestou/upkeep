@@ -901,8 +901,11 @@ export type FixtureOptions = {
 	quiet?: "cut" | "root";
 	/** "long": Zen's newest notes alone fill the notes budget, so its span holds one release and says older ones are left out. */
 	notes?: "long";
-	/** The notes reader is on with a model set: "on" answers Zen's pane with two lines after a moment, "fail" with nothing. */
-	reader?: "on" | "fail";
+	/**
+	 * The notes reader is on with a model set: "on" answers Zen's pane with two lines after a moment, "none" with an
+	 * answer that flags nothing, "fail" with no answer.
+	 */
+	reader?: "on" | "none" | "fail";
 	/** "no": logind allows neither suspend nor power-off, so the when-done choice offers Nothing and Quit only. */
 	power?: "no";
 	/** On: the bridge says it is a browser's, so window-only parts hide. */
@@ -2165,6 +2168,10 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 				return null;
 			}
 
+			if (opts.reader === "none") {
+				return { ...ZEN_ADVICE, items: [] };
+			}
+
 			return ZEN_ADVICE;
 		},
 		modelTest: async ({ address }) => {
@@ -2212,7 +2219,11 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 
 			return { started: true };
 		},
-		goBackPlan: ({ runId }) => ({ apps: goBackItems(runId) }),
+		goBackPlan: ({ runId }) => {
+			globalThis.upkeepOps?.push(`plan ${runId}`);
+
+			return { apps: goBackItems(runId) };
+		},
 		goBack: async ({ runId, keys }) => {
 			if (run.phase === "checking") {
 				return { started: false, reason: MESSAGES.reasonChecking(), problems: [] };

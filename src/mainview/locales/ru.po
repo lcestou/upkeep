@@ -3914,3 +3914,13 @@ msgstr "{0} {1} собран для CUDA {2}, которой нужен драй
 #: src/mainview/lib/engine-text.ts
 msgid "{0} {1} is built for AMD's ROCm, and this computer has no ROCm graphics driver, so nothing was installed. Set up ROCm first, or point the table's asset pattern at a build without ROCm, then update {2} again."
 msgstr "{0} {1} собран для AMD ROCm, а на этом компьютере нет графического драйвера ROCm, поэтому ничего не установлено. Сначала установите ROCm или направьте шаблон asset в таблице на сборку без ROCm, затем обновите {2} снова."
+
+#. 0: model
+#: src/mainview/lib/copy.ts
+msgid "{0} flagged nothing in these notes. That does not mean nothing changed."
+msgstr "{0} ничего не отметил в этих заметках. Это не значит, что ничего не изменилось."
+
+#. 0: model
+#: src/mainview/lib/copy.ts
+msgid "{0} did not answer. The log says why."
+msgstr "{0} не ответил. Причина — в журнале."

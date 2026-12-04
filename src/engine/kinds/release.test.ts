@@ -785,7 +785,7 @@ test("install: a copy that comes out short is never moved over the old bin", asy
 test("install: with no restore point from this run, a broken new copy is not rolled back to an older one", async () => {
 	const dest = installZen("1.0.0");
 	const old = script(join(t.dir, "ancient/zen.AppImage"), 'echo "zen 0.5.0"');
-	takeBackup(t.paths, zen(), "0.5.0", [old], "2026-01-01T00:00:00.000Z");
+	await takeBackup(t.paths, zen(), "0.5.0", [old], "2026-01-01T00:00:00.000Z");
 	writeFileSync(old, "untouched");
 	publish("1.1.0", {
 		"zen.linux-x86_64.AppImage": bash('echo "x: error while loading shared libraries: libgtk.so" >&2; exit 127'),
@@ -830,7 +830,7 @@ test("install: a restore point that cannot be re-taken keeps the old one", async
 	script(join(BIN_UV(), "uv"), 'echo "uv 0.9.1"');
 	script(join(BIN_UV(), "uvx"), 'echo "uvx 0.9.1"');
 	const spec = uv(["uv", "uvx"]);
-	takeBackup(t.paths, spec, "0.9.1", [join(BIN_UV(), "uv"), join(BIN_UV(), "uvx")], "2026-10-01T00:00:00.000Z");
+	await takeBackup(t.paths, spec, "0.9.1", [join(BIN_UV(), "uv"), join(BIN_UV(), "uvx")], "2026-10-01T00:00:00.000Z");
 	publish("0.9.2", {
 		"uv-x86_64-unknown-linux-gnu.tar.gz": await tarball({ uv: 'echo "uv 0.9.2"', uvx: 'echo "uvx 0.9.2"' }),
 	});
@@ -841,6 +841,37 @@ test("install: a restore point that cannot be re-taken keeps the old one", async
 	expect(listBackups(t.paths, "uv")).toEqual([{ version: "0.9.1", at: "2026-10-01T00:00:00.000Z" }]);
 	expect(readdirSync(join(t.paths.data, "backups/uv"))).toEqual(["0.9.1"]);
 	expect(readFileSync(join(BIN_UV(), "uv"), "utf8")).toContain("uv 0.9.1");
+});
+
+test("install: Done does not wait for the older point's pack, and a restore right after waits for it", async () => {
+	// Big enough to shrink by a tenth when packed, so the point is packed and not marked plain.
+	const body = (v: string) => `echo "uv ${v}"\n#${"x".repeat(100_000)}`;
+	script(join(BIN_UV(), "uv"), body("0.9.0"));
+	const spec = uv(["uv"]);
+	await takeBackup(t.paths, spec, "0.9.0", [join(BIN_UV(), "uv")], "2026-09-01T00:00:00.000Z");
+	script(join(BIN_UV(), "uv"), body("0.9.1"));
+	publish("0.9.2", { "uv-x86_64-unknown-linux-gnu.tar.gz": await tarball({ uv: 'echo "uv 0.9.2"' }) });
+	let open = () => {};
+
+	const gate = new Promise<void>((resolve) => {
+		open = resolve;
+	});
+
+	// The pack's tar runs only once the gate opens: an update that waited for it would never report.
+	const { run, calls } = recordingRun(t.paths, (argv) =>
+		argv.includes("-cf") ? gate.then(() => undefined) : undefined,
+	);
+
+	const c = { ...ctx(run), settings: { ...ctx().settings, keepBackups: 3 } };
+	expect(await installRelease(spec, await checkAndTarget(spec, c), c)).toMatchObject({ result: "done" });
+	const point = join(t.paths.data, "backups/uv/0.9.0");
+	expect(readdirSync(point).toSorted()).toEqual(["meta.json", "uv"]);
+	const restored = restoreBackup(t.paths, spec, "0.9.0", run);
+	open();
+	expect(await restored).toEqual({ ok: true });
+	const tars = calls.map((x) => x.argv).filter((a) => a[1] === "--zstd");
+	expect(tars.map((a) => a[2])).toEqual(["-cf", "-xpf"]);
+	expect(readFileSync(join(BIN_UV(), "uv"), "utf8")).toBe(`#!/bin/bash\n${body("0.9.0")}\n`);
 });
 
 test("install: a bin this run added is removed when a later bin fails", async () => {

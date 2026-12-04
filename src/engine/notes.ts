@@ -67,6 +67,17 @@ export function notesSpan(list: Array<Release>, installed: string, latest: strin
 }
 
 /**
+ * The span of an app with no release list (a source build): only the newest release, from the notes its check read,
+ * with its breaking lines. No notes, or only white space, give an empty span, as for an app with nothing to show.
+ */
+export function latestOnlySpan(latest: string, notes: string | undefined, publishedAt: string | undefined): NotesSpan {
+	const text = notes?.trim() ?? "";
+	const releases = text ? [{ version: latest, tag: latest, publishedAt: publishedAt ?? "", notes: text }] : [];
+
+	return { releases, breaking: breakingLines(releases), older: 0, more: false };
+}
+
+/**
  * A line of notes as plain text: a leading heading, list or number mark and the inline marks **, __ and backticks
  * dropped. Other markdown (links, single * or _) stays as written: those can be part of the words.
  */

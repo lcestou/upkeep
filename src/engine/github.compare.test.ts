@@ -99,6 +99,20 @@ test("identical and behind need no commit list; an unknown base is named; a rate
 	expect(await compareRefs("o/r", "a", "b", opts(limited))).toMatchObject({ failure: "rate" });
 });
 
+test("the same build and tag asked again answer from memory; a new tag or a failure asks GitHub", async () => {
+	const ok = gh({ status: 200, body: { status: "ahead", ahead_by: 3 } });
+	const first = await compareRefs("o/r", "abc", "v1.1", opts(ok));
+	expect(seen).toHaveLength(2);
+	expect(await compareRefs("o/r", "abc", "v1.1", opts(ok))).toEqual(first);
+	expect(seen).toHaveLength(2);
+	await compareRefs("o/r", "abc", "v1.2", opts(ok));
+	expect(seen).toHaveLength(4);
+	// A failure is not kept: the next ask goes out again.
+	await compareRefs("o/r", "abc", "v1.3", opts(gh({ status: 404 })));
+	await compareRefs("o/r", "abc", "v1.3", opts(gh({ status: 404 })));
+	expect(seen).toHaveLength(6);
+});
+
 test("the token goes only to the real GitHub", async () => {
 	const auth: Array<string | null> = [];
 
