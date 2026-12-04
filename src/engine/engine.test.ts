@@ -3,7 +3,7 @@ import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, st
 import { dirname, join } from "node:path";
 import { MESSAGES } from "../shared/messages";
 import type { AppSpec, EngineEvent } from "../shared/types";
-import { createEngine, REASON_CHECKING, REASON_NOTHING, REASON_STOPPING, settlesAt } from "./engine";
+import { createEngine, REASON_CHECKING, REASON_NOTHING, REASON_STOPPING, RESTART_LOOK_MS, settlesAt } from "./engine";
 import type { EngineDeps } from "./engine";
 import type { FetchLike } from "./github";
 import { SUM_KEEP_MS } from "./checksums";
@@ -1023,7 +1023,9 @@ async function depsRestartable(): Promise<EngineDeps> {
 const restartEntry = () => loadState(t.paths).restart["fd"];
 
 test("a restart reminder outlives Done and a later check while the old process runs, and clears once it is gone", async () => {
-	const engine = createEngine(await depsRestartable());
+	let later = 0;
+	const d = await depsRestartable();
+	const engine = createEngine({ ...d, now: () => new Date(Date.now() + later) });
 	fdProcess(500, 1);
 	await engine.check();
 	await engine.install(["fd"]);
@@ -1035,6 +1037,9 @@ test("a restart reminder outlives Done and a later check while the old process r
 	await engine.check();
 	expect(fdRow(engine)?.restartToApply).toBe(true);
 	rmSync(join(proc, "500"), { recursive: true });
+	// A running copy is believed for RESTART_LOOK_MS, so a snapshot per event does not scan /proc each time.
+	expect(fdRow(engine)?.restartToApply).toBe(true);
+	later = RESTART_LOOK_MS;
 	expect(fdRow(engine)?.restartToApply).toBe(false);
 	expect(restartEntry()).toBeUndefined();
 });

@@ -133,7 +133,7 @@ function matching(
 	};
 
 	for (const e of entries) {
-		if (!/^\d+$/.test(e) || skip.has(Number(e)) || descends(Number(e))) {
+		if (!/^\d+$/.test(e) || skip.has(Number(e))) {
 			continue;
 		}
 
@@ -171,7 +171,8 @@ function matching(
 				(spec.kind === "appimage" && args.some((a) => a === spec.dest));
 		}
 
-		if (!hit) {
+		// The parent walk costs a read per ancestor, so it runs only for a process that matched.
+		if (!hit || descends(Number(e))) {
 			continue;
 		}
 

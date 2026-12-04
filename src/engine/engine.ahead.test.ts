@@ -49,9 +49,9 @@ afterEach(() => t.cleanup());
 
 /**
  * The engine over a temp home. fd's file is served at once, or held until its fetch is aborted when hold is set. asset
- * names the file the release carries.
+ * names the file the release carries; byteByByte serves it one byte per chunk, as a slow network splits a file.
  */
-async function setup(hold = false, asset = ASSET) {
+async function setup(hold = false, asset = ASSET, byteByByte = false) {
 	writeFileSync(join(t.dir, "seed.toml"), MANIFEST);
 	const bin = join(t.paths.home, ".local/bin");
 	const version = join(t.dir, "slow-version");
@@ -88,6 +88,20 @@ async function setup(hold = false, asset = ASSET) {
 		}
 
 		fetched.push({ slowWorking });
+
+		if (byteByByte) {
+			return new Response(
+				new ReadableStream({
+					start(c) {
+						for (const b of tar) {
+							c.enqueue(new Uint8Array([b]));
+						}
+
+						c.close();
+					},
+				}),
+			);
+		}
 
 		if (!hold) {
 			return new Response(tar);
@@ -181,6 +195,18 @@ test("a CUDA build the NVIDIA driver is too old for is never fetched ahead, and 
 		["slow", "updated"],
 		["fd", "failed"],
 	]);
+});
+
+test("a file that comes in many small pieces sends its row once per percent, not once per piece", async () => {
+	const { engine, fd } = await setup(false, ASSET, true);
+	expect(await engine.install(["fd"])).toEqual({ started: true });
+	await engine.idle();
+	const downloading = fd.filter((a) => a.status === "working" && a.stage === "download");
+	const pcts = downloading.map((a) => a.stagePct);
+	expect(pcts.length).toBeGreaterThan(1);
+	// One per percent, give or take the stage's own start and end; one per byte would be well over that.
+	expect(pcts.length).toBeLessThanOrEqual(new Set(pcts).size + 3);
+	expect(engine.snapshot().run.results.map((r) => [r.key, r.result])).toEqual([["fd", "updated"]]);
 });
 
 test("Stop while the first app works stops the early download, deletes its file, and the row is ready", async () => {

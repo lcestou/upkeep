@@ -277,6 +277,12 @@ export type Engine = {
 /** The kinds an owner can add from the window. */
 const ADDABLE = new Set(["appimage", "archive", "file", "deb", "rpm"]);
 
+/** How long a running old copy is believed before /proc is read again for the restart reminder. */
+export const RESTART_LOOK_MS = 30_000;
+
+/** How often a working row's unchanged download stage is sent again, so its last activity stays current. */
+export const STAGE_BEAT_MS = 5000;
+
 export const REASON_CHECKING = MESSAGES.reasonChecking();
 export const REASON_BUSY = MESSAGES.reasonBusy();
 export const REASON_NOTHING = MESSAGES.reasonNothing();
@@ -848,10 +854,20 @@ export function createEngine(deps: EngineDeps): Engine {
 			stage: (stage, pct) => {
 				const a = apps.get(key);
 
-				if (a && a.status === "working") {
+				// A download reports every network chunk, thousands per file: the row goes out when its stage or percent
+				// moves, and otherwise every STAGE_BEAT_MS to keep activeAt fresh for the quiet line (QUIET_MS, 2 minutes).
+				const now = deps.now();
+
+				if (
+					a &&
+					a.status === "working" &&
+					(a.stage !== stage ||
+						a.stagePct !== pct ||
+						now.getTime() - (Date.parse(a.activeAt ?? "") || 0) >= STAGE_BEAT_MS)
+				) {
 					a.stage = stage;
 					a.stagePct = pct;
-					a.activeAt = deps.now().toISOString();
+					a.activeAt = now.toISOString();
 					emitApp(a);
 				}
 
@@ -892,6 +908,9 @@ export function createEngine(deps: EngineDeps): Engine {
 		...queue.flatMap((s) => (runBase.includes(s.key) ? [] : [s.key])),
 	];
 
+	/** When each app's old copy was last seen running, for the restart reminder it belongs to (restartNeeded). */
+	const restartSeen = new Map<string, { at: string; t: number }>();
+
 	/**
 	 * Whether the app still runs a process from before its install. The entry goes once none does:
 	 * the owner closed or restarted it.
@@ -903,12 +922,25 @@ export function createEngine(deps: EngineDeps): Engine {
 			return false;
 		}
 
+		// Every snapshot asks (the tray takes one per burst of events), and the answer scans all of /proc: a copy still
+		// running is believed for RESTART_LOOK_MS, so closing it shows within that time.
+		const seen = restartSeen.get(spec.key);
+		const now = deps.now().getTime();
+
+		if (seen?.at === at && now - seen.t < RESTART_LOOK_MS) {
+			return true;
+		}
+
 		const dest = spec.dest ? expandHome(spec.dest, paths.home) : undefined;
 		const started = earliestStart({ kind: spec.kind, dest, process: spec.process }, deps.procRoot);
 
 		if (started !== null && started < Date.parse(at)) {
+			restartSeen.set(spec.key, { at, t: now });
+
 			return true;
 		}
+
+		restartSeen.delete(spec.key);
 
 		updateState(paths, (s) => {
 			delete s.restart[spec.key];

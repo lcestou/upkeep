@@ -376,6 +376,9 @@ describe("engine events", () => {
 			m.apply({ type: "log", line: { at: "t", key: null, text: String(i) } });
 		}
 
+		// Lines gather for 50 ms and land together.
+		expect(m.log.length).toBe(0);
+		await Bun.sleep(60);
 		expect(m.log.length).toBe(2000);
 		expect(m.log[0]?.text).toBe("5");
 		expect(new Set(m.log.map((l) => l.id)).size).toBe(2000);

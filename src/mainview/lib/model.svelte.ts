@@ -90,6 +90,9 @@ export type Group = { id: GroupId; label: string; apps: Array<AppState> };
 // its own lines from these, so a quiet app's early lines last as long as 2000 do.
 const LOG_CAP = 2000;
 
+/** How long log lines gather before the log changes: as the main process's 50 ms batching of rows. */
+const LOG_BATCH_MS = 50;
+
 export const IN_RUN: ReadonlySet<AppStatus> = new Set([
 	"queued",
 	"working",
@@ -166,8 +169,12 @@ export class Model {
 	// A window rebuilt for a frame or corner change is opened with #settings, so the owner stays where he was.
 	view = $state<View>(globalThis.location?.hash === "#settings" ? "settings" : "updates");
 	/** The run's log lines, each with a number that never repeats, so a list keyed on it draws only the lines that came and went. */
-	log = $state<Array<ShownLine>>([]);
+	/** Replaced whole, never changed in place: a build prints hundreds of lines a second, and a deep proxy over 2000. */
+	log = $state.raw<Array<ShownLine>>([]);
 	#logSeq = 0;
+	/** Lines come one message each; they reach the log together every LOG_BATCH_MS, so the drawer and rows redraw once. */
+	#logPending: Array<ShownLine> = [];
+	#logTimer: ReturnType<typeof setTimeout> | undefined;
 	history = $state<Array<HistoryRow>>([]);
 	loaded = $state(false);
 	/** The status each app had when a re-check began, so its row and its tick survive the check. */
@@ -446,6 +453,14 @@ export class Model {
 		this.loaded = true;
 	}
 
+	/** Adds the lines that came since the last batch, keeping the newest LOG_CAP. */
+	#flushLog(): void {
+		this.#logTimer = undefined;
+		const all = [...this.log, ...this.#logPending];
+		this.#logPending = [];
+		this.log = all.length > LOG_CAP ? all.slice(-LOG_CAP) : all;
+	}
+
 	/** Folds one engine event into the state. An app that is being checked again keeps its last known versions and its place in the list. */
 	apply(e: EngineEvent): void {
 		switch (e.type) {
@@ -520,10 +535,10 @@ export class Model {
 			}
 
 			case "log":
-				this.log.push({ ...e.line, id: ++this.#logSeq });
+				this.#logPending.push({ ...e.line, id: ++this.#logSeq });
 
-				if (this.log.length > LOG_CAP) {
-					this.log.splice(0, this.log.length - LOG_CAP);
+				if (this.#logTimer === undefined) {
+					this.#logTimer = setTimeout(() => this.#flushLog(), LOG_BATCH_MS);
 				}
 
 				return;

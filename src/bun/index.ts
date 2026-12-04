@@ -686,14 +686,16 @@ if (onPlasma(process.env) || onXfce(process.env)) {
 }
 
 /** The tray's and the notifications' language: the setting, or for "system" the desktop's from the environment. */
-function trayLanguage(): LanguageCode {
-	return resolveLanguage(engine.snapshot().settings.language, systemLanguages(process.env));
+function trayLanguage(settings = engine.snapshot().settings): LanguageCode {
+	return resolveLanguage(settings.language, systemLanguages(process.env));
 }
 
 /** Redraws the tray icon, title and menu from the engine, touching each only when it changed. */
 function refreshTray(): void {
+	clearTimeout(trayTimer);
+	trayTimer = undefined;
 	const snapshot = engine.snapshot();
-	const code = trayLanguage();
+	const code = trayLanguage(snapshot.settings);
 	const icon = trayIcon(snapshot);
 
 	if (icon !== shownIcon) {
@@ -715,6 +717,16 @@ function refreshTray(): void {
 		shownMenu = key;
 		tray.setMenu(menu);
 	}
+}
+
+let trayTimer: ReturnType<typeof setTimeout> | undefined;
+
+/**
+ * Redraws the tray once for a burst of row events (a check sends about three per app, a run one per step): each redraw
+ * takes a whole engine snapshot. 50 ms, as the window's own row batching.
+ */
+function refreshTraySoon(): void {
+	trayTimer ??= setTimeout(refreshTray, 50);
 }
 
 /** Runs a tray menu item, or the item's left click ("open"). Unknown actions, from a stale menu, do nothing. */
@@ -934,7 +946,7 @@ engine.subscribe((event) => {
 	if (event.type !== "run") {
 		// A meta event carries the settings, which may switch the language the tray speaks; a removed app leaves the count.
 		if (event.type === "app" || event.type === "meta" || event.type === "removed") {
-			refreshTray();
+			refreshTraySoon();
 		}
 
 		return;
