@@ -1620,6 +1620,58 @@ test("a saved token GitHub stops taking falls back to gh's sign-in for the check
 	expect(sent.at(-1)).toBe(`Bearer ${token}`);
 });
 
+test("a pane takes gh's sign-in from the last ask; a check, a 401 to it or a saved token asks gh again", async () => {
+	const d = await deps();
+	let asks = 0;
+	let revoked = false;
+
+	const run = Object.assign(
+		(argv: Array<string>, opts?: Parameters<typeof d.run>[1]) => {
+			if (argv[0] !== "gh") {
+				return d.run(argv, opts);
+			}
+
+			asks += 1;
+
+			return Promise.resolve({ code: 0, stdout: "gho_fromgh\n", stderr: "", timedOut: false });
+		},
+		{ start: d.run.start },
+	);
+
+	// fd's release list is not served, so every pane open goes out to GitHub and needs a token.
+	const engine = createEngine({
+		...d,
+		run,
+		fetch: async (url, init) =>
+			revoked && new Headers(init?.headers).get("Authorization") === "Bearer gho_fromgh"
+				? new Response("{}", { status: 401 })
+				: d.fetch(url, init),
+	});
+
+	await engine.versions("fd");
+	await engine.versions("fd");
+	await engine.releaseNotes("fd");
+	expect(asks).toBe(1);
+	await engine.check(["fd"]);
+	expect(asks).toBe(2);
+	await engine.versions("fd");
+	expect(asks).toBe(2);
+	revoked = true;
+	await engine.versions("fd");
+	expect(asks).toBe(2);
+	await engine.versions("fd");
+	expect(asks).toBe(3);
+	await engine.versions("fd");
+	expect(asks).toBe(4);
+	revoked = false;
+	await engine.versions("fd");
+	await engine.versions("fd");
+	expect(asks).toBe(5);
+	expect(await engine.setToken(null)).toBe("ok");
+	await engine.versions("fd");
+	expect(asks).toBe(6);
+});
+
 test("a settling row turns Ready on its own when its moment comes, without a check", async () => {
 	// fd's release came out 2026-11-09; a one-day wait ends 2026-11-10T00:00Z, here 150 ms from now.
 	const offset = Date.parse("2026-11-10T00:00:00Z") - 150 - Date.now();

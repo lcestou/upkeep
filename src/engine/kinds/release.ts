@@ -160,17 +160,6 @@ export function newestOf(list: Array<Release>): Release | null {
 }
 
 /**
- * The release list of a listable app on its forge, newest first, as a person picks a version from it. Only releases
- * with a file the table's pattern for this machine matches are kept: a file renamed years ago, or another product of
- * a monorepo, is never offered. A table with no pattern for this machine keeps none.
- */
-export async function listReleases(spec: AppSpec, ctx: KindCtx): Promise<Array<Release> | Failure> {
-	const list = await allReleases(spec, ctx);
-
-	return isFailure(list) ? list : fitting(list, spec, ctx);
-}
-
-/**
  * The newest releases of a listable app on its forge, whether or not they hold a file for this machine. Release notes
  * read this list: a release with no file for this machine still says what changed in the project.
  */
@@ -178,8 +167,12 @@ export function allReleases(spec: AppSpec, ctx: KindCtx): Promise<Array<Release>
 	return forgeReleases(spec.repo ?? "", spec.forge, releaseOpts(ctx));
 }
 
-/** The releases of list that hold a file matching the table's pattern for this machine. */
-function fitting(list: Array<Release>, spec: AppSpec, ctx: KindCtx): Array<Release> {
+/**
+ * The releases of an app's list a person can pick a version from: only those with a file the table's pattern for this
+ * machine matches, so a file renamed years ago, or another product of a monorepo, is never offered. A table with no
+ * pattern for this machine keeps none.
+ */
+export function fitting(list: Array<Release>, spec: AppSpec, ctx: Pick<KindCtx, "arch">): Array<Release> {
 	const pattern = assetFor(spec, ctx.arch);
 
 	return pattern === undefined ? [] : list.filter((r) => pickAsset(r, pattern) !== null);
