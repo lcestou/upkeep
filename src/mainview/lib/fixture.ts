@@ -2145,8 +2145,20 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 			const app = get(key);
 			const none = { releases: [], breaking: [], older: 0, more: false };
 
-			if (!app || app.prerelease === undefined) {
+			if (!app) {
 				return { ...none, problem: MESSAGES.noApp(key) };
+			}
+
+			// As the engine: an app with no release list has its newest release's notes as the span.
+			if (app.prerelease === undefined) {
+				const text = app.notes?.trim();
+
+				return text && app.latest
+					? {
+							...none,
+							releases: [{ version: app.latest, tag: app.latest, publishedAt: app.publishedAt ?? "", notes: text }],
+						}
+					: none;
 			}
 
 			await sleep(80 / speed);
@@ -2164,8 +2176,13 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 			// Long enough for the waiting line to be seen; the notes are already on screen.
 			await sleep(800);
 
-			if (!settings.notesReader || opts.reader === "fail" || key !== "zen") {
+			if (!settings.notesReader || opts.reader === "fail" || !get(key)?.notes) {
 				return null;
+			}
+
+			// Only Zen's notes hold lines the fixture's model flags; any other app's notes it reads and flags nothing.
+			if (key !== "zen") {
+				return { ...ZEN_ADVICE, read: 1, of: 1, items: [] };
 			}
 
 			if (opts.reader === "none") {

@@ -119,12 +119,11 @@ import type { Inline } from '../lib/notes';
 
 	const notes = $derived(app.notes ? parseNotes(app.notes) : []);
 
-	// The notes of every release skipped over, asked for when the pane opens on a listable app with a newer release, and
-	// again only when the installed or latest version or the pre-release switch changes (a row's every event would
-	// otherwise ask the forge again).
-	const spanOf = $derived(
-		app.prerelease !== undefined && pending ? `${app.installed} ${app.latest} ${app.prerelease}` : null,
-	);
+	// The notes of every release skipped over, asked for when the pane opens on an app with a newer release, and again
+	// only when the installed or latest version or the pre-release switch changes (a row's every event would otherwise
+	// ask the forge again). An app with no release list (a source build, a command) gets its newest release's notes as
+	// the span, so the keyword box and the notes reader read it too.
+	const spanOf = $derived(pending ? `${app.installed} ${app.latest} ${app.prerelease ?? "-"}` : null);
 
 	let span = $state<NotesSpan | null>(null);
 
@@ -758,7 +757,7 @@ import type { Inline } from '../lib/notes';
 			{/if}
 			{#if advice && advice.items.length > 0}
 				<div class="breaking" data-testid="notes-reader">
-					<p class="nh"><Glyph name="bang" color="var(--rust)" /><span data-testid="notes-reader-heading">{readerHeading(advice.model)}</span></p>
+					<p class="nh"><Glyph name="spark" color="var(--rust)" /><span data-testid="notes-reader-heading">{readerHeading(advice.model)}</span></p>
 					<ul>
 						{#each advice.items as item, i (i)}
 							<li data-testid="notes-reader-line">
@@ -770,12 +769,12 @@ import type { Inline } from '../lib/notes';
 					{#if advice.read < advice.of}<p class="released" data-testid="notes-reader-read">{readerReadOf(advice.read, advice.of)}</p>{/if}
 				</div>
 			{:else if advice}
-				<p class="released" data-testid="notes-reader-none">{readerNothing(advice.model)}</p>
+				<p class="released reader" data-testid="notes-reader-none"><Glyph name="spark" color="var(--water)" /><span>{readerNothing(advice.model)}</span></p>
 				{#if advice.read < advice.of}<p class="released" data-testid="notes-reader-read">{readerReadOf(advice.read, advice.of)}</p>{/if}
 			{:else if adviceWaiting}
-				<p class="released" data-testid="notes-reader-waiting">{readerWaiting(model.settings.notesReaderModel)}</p>
+				<p class="released reader" data-testid="notes-reader-waiting"><Glyph name="spark" color="var(--water)" /><span>{readerWaiting(model.settings.notesReaderModel)}</span></p>
 			{:else if adviceFailed}
-				<p class="released" data-testid="notes-reader-failed">{readerFailed(model.settings.notesReaderModel)}</p>
+				<p class="released reader" data-testid="notes-reader-failed"><Glyph name="spark" color="var(--water)" /><span>{readerFailed(model.settings.notesReaderModel)}</span></p>
 			{/if}
 			{#if spanned && span}
 				<div class="notes" data-testid="notes">
@@ -1018,6 +1017,15 @@ import type { Inline } from '../lib/notes';
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--s2);
+	}
+	/* The notes reader's own lines: its spark, then the sentence, wrapping beside it. */
+	.reader {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--s2);
+	}
+	.reader :global(.glyph) {
+		margin-top: 0.1em;
 	}
 	.breaking {
 		display: grid;

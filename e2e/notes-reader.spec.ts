@@ -235,3 +235,13 @@ test.describe("on a phone", () => {
 		}
 	});
 });
+
+test("an app with no release list, a command or a source build, has its newest notes read too", async ({ page }) => {
+	await load(page, "fixture&reader=on");
+	await page.getByTestId("open-wrangler").click();
+	const pane = page.getByTestId("detail-wrangler");
+	await expect(pane.getByTestId("notes-reader-waiting")).toHaveText("Asking qwen3-8b…");
+	await expect(pane.getByTestId("notes-reader-none")).toHaveText(
+		"qwen3-8b flagged nothing in these notes. That does not mean nothing changed.",
+	);
+});
