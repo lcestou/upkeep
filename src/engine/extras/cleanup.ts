@@ -98,6 +98,8 @@ export type CleanupCtx = {
 	log: (line: string) => void;
 	/** The pid of the command now running, so a quit can end its process group. */
 	onStart?: (pid: number) => void;
+	/** False once this measure is overtaken: a folder walk under way stops early. Absent means it never is. */
+	live?: () => boolean;
 };
 
 /** The home folder and the XDG cache and data folders, taken from where Upkeep's own folders sit. */
@@ -163,8 +165,9 @@ async function statOf(path: string) {
  * gives back, never what du shows. It never follows a link and never enters a directory on another device. Each
  * directory is read and its entries stat'ed in batches on the thread pool, so a cache of two million files keeps the
  * window answering. A file linked twice inside the tree itself counts zero, so the figure can be low, never high.
+ * Once live turns false the walk stops and returns what it has counted, low: only a measure nobody waits for does that.
  */
-export async function measureTree(root: string): Promise<Sig> {
+export async function measureTree(root: string, live: () => boolean = always): Promise<Sig> {
 	const top = await statOf(root);
 
 	if (!top) {
@@ -178,7 +181,7 @@ export async function measureTree(root: string): Promise<Sig> {
 	const sig = { bytes: 0, newest: top.mtimeMs };
 	const stack = [root];
 
-	for (let dir = stack.pop(); dir !== undefined; dir = stack.pop()) {
+	for (let dir = stack.pop(); dir !== undefined && live(); dir = stack.pop()) {
 		let names: Array<string>;
 
 		try {
@@ -219,9 +222,12 @@ export async function measureTree(root: string): Promise<Sig> {
 	return sig;
 }
 
+/** A measure that is never overtaken: a delete's own re-measures, and callers with no newer measure to give way to. */
+const always = () => true;
+
 /** The sum of several trees, as one fingerprint. */
-async function measureAll(roots: Array<string>): Promise<Sig> {
-	const sigs = await Promise.all(roots.map(measureTree));
+async function measureAll(roots: Array<string>, live: () => boolean = always): Promise<Sig> {
+	const sigs = await Promise.all(roots.map((r) => measureTree(r, live)));
 
 	return { bytes: sigs.reduce((a, s) => a + s.bytes, 0), newest: Math.max(0, ...sigs.map((s) => s.newest)) };
 }
@@ -357,10 +363,14 @@ async function removeContents(root: string, dirs: Array<string>): Promise<string
 	return null;
 }
 
-/** A part deleted in-process: the contents of dirs, or one path, below root. */
+/**
+ * A part deleted in-process: the contents of dirs, or one path, below root. live stops only the first walk; the
+ * delete's own re-measures always run to the end, as a short count would read as a change.
+ */
 async function treeTarget(
 	root: string,
 	what: { dirs: Array<string> } | { path: string },
+	live?: () => boolean,
 ): Promise<Target & { sig: Sig }> {
 	const roots = "dirs" in what ? what.dirs : [what.path];
 
@@ -370,7 +380,7 @@ async function treeTarget(
 		return { bytes: s.bytes, key: sigKey(s) };
 	};
 
-	const sig = await measureAll(roots);
+	const sig = await measureAll(roots, live);
 
 	return {
 		root: false,
@@ -482,7 +492,7 @@ type Found = { item: CleanupItem; targets: Array<[string, Target]> } | null;
 /** Thumbnails: the contents of each size folder. Listed when they hold anything. Cinnamon makes them again. */
 async function thumbnails(ctx: CleanupCtx): Promise<Found> {
 	const root = join(dirsOf(ctx.paths).cache, "thumbnails");
-	const t = await treeTarget(root, { dirs: THUMBNAIL_DIRS.map((d) => join(root, d)) });
+	const t = await treeTarget(root, { dirs: THUMBNAIL_DIRS.map((d) => join(root, d)) }, ctx.live);
 
 	if (t.sig.bytes === 0) {
 		return null;
@@ -506,7 +516,7 @@ async function trash(ctx: CleanupCtx): Promise<Found> {
 		return null;
 	}
 
-	const t = await treeTarget(root, { dirs: [files, join(root, "info")] });
+	const t = await treeTarget(root, { dirs: [files, join(root, "info")] }, ctx.live);
 
 	return {
 		item: item("trash", "safe", [{ id: "all", label: root, bytes: t.sig.bytes, ticked: true }]),
@@ -548,7 +558,7 @@ async function leftovers(ctx: CleanupCtx): Promise<Found> {
 			}
 
 			// oxlint-disable-next-line no-await-in-loop -- as above
-			const t = await treeTarget(dir, { path });
+			const t = await treeTarget(dir, { path }, ctx.live);
 			const newer = copy.mtimeMs > installed.mtimeMs;
 			const part: CleanupPart = { id: path, label: path, bytes: t.sig.bytes, ticked: !newer };
 
@@ -591,7 +601,7 @@ async function restorePoints(ctx: CleanupCtx): Promise<Found> {
 			}
 
 			// oxlint-disable-next-line no-await-in-loop -- as above
-			const t = await treeTarget(root, { path });
+			const t = await treeTarget(root, { path }, ctx.live);
 			const id = `${key}/${version}`;
 			parts.push({ id, label: `${key} ${version}`, bytes: t.sig.bytes, ticked: false });
 			targets.push([targetKey("restore-points", id), t]);
@@ -737,11 +747,12 @@ async function devCache(ctx: CleanupCtx, id: keyof typeof DEV_CACHES): Promise<F
 		return { bytes: s.bytes, key: sigKey(s) };
 	};
 
-	const seen = await measure();
+	// The first walk gives way to a newer measure; the delete's own re-measures run to the end.
+	const first = await measureTree(dir, ctx.live);
 
 	return {
-		item: item(id, "choice", [{ id: "all", label: dir, bytes: seen.bytes, ticked: false }], { undo: "redownload" }),
-		targets: [[targetKey(id, "all"), commandTarget(ctx, tool.clear, measure, seen.key)]],
+		item: item(id, "choice", [{ id: "all", label: dir, bytes: first.bytes, ticked: false }], { undo: "redownload" }),
+		targets: [[targetKey(id, "all"), commandTarget(ctx, tool.clear, measure, sigKey(first))]],
 	};
 }
 
@@ -807,7 +818,7 @@ async function timeshift(ctx: CleanupCtx): Promise<Found> {
 }
 
 /** A shown item measured as the sum of the folders that exist; left out when none does. */
-async function shownTrees(id: CleanupId, roots: Array<string>): Promise<Found> {
+async function shownTrees(id: CleanupId, roots: Array<string>, live?: () => boolean): Promise<Found> {
 	const there = (await Promise.all(roots.map(async (r) => ((await statOf(r))?.isDirectory() ? r : null)))).filter(
 		(r): r is string => r !== null,
 	);
@@ -816,7 +827,7 @@ async function shownTrees(id: CleanupId, roots: Array<string>): Promise<Found> {
 		return null;
 	}
 
-	return shown(id, (await measureAll(there)).bytes);
+	return shown(id, (await measureAll(there, live)).bytes);
 }
 
 /** Copies made by hand or by another updater beside installed apps: counted and sized, never deleted. */
@@ -832,7 +843,7 @@ async function handBackups(ctx: CleanupCtx): Promise<Found> {
 			}
 
 			// oxlint-disable-next-line no-await-in-loop -- as above
-			const s = await measureTree(join(dir, name));
+			const s = await measureTree(join(dir, name), ctx.live);
 			bytes += s.bytes;
 			count += 1;
 		}
@@ -841,70 +852,109 @@ async function handBackups(ctx: CleanupCtx): Promise<Found> {
 	return count === 0 ? null : shown("hand-backups", bytes, { count });
 }
 
+/** One item's measure, with the id of the item it lists. */
+type Candidate = [CleanupId, () => Promise<Found>];
+
 /**
  * The candidate when dir is absolute, else none: a relative XDG folder would be read against wherever Upkeep was
  * started from, so what lives there is left out.
  */
-const at = (dir: string, c: () => Promise<Found>) => (isAbsolute(dir) ? [c] : []);
+const at = (dir: string, c: Candidate): Array<Candidate> => (isAbsolute(dir) ? [c] : []);
 
 /** Every candidate in the order the tab lists them, leaving out any whose folder is not an absolute path. */
-function candidates(ctx: CleanupCtx): Array<() => Promise<Found>> {
+function candidates(ctx: CleanupCtx): Array<Candidate> {
 	const d = dirsOf(ctx.paths);
 
 	const dev = ctx.devCaches
-		? (["uv", "bun", "npm", "pip"] as const).flatMap((id) => at(DEV_CACHES[id].dir(d), () => devCache(ctx, id)))
+		? (["uv", "bun", "npm", "pip"] as const).flatMap((id) => at(DEV_CACHES[id].dir(d), [id, () => devCache(ctx, id)]))
 		: [];
 
 	return [
-		...at(d.cache, () => thumbnails(ctx)),
-		...at(d.data, () => trash(ctx)),
-		() => leftovers(ctx),
-		() => aptCache(ctx),
-		() => flatpakGl(ctx),
-		...at(ctx.paths.data, () => restorePoints(ctx)),
-		() => autoremove(ctx),
+		...at(d.cache, ["thumbnails", () => thumbnails(ctx)]),
+		...at(d.data, ["trash", () => trash(ctx)]),
+		["leftovers", () => leftovers(ctx)],
+		["apt-cache", () => aptCache(ctx)],
+		["flatpak-gl", () => flatpakGl(ctx)],
+		...at(ctx.paths.data, ["restore-points", () => restorePoints(ctx)]),
+		["autoremove", () => autoremove(ctx)],
 		...dev,
-		() => tmp(ctx),
-		() => journal(ctx),
-		() => kernels(ctx),
-		() => timeshift(ctx),
-		...at(d.cache, () =>
-			shownTrees(
-				"browser",
-				BROWSER_CACHES.map((b) => join(d.cache, b)),
-			),
-		),
-		...at(d.cache, () => shownTrees("playwright", [join(d.cache, PLAYWRIGHT)])),
-		() => handBackups(ctx),
-		...at(ctx.paths.cache, () => shownTrees("upkeep-cache", [ctx.paths.cache])),
+		["tmp", () => tmp(ctx)],
+		["journal", () => journal(ctx)],
+		["kernels", () => kernels(ctx)],
+		["timeshift", () => timeshift(ctx)],
+		...at(d.cache, [
+			"browser",
+			() =>
+				shownTrees(
+					"browser",
+					BROWSER_CACHES.map((b) => join(d.cache, b)),
+					ctx.live,
+				),
+		]),
+		...at(d.cache, ["playwright", () => shownTrees("playwright", [join(d.cache, PLAYWRIGHT)], ctx.live)]),
+		["hand-backups", () => handBackups(ctx)],
+		...at(ctx.paths.cache, ["upkeep-cache", () => shownTrees("upkeep-cache", [ctx.paths.cache], ctx.live)]),
 	];
 }
 
 /**
+ * What else deleting an item can change, so a measure after a clean reads it again too: a deleted restore point takes
+ * the live file of a leftover beside it, and a removed package can be an old kernel or a leftover's live file.
+ */
+const ALSO_CHANGES: Partial<Record<CleanupId, Array<CleanupId>>> = {
+	"restore-points": ["leftovers"],
+	autoremove: ["kernels", "leftovers"],
+};
+
+/** The items a measure after cleaning these reads again: them and what their delete can change (ALSO_CHANGES). */
+export const touchedBy = (cleaned: Iterable<CleanupId>): Set<CleanupId> =>
+	new Set([...cleaned].flatMap((id) => [id].concat(ALSO_CHANGES[id] ?? [])));
+
+/** An item of an earlier measure with its targets, or null when that measure did not list it. */
+function keptFrom(m: Measured, id: CleanupId): Found {
+	const it = m.items.find((i) => i.id === id);
+
+	return it ? { item: it, targets: [...m.targets].filter(([k]) => k.startsWith(`${id}\n`)) } : null;
+}
+
+/**
  * Measures every candidate at once and reports each item as it lands, in the tab's order, so a slow cache does not
- * hold back the quick ones. A candidate that throws is left out. Nothing is deleted.
+ * hold back the quick ones. A candidate that throws is left out. Nothing is deleted. With again (after a clean), only
+ * the items in again.ids are read; the rest keep what again.from found, so a big cache nobody cleaned is not walked
+ * again. An item again.from did not list is read anyway: it may be new, as a developer cache switched on mid-clean.
  */
 export async function measureCandidates(
 	ctx: CleanupCtx,
 	onItem?: (items: Array<CleanupItem>) => void,
+	again?: { from: Measured; ids: ReadonlySet<CleanupId> },
 ): Promise<Measured> {
 	const all = candidates(ctx);
-	const found: Array<Found> = all.map(() => null);
+	const found: Array<Found> = all.map(([id]) => (again && !again.ids.has(id) ? keptFrom(again.from, id) : null));
+	const listed = () => found.flatMap((f) => (f ? [f.item] : []));
+	const kept = new Set(found.flatMap((f) => (f ? [f.item.id] : [])));
+
+	if (kept.size > 0) {
+		onItem?.(listed());
+	}
+
 	await Promise.all(
-		all.map(async (c, i) => {
+		all.map(async ([id, c], i) => {
+			if (kept.has(id)) {
+				return;
+			}
+
 			try {
 				found[i] = await c();
 			} catch (error) {
 				ctx.log(`Measuring failed: ${error instanceof Error ? error.message : String(error)}`);
 			}
 
-			onItem?.(found.flatMap((f) => (f ? [f.item] : [])));
+			onItem?.(listed());
 		}),
 	);
-	const items = found.flatMap((f) => (f ? [f.item] : []));
 	const targets = new Map(found.flatMap((f) => f?.targets ?? []));
 
-	return { items, targets };
+	return { items: listed(), targets };
 }
 
 /** The picked parts that a measure knows, in the tab's order, each with its target. Unknown ids are dropped. */

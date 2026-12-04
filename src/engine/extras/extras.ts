@@ -1,5 +1,6 @@
 import { MESSAGES } from "../../shared/messages";
 import type {
+	CleanupId,
 	CleanupOutcome,
 	CleanupPick,
 	CleanupState,
@@ -20,7 +21,7 @@ import { killGroup } from "../run";
 import type { Run } from "../run";
 import { appendHistory, claimLock, openRunLog, readInflight, releaseLock } from "../store";
 import type { RunLog } from "../store";
-import { clean, measureCandidates, needsTyping, review, TYPE_WORD } from "./cleanup";
+import { clean, measureCandidates, needsTyping, review, touchedBy, TYPE_WORD } from "./cleanup";
 import type { Measured } from "./cleanup";
 import { installable, outcomesAfter, planSteps, preflight, runSteps } from "./install";
 import { detectSnapshot, finishSnapshot, takeSnapshot, TOOL_NAME } from "./snapshot";
@@ -467,9 +468,10 @@ export function createExtras(deps: ExtrasDeps): Extras {
 
 	/**
 	 * Measures every candidate, read-only, and lands each item as it is measured. A measure overtaken by a newer one or
-	 * by Cleanup being switched off drops its answer. Not started while Cleanup is off or already measuring or cleaning.
+	 * by Cleanup being switched off drops its answer and stops its folder walks. Not started while Cleanup is off or
+	 * already measuring or cleaning. With again (after a clean), only those items are read; the rest keep again.from's.
 	 */
-	function measureNow() {
+	function measureNow(again?: { from: Measured; ids: ReadonlySet<CleanupId> }) {
 		if (cleanup.phase !== "idle") {
 			return { started: false };
 		}
@@ -482,14 +484,18 @@ export function createExtras(deps: ExtrasDeps): Extras {
 
 		const done = (async () => {
 			try {
-				const m = await measureCandidates(cleanupCtx(quiet), (items) => {
-					if (!current()) {
-						return;
-					}
+				const m = await measureCandidates(
+					{ ...cleanupCtx(quiet), live: current },
+					(items) => {
+						if (!current()) {
+							return;
+						}
 
-					cleanup = { ...cleanup, items };
-					emit();
-				});
+						cleanup = { ...cleanup, items };
+						emit();
+					},
+					again,
+				);
 
 				if (current()) {
 					measured = m;
@@ -519,9 +525,10 @@ export function createExtras(deps: ExtrasDeps): Extras {
 
 	/**
 	 * The cleanup itself, once the lock is held: each picked item's parts deleted in turn, one history row per item, the
-	 * lock given back under this owner only, then a fresh measure so the sizes show what is left. A measure or command
-	 * that throws ends the run: every item not finished by then is marked failed with the error's text, and still gets
-	 * its history row, so the tab never stays on Cleaning and the run never rejects.
+	 * lock given back under this owner only, then a measure of the picked items (and what their delete can change) so
+	 * the sizes show what is left; the others keep their sizes. A measure or command that throws ends the run: every
+	 * item not finished by then is marked failed with the error's text, and still gets its history row, so the tab
+	 * never stays on Cleaning and the run never rejects.
 	 */
 	async function cleanRun(picks: Array<CleanupPick>, m: Measured, log: RunLog, runId: string) {
 		const started = Date.now();
@@ -587,7 +594,7 @@ export function createExtras(deps: ExtrasDeps): Extras {
 			emit();
 
 			if (settings.cleanup) {
-				measureNow();
+				measureNow({ from: m, ids: touchedBy(picks.map((p) => p.id)) });
 			}
 		}
 	}
