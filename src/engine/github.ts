@@ -299,7 +299,7 @@ export async function compareRefs(
 
 	if (last?.base === base && last.head === head) {
 		// Copies down to each commit, so a caller that changes its answer never changes the one kept.
-		return { ...last.result, commits: last.result.commits.map((c) => ({ ...c })) };
+		return { ...last.result, commits: last.result.commits.map((c) => ({ sha: c.sha, title: c.title })) };
 	}
 
 	const r = await askCompare(repo, base, head, opts);
