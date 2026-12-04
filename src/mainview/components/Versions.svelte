@@ -103,7 +103,8 @@
 		height: 8px;
 		border-radius: 4px;
 		background: var(--line-soft);
-		animation: breathe 1.4s ease-in-out infinite;
+		/* Twelve steps a cycle rather than a repaint every frame, as the checking dot (Glyph.svelte). */
+		animation: breathe 1.4s steps(6) infinite;
 	}
 	@keyframes breathe {
 		50% {

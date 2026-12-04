@@ -147,6 +147,8 @@
 		flex: 1;
 		overflow: auto;
 		padding: var(--s2) var(--s4) var(--s3);
+		/* A new line lays out and paints only this box, not the window behind the drawer. */
+		contain: content;
 	}
 	.empty {
 		margin: var(--s3) 0;

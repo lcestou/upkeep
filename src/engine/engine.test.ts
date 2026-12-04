@@ -3,7 +3,7 @@ import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, st
 import { dirname, join } from "node:path";
 import { MESSAGES } from "../shared/messages";
 import type { AppSpec, EngineEvent } from "../shared/types";
-import { createEngine, REASON_CHECKING, REASON_NOTHING, REASON_STOPPING, settlesAt } from "./engine";
+import { createEngine, REASON_CHECKING, REASON_NOTHING, REASON_STOPPING, RESTART_LOOK_MS, settlesAt } from "./engine";
 import type { EngineDeps } from "./engine";
 import type { FetchLike } from "./github";
 import { SUM_KEEP_MS } from "./checksums";
@@ -235,6 +235,23 @@ test("check: apps land in manifest order, absent apps are left out", async () =>
 	expect(events.at(-1)?.type).toBe("meta");
 	expect(engine.readyKeys(false)).toEqual(["boom", "fd", "claude"]);
 	expect(engine.readyKeys(true)).toEqual(["fd", "claude", "plugins"]);
+});
+
+test("phase() answers the run's phase as each run event says it, without a snapshot", async () => {
+	const engine = createEngine(await deps());
+	expect(engine.phase()).toBe("idle");
+	const told: Array<[string, string]> = [];
+	engine.subscribe((e) => {
+		if (e.type === "run") {
+			told.push([e.run.phase, engine.phase()]);
+		}
+	});
+	await engine.check();
+	await engine.install(["fd"]);
+	await engine.idle();
+	expect(told.map(([said]) => said)).toEqual(expect.arrayContaining(["checking", "installing", "summary"]));
+	expect(told.every(([said, asked]) => said === asked)).toBe(true);
+	expect(engine.phase()).toBe(engine.snapshot().run.phase);
 });
 
 test("a check pressed while an install is starting does not run beside it", async () => {
@@ -1023,7 +1040,9 @@ async function depsRestartable(): Promise<EngineDeps> {
 const restartEntry = () => loadState(t.paths).restart["fd"];
 
 test("a restart reminder outlives Done and a later check while the old process runs, and clears once it is gone", async () => {
-	const engine = createEngine(await depsRestartable());
+	let later = 0;
+	const d = await depsRestartable();
+	const engine = createEngine({ ...d, now: () => new Date(Date.now() + later) });
 	fdProcess(500, 1);
 	await engine.check();
 	await engine.install(["fd"]);
@@ -1035,6 +1054,9 @@ test("a restart reminder outlives Done and a later check while the old process r
 	await engine.check();
 	expect(fdRow(engine)?.restartToApply).toBe(true);
 	rmSync(join(proc, "500"), { recursive: true });
+	// A running copy is believed for RESTART_LOOK_MS, so a snapshot per event does not scan /proc each time.
+	expect(fdRow(engine)?.restartToApply).toBe(true);
+	later = RESTART_LOOK_MS;
 	expect(fdRow(engine)?.restartToApply).toBe(false);
 	expect(restartEntry()).toBeUndefined();
 });
@@ -1613,6 +1635,58 @@ test("a saved token GitHub stops taking falls back to gh's sign-in for the check
 	await engine.check(["fd"]);
 	expect(engine.tokenState().refused).toBeNull();
 	expect(sent.at(-1)).toBe(`Bearer ${token}`);
+});
+
+test("a pane takes gh's sign-in from the last ask; a check, a 401 to it or a saved token asks gh again", async () => {
+	const d = await deps();
+	let asks = 0;
+	let revoked = false;
+
+	const run = Object.assign(
+		(argv: Array<string>, opts?: Parameters<typeof d.run>[1]) => {
+			if (argv[0] !== "gh") {
+				return d.run(argv, opts);
+			}
+
+			asks += 1;
+
+			return Promise.resolve({ code: 0, stdout: "gho_fromgh\n", stderr: "", timedOut: false });
+		},
+		{ start: d.run.start },
+	);
+
+	// fd's release list is not served, so every pane open goes out to GitHub and needs a token.
+	const engine = createEngine({
+		...d,
+		run,
+		fetch: async (url, init) =>
+			revoked && new Headers(init?.headers).get("Authorization") === "Bearer gho_fromgh"
+				? new Response("{}", { status: 401 })
+				: d.fetch(url, init),
+	});
+
+	await engine.versions("fd");
+	await engine.versions("fd");
+	await engine.releaseNotes("fd");
+	expect(asks).toBe(1);
+	await engine.check(["fd"]);
+	expect(asks).toBe(2);
+	await engine.versions("fd");
+	expect(asks).toBe(2);
+	revoked = true;
+	await engine.versions("fd");
+	expect(asks).toBe(2);
+	await engine.versions("fd");
+	expect(asks).toBe(3);
+	await engine.versions("fd");
+	expect(asks).toBe(4);
+	revoked = false;
+	await engine.versions("fd");
+	await engine.versions("fd");
+	expect(asks).toBe(5);
+	expect(await engine.setToken(null)).toBe("ok");
+	await engine.versions("fd");
+	expect(asks).toBe(6);
 });
 
 test("a settling row turns Ready on its own when its moment comes, without a check", async () => {

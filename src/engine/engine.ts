@@ -11,6 +11,7 @@ import type {
 	NotesSpan,
 	ReaderState,
 	Requests,
+	RunPhase,
 	RunResult,
 	RunState,
 	SecurityFix,
@@ -39,7 +40,7 @@ import type { DiscoverCtx } from "./discover";
 import { readCopies } from "./extras/system";
 import { managedSpecs } from "./managers";
 import { GITHUB_API, githubToken, isFailure } from "./github";
-import type { FetchLike, Rate } from "./github";
+import type { Failure, FetchLike, Rate, Release } from "./github";
 import { checkClaudePlugins, installClaudePlugins } from "./kinds/plugins";
 import { checkCommand, installCommand, tagOf } from "./kinds/command";
 import { isPackage } from "./kinds/package";
@@ -55,7 +56,7 @@ import {
 	installedFiles,
 	installRelease,
 	allReleases,
-	listReleases,
+	fitting,
 	probeInstalled,
 	versionTarget,
 } from "./kinds/release";
@@ -74,6 +75,7 @@ import type { Paths } from "./paths";
 import { canHoldSleep, holdSleep, LOCK_LINES, waitReason } from "./power";
 import { endGroup, killTree, runsAsRoot, stepName } from "./run";
 import type { Run, RunOpts } from "./run";
+import type { ProbeCache } from "./probe";
 import { earliestStart, isRunning } from "./running";
 import {
 	appendHistory,
@@ -164,6 +166,11 @@ export type Engine = {
 	check(keys?: Array<string>, opts?: { quietOffline?: boolean }): Promise<void>;
 	/** Whether the last check found the network down: some app could not reach its forge and none that asks one got an answer. */
 	offline(): boolean;
+	/**
+	 * The run's phase alone, for a caller that asks often (a window resize, the quit guard): snapshot() clones every row
+	 * and reads state.json for this one word.
+	 */
+	phase(): RunPhase;
 	/**
 	 * now: a row held only because its release is still settling goes too, as Install now anyway asks. auto: an
 	 * automatic run, set only by installAuto, which never takes a versionless row the person held, paused or skipped,
@@ -276,6 +283,12 @@ export type Engine = {
 
 /** The kinds an owner can add from the window. */
 const ADDABLE = new Set(["appimage", "archive", "file", "deb", "rpm"]);
+
+/** How long a running old copy is believed before /proc is read again for the restart reminder. */
+export const RESTART_LOOK_MS = 30_000;
+
+/** How often a working row's unchanged download stage is sent again, so its last activity stays current. */
+export const STAGE_BEAT_MS = 5000;
 
 export const REASON_CHECKING = MESSAGES.reasonChecking();
 export const REASON_BUSY = MESSAGES.reasonBusy();
@@ -432,6 +445,12 @@ export function settlesAt(publishedAt: string | undefined, days: number, now: Da
 const SECURITY_RESERVE = 50;
 
 /**
+ * How long a release list read for a pane (Other versions, the release notes) is reused without asking the forge. A
+ * check starts the lists over, so a release published since is seen at the next check, or five minutes after the last read.
+ */
+const RELEASE_MEMORY_MS = 5 * 60_000;
+
+/**
  * The security fix the last look found for a row's waiting update. Undefined when the row waits for none (an app up
  * to date) or the look was for another latest: a fix found for 1.2 never marks 1.3.
  */
@@ -463,6 +482,8 @@ export function createEngine(deps: EngineDeps): Engine {
 	const { paths } = deps;
 	const listeners = new Set<(e: EngineEvent) => void>();
 	const apps = new Map<string, AppState>();
+	/** Release lists by repo and forge, with when each was read; see releasesOf. */
+	const releaseMemory = new Map<string, { at: number; list: Array<Release> }>();
 	/** The last notes span releaseNotes fetched per app, with the spanId it was read for, for notesAdvice to reuse. */
 	const lastSpan = new Map<string, { id: string; span: NotesSpan }>();
 	/** notesAdvice's answers (or the ask under way) by app, spanId, address, model and language. */
@@ -841,17 +862,27 @@ export function createEngine(deps: EngineDeps): Engine {
 			paths,
 			run: start ? Object.assign(cancellable, { start }) : cancellable,
 			cancel,
-			fetch: deps.fetch,
+			fetch: watchedFetch,
 			token,
 			settings: loadState(paths).settings,
 			log: (text) => say(key, text),
 			stage: (stage, pct) => {
 				const a = apps.get(key);
 
-				if (a && a.status === "working") {
+				// A download reports every network chunk, thousands per file: the row goes out when its stage or percent
+				// moves, and otherwise every STAGE_BEAT_MS to keep activeAt fresh for the quiet line (QUIET_MS, 2 minutes).
+				const now = deps.now();
+
+				if (
+					a &&
+					a.status === "working" &&
+					(a.stage !== stage ||
+						a.stagePct !== pct ||
+						now.getTime() - (Date.parse(a.activeAt ?? "") || 0) >= STAGE_BEAT_MS)
+				) {
 					a.stage = stage;
 					a.stagePct = pct;
-					a.activeAt = deps.now().toISOString();
+					a.activeAt = now.toISOString();
 					emitApp(a);
 				}
 
@@ -892,6 +923,9 @@ export function createEngine(deps: EngineDeps): Engine {
 		...queue.flatMap((s) => (runBase.includes(s.key) ? [] : [s.key])),
 	];
 
+	/** When each app's old copy was last seen running, for the restart reminder it belongs to (restartNeeded). */
+	const restartSeen = new Map<string, { at: string; t: number }>();
+
 	/**
 	 * Whether the app still runs a process from before its install. The entry goes once none does:
 	 * the owner closed or restarted it.
@@ -903,12 +937,25 @@ export function createEngine(deps: EngineDeps): Engine {
 			return false;
 		}
 
+		// Every snapshot asks (the tray takes one per burst of events), and the answer scans all of /proc: a copy still
+		// running is believed for RESTART_LOOK_MS, so closing it shows within that time.
+		const seen = restartSeen.get(spec.key);
+		const now = deps.now().getTime();
+
+		if (seen?.at === at && now - seen.t < RESTART_LOOK_MS) {
+			return true;
+		}
+
 		const dest = spec.dest ? expandHome(spec.dest, paths.home) : undefined;
 		const started = earliestStart({ kind: spec.kind, dest, process: spec.process }, deps.procRoot);
 
 		if (started !== null && started < Date.parse(at)) {
+			restartSeen.set(spec.key, { at, t: now });
+
 			return true;
 		}
+
+		restartSeen.delete(spec.key);
 
 		updateState(paths, (s) => {
 			delete s.restart[spec.key];
@@ -1264,7 +1311,7 @@ export function createEngine(deps: EngineDeps): Engine {
 			let listed = !low || !canList(spec);
 
 			if (canList(spec) && !low) {
-				const list = await allReleases(spec, ctx);
+				const list = await releasesOf(spec, async () => ctx);
 
 				if (isFailure(list)) {
 					listed = false;
@@ -1290,12 +1337,17 @@ export function createEngine(deps: EngineDeps): Engine {
 		}
 	}
 
+	/** Installed versions the checks probed, for the life of the engine; see rememberedProbe. */
+	const probeCache: ProbeCache = new Map();
+
 	/** Whether the last check found the network down; see offline(). */
 	let lastOffline = false;
 
 	/** quietOffline keeps a row that found no network as it was before, and leaves it and the check time unsaved. */
 	async function doCheck(keys?: Array<string>, quietOffline = false): Promise<void> {
 		const list = loadSpecs().filter((s) => !keys || keys.includes(s.key));
+		// A check reads every list afresh; what it reads (lookFor) is what the panes reuse after it.
+		releaseMemory.clear();
 		run = {
 			...run,
 			id: `${stamp(deps.now())}-check`,
@@ -1328,12 +1380,14 @@ export function createEngine(deps: EngineDeps): Engine {
 		);
 		const fetchSlot = limiter(8);
 		const probeSlot = limiter(4);
-		const limitedFetch: FetchLike = (url, init) => fetchSlot(() => deps.fetch(url, init));
+		const limitedFetch: FetchLike = (url, init) => fetchSlot(() => watchedFetch(url, init));
 
+		// A mount keeps its process up while it reads, so it holds a place from start to unmount (Run.slot).
 		const limitedRun: Run = Object.assign(
 			(argv: Array<string>, opts?: RunOpts) => probeSlot(() => deps.run(argv, opts)),
 			{
 				start: deps.run.start,
+				slot: <T>(fn: (run: Run) => Promise<T>) => probeSlot(() => fn(deps.run)),
 			},
 		);
 
@@ -1351,7 +1405,7 @@ export function createEngine(deps: EngineDeps): Engine {
 				let c: Checked | null;
 
 				try {
-					const ctx = kindCtx(spec.key, { fetch: limitedFetch, run: limitedRun });
+					const ctx = kindCtx(spec.key, { fetch: limitedFetch, run: limitedRun, probed: probeCache });
 					const eff = effective(spec, switches);
 					c = await checkOne(eff, ctx);
 
@@ -1805,7 +1859,7 @@ export function createEngine(deps: EngineDeps): Engine {
 
 		const early = createAhead({
 			dir: join(paths.cache, "dl"),
-			fetch: deps.fetch,
+			fetch: watchedFetch,
 			token,
 			stallMs: deps.stallMs,
 			retryMs: deps.retryMs,
@@ -2160,6 +2214,7 @@ export function createEngine(deps: EngineDeps): Engine {
 			emitRun();
 		},
 		offline: () => lastOffline,
+		phase: () => run.phase,
 		async endStep() {
 			const step = inStep;
 
@@ -2575,15 +2630,18 @@ export function createEngine(deps: EngineDeps): Engine {
 				return { versions: [], problem: MESSAGES.noApp(key) };
 			}
 
-			token = await freshToken();
-			const list = await listReleases(spec, kindCtx(key));
+			const all = await releasesOf(spec, async () => {
+				token = await freshToken();
 
-			if (isFailure(list)) {
-				return { versions: [], problem: list.detail };
+				return kindCtx(key);
+			});
+
+			if (isFailure(all)) {
+				return { versions: [], problem: all.detail };
 			}
 
 			return {
-				versions: list.flatMap((r) =>
+				versions: fitting(all, spec, { arch: deps.arch }).flatMap((r) =>
 					r.version
 						? [{ tag: r.tag, version: r.version, publishedAt: r.publishedAt, prerelease: r.prerelease === true }]
 						: [],
@@ -2609,8 +2667,11 @@ export function createEngine(deps: EngineDeps): Engine {
 				return none;
 			}
 
-			token = await freshToken();
-			const list = await allReleases(spec, kindCtx(key));
+			const list = await releasesOf(spec, async () => {
+				token = await freshToken();
+
+				return kindCtx(key);
+			});
 
 			if (isFailure(list)) {
 				return { ...none, problem: list.detail };
@@ -2916,6 +2977,9 @@ export function createEngine(deps: EngineDeps): Engine {
 			token = null;
 			tokenFallback = null;
 			rate = null;
+			ghKept = null;
+			// A list read with the old token (or none) may lack what the new one can see: read again at the next open.
+			releaseMemory.clear();
 			emitMeta();
 
 			return "ok";
@@ -3110,7 +3174,7 @@ export function createEngine(deps: EngineDeps): Engine {
 		return {
 			paths,
 			run: deps.run,
-			fetch: deps.fetch,
+			fetch: watchedFetch,
 			token,
 			specs,
 			catalogue: catalogue.apps,
@@ -3401,7 +3465,7 @@ export function createEngine(deps: EngineDeps): Engine {
 	async function freshToken(force = false): Promise<string | null> {
 		const pasted = readToken(paths);
 		const refused = pasted !== null && (await tokenRefused(pasted, force));
-		const t = await githubToken(deps.run, refused ? null : pasted);
+		const t = pasted !== null && !refused ? pasted : await ghToken(force);
 		const fallback = refused ? (t ? "gh" : "none") : null;
 
 		// Find and Other versions end with no meta of their own: a change here goes out at once.
@@ -3411,6 +3475,59 @@ export function createEngine(deps: EngineDeps): Engine {
 		}
 
 		return t;
+	}
+
+	/** gh's token as gh last gave it, or null when it has not been asked or gave none. See ghToken. */
+	let ghKept: string | null = null;
+
+	/**
+	 * gh's sign-in token, kept between asks so a pane opening does not start gh (gh auth token takes about 55 ms). force
+	 * (a check) always asks gh, so a sign-out is seen at the next check. Only a token is kept: gh missing or signed out is
+	 * asked again next time. watchedFetch drops it at a 401 to a request that carried it, and saving or removing a pasted
+	 * token drops it.
+	 */
+	async function ghToken(force: boolean): Promise<string | null> {
+		if (force || ghKept === null) {
+			ghKept = await githubToken(deps.run);
+		}
+
+		return ghKept;
+	}
+
+	/** deps.fetch, dropping gh's kept token when a request that carried it is answered 401 (signed out, or revoked). */
+	async function watchedFetch(url: string, init?: RequestInit): Promise<Response> {
+		const res = await deps.fetch(url, init);
+		const kept = ghKept;
+
+		if (res.status === 401 && kept !== null && new Headers(init?.headers).get("authorization")?.endsWith(kept)) {
+			ghKept = null;
+		}
+
+		return res;
+	}
+
+	/**
+	 * An app's full release list (allReleases), from memory while one read for the same repo and forge is under
+	 * RELEASE_MEMORY_MS old and no check has started since; else read through the ctx that ctxFor makes (which may
+	 * ask for a token first). Only a list is kept: a failure asks again next time. The forge's etag still revalidates
+	 * every read that goes out.
+	 */
+	async function releasesOf(spec: AppSpec, ctxFor: () => Promise<KindCtx>): Promise<Array<Release> | Failure> {
+		const id = JSON.stringify([spec.repo ?? "", spec.forge ?? null]);
+		const now = deps.now().getTime();
+		const kept = releaseMemory.get(id);
+
+		if (kept && now - kept.at < RELEASE_MEMORY_MS && now >= kept.at) {
+			return kept.list;
+		}
+
+		const list = await allReleases(spec, await ctxFor());
+
+		if (!isFailure(list)) {
+			releaseMemory.set(id, { at: now, list });
+		}
+
+		return list;
 	}
 
 	let settleTimer: ReturnType<typeof setTimeout> | null = null;

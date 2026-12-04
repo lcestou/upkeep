@@ -8,7 +8,9 @@
  * a language switch shows at once; a plain top-level value would be read once, at load, and never switch. Counts go
  * through `plural()` (format.ts), which wuchale turns into one entry with a form per plural category.
  *
- * Every language is bundled (`loading: { direct: true }`): a few hundred strings, one window, no download on switch.
+ * Each language's catalog is its own chunk (`loading: { direct: false }`), loaded only when the window shows that
+ * language: bundling all ten parsed about 480 KB the window never used at each open. A switch loads the new chunk
+ * first and then flips every string at once (lib/language.svelte.ts).
  * The tray and notifications are drawn by the Bun process, which Vite never builds; their strings are a typed table
  * in `src/bun/tray-text.ts`.
  *
@@ -95,7 +97,7 @@ export default defineConfig({
 	adapters: {
 		main: svelte({
 			loader: "svelte",
-			loading: { direct: true },
+			loading: { direct: false, granular: false, group: [] },
 			heuristic: isCopy,
 			// Copies: wuchale changes the arrays it is given (svelte-wlm-tools).
 			files: [

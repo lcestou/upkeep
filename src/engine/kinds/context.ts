@@ -5,7 +5,7 @@ import type { Asset, FetchLike, Rate, Release } from "../github";
 import type { Arch } from "../arch";
 import type { Paths } from "../paths";
 import { readProbe, stripEscapes } from "../probe";
-import type { ProbeResult } from "../probe";
+import type { ProbeCache, ProbeResult } from "../probe";
 import type { Run } from "../run";
 
 /** Install and every other restore wait until the interrupted update is put back: its marker is the only record of it. */
@@ -36,6 +36,11 @@ export type KindCtx = {
 	procRoot?: string;
 	/** Where / is for the pre-flight's reads (/dev/kfd, the loader's cache). Default /; tests pass a temp dir. */
 	sysRoot?: string;
+	/**
+	 * Installed versions read by earlier probes, reused while the file is unchanged (see rememberedProbe). Only a check
+	 * passes it: an install's or a restore's own probe always runs the file.
+	 */
+	probed?: ProbeCache;
 	/** Clock for restore point times. */
 	now?: () => Date;
 	/** Overrides for the download limits, for tests. */

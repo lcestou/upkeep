@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -8,6 +8,8 @@ import {
 	lightPanel,
 	onXfce,
 	panelIsLight,
+	panelWatch,
+	UNSET_KEEP_MS,
 	themeHasDark,
 	xfceLightPanel,
 	xfconfQuery,
@@ -159,4 +161,86 @@ test("kwinButtons reads both sides from kwinrc, null where unset", () => {
 	withTools({ kreadconfig6: '[ "$6" = ButtonsOnLeft ] && echo XIA; exit 0' }, () => {
 		expect(kwinButtons()).toEqual(["XIA", null]);
 	});
+});
+
+test("panelWatch spawns the readers again only once a file they read changed", () => {
+	const dir = mkdtempSync(join(tmpdir(), "upkeep-watch-"));
+
+	try {
+		const config = join(dir, ".config");
+		const channels = join(config, "xfce4/xfconf/xfce-perchannel-xml");
+		mkdirSync(channels, { recursive: true });
+		writeFileSync(join(config, "kdeglobals"), "");
+		writeFileSync(join(channels, "xsettings.xml"), "");
+		const home = { HOME: dir, XDG_CONFIG_DIRS: join(dir, "system") };
+
+		let kreads = 0;
+		let theme = "Breeze";
+
+		const kread = (file: string, group: string, key: string) => {
+			kreads += 1;
+
+			return reads({ "plasmarc/Theme/name": theme })(file, group, key);
+		};
+
+		let xreads = 0;
+
+		const xfconf = (channel: string) => {
+			xreads += 1;
+
+			return channel === "xsettings" ? "Greybird-dark" : null;
+		};
+
+		const plasma = panelWatch({ ...home, XDG_CURRENT_DESKTOP: "KDE" }, kread, xfconf);
+		expect(plasma()).toBe(true);
+		const first = kreads;
+		expect(first).toBeGreaterThan(0);
+		// Nothing changed on disk: the last answer stands, and nothing is spawned.
+		theme = "breeze-dark";
+		expect(plasma()).toBe(true);
+		expect(kreads).toBe(first);
+		// plasmarc appears (a theme switch writes it): read again.
+		writeFileSync(join(config, "plasmarc"), "[Theme]\nname=breeze-dark\n");
+		expect(plasma()).toBe(false);
+		expect(kreads).toBeGreaterThan(first);
+		const second = kreads;
+		// A rewrite of kdeglobals with a new time: read again.
+		utimesSync(join(config, "kdeglobals"), 1, 1);
+		plasma();
+		expect(kreads).toBeGreaterThan(second);
+
+		const xfce = panelWatch({ ...home, XDG_CURRENT_DESKTOP: "XFCE" }, kread, xfconf);
+		expect(xfce()).toBe(false);
+		const asked = xreads;
+		expect(xfce()).toBe(false);
+		expect(xreads).toBe(asked);
+		utimesSync(join(channels, "xsettings.xml"), 2, 2);
+		xfce();
+		expect(xreads).toBeGreaterThan(asked);
+
+		// An empty answer (an unset key, or a read that timed out) is asked again after UNSET_KEEP_MS, files unchanged.
+		let clock = 0;
+		let empties = 0;
+
+		const empty = panelWatch(
+			{ ...home, XDG_CURRENT_DESKTOP: "XFCE" },
+			kread,
+			() => {
+				empties += 1;
+
+				return null;
+			},
+			() => clock,
+		);
+
+		empty();
+		const once = empties;
+		empty();
+		expect(empties).toBe(once);
+		clock = UNSET_KEEP_MS;
+		empty();
+		expect(empties).toBeGreaterThan(once);
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
 });

@@ -32,7 +32,8 @@ test("Settings picks the language; the whole window switches at once, and back",
 	await page.getByTestId("setting-language-es").click();
 	await expect(list).toHaveCount(0);
 	await expect(page.locator("html")).toHaveAttribute("lang", "es");
-	await expect(page.getByTestId("tab-settings")).toHaveText(inLanguage("es", "Settings"));
+	// The catalog loads before the switch: the moment the page says Spanish, its words are Spanish, not English.
+	expect(await page.getByTestId("tab-settings").textContent()).toBe(inLanguage("es", "Settings"));
 	await expect(page.getByTestId("setting-language-label")).toHaveText(inLanguage("es", "Language"));
 	await expect(page.getByTestId("settings-group-safety")).toHaveText(inLanguage("es", "Safety"));
 	await expect(page.getByTestId("setting-check-every").locator("option").first()).toHaveText(
@@ -55,8 +56,9 @@ test.describe("a desktop in German", () => {
 	test.use({ locale: "de-DE" });
 	test("follows the system language until a language is picked", async ({ page }) => {
 		await load(page);
+		// The list first shows in German, read without waiting: no English before the catalog is in.
+		expect(await page.getByTestId("tab-history").textContent()).toBe(inLanguage("de", "History"));
 		await expect(page.locator("html")).toHaveAttribute("lang", "de");
-		await expect(page.getByTestId("tab-history")).toHaveText(inLanguage("de", "History"));
 		await page.getByTestId("tab-settings").click();
 		await page.getByTestId("setting-language").click();
 		await page.getByTestId("setting-language-en").click();

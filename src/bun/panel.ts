@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 /** Reads one key of a KDE config file; null when it is unset or there is no kreadconfig. */
@@ -113,12 +113,19 @@ export function themeHasDark(env: Record<string, string | undefined>, theme: str
 	return roots.some((r) => existsSync(join(r, theme, "gtk-3.0", "gtk-dark.css")));
 }
 
+/** Reads one Xfce setting by channel and property; null when it is unset or there is no reader. */
+export type XfconfRead = (channel: string, property: string) => string | null;
+
 /**
  * Whether this desktop's panel is light, read from its own settings: Plasma's through kreadconfig, Xfce's through
  * xfconf-query and the GTK theme folders; every other desktop counts as dark.
  */
-export function panelIsLight(env: Record<string, string | undefined>): boolean {
-	if (lightPanel(env, kreadconfig)) {
+export function panelIsLight(
+	env: Record<string, string | undefined>,
+	kread: KdeRead = kreadconfig,
+	xfconf: XfconfRead = xfconfQuery,
+): boolean {
+	if (lightPanel(env, kread)) {
 		return true;
 	}
 
@@ -126,11 +133,99 @@ export function panelIsLight(env: Record<string, string | undefined>): boolean {
 		return false;
 	}
 
-	return xfceLightPanel(
-		xfconfQuery("xsettings", "/Net/ThemeName"),
-		xfconfQuery("xfce4-panel", "/panels/dark-mode"),
-		(t) => themeHasDark(env, t),
+	return xfceLightPanel(xfconf("xsettings", "/Net/ThemeName"), xfconf("xfce4-panel", "/panels/dark-mode"), (t) =>
+		themeHasDark(env, t),
 	);
+}
+
+/**
+ * Where a config file named by its path under the config home can live: the person's own (XDG_CONFIG_HOME, else
+ * ~/.config) and the system's (XDG_CONFIG_DIRS, else /etc/xdg), as both KConfig and xfconfd look them up.
+ */
+function configPlaces(env: Record<string, string | undefined>, names: Array<string>): Array<string> {
+	const home = env.XDG_CONFIG_HOME || join(env.HOME ?? "", ".config");
+	const dirs = (env.XDG_CONFIG_DIRS || "/etc/xdg").split(":").filter(Boolean);
+
+	return [home, ...dirs].flatMap((d) => names.map((n) => join(d, n)));
+}
+
+/** A fingerprint of files: each one's change time, size and inode, or a dash where it is missing. */
+function filesStamp(files: Array<string>): string {
+	return files
+		.map((f) => {
+			try {
+				const s = statSync(f);
+
+				return `${s.mtimeMs}:${s.size}:${s.ino}`;
+			} catch {
+				return "-";
+			}
+		})
+		.join("|");
+}
+
+/** How long an empty panel setting is believed before it is read again (an unset key, or a read that timed out). */
+export const UNSET_KEEP_MS = 10 * 60_000;
+
+/**
+ * The reader, remembering each answer for as long as the files it reads keep their stamp. A changed stamp drops every
+ * answer. An empty answer is kept only for UNSET_KEEP_MS: the reader cannot tell a key that is not set from a read that
+ * timed out, and a timeout must not keep the tray's tone wrong until a file happens to change.
+ */
+function memoByFiles<A extends Array<string>>(
+	files: Array<string>,
+	read: (...args: A) => string | null,
+	now: () => number = Date.now,
+): (...args: A) => string | null {
+	let seen = "";
+	let answers = new Map<string, { value: string | null; at: number }>();
+
+	return (...args: A) => {
+		const stamp = filesStamp(files);
+
+		if (stamp !== seen) {
+			seen = stamp;
+			answers = new Map();
+		}
+
+		const key = args.join("\0");
+		const kept = answers.get(key);
+
+		if (kept && (kept.value !== null || now() - kept.at < UNSET_KEEP_MS)) {
+			return kept.value;
+		}
+
+		const value = read(...args);
+		answers.set(key, { value, at: now() });
+
+		return value;
+	};
+}
+
+/**
+ * panelIsLight for a caller that asks every minute: kreadconfig and xfconf-query are spawned, blocking, only when a file
+ * they read changed since the last answer. Plasma's are plasmarc and kdeglobals; Xfce's are xfconfd's channel files,
+ * which it writes a few seconds after a change, so a flip there shows at the next ask after that. The GTK theme folders
+ * are checked at every ask, as they cost no spawn.
+ */
+export function panelWatch(
+	env: Record<string, string | undefined>,
+	kread: KdeRead = kreadconfig,
+	xfconf: XfconfRead = xfconfQuery,
+	now: () => number = Date.now,
+): () => boolean {
+	const kde = memoByFiles(configPlaces(env, ["plasmarc", "kdeglobals"]), kread, now);
+
+	const xfce = memoByFiles(
+		configPlaces(
+			env,
+			["xsettings.xml", "xfce4-panel.xml"].map((n) => join("xfce4/xfconf/xfce-perchannel-xml", n)),
+		),
+		xfconf,
+		now,
+	);
+
+	return () => panelIsLight(env, kde, xfce);
 }
 
 /** KWin's title-bar buttons, left and right, as kwinrc holds them; null where unset (kdeButtonLayout's defaults). */

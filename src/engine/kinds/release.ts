@@ -24,7 +24,7 @@ import { forgeRelease, forgeReleases, linksRelease, zsyncRelease } from "../forg
 import { isFailure, latestFromSource, pickAsset } from "../github";
 import type { Asset, Failure, Release } from "../github";
 import { expandHome } from "../paths";
-import { probeAppImageMeta, probeCommand, probeVersion } from "../probe";
+import { probeAppImageMeta, probeCommand, probeVersion, rememberedProbe } from "../probe";
 import type { ProbeResult } from "../probe";
 import { asRoot, installAside, SUDO_PASSWORD, sudoNeedsPassword } from "../run";
 import type { ProcessResult } from "../run";
@@ -102,7 +102,8 @@ function binMatcher(bin: string): (name: string) => boolean {
  * Reads the installed version: a command app by its check argv, else from the AppImage metadata when the table names
  * one, else by running the dest with its version args. A table with probe false never runs it: its version is the one
  * Upkeep recorded at install, while the file is still the one it wrote, and unknown otherwise. Only that table: for
- * one that asks, a program that exits with no version may be a broken install, never one to vouch for.
+ * one that asks, a program that exits with no version may be a broken install, never one to vouch for. With ctx.probed
+ * (a check's), a version read before is reused while the file is the same one and the answer under a day old.
  */
 export function probeInstalled(spec: AppSpec, ctx: KindCtx): Promise<ProbeResult> {
 	// A command app has no dest: its own check argv is what reads its version.
@@ -122,11 +123,19 @@ export function probeInstalled(spec: AppSpec, ctx: KindCtx): Promise<ProbeResult
 		return Promise.resolve(stamped ? { version: stamped } : { state: "unknown" });
 	}
 
-	if (spec.meta_path) {
-		return probeAppImageMeta(dest, spec.meta_path, { run: ctx.run });
+	const args = spec.version_args ?? ["--version"];
+	const metaPath = spec.meta_path;
+
+	const probe = () =>
+		metaPath ? probeAppImageMeta(dest, metaPath, { run: ctx.run }) : probeVersion(dest, args, { run: ctx.run });
+
+	if (!ctx.probed) {
+		return probe();
 	}
 
-	return probeVersion(dest, spec.version_args ?? ["--version"], { run: ctx.run });
+	const how = JSON.stringify(metaPath ? ["meta", metaPath] : ["args", ...args]);
+
+	return rememberedProbe(ctx.probed, spec.key, dest, how, (ctx.now?.() ?? new Date()).getTime(), probe);
 }
 
 /** Whether an app's releases can be listed: a file kind whose table names a repo, which a pre-release pick and Install another version both need. */
@@ -151,17 +160,6 @@ export function newestOf(list: Array<Release>): Release | null {
 }
 
 /**
- * The release list of a listable app on its forge, newest first, as a person picks a version from it. Only releases
- * with a file the table's pattern for this machine matches are kept: a file renamed years ago, or another product of
- * a monorepo, is never offered. A table with no pattern for this machine keeps none.
- */
-export async function listReleases(spec: AppSpec, ctx: KindCtx): Promise<Array<Release> | Failure> {
-	const list = await allReleases(spec, ctx);
-
-	return isFailure(list) ? list : fitting(list, spec, ctx);
-}
-
-/**
  * The newest releases of a listable app on its forge, whether or not they hold a file for this machine. Release notes
  * read this list: a release with no file for this machine still says what changed in the project.
  */
@@ -169,8 +167,12 @@ export function allReleases(spec: AppSpec, ctx: KindCtx): Promise<Array<Release>
 	return forgeReleases(spec.repo ?? "", spec.forge, releaseOpts(ctx));
 }
 
-/** The releases of list that hold a file matching the table's pattern for this machine. */
-function fitting(list: Array<Release>, spec: AppSpec, ctx: KindCtx): Array<Release> {
+/**
+ * The releases of an app's list a person can pick a version from: only those with a file the table's pattern for this
+ * machine matches, so a file renamed years ago, or another product of a monorepo, is never offered. A table with no
+ * pattern for this machine keeps none.
+ */
+export function fitting(list: Array<Release>, spec: AppSpec, ctx: Pick<KindCtx, "arch">): Array<Release> {
 	const pattern = assetFor(spec, ctx.arch);
 
 	return pattern === undefined ? [] : list.filter((r) => pickAsset(r, pattern) !== null);

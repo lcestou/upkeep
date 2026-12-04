@@ -200,7 +200,7 @@ async function setup(now = () => new Date()) {
 		return r ? Response.json(body(r)) : new Response("{}", { status: 404 });
 	};
 
-	const { run } = recordingRun(t.paths, (argv) =>
+	const { run, calls } = recordingRun(t.paths, (argv) =>
 		argv[0] === "gh"
 			? { code: 1, stdout: "", stderr: "", timedOut: false }
 			: ["flatpak", "snap", "apt-cache"].includes(argv[0] ?? "")
@@ -224,8 +224,30 @@ async function setup(now = () => new Date()) {
 	await engine.check();
 	const row = (key = "tool") => engine.snapshot().apps.find((a) => a.key === key);
 
-	return { engine, asked, row };
+	return { engine, asked, row, calls };
 }
+
+test("a check reuses the installed version it probed while the file is unchanged, for up to a day", async () => {
+	let clock = Date.parse("2026-12-01T00:00:00Z");
+	const { engine, row, calls } = await setup(() => new Date(clock));
+	const tool = join(t.paths.home, ".local/bin/tool");
+	const probes = () => calls.filter((c) => c.argv[0] === tool).length;
+	expect(probes()).toBe(1);
+
+	await engine.check();
+	expect(probes()).toBe(1);
+	expect(row()).toMatchObject({ installed: "1.1.0" });
+
+	// Updated elsewhere: a new file is probed again.
+	script(tool, 'echo "tool 1.0.10"');
+	await engine.check();
+	expect(probes()).toBe(2);
+	expect(row()).toMatchObject({ installed: "1.0.10" });
+
+	clock += 24 * 60 * 60 * 1000;
+	await engine.check();
+	expect(probes()).toBe(3);
+});
 
 test("a listable app follows stable releases until the person switches pre-releases on", async () => {
 	const { engine, asked, row } = await setup();
@@ -257,7 +279,9 @@ test("a switch changed during a check is checked again once the check is over", 
 });
 
 test("the release list is asked only when wanted, keeps what this table installs and is revalidated with its etag", async () => {
-	const { engine, asked } = await setup();
+	let clock = Date.parse("2026-12-01T00:00:00Z");
+	const { engine, asked } = await setup(() => new Date(clock));
+	const lists = () => asked.filter((a) => a.url.includes("per_page")).length;
 	expect(asked.some((a) => a.url.includes("per_page"))).toBe(false);
 	const first = await engine.versions("tool");
 	// No other product's release, no release from before the file was renamed, no draft.
@@ -273,9 +297,22 @@ test("the release list is asked only when wanted, keeps what this table installs
 		publishedAt: "2026-11-09T00:00:00Z",
 		prerelease: true,
 	});
-	const again = await engine.versions("tool");
-	expect(again.versions).toEqual(first.versions);
+	// Opened again within five minutes, the pane asks nothing; five minutes on, or after a check, it asks with the etag.
+	clock += 4 * 60_000;
+	expect((await engine.versions("tool")).versions).toEqual(first.versions);
+	expect(lists()).toBe(1);
+	clock += 60_000;
+	expect((await engine.versions("tool")).versions).toEqual(first.versions);
+	expect(lists()).toBe(2);
 	expect(asked.findLast((a) => a.url.includes("per_page"))?.etag).toBe(`"${START.map((x) => x.tag).join()}"`);
+	await engine.check();
+	const checked = lists();
+	await engine.versions("tool");
+	expect(lists()).toBe(checked + 1);
+	// A token saved or removed may change what GitHub shows, so the kept list goes.
+	expect(await engine.setToken(null)).toBe("ok");
+	await engine.versions("tool");
+	expect(lists()).toBe(checked + 2);
 	expect(await engine.versions("cmd")).toEqual({ versions: [], problem: MESSAGES.noApp("cmd") });
 });
 
@@ -555,7 +592,10 @@ test("the notes of every release skipped over come newest first, with the lines 
 	];
 	latestTag = "v1.3.0";
 	await engine.check();
+	// The check's own security look read the list: the pane takes it from there and asks nothing.
+	const lists = asked.filter((a) => a.url.includes("per_page")).length;
 	const span = await engine.releaseNotes("tool");
+	expect(asked.filter((a) => a.url.includes("per_page")).length).toBe(lists);
 	// The candidate is left out (the app follows stable releases), as is the repo's other product.
 	expect(span.releases.map((r) => r.version)).toEqual(["1.3.0", "1.2.0"]);
 	expect(span.releases[0]?.notes).toBe("## Breaking changes\n- The config file moved to ~/.config/tool/tool.toml.");
@@ -565,7 +605,9 @@ test("the notes of every release skipped over come newest first, with the lines 
 	]);
 	expect(span).toMatchObject({ older: 0, more: false });
 	// A list that holds none of them (the forge answered with nothing) shows nothing more than the latest's notes.
+	// The next check reads the list again.
 	listed = [];
+	await engine.check();
 	expect(await engine.releaseNotes("tool")).toEqual({ releases: [], breaking: [], older: 0, more: false });
 });
 
