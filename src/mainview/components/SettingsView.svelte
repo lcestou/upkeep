@@ -711,7 +711,6 @@
 				<span class="text" id="reader-model-label" data-testid="notes-reader-model-label">{READER.model}</span>
 				<input
 					class="token"
-					list="reader-models"
 					autocomplete="off"
 					spellcheck="false"
 					aria-labelledby="reader-model-label"
@@ -719,9 +718,17 @@
 					value={model.settings.notesReaderModel}
 					onchange={(e) => void set({ notesReaderModel: e.currentTarget.value })}
 				/>
-				<datalist id="reader-models">
-					{#each readerModels as m (m)}<option value={m}></option>{/each}
-				</datalist>
+				<!-- Every model Test found, one press each: a datalist offered only names matching what was already typed. -->
+				{#if readerModels.length > 0}<span class="buttons picks" role="group" aria-labelledby="reader-model-label">
+						{#each readerModels as m (m)}<button
+								type="button"
+								class="btn small mono"
+								aria-pressed={model.settings.notesReaderModel === m}
+								data-testid="notes-reader-pick"
+								data-model={m}
+								onclick={() => void set({ notesReaderModel: m })}>{m}</button
+							>{/each}
+					</span>{/if}
 			</div>
 			<div class="row stack">
 				{#if reader?.keyKept}
@@ -1377,6 +1384,19 @@
 		display: inline-flex;
 		gap: var(--s2);
 	}
+	/* Under the field, wrapping: a model's full name can be long. */
+	.picks {
+		flex-basis: 100%;
+		flex-wrap: wrap;
+	}
+	.picks .btn {
+		overflow-wrap: anywhere;
+		text-align: start;
+	}
+	.picks [aria-pressed="true"] {
+		border-color: var(--leaf);
+		color: var(--text);
+	}
 	.kept {
 		align-self: center;
 		font-size: var(--fs-12);
@@ -1585,8 +1605,15 @@
 		}
 		.row > select,
 		.row > :global(.pick),
-		.row > input:not([type="checkbox"]) {
+		.row > input:not([type="checkbox"]),
+		.row > .buttons:has(> input) {
 			flex: 1 0 100%;
+		}
+		/* A field with its button beside it (an address and Test) takes the width the button leaves; from zero, since a
+		   field's own width (about 20 characters) would push the button past the row. */
+		.row > .buttons > input {
+			flex: 1;
+			width: 0;
 		}
 		.seg button {
 			height: 44px;
