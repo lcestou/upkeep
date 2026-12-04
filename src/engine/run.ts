@@ -54,6 +54,12 @@ export type StartOpts = { stopMs?: number };
  */
 export type Run = ((argv: Array<string>, opts?: RunOpts) => Promise<ProcessResult>) & {
 	start?: (argv: Array<string>, opts?: StartOpts) => Started;
+	/**
+	 * Runs fn holding one of this runner's places, with a runner that takes none: a step that keeps a process up (an
+	 * AppImage mount) and runs more before it ends is counted once, and never waits for a place it holds itself.
+	 * A runner without places has none; fn then runs with the runner as it is.
+	 */
+	slot?: <T>(fn: (run: Run) => Promise<T>) => Promise<T>;
 };
 
 /** Child pids of every process under procRoot whose parent is pid. */

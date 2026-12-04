@@ -74,6 +74,7 @@ import type { Paths } from "./paths";
 import { canHoldSleep, holdSleep, LOCK_LINES, waitReason } from "./power";
 import { endGroup, killTree, runsAsRoot, stepName } from "./run";
 import type { Run, RunOpts } from "./run";
+import type { ProbeCache } from "./probe";
 import { earliestStart, isRunning } from "./running";
 import {
 	appendHistory,
@@ -1322,6 +1323,9 @@ export function createEngine(deps: EngineDeps): Engine {
 		}
 	}
 
+	/** Installed versions the checks probed, for the life of the engine; see rememberedProbe. */
+	const probeCache: ProbeCache = new Map();
+
 	/** Whether the last check found the network down; see offline(). */
 	let lastOffline = false;
 
@@ -1362,10 +1366,12 @@ export function createEngine(deps: EngineDeps): Engine {
 		const probeSlot = limiter(4);
 		const limitedFetch: FetchLike = (url, init) => fetchSlot(() => deps.fetch(url, init));
 
+		// A mount keeps its process up while it reads, so it holds a place from start to unmount (Run.slot).
 		const limitedRun: Run = Object.assign(
 			(argv: Array<string>, opts?: RunOpts) => probeSlot(() => deps.run(argv, opts)),
 			{
 				start: deps.run.start,
+				slot: <T>(fn: (run: Run) => Promise<T>) => probeSlot(() => fn(deps.run)),
 			},
 		);
 
@@ -1383,7 +1389,7 @@ export function createEngine(deps: EngineDeps): Engine {
 				let c: Checked | null;
 
 				try {
-					const ctx = kindCtx(spec.key, { fetch: limitedFetch, run: limitedRun });
+					const ctx = kindCtx(spec.key, { fetch: limitedFetch, run: limitedRun, probed: probeCache });
 					const eff = effective(spec, switches);
 					c = await checkOne(eff, ctx);
 

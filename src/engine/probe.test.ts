@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, renameSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { probeAppImageMeta, probeCommand, probeVersion, readProbe } from "./probe";
+import { PROBE_TRUST_MS, probeAppImageMeta, probeCommand, probeVersion, readProbe, rememberedProbe } from "./probe";
+import type { ProbeCache, ProbeResult } from "./probe";
+import type { Run } from "./run";
 import { ok, realRun, recordingRun, script, tempHome } from "./testkit";
 
 let t: ReturnType<typeof tempHome>;
@@ -180,4 +182,138 @@ test("a program that answers its version is run once, never in offscreen mode", 
 	const { run, calls } = recordingRun(t.paths, () => undefined);
 	expect(await probeVersion(s, ["--version"], { run })).toEqual({ version: "2.0.0" });
 	expect(calls).toHaveLength(1);
+});
+
+test("a probed version is reused while the file is the same and under a day old, and read again when either changes", async () => {
+	const file = script(join(t.dir, "tool"), 'echo "tool 1.0.0"');
+	const cache: ProbeCache = new Map();
+	let probes = 0;
+	let answer: ProbeResult = { version: "1.0.0" };
+
+	const probe = async () => {
+		probes += 1;
+
+		return answer;
+	};
+
+	const ask = (now: number, how = "args") => rememberedProbe(cache, "tool", file, how, now, probe);
+
+	expect(await ask(0)).toEqual({ version: "1.0.0" });
+	expect(await ask(1000)).toEqual({ version: "1.0.0" });
+	expect(probes).toBe(1);
+	// Asked another way (a table's version_args edited), the old answer does not count.
+	await ask(1000, "other");
+	expect(probes).toBe(2);
+	// A day after the probe it runs again, whatever the file.
+	await ask(1000 + PROBE_TRUST_MS);
+	expect(probes).toBe(3);
+	// A new file in its place, or the same one touched, runs it again.
+	answer = { version: "1.10.0" };
+	script(file, 'echo "tool 1.10.0"');
+	expect(await ask(1000 + PROBE_TRUST_MS)).toEqual({ version: "1.10.0" });
+	expect(probes).toBe(4);
+	utimesSync(file, 5, 5);
+	await ask(1000 + PROBE_TRUST_MS);
+	expect(probes).toBe(5);
+	// A link moved to another copy is another file.
+	const link = join(t.dir, "link");
+	const other = script(join(t.dir, "other"), 'echo "tool 1.1.0"');
+	symlinkSync(file, link);
+	await rememberedProbe(cache, "linked", link, "args", 0, probe);
+	await rememberedProbe(cache, "linked", link, "args", 0, probe);
+	expect(probes).toBe(6);
+	symlinkSync(other, `${link}.new`);
+	renameSync(`${link}.new`, link);
+	await rememberedProbe(cache, "linked", link, "args", 0, probe);
+	expect(probes).toBe(7);
+});
+
+test("a failed, broken or missing probe is never kept, and drops the version kept before it", async () => {
+	const file = script(join(t.dir, "tool"), "exit 0");
+	const cache: ProbeCache = new Map();
+	let probes = 0;
+	let answer: ProbeResult = { state: "broken", detail: "libx.so.6" };
+
+	const probe = async () => {
+		probes += 1;
+
+		return answer;
+	};
+
+	expect(await rememberedProbe(cache, "tool", file, "args", 0, probe)).toEqual(answer);
+	await rememberedProbe(cache, "tool", file, "args", 0, probe);
+	expect(probes).toBe(2);
+	answer = { state: "unknown" };
+	await rememberedProbe(cache, "tool", file, "args", 0, probe);
+	await rememberedProbe(cache, "tool", file, "args", 0, probe);
+	expect(probes).toBe(4);
+	answer = { version: "1.0.0" };
+	await rememberedProbe(cache, "tool", file, "args", 0, probe);
+	answer = { state: "absent" };
+	expect(await rememberedProbe(cache, "tool", join(t.dir, "gone"), "args", 0, probe)).toEqual({ state: "absent" });
+	expect(cache.has("tool")).toBe(false);
+	expect(await rememberedProbe(cache, "tool", join(t.dir, "gone"), "args", 0, probe)).toEqual({ state: "absent" });
+	expect(probes).toBe(7);
+});
+
+test("a file that changed while it was probed is not kept", async () => {
+	const file = script(join(t.dir, "tool"), 'echo "tool 1.0.0"');
+	const cache: ProbeCache = new Map();
+	let probes = 0;
+
+	const probe = async () => {
+		probes += 1;
+		script(file, `echo "tool 1.${probes}.0 replaced"`);
+
+		return { version: "1.0.0" };
+	};
+
+	await rememberedProbe(cache, "tool", file, "args", 0, probe);
+	await rememberedProbe(cache, "tool", file, "args", 0, probe);
+	expect(probes).toBe(2);
+});
+
+test("a mount holds one of the runner's places from start to unmount, and its unmount takes no second place", async () => {
+	const mnt = join(t.dir, "m5");
+	mkdirSync(mnt, { recursive: true });
+	writeFileSync(join(mnt, "app.desktop"), "X-AppImage-Version=4.0.0\n");
+	const img = script(join(t.dir, "img5"), "exit 0");
+	let holding = false;
+	const order: Array<string> = [];
+
+	const inner: Run = Object.assign(
+		async (argv: Array<string>) => {
+			order.push(`${holding ? "held" : "free"} ${argv[0]}`);
+
+			return ok();
+		},
+		{
+			start: () => {
+				order.push(`${holding ? "held" : "free"} mount`);
+
+				return { output: () => `${mnt}\n`, stop: async () => void order.push(`${holding ? "held" : "free"} stop`) };
+			},
+		},
+	);
+
+	const outer: Run = Object.assign(
+		async () => {
+			throw new Error("the unmount took another place");
+		},
+		{
+			slot: async <T>(fn: (run: Run) => Promise<T>) => {
+				holding = true;
+
+				try {
+					return await fn(inner);
+				} finally {
+					holding = false;
+				}
+			},
+		},
+	);
+
+	expect(await probeAppImageMeta(img, "app.desktop", { run: outer })).toEqual({ version: "4.0.0" });
+	expect(order).toEqual(["held mount", "held stop", "held fusermount"]);
+	expect(await probeAppImageMeta(join(t.dir, "none"), "app.desktop", { run: outer })).toEqual({ state: "absent" });
 });

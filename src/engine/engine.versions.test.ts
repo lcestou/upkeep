@@ -200,7 +200,7 @@ async function setup(now = () => new Date()) {
 		return r ? Response.json(body(r)) : new Response("{}", { status: 404 });
 	};
 
-	const { run } = recordingRun(t.paths, (argv) =>
+	const { run, calls } = recordingRun(t.paths, (argv) =>
 		argv[0] === "gh"
 			? { code: 1, stdout: "", stderr: "", timedOut: false }
 			: ["flatpak", "snap", "apt-cache"].includes(argv[0] ?? "")
@@ -224,8 +224,30 @@ async function setup(now = () => new Date()) {
 	await engine.check();
 	const row = (key = "tool") => engine.snapshot().apps.find((a) => a.key === key);
 
-	return { engine, asked, row };
+	return { engine, asked, row, calls };
 }
+
+test("a check reuses the installed version it probed while the file is unchanged, for up to a day", async () => {
+	let clock = Date.parse("2026-12-01T00:00:00Z");
+	const { engine, row, calls } = await setup(() => new Date(clock));
+	const tool = join(t.paths.home, ".local/bin/tool");
+	const probes = () => calls.filter((c) => c.argv[0] === tool).length;
+	expect(probes()).toBe(1);
+
+	await engine.check();
+	expect(probes()).toBe(1);
+	expect(row()).toMatchObject({ installed: "1.1.0" });
+
+	// Updated elsewhere: a new file is probed again.
+	script(tool, 'echo "tool 1.0.10"');
+	await engine.check();
+	expect(probes()).toBe(2);
+	expect(row()).toMatchObject({ installed: "1.0.10" });
+
+	clock += 24 * 60 * 60 * 1000;
+	await engine.check();
+	expect(probes()).toBe(3);
+});
 
 test("a listable app follows stable releases until the person switches pre-releases on", async () => {
 	const { engine, asked, row } = await setup();

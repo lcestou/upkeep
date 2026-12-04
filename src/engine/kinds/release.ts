@@ -24,7 +24,7 @@ import { forgeRelease, forgeReleases, linksRelease, zsyncRelease } from "../forg
 import { isFailure, latestFromSource, pickAsset } from "../github";
 import type { Asset, Failure, Release } from "../github";
 import { expandHome } from "../paths";
-import { probeAppImageMeta, probeCommand, probeVersion } from "../probe";
+import { probeAppImageMeta, probeCommand, probeVersion, rememberedProbe } from "../probe";
 import type { ProbeResult } from "../probe";
 import { asRoot, installAside, SUDO_PASSWORD, sudoNeedsPassword } from "../run";
 import type { ProcessResult } from "../run";
@@ -102,7 +102,8 @@ function binMatcher(bin: string): (name: string) => boolean {
  * Reads the installed version: a command app by its check argv, else from the AppImage metadata when the table names
  * one, else by running the dest with its version args. A table with probe false never runs it: its version is the one
  * Upkeep recorded at install, while the file is still the one it wrote, and unknown otherwise. Only that table: for
- * one that asks, a program that exits with no version may be a broken install, never one to vouch for.
+ * one that asks, a program that exits with no version may be a broken install, never one to vouch for. With ctx.probed
+ * (a check's), a version read before is reused while the file is the same one and the answer under a day old.
  */
 export function probeInstalled(spec: AppSpec, ctx: KindCtx): Promise<ProbeResult> {
 	// A command app has no dest: its own check argv is what reads its version.
@@ -122,11 +123,19 @@ export function probeInstalled(spec: AppSpec, ctx: KindCtx): Promise<ProbeResult
 		return Promise.resolve(stamped ? { version: stamped } : { state: "unknown" });
 	}
 
-	if (spec.meta_path) {
-		return probeAppImageMeta(dest, spec.meta_path, { run: ctx.run });
+	const args = spec.version_args ?? ["--version"];
+	const metaPath = spec.meta_path;
+
+	const probe = () =>
+		metaPath ? probeAppImageMeta(dest, metaPath, { run: ctx.run }) : probeVersion(dest, args, { run: ctx.run });
+
+	if (!ctx.probed) {
+		return probe();
 	}
 
-	return probeVersion(dest, spec.version_args ?? ["--version"], { run: ctx.run });
+	const how = JSON.stringify(metaPath ? ["meta", metaPath] : ["args", ...args]);
+
+	return rememberedProbe(ctx.probed, spec.key, dest, how, (ctx.now?.() ?? new Date()).getTime(), probe);
 }
 
 /** Whether an app's releases can be listed: a file kind whose table names a repo, which a pre-release pick and Install another version both need. */

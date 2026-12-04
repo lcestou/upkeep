@@ -1,6 +1,6 @@
 import { MESSAGES } from "../shared/messages";
 import { jsonVersion } from "./github";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import type { Run } from "./run";
 import { extractVersion } from "./version";
@@ -8,6 +8,64 @@ import { extractVersion } from "./version";
 export type ProbeResult = { version: string } | { state: "absent" | "broken" | "unknown"; detail?: string };
 
 export type ProbeOpts = { run: Run; timeoutMs?: number };
+
+/**
+ * How long a probed version is trusted while the file it came from is unchanged. A library the program loads can break
+ * (or a missing one come back) under the same file, which only running it shows: a day bounds how long a check misses that.
+ */
+export const PROBE_TRUST_MS = 24 * 60 * 60 * 1000;
+
+/** A version a probe read, with the identity of the file it ran and when. */
+type Probed = { id: string; version: string; at: number };
+
+/** Versions probes read, by app key, kept for the life of the process. Only rememberedProbe reads and writes it. */
+export type ProbeCache = Map<string, Probed>;
+
+/**
+ * The identity of the file a probe runs, with how it is asked: its real path, inode, size and change time. A symlink
+ * is followed, so a link moved to a new copy is a new identity. Null when the file cannot be read.
+ */
+function probeId(file: string, how: string): string | null {
+	try {
+		const real = realpathSync(file);
+		const st = statSync(real);
+
+		return JSON.stringify([real, st.ino, st.size, st.mtimeMs, how]);
+	} catch {
+		return null;
+	}
+}
+
+/**
+ * The version probe reads for key's file, from the cache while that file (and how it is asked, how) is unchanged and
+ * the answer is younger than PROBE_TRUST_MS. Only a version is kept: a failed probe, a broken one or a missing file runs
+ * again every time. A file that changed while the probe ran is not kept either, since the answer may be the old file's.
+ */
+export async function rememberedProbe(
+	cache: ProbeCache,
+	key: string,
+	file: string,
+	how: string,
+	now: number,
+	probe: () => Promise<ProbeResult>,
+): Promise<ProbeResult> {
+	const id = probeId(file, how);
+	const kept = cache.get(key);
+
+	if (id !== null && kept?.id === id && now - kept.at < PROBE_TRUST_MS) {
+		return { version: kept.version };
+	}
+
+	const read = await probe();
+
+	if ("version" in read && id !== null && probeId(file, how) === id) {
+		cache.set(key, { id, version: read.version, at: now });
+	} else {
+		cache.delete(key);
+	}
+
+	return read;
+}
 
 // An AppImage built on the FUSE 2 runtime cannot start without libfuse2, which newer distributions leave out.
 const BROKEN =
@@ -90,11 +148,19 @@ export type MetaOpts = ProbeOpts & { pollMs?: number; polls?: number; stopMs?: n
  * A .desktop path reads X-AppImage-Version, a .json path its "version" key, anything else the first metainfo
  * `<release>` element's version, whichever attribute comes first (Zeal writes `date` before `version`).
  */
-export async function probeAppImageMeta(file: string, metaPath: string, opts: MetaOpts): Promise<ProbeResult> {
+export function probeAppImageMeta(file: string, metaPath: string, opts: MetaOpts): Promise<ProbeResult> {
 	if (!existsSync(file)) {
-		return { state: "absent" };
+		return Promise.resolve({ state: "absent" });
 	}
 
+	// A mount holds one of the runner's places from start to unmount, so a check never has more up than it runs probes.
+	return opts.run.slot
+		? opts.run.slot((run) => readMounted(file, metaPath, { ...opts, run }))
+		: readMounted(file, metaPath, opts);
+}
+
+/** probeAppImageMeta's mount, read and unmount, for a file that is there. The unmount runs whatever the read found. */
+async function readMounted(file: string, metaPath: string, opts: MetaOpts): Promise<ProbeResult> {
 	const proc = opts.run.start?.([file, "--appimage-mount"], { stopMs: opts.stopMs });
 	let mountDir = "";
 
