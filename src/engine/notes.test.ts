@@ -136,6 +136,7 @@ test("an app with no release list (a source build) has its newest release's note
 		"\n## What's new\n- **Breaking:** the --old flag is gone.\n- Faster start.\n",
 		"2026-12-04T10:00:00Z",
 	);
+
 	expect(span.releases).toEqual([
 		{
 			version: "0.2.26",

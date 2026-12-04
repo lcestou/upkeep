@@ -13,7 +13,14 @@ export type Block =
 
 const TAG = /<\/?[a-zA-Z][^>]*>/g;
 
-const NAMED: Record<string, string> = { nbsp: " ", lt: "<", gt: ">", quot: '"', apos: "'", amp: "&" };
+const NAMED = new Map([
+	["nbsp", " "],
+	["lt", "<"],
+	["gt", ">"],
+	["quot", '"'],
+	["apos", "'"],
+	["amp", "&"],
+]);
 
 /**
  * Turns HTML character references into their characters (a body's "&nbsp;" spacer, "&amp;" in a name), after the tags
@@ -23,12 +30,12 @@ const NAMED: Record<string, string> = { nbsp: " ", lt: "<", gt: ">", quot: '"', 
 export function decodeEntities(text: string): string {
 	return text.replaceAll(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, ref: string) => {
 		if (!ref.startsWith("#")) {
-			return NAMED[ref.toLowerCase()] ?? whole;
+			return NAMED.get(ref.toLowerCase()) ?? whole;
 		}
 
 		const code = ref[1] === "x" || ref[1] === "X" ? Number.parseInt(ref.slice(2), 16) : Number(ref.slice(1));
 
-		return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : whole;
+		return code > 0 && code <= 0x10_ff_ff ? String.fromCodePoint(code) : whole;
 	});
 }
 
