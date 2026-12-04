@@ -14,7 +14,7 @@ import {
 	symlinkSync,
 	writeFileSync,
 } from "node:fs";
-import { copyFile, cp } from "node:fs/promises";
+import { copyFile, cp, lstat, open, readdir, readlink } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { MESSAGES } from "../shared/messages";
 import type { AppSpec, RestorePoint } from "../shared/types";
@@ -426,17 +426,49 @@ function configPathProblem(p: string, paths: Paths): string | null {
 	return null;
 }
 
+/** Bytes compared per read in sameFile: big enough to be quick, small enough to never hold a whole profile. */
+const COMPARE_CHUNK = 1 << 20;
+
+/**
+ * Whether two regular files of the same size hold the same bytes, read a chunk at a time from both: a settings file can
+ * run to CONFIG_CAP (200 MB), and neither is held whole nor read on the main thread in one go.
+ */
+async function sameFile(a: string, b: string, size: number): Promise<boolean> {
+	const [fa, fb] = await Promise.all([open(a, "r"), open(b, "r")]);
+
+	try {
+		const ba = Buffer.alloc(Math.min(COMPARE_CHUNK, size));
+		const bb = Buffer.alloc(ba.length);
+
+		for (let at = 0; at < size; at += ba.length) {
+			// oxlint-disable-next-line no-await-in-loop -- one chunk of each file at a time, in order
+			const [ra, rb] = await Promise.all([fa.read(ba, 0, ba.length, at), fb.read(bb, 0, bb.length, at)]);
+
+			if (ra.bytesRead !== rb.bytesRead || !ba.subarray(0, ra.bytesRead).equals(bb.subarray(0, rb.bytesRead))) {
+				return false;
+			}
+
+			if (ra.bytesRead === 0) {
+				break;
+			}
+		}
+
+		return true;
+	} finally {
+		await Promise.all([fa.close(), fb.close()]);
+	}
+}
+
 /** Whether the trees at a and b hold the same names, links and bytes. Links are compared, never followed. */
-function sameTree(a: string, b: string): boolean {
-	const sa = lstatSync(a, { throwIfNoEntry: false });
-	const sb = lstatSync(b, { throwIfNoEntry: false });
+async function sameTree(a: string, b: string): Promise<boolean> {
+	const [sa, sb] = await Promise.all([lstat(a).catch(() => null), lstat(b).catch(() => null)]);
 
 	if (!sa || !sb) {
 		return false;
 	}
 
 	if (sa.isSymbolicLink() || sb.isSymbolicLink()) {
-		return sa.isSymbolicLink() && sb.isSymbolicLink() && readlinkSync(a) === readlinkSync(b);
+		return sa.isSymbolicLink() && sb.isSymbolicLink() && (await readlink(a)) === (await readlink(b));
 	}
 
 	if (sa.isDirectory() !== sb.isDirectory()) {
@@ -444,13 +476,23 @@ function sameTree(a: string, b: string): boolean {
 	}
 
 	if (sa.isDirectory()) {
-		const na = readdirSync(a).toSorted();
-		const nb = readdirSync(b).toSorted();
+		const [na, nb] = (await Promise.all([readdir(a), readdir(b)])).map((l) => l.toSorted());
 
-		return na.length === nb.length && na.every((n, i) => n === nb[i] && sameTree(join(a, n), join(b, n)));
+		if (!na || !nb || na.length !== nb.length || na.some((n, i) => n !== nb[i])) {
+			return false;
+		}
+
+		for (const n of na) {
+			// oxlint-disable-next-line no-await-in-loop -- stops at the first difference
+			if (!(await sameTree(join(a, n), join(b, n)))) {
+				return false;
+			}
+		}
+
+		return true;
 	}
 
-	return sa.isFile() && sb.isFile() && sa.size === sb.size && readFileSync(a).equals(readFileSync(b));
+	return sa.isFile() && sb.isFile() && sa.size === sb.size && sameFile(a, b, sa.size);
 }
 
 /**
@@ -563,7 +605,8 @@ export async function putConfigBack(
 				}
 			}
 
-			if (sameTree(src, c.path)) {
+			// oxlint-disable-next-line no-await-in-loop -- each path is put back in turn, as the copy after it is
+			if (await sameTree(src, c.path)) {
 				continue;
 			}
 

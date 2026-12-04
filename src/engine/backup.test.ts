@@ -417,6 +417,22 @@ test("a rollback that passes no settings, or a table that dropped a path, leaves
 	expect(readFileSync(join(t.paths.home, ".toolrc"), "utf8")).toBe("rc v2");
 });
 
+test("settings bigger than one compare chunk that differ only in their last byte are put back, then left alone", async () => {
+	const big = "a".repeat(2_500_000);
+	settings(`${big}1`);
+	await takePoint(t.paths, WITH_CONFIG, "1.0", { command: ["true"] }, "x");
+	const point = join(t.paths.data, "backups/tool/1.0");
+	const saved = JSON.parse(readFileSync(join(point, "meta.json"), "utf8")).config;
+	// Same size, one byte apart past the first chunk.
+	settings(`${big}2`);
+	await putConfigBack(point, saved, t.paths, "tool", NAMED, "2026-11-01T00:00:00.000Z");
+	expect(readFileSync(join(t.paths.home, ".config/tool/settings.json"), "utf8").at(-1)).toBe("1");
+	expect(asides("tool")).toHaveLength(1);
+	// Now the same bytes: nothing moves.
+	await putConfigBack(point, saved, t.paths, "tool", NAMED, "2026-11-02T00:00:00.000Z");
+	expect(asides("tool")).toHaveLength(1);
+});
+
 test("a second put-back changes nothing and keeps the first one's aside; asides are pruned to three, oldest first", async () => {
 	settings("v1");
 	await takePoint(t.paths, WITH_CONFIG, "1.0", { command: ["true"] }, "x");
