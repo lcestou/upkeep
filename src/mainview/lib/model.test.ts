@@ -1,5 +1,5 @@
 import { describe, expect, jest, test } from "bun:test";
-import type { AppState, Snapshot } from "../../shared/types";
+import type { AppState, EngineEvent, Snapshot } from "../../shared/types";
 import { createFixture } from "./fixture";
 
 // Imported after the plugin is registered, so the runes compile.
@@ -414,6 +414,42 @@ describe("engine events", () => {
 		// The token's hint and the notice address follow a change made in a browser tab or by an import.
 		expect(m.token).toEqual({ hint: "abcd", refused: "gh" });
 		expect(m.webhook).toBe("https://hooks.example.org/…");
+	});
+
+	test("an event that comes while the window loads is not written over by an older snapshot", async () => {
+		const fixture = createFixture({ speed: 40 });
+		let handler: ((e: EngineEvent) => void) | undefined;
+		let snapshots = 0;
+
+		const m = new Model({
+			...fixture,
+			onEvent: (h) => {
+				handler = h;
+
+				return fixture.onEvent(h);
+			},
+			request: async (name, params) => {
+				const r = await fixture.request(name, params);
+
+				if (name === "snapshot") {
+					snapshots++;
+				}
+
+				// The first snapshot is already on its way; fd starts working before the window has shown it.
+				if (name === "chrome") {
+					const fd = (await fixture.request("snapshot", {})).apps.find((a) => a.key === "fd");
+
+					if (fd) {
+						handler?.({ type: "app", app: { ...fd, status: "working" } });
+					}
+				}
+
+				return r;
+			},
+		});
+
+		await m.start();
+		expect(snapshots).toBe(2);
 	});
 
 	test("a history event reloads History only while it is showing", async () => {

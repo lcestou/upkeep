@@ -958,6 +958,24 @@ const HISTORY_CHUNK = 64 * 1024;
  */
 export function readHistory(paths: Paths, limit: number): Array<HistoryRow> {
 	const want = Math.max(0, limit);
+
+	// The whole file in one read: chunks joined from the end would copy it again at every step.
+	if (want === Infinity) {
+		let text: string;
+
+		try {
+			text = readFileSync(historyFile(paths), "utf8");
+		} catch {
+			return [];
+		}
+
+		return text
+			.split("\n")
+			.toReversed()
+			.map(historyRow)
+			.filter((r) => r !== null);
+	}
+
 	let fd: number;
 
 	try {

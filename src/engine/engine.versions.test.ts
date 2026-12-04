@@ -309,6 +309,10 @@ test("the release list is asked only when wanted, keeps what this table installs
 	const checked = lists();
 	await engine.versions("tool");
 	expect(lists()).toBe(checked + 1);
+	// A token saved or removed may change what GitHub shows, so the kept list goes.
+	expect(await engine.setToken(null)).toBe("ok");
+	await engine.versions("tool");
+	expect(lists()).toBe(checked + 2);
 	expect(await engine.versions("cmd")).toEqual({ versions: [], problem: MESSAGES.noApp("cmd") });
 });
 

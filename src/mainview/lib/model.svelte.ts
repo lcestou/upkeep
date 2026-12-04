@@ -369,9 +369,15 @@ export class Model {
 			return;
 		}
 
-		this.#off = bridge.onEvent((e) => this.apply(e));
+		let heard = 0;
+		this.#off = bridge.onEvent((e) => {
+			heard++;
+			this.apply(e);
+		});
+		// Events that come before the list loads are written over by the snapshot, which may be older than they are.
+		const before = heard;
 
-		const [snap, chrome, extras, languages, self, whenDone, away] = await Promise.all([
+		const [first, chrome, extras, languages, self, whenDone, away] = await Promise.all([
 			bridge.request("snapshot", {}),
 			this.send("chrome", {}),
 			this.send("extras", {}),
@@ -397,8 +403,10 @@ export class Model {
 			this.extras = extras;
 		}
 
-		// The list appears in its language: the catalog loads before `loaded` turns true.
-		await followSetting(snap.settings.language, this.desktopLanguages);
+		// The list appears in its language: the catalog loads before `loaded` turns true. When events came meanwhile, a
+		// fresh snapshot holds them.
+		await followSetting(first.settings.language, this.desktopLanguages);
+		const snap = heard === before ? first : await bridge.request("snapshot", {});
 		this.load(snap, away ?? []);
 
 		if (!this.inBrowser) {

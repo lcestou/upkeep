@@ -79,6 +79,9 @@ let sized: ResizeObserver | null = null;
 /** One observer for every line's words (a language switch or a chip's text changes them in place, box unchanged). */
 let worded: MutationObserver | null = null;
 
+/** What the words observer watches in a line: its text, wherever it changes. */
+const WORDS: MutationObserverInit = { childList: true, subtree: true, characterData: true };
+
 /** The name line a changed node sits in, or null for a change outside every line. */
 function lineOf(target: Node): HTMLElement | null {
 	for (let at: Node | null = target; at; at = at.parentNode) {
@@ -98,11 +101,16 @@ export const fitLine: Attachment<HTMLElement> = (node) => {
 	});
 	lines.add(node);
 	sized.observe(node);
-	worded.observe(node, { childList: true, subtree: true, characterData: true });
+	worded.observe(node, WORDS);
 
 	return () => {
 		lines.delete(node);
 		sized?.unobserve(node);
-		// A MutationObserver cannot drop one node; changes in a line that left `lines` are ignored.
+		// A MutationObserver cannot drop one node and would keep a removed row alive: it starts over on the lines left.
+		worded?.disconnect();
+
+		for (const line of lines) {
+			worded?.observe(line, WORDS);
+		}
 	};
 };

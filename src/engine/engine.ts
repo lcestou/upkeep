@@ -2978,6 +2978,8 @@ export function createEngine(deps: EngineDeps): Engine {
 			tokenFallback = null;
 			rate = null;
 			ghKept = null;
+			// A list read with the old token (or none) may lack what the new one can see: read again at the next open.
+			releaseMemory.clear();
 			emitMeta();
 
 			return "ok";
