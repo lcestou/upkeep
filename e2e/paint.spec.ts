@@ -262,3 +262,32 @@ test("a pane whose content keeps growing reads its height once a frame, and stil
 	expect(seen?.more).toBe(true);
 	expect(seen?.reads).toBeLessThan(30);
 });
+
+test("the checking dots and version skeletons change a few times a cycle, not every frame", async ({ page }) => {
+	await load(page, "fixture=checking", { wait: "sentence" });
+	const dot = page.locator(".glyph.pulse").first();
+	const skeleton = page.locator(".skeleton").first();
+	await expect(dot).toBeVisible();
+	await expect(skeleton).toBeVisible();
+	expect(await dot.evaluate((el) => getComputedStyle(el).animationTimingFunction)).toBe("steps(4)");
+	expect(await skeleton.evaluate((el) => getComputedStyle(el).animationTimingFunction)).toBe("steps(6)");
+
+	// The dot over one whole cycle, sampled every frame: eight looks at most (the low point 0.85 among them).
+	const looks = await dot.evaluate(async (el) => {
+		const seen = new Set<string>();
+		const end = performance.now() + 1300;
+
+		while (performance.now() < end) {
+			seen.add(getComputedStyle(el).opacity);
+
+			await new Promise((r) => {
+				requestAnimationFrame(r);
+			});
+		}
+
+		return [...seen];
+	});
+
+	expect(looks.length).toBeLessThanOrEqual(8);
+	expect(looks).toContain("0.85");
+});
