@@ -298,7 +298,8 @@ export async function compareRefs(
 	const last = compared.get(key);
 
 	if (last?.base === base && last.head === head) {
-		return { ...last.result, commits: [...last.result.commits] };
+		// Copies down to each commit, so a caller that changes its answer never changes the one kept.
+		return { ...last.result, commits: last.result.commits.map((c) => ({ ...c })) };
 	}
 
 	const r = await askCompare(repo, base, head, opts);
