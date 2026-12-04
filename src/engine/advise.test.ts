@@ -329,7 +329,7 @@ test("a lookup that never answers counts as outside after the limit", async () =
 });
 
 test("Test lists a server's model names, and says why when it cannot", async () => {
-	const listed = server(() => Response.json({ data: [{ id: "a" }, { id: 2 }, "b", { id: "c" }] }));
+	const listed = server(() => Response.json({ data: [{ id: "a" }, { id: 2 }, "b", { id: "c" }, { id: "a" }] }));
 	expect(await listModels("http://127.0.0.1:1/v1/", "k", listed.fetch)).toEqual({ models: ["a", "c"] });
 	expect(listed.sent[0]?.url).toBe("http://127.0.0.1:1/v1/models");
 	expect(listed.sent[0]?.init?.redirect).toBe("error");
