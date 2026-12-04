@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- An app's pane now says what the notes reader did: a grey line when the model read the notes and flagged nothing (never "safe"), or when it did not answer, instead of showing nothing either way.
 - Checks and the panes are quicker. A check runs an app's program (or mounts its AppImage) to read its version only when the file changed or a day has passed, and never mounts more than four AppImages at once. Opening Other versions or the release notes again within five minutes, or right after a check found the update, reads nothing more from GitHub, and the gh sign-in is not asked for on every open. History reads only the end of its file.
 - Upkeep starts sooner: registering the tray icon and finishing its own last update now happen at the same time. Opening Upkeep in a phone browser downloads under a third as much, since the page's script and styles are sent gzipped. On KDE Plasma and Xfce the once-a-minute look at the panel colour no longer starts any program unless the colour settings changed, and resizing the window no longer copies every app row at each step.
 - The window opens faster: it loads the strings of the language it shows instead of all ten, which cuts its main script from 806 KB to 324 KB. The list stays still and scrolls more smoothly: a check no longer measures every row at each app's change, rows fit their name lines in one pass, scrolling and a pouring log measure once a frame, and the checking dots repaint a few times a second instead of every frame.

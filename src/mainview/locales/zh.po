@@ -3836,3 +3836,13 @@ msgstr "{0} {1} 是为 CUDA {2} 构建的，需要 NVIDIA 驱动 {3} 或更高�
 #: src/mainview/lib/engine-text.ts
 msgid "{0} {1} is built for AMD's ROCm, and this computer has no ROCm graphics driver, so nothing was installed. Set up ROCm first, or point the table's asset pattern at a build without ROCm, then update {2} again."
 msgstr "{0} {1} 是为 AMD 的 ROCm 构建的，而此电脑没有 ROCm 显卡驱动，因此未安装任何内容。请先安装 ROCm，或将表中的 asset 模式指向不含 ROCm 的版本，然后再次更新 {2}。"
+
+#. 0: model
+#: src/mainview/lib/copy.ts
+msgid "{0} flagged nothing in these notes. That does not mean nothing changed."
+msgstr "{0} 在这些说明中没有标出任何内容。这并不表示没有任何改动。"
+
+#. 0: model
+#: src/mainview/lib/copy.ts
+msgid "{0} did not answer. The log says why."
+msgstr "{0} 没有回应。原因见日志。"

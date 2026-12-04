@@ -2120,6 +2120,13 @@ export const readerHeading = (model: string) => `May need action (read by ${mode
 /** While the model reads. */
 export const readerWaiting = (model: string) => `Asking ${model}…`;
 
+/** When the model read the notes and none of its lines passed: said plainly, and never as "safe". */
+export const readerNothing = (model: string) =>
+	`${model} flagged nothing in these notes. That does not mean nothing changed.`;
+
+/** When the model gave no usable answer; the log line says what happened. */
+export const readerFailed = (model: string) => `${model} did not answer. The log says why.`;
+
 /** When the model read fewer releases than the span holds. */
 export const readerReadOf = (read: number, of: number) => `Read the newest ${read} of ${of} releases.`;
 

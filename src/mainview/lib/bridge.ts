@@ -131,7 +131,7 @@ export async function getBridge(): Promise<Bridge | SigninReason> {
 			webhook: query.get("webhook") === "import" ? "import" : undefined,
 			quiet: query.get("quiet") === "cut" ? "cut" : query.get("quiet") === "root" ? "root" : undefined,
 			notes: query.get("notes") === "long" ? "long" : undefined,
-			reader: query.get("reader") === "on" ? "on" : query.get("reader") === "fail" ? "fail" : undefined,
+			reader: (["on", "none", "fail"] as const).find((r) => r === query.get("reader")),
 			power: query.get("power") === "no" ? "no" : undefined,
 			browser: query.get("browser") === "on" ? true : undefined,
 			browserPort: BROWSER_PORTS.find((v) => v === query.get("browserport")),
