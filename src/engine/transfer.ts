@@ -16,7 +16,15 @@ import { packageInstall } from "./kinds/package";
 import { ensureManifest, isRecord, loadManifest, parseManifest } from "./manifest";
 import { removeMenuFiles } from "./menu";
 import type { Paths } from "./paths";
-import { clampSettings, loadState, readWebhook, updateState, withStateLock, writeWebhook } from "./store";
+import {
+	clampSettings,
+	loadState,
+	mergeSettings,
+	readWebhook,
+	updateState,
+	withStateLock,
+	writeWebhook,
+} from "./store";
 import { writeAtomic } from "./atomic";
 import { addressProblem, maskAddress } from "./webhook";
 
@@ -251,7 +259,15 @@ function sameness(spec: AppSpec): string {
 	return JSON.stringify(Object.entries(rest).toSorted(([a], [b]) => a.localeCompare(b)));
 }
 
-const SETTING_SWITCHES = ["notify", "checkAtLogin", "selfAuto", "upkeepCommand", "waitExceptSecurity"] as const;
+const SETTING_SWITCHES = [
+	"notify",
+	"checkAtLogin",
+	"selfAuto",
+	"upkeepCommand",
+	"waitExceptSecurity",
+	"notesReader",
+] as const;
+
 const PROTECTIONS = ["waitUnmetered"] as const satisfies ReadonlyArray<ImportProtection>;
 
 /** Each protection the import would turn off that is on here, judged on the values as they would land. */
@@ -269,7 +285,7 @@ const EXTRA_SWITCHES = ["system", "systemInstall", "snapshotBeforeSystem", "clea
  * Each setting and extra the import would turn on that is off on this machine, judged on the values as they would
  * land (through the same clamps), so a value the clamp throws away never counts. Turning something off, or changing
  * a neutral choice (language, frame, hardware acceleration, check interval, restore points to keep), is not listed:
- * it starts nothing.
+ * it starts nothing. The notes reader on here and sent to another address counts as turned on.
  */
 function switchesOn(
 	paths: Paths,
@@ -279,7 +295,12 @@ function switchesOn(
 	const now = loadState(paths).settings;
 	// SAFETY: clampSettings reads every field by its own checks; a wrong value takes its default.
 	const next = clampSettings({ ...now, ...(settings as Partial<Settings>) });
-	const on: Array<ImportSwitch> = SETTING_SWITCHES.filter((k) => next[k] && !now[k]);
+
+	// The notes reader already on but sent to another server counts as turned on: notes would go somewhere new.
+	const moved = (k: (typeof SETTING_SWITCHES)[number]) =>
+		k === "notesReader" && next.notesReaderAddress !== now.notesReaderAddress;
+
+	const on: Array<ImportSwitch> = SETTING_SWITCHES.filter((k) => next[k] && (!now[k] || moved(k)));
 
 	if (extras === null) {
 		return on;
@@ -461,8 +482,7 @@ export function importSetup(
 
 		writeAtomic(files[0] ?? "", doc.apps);
 		updateState(paths, (s) => {
-			// SAFETY: the next loadState clamps every field of settings, so a wrong value reads as its default, never as this.
-			s.settings = { ...s.settings, ...(settings as Partial<Settings>) };
+			s.settings = mergeSettings(s.settings, settings);
 			const versionless = new Set(list.apps.filter((a) => a.versionless).map((a) => a.key));
 			// A versionless app has no version to skip; a skip on one would only keep it out of automatic runs unseen.
 			s.skip = Object.fromEntries(

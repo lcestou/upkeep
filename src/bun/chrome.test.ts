@@ -21,6 +21,9 @@ const settings: Settings = {
 	webhookRun: false,
 	watchUpdates: true,
 	hardwareAcceleration: false,
+	notesReader: false,
+	notesReaderAddress: "",
+	notesReaderModel: "",
 };
 
 test("button layouts as the desktop writes them", () => {

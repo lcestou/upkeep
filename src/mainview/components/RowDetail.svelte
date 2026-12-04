@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { isStopNote, say } from "../lib/engine-say";
-	import type { AppState, NotesSpan } from "../../shared/types";
+	import type { AppState, NotesAdvice, NotesSpan } from "../../shared/types";
 	import {
 		CHECKED,
 		CHIP,
@@ -29,6 +29,9 @@
 		PAUSE_DAYS,
 		skipLabel,
 		quietLine,
+		readerHeading,
+		readerReadOf,
+		readerWaiting,
 		statusText,
 		stopSkipLabel,
 		BROWSER,
@@ -36,6 +39,7 @@
 	import { clockTime, formatBytes, relativeTime } from "../lib/format";
 	import type { Model } from "../lib/model.svelte";
 	import { parseNotes } from '../lib/notes';
+	import { language } from "../lib/language.svelte";
 import type { Inline } from '../lib/notes';
 	import { CARE, glyphColor } from "../lib/state";
 	import { quietOf } from "../lib/quiet";
@@ -145,6 +149,56 @@ import type { Inline } from '../lib/notes';
 		void loadSpan();
 
 		return () => (live = false);
+	});
+
+	// The notes reader's answer, asked through its own request once the span is in, so the notes never wait for it.
+	let advice = $state<NotesAdvice | null>(null);
+	let adviceWaiting = $state(false);
+
+	/** The span, language, address and model the shown advice was asked with; not state, only compared. */
+	let adviceFor: Array<unknown> = [];
+
+	/** Counts questions asked; an answer is shown only while its question is still the last one. */
+	let asked = 0;
+
+	$effect(() => {
+		// Replaced by every meta event (a run's end, any setting): only a changed question is asked again, so an open pane
+		// never calls the model over a setting it does not read. A key changed elsewhere is used from the next open.
+		const s = model.settings;
+		const code = language.code;
+
+		if (!span?.releases.length || !s.notesReader || s.notesReaderModel === "") {
+			advice = null;
+			adviceWaiting = false;
+			adviceFor = [];
+			asked++;
+
+			return;
+		}
+
+		const question = [span, code, s.notesReaderAddress, s.notesReaderModel];
+
+		if (question.every((x, i) => x === adviceFor[i])) {
+			return;
+		}
+
+		advice = null;
+		adviceFor = question;
+		adviceWaiting = true;
+		const key = untrack(() => app.key);
+		const mine = ++asked;
+
+		/** Shows what the model found while its question is still the last one; nothing found or no answer shows nothing. */
+		async function loadAdvice() {
+			const res = await model.send("notesAdvice", { key, language: code });
+
+			if (mine === asked) {
+				adviceWaiting = false;
+				advice = res ?? null;
+			}
+		}
+
+		void loadAdvice();
 	});
 
 	// One release alone is the latest's notes, unless older ones were left out: then the pane says so under it.
@@ -691,6 +745,22 @@ import type { Inline } from '../lib/notes';
 					<p class="released" data-testid="breaking-hint">{TEXT.breakingHint}</p>
 				</div>
 			{/if}
+			{#if advice}
+				<div class="breaking" data-testid="notes-reader">
+					<p class="nh"><Glyph name="bang" color="var(--rust)" /><span data-testid="notes-reader-heading">{readerHeading(advice.model)}</span></p>
+					<ul>
+						{#each advice.items as item, i (i)}
+							<li data-testid="notes-reader-line">
+								<span class="mono">{item.version}</span> {item.quote}
+								{#if item.why}<span class="why">{item.why}</span>{/if}
+							</li>
+						{/each}
+					</ul>
+					{#if advice.read < advice.of}<p class="released" data-testid="notes-reader-read">{readerReadOf(advice.read, advice.of)}</p>{/if}
+				</div>
+			{:else if adviceWaiting}
+				<p class="released" data-testid="notes-reader-waiting">{readerWaiting(model.settings.notesReaderModel)}</p>
+			{/if}
 			{#if spanned && span}
 				<div class="notes" data-testid="notes">
 					{#each spanned as r (r.tag)}
@@ -952,6 +1022,11 @@ import type { Inline } from '../lib/notes';
 		padding-left: 1.2em;
 	}
 	.breaking .mono {
+		color: var(--text-2);
+	}
+	.breaking .why {
+		display: block;
+		font-size: var(--fs-12);
 		color: var(--text-2);
 	}
 	.inl {

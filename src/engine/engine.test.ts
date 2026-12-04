@@ -563,6 +563,9 @@ test("settings and auto are kept in state", async () => {
 		webhookRun: false,
 		watchUpdates: true,
 		hardwareAcceleration: false,
+		notesReader: false,
+		notesReaderAddress: "",
+		notesReaderModel: "",
 	});
 	engine.setAuto("bat", true);
 	expect(engine.snapshot().apps.find((a) => a.key === "bat")?.auto).toBe(true);

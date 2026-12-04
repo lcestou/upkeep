@@ -138,6 +138,9 @@ export class Model {
 		webhookRun: false,
 		watchUpdates: true,
 		hardwareAcceleration: false,
+		notesReader: false,
+		notesReaderAddress: "",
+		notesReaderModel: "",
 	});
 	/** How the window is dressed; null until the main process answers (a system frame then). */
 	chrome = $state<WindowChrome | null>(null);

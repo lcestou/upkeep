@@ -1,0 +1,181 @@
+import { expect, load, test } from "./helpers";
+
+test("the notes reader is off by default; on, it shows its address, Test fills the model, and a key hides behind Uses a key", async ({
+	page,
+}) => {
+	await load(page);
+	await page.getByTestId("tab-settings").click();
+	await expect(page.getByTestId("setting-notes-reader-label")).toHaveText("Read release notes with a model");
+	await expect(page.getByTestId("setting-notes-reader-hint")).toHaveText(
+		"Asks a model server you name which lines in an update's notes may break something. Only when you open an app. A server that loads models on demand will load one when asked.",
+	);
+	const box = page.getByTestId("setting-notes-reader");
+	await expect(box).not.toBeChecked();
+	await expect(page.getByTestId("notes-reader-address")).toHaveCount(0);
+	await box.check();
+	await expect(page.getByTestId("notes-reader-address-label")).toHaveText("Server address");
+	const address = page.getByTestId("notes-reader-address");
+	await expect(address).toHaveAttribute("placeholder", "http://127.0.0.1:11434/v1");
+	await expect(page.getByTestId("notes-reader-test")).toBeDisabled();
+	await address.fill("http://127.0.0.1:11434/v1");
+	await address.blur();
+	await expect(page.getByTestId("notes-reader-where")).toHaveText("Notes go to this computer.");
+	await expect(page.getByTestId("notes-reader-test")).toHaveText("Test");
+	await page.getByTestId("notes-reader-test").click();
+	await expect(page.getByTestId("notes-reader-status")).toHaveText("Found 2 models.");
+	await expect(page.getByTestId("notes-reader-model-label")).toHaveText("Model");
+	await expect(page.getByTestId("notes-reader-model")).toHaveValue("qwen3-8b");
+	await expect(page.locator("#reader-models option")).toHaveCount(2);
+	// A server outside the home network is named, with what it learns.
+	await address.fill("https://models.example.com/v1");
+	await address.blur();
+	await expect(page.getByTestId("notes-reader-where")).toHaveText(
+		"Notes go to models.example.com, outside your network: it learns which apps and versions you run.",
+	);
+	await expect(page.getByTestId("notes-reader-status")).toHaveCount(0);
+	// The key stays out of sight until asked for.
+	await expect(page.getByTestId("notes-reader-key")).toHaveCount(0);
+	await expect(page.getByTestId("notes-reader-key-toggle")).not.toBeChecked();
+	await page.getByText("Uses a key").click();
+	const key = page.getByTestId("notes-reader-key");
+	await key.fill("two words");
+	await page.getByTestId("notes-reader-key-save").click();
+	await expect(page.getByTestId("notes-reader-key-refused")).toHaveText(
+		"That is not a key: it is empty or has spaces in it.",
+	);
+	// Closing the key field takes its refusal with it.
+	await page.getByText("Uses a key").click();
+	await expect(page.getByTestId("notes-reader-key-refused")).toHaveCount(0);
+	await page.getByText("Uses a key").click();
+	await key.fill("sk-local");
+	await page.getByTestId("notes-reader-key-save").click();
+	await expect(page.getByTestId("notes-reader-key-kept")).toHaveText("A key is kept.");
+	await expect(page.getByTestId("settings")).not.toContainText("sk-local");
+	await page.getByTestId("notes-reader-key-remove").click();
+	await expect(page.getByTestId("notes-reader-key-kept")).toHaveCount(0);
+	// Off hides the fields and keeps the address for next time.
+	await box.uncheck();
+	await expect(page.getByTestId("notes-reader-address")).toHaveCount(0);
+	await box.check();
+	await expect(page.getByTestId("notes-reader-address")).toHaveValue("https://models.example.com/v1");
+});
+
+test("Test says why an address cannot be listed", async ({ page }) => {
+	await load(page);
+	await page.getByTestId("tab-settings").click();
+	await page.getByTestId("setting-notes-reader").check();
+	const address = page.getByTestId("notes-reader-address");
+	await address.fill("models");
+	await page.getByTestId("notes-reader-test").click();
+	await expect(page.getByTestId("notes-reader-status")).toHaveText("Not an http or https address.");
+	await expect(page.getByTestId("notes-reader-where")).toHaveCount(0);
+});
+
+test("an app's pane asks the model after the notes show, then quotes what may need action", async ({ page }) => {
+	await load(page, "fixture&reader=on");
+	await page.getByTestId("open-zen").click();
+	const pane = page.getByTestId("detail-zen");
+	// The notes and the keyword box never wait for the model.
+	await expect(pane.getByTestId("breaking-line")).toHaveCount(1);
+	await expect(pane.getByTestId("notes-reader-waiting")).toHaveText("Asking qwen3-8b…");
+	await expect(pane.getByTestId("notes-reader-heading")).toHaveText("May need action (read by qwen3-8b)");
+	await expect(pane.getByTestId("notes-reader-waiting")).toHaveCount(0);
+	await expect(pane.getByTestId("notes-reader-line")).toHaveText([
+		"1.24.1b 'My Review Request' option for Pull Requests live folder now searches for 'user-review-requested:@me' instead of 'review-requested:@me' A live folder built on this option will list different pull requests.",
+		"1.24.0.1b Workspaces made before 1.20 must be migrated: open Settings, Workspaces once. Older workspaces need one visit to Settings after the update.",
+	]);
+	// Every release in the span was read, so nothing says otherwise; and nothing ever says "safe".
+	await expect(pane.getByTestId("notes-reader-read")).toHaveCount(0);
+	await expect(pane).not.toContainText("safe");
+});
+
+test("a model that finds nothing or does not answer shows no box at all", async ({ page }) => {
+	await load(page, "fixture&reader=fail");
+	await page.getByTestId("open-zen").click();
+	const pane = page.getByTestId("detail-zen");
+	await expect(pane.getByTestId("notes-reader-waiting")).toHaveText("Asking qwen3-8b…");
+	await expect(pane.getByTestId("notes-reader-waiting")).toHaveCount(0);
+	await expect(pane.getByTestId("notes-reader")).toHaveCount(0);
+	await expect(pane.getByTestId("breaking-line")).toHaveCount(1);
+});
+
+test("with the reader off, an app's pane asks nothing", async ({ page }) => {
+	await load(page);
+	await page.getByTestId("open-zen").click();
+	const pane = page.getByTestId("detail-zen");
+	await expect(pane.getByTestId("breaking-line")).toHaveCount(1);
+	await expect(pane.getByTestId("notes-reader-waiting")).toHaveCount(0);
+	await expect(pane.getByTestId("notes-reader")).toHaveCount(0);
+});
+
+test("the reader's address, where it sends notes, Test's result and the kept key follow a change made in another tab", async ({
+	page,
+}) => {
+	await load(page, "fixture&reader=on");
+	await page.getByTestId("tab-settings").click();
+	const address = page.getByTestId("notes-reader-address");
+	await expect(address).toHaveValue("http://127.0.0.1:11434/v1");
+	await page.getByTestId("notes-reader-test").click();
+	await expect(page.getByTestId("notes-reader-status")).toHaveText("Found 2 models.");
+	await expect(page.locator("#reader-models option")).toHaveCount(2);
+	// Another tab points the reader at a server on the home network: this one follows, and drops the old server's Test.
+	await page.evaluate(() => globalThis.upkeepAsTab?.setSettings({ notesReaderAddress: "http://192.168.1.9:8080/v1" }));
+	await expect(address).toHaveValue("http://192.168.1.9:8080/v1");
+	await expect(page.getByTestId("notes-reader-where")).toHaveText("Notes go to your home network.");
+	await expect(page.getByTestId("notes-reader-status")).toHaveCount(0);
+	await expect(page.locator("#reader-models option")).toHaveCount(0);
+	await expect(page.getByTestId("notes-reader-model")).toHaveValue("");
+	// A key kept or forgotten there shows here.
+	await expect(page.getByTestId("notes-reader-key-kept")).toHaveCount(0);
+	await page.evaluate(() => globalThis.upkeepAsTab?.setModelKey({ key: "sk-there" }));
+	await expect(page.getByTestId("notes-reader-key-kept")).toHaveText("A key is kept.");
+	await page.evaluate(() => globalThis.upkeepAsTab?.setModelKey({ key: null }));
+	await expect(page.getByTestId("notes-reader-key-kept")).toHaveCount(0);
+	// An address half typed here stays while another setting changes elsewhere, and is saved when the field changes.
+	await address.fill("http://127.0.0.1:9");
+	await page.evaluate(() => globalThis.upkeepAsTab?.setSettings({ notify: false }));
+	await expect(page.getByTestId("setting-notify")).not.toBeChecked();
+	await expect(address).toHaveValue("http://127.0.0.1:9");
+	await address.blur();
+	await expect(page.getByTestId("notes-reader-where")).toHaveText("Notes go to this computer.");
+});
+
+test("an open pane keeps the reader's answer on screen when a setting changes elsewhere, and drops it when the reader is switched off", async ({
+	page,
+}) => {
+	await load(page, "fixture&reader=on");
+	await page.getByTestId("open-zen").click();
+	const pane = page.getByTestId("detail-zen");
+	await expect(pane.getByTestId("notes-reader-heading")).toHaveText("May need action (read by qwen3-8b)");
+
+	// A setting changed elsewhere sends a meta event: the answer stays, with no waiting line in its place. Read inside
+	// the page, since a waiting line that blinked in would be gone again before a polling expect gave up.
+	const shown = await page.evaluate(async () => {
+		await globalThis.upkeepAsTab?.setSettings({ notify: false });
+		await new Promise((r) => {
+			setTimeout(r, 150);
+		});
+
+		const has = (id: string) => document.querySelector(`[data-testid="${id}"]`) !== null;
+
+		return { heading: has("notes-reader-heading"), waiting: has("notes-reader-waiting") };
+	});
+
+	expect(shown).toEqual({ heading: true, waiting: false });
+	// The reader switched off elsewhere takes the box away at once.
+	await page.evaluate(() => globalThis.upkeepAsTab?.setSettings({ notesReader: false }));
+	await expect(pane.getByTestId("notes-reader")).toHaveCount(0);
+});
+
+test("a setting changed elsewhere does not ask the model again, even after it found nothing", async ({ page }) => {
+	await load(page, "fixture&reader=fail");
+	await page.getByTestId("open-zen").click();
+	const pane = page.getByTestId("detail-zen");
+	await expect(pane.getByTestId("notes-reader-waiting")).toHaveText("Asking qwen3-8b…");
+	await expect(pane.getByTestId("notes-reader-waiting")).toHaveCount(0);
+	await page.evaluate(() => globalThis.upkeepAsTab?.setSettings({ notify: false }));
+	await page.waitForTimeout(300);
+	await expect(pane.getByTestId("notes-reader-waiting")).toHaveCount(0);
+	const asks = await page.evaluate(() => (globalThis.upkeepOps ?? []).filter((o) => o === "advice zen").length);
+	expect(asks).toBe(1);
+});

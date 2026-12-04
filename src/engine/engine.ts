@@ -7,6 +7,9 @@ import type {
 	GoBackItem,
 	HistoryRow,
 	LogLine,
+	NotesAdvice,
+	NotesSpan,
+	ReaderState,
 	Requests,
 	RunResult,
 	RunState,
@@ -18,6 +21,7 @@ import type {
 	TokenState,
 } from "../shared/types";
 import { MESSAGES } from "../shared/messages";
+import { LANGUAGES } from "../shared/languages";
 import type { Arch } from "./arch";
 import {
 	backupDir,
@@ -78,8 +82,11 @@ import {
 	claimLock,
 	clearInflight,
 	loadState,
+	mergeSettings,
 	isTokenText,
+	readModelKey,
 	readToken,
+	writeModelKey,
 	readWebhook,
 	writeWebhook,
 	writeToken,
@@ -98,6 +105,8 @@ import { addressProblem, maskAddress } from "./webhook";
 import { launchDetached, restartApp, terminate } from "./restart";
 import { isNewer, isPrerelease } from "./version";
 import { notesSpan } from "./notes";
+import { askModel, listModels, readerWhereResolved, systemResolve } from "./advise";
+import type { Resolve } from "./advise";
 import { expired, look as lookProbation, readCrashes, restartBaseline, watchOf } from "./probation";
 import { lookSecurity } from "./security";
 
@@ -117,6 +126,8 @@ export type EngineDeps = {
 	/** Where Add app asks for a catalogue table the shipped copy lacks: <url>/<key>.toml. Without it, the shipped copy only. */
 	catalogueUrl?: string;
 	fetch: FetchLike;
+	/** Looks up a host name, for where the notes reader's server is. Default the system resolver; tests pass a table. */
+	resolve?: Resolve;
 	run: Run;
 	/**
 	 * Runs the sleep lock during an install and the metered and battery questions. Without it no lock is taken and
@@ -196,6 +207,18 @@ export type Engine = {
 	 * cache keeps a repeat cheap). Empty for an app with nothing newer or whose releases cannot be listed.
 	 */
 	releaseNotes(key: string): Promise<Requests["releaseNotes"]["response"]>;
+	/**
+	 * With the notes reader on, what its model finds in the notes of key's pending update, or null. Uses the span the
+	 * pane's releaseNotes just fetched, so the forge is not asked twice. One answer per app, versions, address, model and
+	 * language is kept in memory for the session; a null is not kept, so the next open asks again.
+	 */
+	notesAdvice(key: string, language: string): Promise<NotesAdvice | null>;
+	/** The models a server lists at address, asked with the kept key, for Settings' Test. */
+	modelTest(address: string): Promise<Requests["modelTest"]["response"]>;
+	/** Whether a model-server key is kept, and where the saved address sends notes. */
+	readerState(): Promise<ReaderState>;
+	/** Keeps or forgets the model-server key; false, and nothing written, for empty text or text with white space. */
+	setModelKey(key: string | null): boolean;
 	/** Installs one release by its tag through the usual run; one older than the latest skips the latest once it is in. */
 	installVersion(key: string, tag: string): Promise<{ started: boolean; reason?: string }>;
 	/**
@@ -213,6 +236,7 @@ export type Engine = {
 	 * has an entry for the same file; detail says why when there is a sentence for it.
 	 */
 	setMenu(key: string, menu: boolean): Promise<{ ok: boolean; detail?: string }>;
+	/** Saves settings. A new notes-reader address clears the model unless the same patch names one: it was the old server's. */
 	setSettings(patch: Partial<Settings>): Settings;
 	/**
 	 * After an import replaced apps.toml and state.json: rows re-derive from the imported settings, the meta goes out,
@@ -439,6 +463,10 @@ export function createEngine(deps: EngineDeps): Engine {
 	const { paths } = deps;
 	const listeners = new Set<(e: EngineEvent) => void>();
 	const apps = new Map<string, AppState>();
+	/** The last notes span releaseNotes fetched per app, with the spanId it was read for, for notesAdvice to reuse. */
+	const lastSpan = new Map<string, { id: string; span: NotesSpan }>();
+	/** notesAdvice's answers (or the ask under way) by app, spanId, address, model and language. */
+	const advice = new Map<string, Promise<NotesAdvice | null>>();
 	const checked = new Map<string, Checked>();
 	const targets = new Map<string, Target>();
 	let specs: Array<AppSpec> = [];
@@ -597,6 +625,14 @@ export function createEngine(deps: EngineDeps): Engine {
 	}
 
 	const specOf = (key: string) => specs.find((s) => s.key === key);
+
+	/**
+	 * Everything a notes span is read from besides the key: both versions, the pre-release switch and the app's table.
+	 * A switch flipped, or a table changed under the same key (removed and added again, an import, a hand edit), never
+	 * reuses the old span or its advice, by whichever path it changed.
+	 */
+	const spanId = (a: AppState): string =>
+		JSON.stringify([a.installed, a.latest, a.prerelease === true, specOf(a.key) ?? null]);
 
 	/**
 	 * Writes a restore point of version for a command app: only its restore argv filled with that version and tag, so a
@@ -2580,7 +2616,80 @@ export function createEngine(deps: EngineDeps): Engine {
 				return { ...none, problem: list.detail };
 			}
 
-			return notesSpan(list, app.installed, app.latest, app.prerelease === true);
+			const span = notesSpan(list, app.installed, app.latest, app.prerelease === true);
+			lastSpan.set(key, { id: spanId(app), span });
+
+			return span;
+		},
+		async notesAdvice(key, language) {
+			const settings = loadState(paths).settings;
+			const app = apps.get(key);
+
+			if (!settings.notesReader || !app?.installed || !app.latest) {
+				return null;
+			}
+
+			const ask = {
+				address: settings.notesReaderAddress,
+				model: settings.notesReaderModel,
+				key: readModelKey(paths),
+				// A code the window does not know (a hand-made request) asks in English.
+				language: LANGUAGES.find((l) => l.code === language)?.name ?? "English",
+			};
+
+			const spanKey = spanId(app);
+			const id = JSON.stringify([key, spanKey, ask.address, ask.model, language]);
+			const kept = advice.get(id);
+
+			if (kept) {
+				return kept;
+			}
+
+			/** The span releaseNotes kept for this spanId, or a fresh one when the pane's request has not run. */
+			const spanOf = async (): Promise<NotesSpan> => {
+				const last = lastSpan.get(key);
+
+				return last?.id === spanKey ? last.span : engine.releaseNotes(key);
+			};
+
+			const asking = spanOf()
+				.then((span) => askModel(span, ask, deps.fetch, (line) => say(key, line)))
+				.then((a) => {
+					if (a === null) {
+						advice.delete(id);
+					}
+
+					return a;
+				});
+
+			advice.set(id, asking);
+
+			return asking;
+		},
+		async modelTest(address) {
+			const r = await listModels(address, readModelKey(paths), deps.fetch);
+
+			return "models" in r ? { ok: true, models: r.models } : { ok: false, problem: r.problem };
+		},
+		async readerState() {
+			const where = await readerWhereResolved(
+				loadState(paths).settings.notesReaderAddress,
+				deps.resolve ?? systemResolve,
+			);
+
+			return { keyKept: readModelKey(paths) !== null, ...where };
+		},
+		setModelKey(k) {
+			const saved = writeModelKey(paths, k);
+
+			// A different key can get a different answer; a refused one changes nothing. No event carries the key itself,
+			// so a meta event tells every open window and tab to read the reader again.
+			if (saved) {
+				advice.clear();
+				emitMeta();
+			}
+
+			return saved;
 		},
 		async installVersion(key, tag) {
 			// A check under way is waited for, as one the summary's dismissal starts is below; one started meanwhile refuses.
@@ -2730,7 +2839,7 @@ export function createEngine(deps: EngineDeps): Engine {
 		},
 		setSettings(patch) {
 			const s = updateState(paths, (st) => {
-				st.settings = { ...st.settings, ...patch };
+				st.settings = mergeSettings(st.settings, patch);
 			});
 
 			// A new wait moves rows between Ready and settling at once, without a check.

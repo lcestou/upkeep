@@ -15,6 +15,42 @@
 	const count = $derived(model.tickedApps.length + model.systemPicked.length);
 
 	let allBtn = $state<HTMLButtonElement | null>(null);
+
+	// Select all and none would run under Show log: a long count or a long language at a narrow window.
+	let tight = $state(false);
+
+	/**
+	 * Hides Select all and none while the count and they do not fit the bar's start; the list's head tick and Ctrl+A still
+	 * select. Hidden, they keep their size out of the flow, so a new language or count is measured either way. The
+	 * attachment only writes tight: reading state here would rerun it on every write.
+	 */
+	function fit(node: HTMLElement) {
+		const label = node.querySelector<HTMLElement>(".count");
+		const links = node.querySelector<HTMLElement>(".links");
+
+		const update = () => {
+			if (!label || !links) {
+				return;
+			}
+
+			const gap = Number.parseFloat(getComputedStyle(node).columnGap) || 0;
+			const need = links.offsetWidth;
+			tight = need > 0 && label.offsetWidth + gap + need > node.clientWidth;
+		};
+
+		const ro = new ResizeObserver(update);
+
+		for (const el of [node, label, links]) {
+			if (el) {
+				ro.observe(el);
+			}
+		}
+
+		update();
+
+		return () => ro.disconnect();
+	}
+
 	let noneBtn = $state<HTMLButtonElement | null>(null);
 
 	/** Selects all or none, then moves focus to the other button: the pressed one disables itself and focus would fall to the page. */
@@ -30,14 +66,14 @@
 	}
 </script>
 
-<div class="selection">
+<div class="selection" {@attach fit}>
 	<span class="count" data-testid="selection" aria-live="polite" title={partial ? TEXT.sizesUnknown : undefined}>{selectionText(
 		count,
 		model.tickedBytes,
 		partial,
 		model.hiddenTicked,
 	)}</span>
-	<span class="links">
+	<span class="links" class:tight>
 		<button
 			type="button"
 			class="btn small"
@@ -60,6 +96,7 @@
 <style>
 	.selection {
 		display: flex;
+		flex: 1;
 		align-items: center;
 		gap: var(--s3);
 		min-width: 0;
@@ -73,6 +110,11 @@
 	.links {
 		display: flex;
 		gap: var(--s2);
+	}
+	/* Out of sight and out of the flow, yet still measured; hidden this way they take no focus and no clicks. */
+	.links.tight {
+		position: absolute;
+		visibility: hidden;
 	}
 	/* Narrow (a phone's browser): the count alone; Select all and none are the tick at the head of the list. */
 	@media (max-width: 759px) {

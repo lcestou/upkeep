@@ -78,7 +78,7 @@ const SAME_IN: Record<string, ReadonlyArray<string>> = {
 		"Extras",
 	],
 	it: ["Snap", "Cinnamon", "Timeshift", "Snapper", "Download", "App", "Root", "Auto", "Kernel", "Driver", "Firmware"],
-	pl: ["Snap", "Cinnamon", "Timeshift", "Snapper", "Root", "Auto", "System", "Port"],
+	pl: ["Snap", "Cinnamon", "Timeshift", "Snapper", "Root", "Auto", "System", "Port", "Model"],
 	ru: ["Snap", "Cinnamon", "Timeshift", "Snapper", "Root"],
 	ja: ["Snap", "Cinnamon", "Timeshift", "Snapper", "Root"],
 };

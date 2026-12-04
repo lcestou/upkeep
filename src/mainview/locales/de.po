@@ -3671,6 +3671,116 @@ msgid "An update whose fix a security advisory lists, on GitHub or OSV.dev, is o
 msgstr "Ein Update, dessen Korrektur ein Sicherheitshinweis auf GitHub oder OSV.dev aufführt, wird sofort angeboten. Eines, das nur seine Versionshinweise erwähnen, wartet weiter. Von selbst installiert wird es nur bei einer App auf Auto."
 
 #: src/mainview/lib/copy.ts
+msgid "Read release notes with a model"
+msgstr "Versionshinweise von einem Modell lesen lassen"
+
+#: src/mainview/lib/copy.ts
+msgid "Asks a model server you name which lines in an update's notes may break something. Only when you open an app. A server that loads models on demand will load one when asked."
+msgstr "Fragt einen Modellserver deiner Wahl, welche Zeilen in den Hinweisen eines Updates etwas kaputt machen könnten. Nur wenn du eine App öffnest. Ein Server, der Modelle bei Bedarf lädt, lädt eines, wenn er gefragt wird."
+
+#: src/mainview/lib/copy.ts
+msgid "Server address"
+msgstr "Serveradresse"
+
+#: src/mainview/lib/copy.ts
+msgid "Test"
+msgstr "Testen"
+
+#: src/mainview/lib/copy.ts
+msgid "Testing…"
+msgstr "Wird getestet…"
+
+#: src/mainview/lib/copy.ts
+msgid "The server lists no models. Type the model's name."
+msgstr "Der Server listet keine Modelle. Gib den Namen des Modells ein."
+
+#: src/mainview/lib/copy.ts
+msgid "Model"
+msgstr "Modell"
+
+#: src/mainview/lib/copy.ts
+msgid "Uses a key"
+msgstr "Mit Schlüssel"
+
+#: src/mainview/lib/copy.ts
+msgid "Key"
+msgstr "Schlüssel"
+
+#: src/mainview/lib/copy.ts
+msgid "Save key"
+msgstr "Schlüssel speichern"
+
+#: src/mainview/lib/copy.ts
+msgid "Remove key"
+msgstr "Schlüssel entfernen"
+
+#: src/mainview/lib/copy.ts
+msgid "A key is kept."
+msgstr "Ein Schlüssel ist gespeichert."
+
+#: src/mainview/lib/copy.ts
+msgid "That is not a key: it is empty or has spaces in it."
+msgstr "Das ist kein Schlüssel: Er ist leer oder enthält Leerzeichen."
+
+#: src/mainview/lib/copy.ts
+msgid "Notes go to this computer."
+msgstr "Die Hinweise gehen an diesen Computer."
+
+#: src/mainview/lib/copy.ts
+msgid "Notes go to your home network."
+msgstr "Die Hinweise gehen in dein Heimnetz."
+
+#: src/mainview/lib/copy.ts
+msgid "Found # model."
+msgid_plural "Found # models."
+msgstr[0] "# Modell gefunden."
+msgstr[1] "# Modelle gefunden."
+
+#: src/mainview/lib/copy.ts
+msgid "Not an http or https address."
+msgstr "Keine http- oder https-Adresse."
+
+#: src/mainview/lib/copy.ts
+msgid "Plain http reaches only this computer and your home network. Use https."
+msgstr "Einfaches http erreicht nur diesen Computer und dein Heimnetz. Nutze https."
+
+#: src/mainview/lib/copy.ts
+msgid "Put a key in the key field, not in the address."
+msgstr "Setze einen Schlüssel ins Schlüsselfeld, nicht in die Adresse."
+
+#: src/mainview/lib/copy.ts
+msgid "No answer from this address."
+msgstr "Keine Antwort von dieser Adresse."
+
+#: src/mainview/lib/copy.ts
+msgid "The server refused the key."
+msgstr "Der Server hat den Schlüssel abgelehnt."
+
+#: src/mainview/lib/copy.ts
+msgid "The server answered with an error."
+msgstr "Der Server hat mit einem Fehler geantwortet."
+
+#. 0: host
+#: src/mainview/lib/copy.ts
+msgid "Notes go to {0}, outside your network: it learns which apps and versions you run."
+msgstr "Die Hinweise gehen an {0}, außerhalb deines Netzes: Er erfährt, welche Apps und Versionen du nutzt."
+
+#. 0: model
+#: src/mainview/lib/copy.ts
+msgid "May need action (read by {0})"
+msgstr "Könnte etwas erfordern (gelesen von {0})"
+
+#. 0: model
+#: src/mainview/lib/copy.ts
+msgid "Asking {0}…"
+msgstr "Frage {0}…"
+
+#. 0: read; 1: of
+#: src/mainview/lib/copy.ts
+msgid "Read the newest {0} of {1} releases."
+msgstr "Die neuesten {0} von {1} Versionen gelesen."
+
+#: src/mainview/lib/copy.ts
 msgid "Go back to before this run…"
 msgstr "Zum Stand vor diesem Lauf zurück…"
 

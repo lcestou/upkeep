@@ -162,6 +162,14 @@ export function upkeepRequests(
 		setPrerelease: ({ key, prerelease }) => ({ ok: engine.setPrerelease(key, prerelease) }),
 		versions: ({ key }) => engine.versions(key),
 		releaseNotes: ({ key }) => engine.releaseNotes(key),
+		notesAdvice: ({ key, language }) => engine.notesAdvice(key, language),
+		modelTest: ({ address }) => engine.modelTest(address),
+		readerState: () => engine.readerState(),
+		setModelKey: async ({ key }) => {
+			const ok = engine.setModelKey(key);
+
+			return { ok, kept: (await engine.readerState()).keyKept };
+		},
 		installVersion: ({ key, tag }) => engine.installVersion(key, tag),
 		goBackPlan: ({ runId }) => engine.goBackPlan(runId),
 		goBack: ({ runId, keys }) => engine.goBack(runId, keys),

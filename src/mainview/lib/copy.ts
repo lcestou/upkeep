@@ -4,6 +4,7 @@ import type {
 	AppState,
 	CleanupId,
 	CleanupOutcome,
+	ModelTestProblem,
 	RunResult,
 	RunState,
 	Settings,
@@ -2027,6 +2028,100 @@ export const shutDownIn = (n: number) => `Shutting down in ${n} s`;
 
 /** logind refused the call; its own words follow, untranslated. */
 export const refusedText = (detail: string) => `The system refused: ${detail}`;
+
+/** The notes reader: its Settings block and its box in an app's pane. */
+export const READER = {
+	get setting() {
+		return "Read release notes with a model";
+	},
+	/** Says what is sent and when, and that asking can load a model. */
+	get hint() {
+		return "Asks a model server you name which lines in an update's notes may break something. Only when you open an app. A server that loads models on demand will load one when asked.";
+	},
+	get address() {
+		return "Server address";
+	},
+	/** The only example address, here and never in code. */
+	get placeholder() {
+		return "http://127.0.0.1:11434/v1";
+	},
+	get test() {
+		return "Test";
+	},
+	get testing() {
+		return "Testing…";
+	},
+	/** The server listed no models, or does not serve a list: a typed name still works. */
+	get noneListed() {
+		return "The server lists no models. Type the model's name.";
+	},
+	get model() {
+		return "Model";
+	},
+	/** Opens the key field; a server on this computer needs none. */
+	get keyToggle() {
+		return "Uses a key";
+	},
+	get key() {
+		return "Key";
+	},
+	get saveKey() {
+		return "Save key";
+	},
+	get removeKey() {
+		return "Remove key";
+	},
+	get keyKept() {
+		return "A key is kept.";
+	},
+	get keyRefused() {
+		return "That is not a key: it is empty or has spaces in it.";
+	},
+	get whereComputer() {
+		return "Notes go to this computer.";
+	},
+	get whereHome() {
+		return "Notes go to your home network.";
+	},
+};
+
+/** How many models Test found. */
+export const readerFound = (n: number) => plural(n, ["Found # model.", "Found # models."]);
+
+/** Why Test found no models, by the engine's reason. */
+export const READER_PROBLEM = {
+	get address() {
+		return "Not an http or https address.";
+	},
+	get plain() {
+		return "Plain http reaches only this computer and your home network. Use https.";
+	},
+	get key() {
+		return "Put a key in the key field, not in the address.";
+	},
+	get unreachable() {
+		return "No answer from this address.";
+	},
+	get refused() {
+		return "The server refused the key.";
+	},
+	get status() {
+		return "The server answered with an error.";
+	},
+} satisfies Record<ModelTestProblem, string>;
+
+/** Where notes go when the address is outside the home network: the host learns the app list. */
+export const readerOutside = (host: string) =>
+	`Notes go to ${host}, outside your network: it learns which apps and versions you run.`;
+
+/** Over the lines the model found. */
+export const readerHeading = (model: string) => `May need action (read by ${model})`;
+
+/** While the model reads. */
+export const readerWaiting = (model: string) => `Asking ${model}…`;
+
+/** When the model read fewer releases than the span holds. */
+export const readerReadOf = (read: number, of: number) => `Read the newest ${read} of ${of} releases.`;
 
 /** History's Go back to before a run: the heading's button, the plan under it and why an app cannot go back. */
 export const GO_BACK = {

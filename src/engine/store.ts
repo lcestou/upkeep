@@ -276,10 +276,32 @@ export const DEFAULT_SETTINGS: Settings = {
 	webhookRun: false,
 	watchUpdates: true,
 	hardwareAcceleration: false,
+	notesReader: false,
+	notesReaderAddress: "",
+	notesReaderModel: "",
 };
 
 /** The waits Settings offers, in days. */
 const WAITS = [0, 1, 3, 7] as const;
+
+/** A string setting trimmed, or fallback for a value that is not text or runs past 500 characters. */
+const shortText = (v: unknown, fallback: string) => (typeof v === "string" && v.length <= 500 ? v.trim() : fallback);
+
+/**
+ * Lays a patch over the saved settings and clamps the result. A model name belongs to the server that listed it, so a
+ * patch with a different notes reader address and no model clears the model. Settings (window, tray or browser tab)
+ * and Import both save through here, so neither keeps a model for the wrong server.
+ */
+export function mergeSettings(now: Settings, patch: { [K in keyof Settings]?: unknown }): Settings {
+	const next = clampSettings({ ...now, ...patch });
+
+	const moved =
+		typeof patch.notesReaderAddress === "string" &&
+		patch.notesReaderModel === undefined &&
+		next.notesReaderAddress !== now.notesReaderAddress;
+
+	return moved ? { ...next, notesReaderModel: "" } : next;
+}
 
 /** Any missing or out-of-range field takes its default; keepBackups is rounded into 1 to 5. */
 export function clampSettings(s: { [K in keyof Settings]?: unknown }): Settings {
@@ -312,6 +334,9 @@ export function clampSettings(s: { [K in keyof Settings]?: unknown }): Settings 
 		watchUpdates: typeof s.watchUpdates === "boolean" ? s.watchUpdates : DEFAULT_SETTINGS.watchUpdates,
 		hardwareAcceleration:
 			typeof s.hardwareAcceleration === "boolean" ? s.hardwareAcceleration : DEFAULT_SETTINGS.hardwareAcceleration,
+		notesReader: typeof s.notesReader === "boolean" ? s.notesReader : DEFAULT_SETTINGS.notesReader,
+		notesReaderAddress: shortText(s.notesReaderAddress, DEFAULT_SETTINGS.notesReaderAddress),
+		notesReaderModel: shortText(s.notesReaderModel, DEFAULT_SETTINGS.notesReaderModel),
 	};
 }
 
@@ -597,6 +622,30 @@ const browserTokenFile = (paths: Paths) => join(paths.state, "browser-token");
 /** The browser-access token, or null when none is kept or the file holds something else. A file others can read is made 0600 first. Never throws. */
 export function readBrowserToken(paths: Paths): string | null {
 	return readSecret(browserTokenFile(paths), (t) => BROWSER_TOKEN.test(t));
+}
+
+/** The model server's key, kept apart from state.json like the token: an export, a log or an event never carries it. */
+const modelKeyFile = (paths: Paths) => join(paths.state, "model-key");
+
+/** Whether text can be a model-server key: not empty, no white space, at most 1000 characters. */
+const isModelKey = (t: string) => t !== "" && t.length <= 1000 && !/\s/.test(t);
+
+/** The kept model-server key, or null when none is kept. A file others can read is made 0600 first. Never throws. */
+export function readModelKey(paths: Paths): string | null {
+	return readSecret(modelKeyFile(paths), isModelKey);
+}
+
+/** Keeps the model-server key in a 0600 file, or deletes it for null. False, and nothing written, for text isModelKey refuses. */
+export function writeModelKey(paths: Paths, key: string | null): boolean {
+	const k = key?.trim() ?? null;
+
+	if (k !== null && !isModelKey(k)) {
+		return false;
+	}
+
+	writeSecret(paths, modelKeyFile(paths), k);
+
+	return true;
 }
 
 /** Keeps the browser-access token in a 0600 file, or deletes it for null. The caller made it with newToken. */

@@ -3646,6 +3646,115 @@ msgid "An update whose fix a security advisory lists, on GitHub or OSV.dev, is o
 msgstr "GitHub または OSV.dev のセキュリティ勧告に修正が載っている更新はすぐに提示されます。リリースノートにしか書かれていない更新は待機を続けます。自動でインストールされるのは「自動」に設定したアプリだけです。"
 
 #: src/mainview/lib/copy.ts
+msgid "Read release notes with a model"
+msgstr "リリースノートをモデルに読ませる"
+
+#: src/mainview/lib/copy.ts
+msgid "Asks a model server you name which lines in an update's notes may break something. Only when you open an app. A server that loads models on demand will load one when asked."
+msgstr "指定したモデルサーバーに、更新のノートのどの行が何かを壊すおそれがあるかを尋ねます。アプリを開いたときだけです。必要に応じてモデルを読み込むサーバーは、尋ねられるとモデルを読み込みます。"
+
+#: src/mainview/lib/copy.ts
+msgid "Server address"
+msgstr "サーバーのアドレス"
+
+#: src/mainview/lib/copy.ts
+msgid "Test"
+msgstr "テスト"
+
+#: src/mainview/lib/copy.ts
+msgid "Testing…"
+msgstr "テスト中…"
+
+#: src/mainview/lib/copy.ts
+msgid "The server lists no models. Type the model's name."
+msgstr "サーバーはモデルを一覧にしていません。モデル名を入力してください。"
+
+#: src/mainview/lib/copy.ts
+msgid "Model"
+msgstr "モデル"
+
+#: src/mainview/lib/copy.ts
+msgid "Uses a key"
+msgstr "キーを使う"
+
+#: src/mainview/lib/copy.ts
+msgid "Key"
+msgstr "キー"
+
+#: src/mainview/lib/copy.ts
+msgid "Save key"
+msgstr "キーを保存"
+
+#: src/mainview/lib/copy.ts
+msgid "Remove key"
+msgstr "キーを削除"
+
+#: src/mainview/lib/copy.ts
+msgid "A key is kept."
+msgstr "キーを保存しています。"
+
+#: src/mainview/lib/copy.ts
+msgid "That is not a key: it is empty or has spaces in it."
+msgstr "キーではありません。空か、空白を含んでいます。"
+
+#: src/mainview/lib/copy.ts
+msgid "Notes go to this computer."
+msgstr "ノートはこのコンピューターに送られます。"
+
+#: src/mainview/lib/copy.ts
+msgid "Notes go to your home network."
+msgstr "ノートはホームネットワークに送られます。"
+
+#: src/mainview/lib/copy.ts
+msgid "Found # model."
+msgid_plural "Found # models."
+msgstr[0] "# 個のモデルが見つかりました。"
+
+#: src/mainview/lib/copy.ts
+msgid "Not an http or https address."
+msgstr "http または https のアドレスではありません。"
+
+#: src/mainview/lib/copy.ts
+msgid "Plain http reaches only this computer and your home network. Use https."
+msgstr "暗号化なしの http はこのコンピューターとホームネットワークにしか届きません。https を使ってください。"
+
+#: src/mainview/lib/copy.ts
+msgid "Put a key in the key field, not in the address."
+msgstr "キーはアドレスではなくキー欄に入れてください。"
+
+#: src/mainview/lib/copy.ts
+msgid "No answer from this address."
+msgstr "このアドレスから応答がありません。"
+
+#: src/mainview/lib/copy.ts
+msgid "The server refused the key."
+msgstr "サーバーがキーを拒否しました。"
+
+#: src/mainview/lib/copy.ts
+msgid "The server answered with an error."
+msgstr "サーバーがエラーを返しました。"
+
+#. 0: host
+#: src/mainview/lib/copy.ts
+msgid "Notes go to {0}, outside your network: it learns which apps and versions you run."
+msgstr "ノートはネットワーク外の {0} に送られます。使っているアプリとバージョンが相手に伝わります。"
+
+#. 0: model
+#: src/mainview/lib/copy.ts
+msgid "May need action (read by {0})"
+msgstr "対応が必要かもしれません（{0} が読みました）"
+
+#. 0: model
+#: src/mainview/lib/copy.ts
+msgid "Asking {0}…"
+msgstr "{0} に問い合わせ中…"
+
+#. 0: read; 1: of
+#: src/mainview/lib/copy.ts
+msgid "Read the newest {0} of {1} releases."
+msgstr "{1} 件のリリースのうち新しい {0} 件を読みました。"
+
+#: src/mainview/lib/copy.ts
 msgid "Go back to before this run…"
 msgstr "この実行の前に戻す…"
 
