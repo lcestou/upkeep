@@ -133,3 +133,66 @@ test("a name line re-fits when its words change in place, and many lines fit in 
 	expect(classes.before).toEqual(["", ""]);
 	expect(classes.after).toEqual(["no-repo compact", ""]);
 });
+
+test("a row the list's bottom edge cuts is covered, measured once a frame however fast the list scrolls", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 1200, height: 560 });
+	await load(page);
+
+	const seen = await page.evaluate(async () => {
+		const list = document.querySelector<HTMLElement>('[data-testid="app-list"]');
+		const wrap = list?.parentElement;
+
+		if (!list || !wrap) {
+			return null;
+		}
+
+		const frame = () =>
+			new Promise((r) => {
+				requestAnimationFrame(() => requestAnimationFrame(r));
+			});
+
+		await frame();
+		const read = Element.prototype.getBoundingClientRect;
+		let reads = 0;
+
+		Element.prototype.getBoundingClientRect = function (this: Element) {
+			reads += 1;
+
+			return read.call(this);
+		};
+
+		// Ten scroll events in one frame, each stopping part way through a row.
+		for (let i = 1; i <= 10; i++) {
+			list.scrollTop = i * 13;
+			list.dispatchEvent(new Event("scroll"));
+		}
+
+		await frame();
+		Element.prototype.getBoundingClientRect = read;
+		const bottom = list.getBoundingClientRect().bottom;
+		let want = 0;
+
+		for (const row of list.querySelectorAll(".row, .ghead")) {
+			const r = row.getBoundingClientRect();
+
+			if (r.top < bottom && r.bottom > bottom + 0.5) {
+				want = Math.round(bottom - r.top);
+			}
+		}
+
+		return {
+			reads,
+			rows: list.querySelectorAll(".row, .ghead").length,
+			cut: wrap.style.getPropertyValue("--cut"),
+			want,
+		};
+	});
+
+	expect(seen).not.toBeNull();
+	expect(seen?.want).toBeGreaterThan(0);
+	expect(seen?.cut).toBe(`${seen?.want}px`);
+	// One pass reads the list and at most every row once; ten passes would read ten times that.
+	expect(seen?.reads).toBeLessThanOrEqual((seen?.rows ?? 0) + 1);
+});

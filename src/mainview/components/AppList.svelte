@@ -258,18 +258,28 @@
 		model.filter = "";
 	}
 
-	/** A row the list's bottom edge cuts in half is covered, so the last visible row is whole or absent. */
+	/**
+	 * A row the list's bottom edge cuts in half is covered, so the last visible row is whole or absent. Scrolls, resizes
+	 * and list changes ask at most once a frame; each pass reads every box before it writes `--cut`, and stops at the
+	 * first row past the edge (rows are in screen order).
+	 */
 	const cutoff: Attachment<HTMLElement> = (node) => {
 		const wrap = node.parentElement;
+		let frame = 0;
 
 		const update = () => {
+			frame = 0;
 			const bottom = node.getBoundingClientRect().bottom;
 			let cut = 0;
 
 			for (const row of node.querySelectorAll<HTMLElement>(".row, .ghead")) {
 				const r = row.getBoundingClientRect();
 
-				if (r.top < bottom && r.bottom > bottom + 0.5) {
+				if (r.top >= bottom) {
+					break;
+				}
+
+				if (r.bottom > bottom + 0.5) {
 					cut = bottom - r.top;
 				}
 			}
@@ -277,17 +287,22 @@
 			wrap?.style.setProperty("--cut", `${Math.max(0, Math.round(cut))}px`);
 		};
 
-		const ro = new ResizeObserver(update);
+		const ask = () => {
+			frame ||= requestAnimationFrame(update);
+		};
+
+		const ro = new ResizeObserver(ask);
 		ro.observe(node);
-		const mo = new MutationObserver(update);
+		const mo = new MutationObserver(ask);
 		mo.observe(node, { childList: true, subtree: true });
-		node.addEventListener("scroll", update, { passive: true });
-		update();
+		node.addEventListener("scroll", ask, { passive: true });
+		ask();
 
 		return () => {
+			cancelAnimationFrame(frame);
 			ro.disconnect();
 			mo.disconnect();
-			node.removeEventListener("scroll", update);
+			node.removeEventListener("scroll", ask);
 		};
 	};
 </script>
