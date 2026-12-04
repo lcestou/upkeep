@@ -2212,7 +2212,11 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 
 			return { started: true };
 		},
-		goBackPlan: ({ runId }) => ({ apps: goBackItems(runId) }),
+		goBackPlan: ({ runId }) => {
+			globalThis.upkeepOps?.push(`plan ${runId}`);
+
+			return { apps: goBackItems(runId) };
+		},
 		goBack: async ({ runId, keys }) => {
 			if (run.phase === "checking") {
 				return { started: false, reason: MESSAGES.reasonChecking(), problems: [] };
