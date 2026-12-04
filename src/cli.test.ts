@@ -447,6 +447,15 @@ test("list reads apps.toml without a check; --json gives each app's table", asyn
 	expect(bad[0]).toStartWith("apps.toml: ");
 });
 
+test("check names a table apps.toml cannot read and exits 1, after checking the rest", async () => {
+	const d = deps();
+	mkdirSync(t.paths.config, { recursive: true });
+	writeFileSync(join(t.paths.config, "apps.toml"), "[apps.x]\nkind = 3\n");
+	const out: Array<string> = [];
+	expect(await main(["check"], d, (l) => out.push(l))).toBe(1);
+	expect(out.at(-1)).toStartWith("apps.toml: ");
+});
+
 test("remove takes an app off the list and keeps the app; an unknown key is refused", async () => {
 	const d = deps();
 	const out: Array<string> = [];

@@ -103,9 +103,12 @@ function eventLine(e: EngineEvent): string | null {
 
 /**
  * Prints one line per app as its check ends, then a WATCH line for each app with a sign since its update (in JSON,
- * one {key, watch} object each). Problems are lines, not a failed check: it exits 0.
+ * one {key, watch} object each). An app's problem is a line, not a failed check; a table apps.toml cannot read is
+ * named last and makes it exit 1, as list does.
  */
-async function check(engine: Engine, json: boolean, out: Out): Promise<number> {
+async function check(engine: Engine, deps: EngineDeps, json: boolean, out: Out): Promise<number> {
+	// A table apps.toml cannot read is skipped by the check, so it is named here and the exit says so, as list does.
+	const { errors } = loadManifest(ensureManifest(deps.paths, deps.seedManifest));
 	const printed = new Set<string>();
 
 	const off = engine.subscribe((e) => {
@@ -128,7 +131,11 @@ async function check(engine: Engine, json: boolean, out: Out): Promise<number> {
 		}
 	}
 
-	return 0;
+	for (const e of errors) {
+		out(json ? JSON.stringify({ problem: e }) : `apps.toml: ${e}`);
+	}
+
+	return errors.length > 0 ? 1 : 0;
 }
 
 /** The signals install turns into Stop now: Ctrl-C, a kill or systemd's stop, and the terminal closing. */
@@ -902,7 +909,7 @@ export async function main(
 	const args = rest.filter((a) => a !== "--json");
 
 	if (cmd === "check" && args.length === 0) {
-		return check(createEngine(deps), json, out);
+		return check(createEngine(deps), deps, json, out);
 	}
 
 	if (cmd === "install") {
