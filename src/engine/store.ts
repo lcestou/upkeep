@@ -4,10 +4,12 @@ import {
 	chmodSync,
 	closeSync,
 	existsSync,
+	fstatSync,
 	mkdirSync,
 	openSync,
 	readdirSync,
 	readFileSync,
+	readSync,
 	renameSync,
 	rmSync,
 	statSync,
@@ -898,14 +900,25 @@ export function clearInflight(paths: Paths): void {
 /** One JSON row per line, under data, so it outlives a cleared cache. */
 const historyFile = (paths: Paths) => join(paths.data, "history.jsonl");
 
-/** True when the file's last byte is not a newline: a write that was cut short by a crash. */
+/** True when the file's last byte is not a newline: a write that was cut short by a crash. Reads that one byte only, so a long history costs nothing here. */
 function endsMidLine(file: string): boolean {
-	try {
-		const text = readFileSync(file);
+	let fd: number;
 
-		return text.length > 0 && text.at(-1) !== 0x0a;
+	try {
+		fd = openSync(file, "r");
 	} catch {
 		return false;
+	}
+
+	try {
+		const size = fstatSync(fd).size;
+		const last = Buffer.alloc(1);
+
+		return size > 0 && readSync(fd, last, 0, 1, size - 1) === 1 && last[0] !== 0x0a;
+	} catch {
+		return false;
+	} finally {
+		closeSync(fd);
 	}
 }
 
@@ -936,35 +949,81 @@ function isHistoryRow(v: unknown): v is HistoryRow {
 	);
 }
 
-/** The last limit rows, newest first. A line that is not a row (torn by a crash, or not an object) is skipped. */
+// How much of the history file one read takes from its end.
+const HISTORY_CHUNK = 64 * 1024;
+
+/**
+ * The last limit rows, newest first. A line that is not a row (torn by a crash, or not an object) is skipped. The file
+ * is read backwards in chunks until limit rows are found, so a long history costs only what is shown; Infinity reads it all.
+ */
 export function readHistory(paths: Paths, limit: number): Array<HistoryRow> {
-	let text: string;
+	const want = Math.max(0, limit);
+	let fd: number;
 
 	try {
-		text = readFileSync(historyFile(paths), "utf8");
+		fd = openSync(historyFile(paths), "r");
 	} catch {
 		return [];
 	}
 
 	const rows: Array<HistoryRow> = [];
 
-	for (const line of text.split("\n")) {
-		if (!line.trim()) {
-			continue;
-		}
+	try {
+		let pos = fstatSync(fd).size;
+		// Bytes before the lines already read: the start of a line whose beginning is still further back.
+		let head = Buffer.alloc(0);
 
-		try {
-			const row: unknown = JSON.parse(line);
+		while (rows.length < want && pos > 0) {
+			const n = Math.min(HISTORY_CHUNK, pos);
+			pos -= n;
+			const chunk = Buffer.alloc(n);
+			readSync(fd, chunk, 0, n, pos);
+			head = Buffer.concat([chunk, head]);
+			// Only whole lines are read: before the first newline may be the end of a line not read yet.
+			const cut = pos === 0 ? 0 : head.indexOf(0x0a) + 1;
 
-			if (isHistoryRow(row)) {
-				rows.push(row);
+			if (cut === 0 && pos > 0) {
+				continue;
 			}
-		} catch {
-			// a torn last line from a crash
+
+			const lines = head.subarray(cut).toString("utf8").split("\n");
+			head = head.subarray(0, cut);
+
+			for (const line of lines.toReversed()) {
+				const row = historyRow(line);
+
+				if (row) {
+					rows.push(row);
+				}
+
+				if (rows.length >= want) {
+					break;
+				}
+			}
 		}
+	} catch {
+		// a file that went away or could not be read part way gives the rows read so far
+	} finally {
+		closeSync(fd);
 	}
 
-	return rows.toReversed().slice(0, Math.max(0, limit));
+	return rows;
+}
+
+/** The row a history line holds, or null for a blank line, a torn one or one that is not a row. */
+function historyRow(line: string): HistoryRow | null {
+	if (!line.trim()) {
+		return null;
+	}
+
+	try {
+		const row: unknown = JSON.parse(line);
+
+		return isHistoryRow(row) ? row : null;
+	} catch {
+		// a torn last line from a crash
+		return null;
+	}
 }
 
 /** One file per run, named by the run id. */
