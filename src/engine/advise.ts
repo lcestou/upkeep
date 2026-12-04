@@ -238,28 +238,29 @@ export function adviceReleases(span: NotesSpan): Array<{ version: string; notes:
 }
 
 /**
- * The items of the first JSON object in text, each quote and reason as text ("" when missing): from its first {, to the
- * first } that closes something that parses, so prose before or after it, braces in that prose included, is passed
- * over. Empty when no object parses or its items is not a list.
+ * The items of the first JSON object in text that has an items list, each quote and reason as text ("" when missing):
+ * an object runs from a { to the first } that closes something that parses, so prose around it, braces and {} in that
+ * prose included, is passed over. Empty when no object has a list of items.
  */
 function answerItems(text: string): Array<{ quote: string; why: string }> {
-	const start = text.indexOf("{");
+	for (let start = text.indexOf("{"); start >= 0; start = text.indexOf("{", start + 1)) {
+		for (let end = text.indexOf("}", start); end >= 0; end = text.indexOf("}", end + 1)) {
+			let items: unknown;
 
-	if (start < 0) {
-		return [];
-	}
+			try {
+				items = record(JSON.parse(text.slice(start, end + 1))).items;
+			} catch {
+				// Not closed yet, or a } inside a string: the next one may close it.
+				continue;
+			}
 
-	for (let end = text.indexOf("}", start); end >= 0; end = text.indexOf("}", end + 1)) {
-		let items: unknown;
+			if (Array.isArray(items)) {
+				return items.map((it) => ({ quote: str(record(it).quote), why: str(record(it).why) }));
+			}
 
-		try {
-			items = record(JSON.parse(text.slice(start, end + 1))).items;
-		} catch {
-			// Not closed yet, or a } inside a string: the next one may close it.
-			continue;
+			// An object without a list of items is prose: the answer starts at a later {.
+			break;
 		}
-
-		return Array.isArray(items) ? items.map((it) => ({ quote: str(record(it).quote), why: str(record(it).why) })) : [];
 	}
 
 	return [];

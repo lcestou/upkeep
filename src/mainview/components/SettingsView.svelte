@@ -761,7 +761,7 @@
 						</form>
 					{/if}
 				{/if}
-				{#if readerKeyRefused}<p class="help" role="status" data-testid="notes-reader-key-refused">
+				{#if readerKeyOpen && readerKeyRefused}<p class="help" role="status" data-testid="notes-reader-key-refused">
 						{READER.keyRefused}
 					</p>{/if}
 			</div>

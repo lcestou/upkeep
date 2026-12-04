@@ -143,6 +143,10 @@ test("an invented quote, a short one and a repeat are dropped; reasons are cut a
 	expect(
 		checkedItems('{"items": [{"quote": "The default port is now 9931.", "why": "y }"}]} See {the notes}.', sent),
 	).toEqual([{ version: "2.0.0", quote: "The default port is now 9931.", why: "y }" }]);
+	// So may prose before it, an empty {} included.
+	expect(
+		checkedItems('Format: {} as asked. {"items": [{"quote": "The default port is now 9931.", "why": "z"}]}', sent),
+	).toEqual([{ version: "2.0.0", quote: "The default port is now 9931.", why: "z" }]);
 });
 
 test("notes that tell the model to report nothing, or something else, cannot put words in the box", async () => {

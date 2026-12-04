@@ -43,6 +43,10 @@ test("the notes reader is off by default; on, it shows its address, Test fills t
 	await expect(page.getByTestId("notes-reader-key-refused")).toHaveText(
 		"That is not a key: it is empty or has spaces in it.",
 	);
+	// Closing the key field takes its refusal with it.
+	await page.getByText("Uses a key").click();
+	await expect(page.getByTestId("notes-reader-key-refused")).toHaveCount(0);
+	await page.getByText("Uses a key").click();
 	await key.fill("sk-local");
 	await page.getByTestId("notes-reader-key-save").click();
 	await expect(page.getByTestId("notes-reader-key-kept")).toHaveText("A key is kept.");
