@@ -1147,7 +1147,7 @@ test("a self-updating tool's restore before any check writes the tag the way the
 		),
 	);
 	script(join(bin, "claude-pin"), `echo "$1" > "${join(t.dir, "claude-version")}"`);
-	takePoint(t.paths, { key: "claude" }, "2.1.300", {
+	await takePoint(t.paths, { key: "claude" }, "2.1.300", {
 		command: ["~/.local/bin/claude-pin", "2.1.300"],
 		tag: "v2.1.300",
 	});

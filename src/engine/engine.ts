@@ -28,7 +28,7 @@ import {
 	backupDir,
 	configPath,
 	listBackups,
-	packOlder,
+	packLater,
 	prune,
 	readMeta,
 	restoreBackup,
@@ -2359,12 +2359,12 @@ export function createEngine(deps: EngineDeps): Engine {
 						current,
 					);
 
-					commandPoint(spec, spec.restore, current, tag);
+					await commandPoint(spec, spec.restore, current, tag);
 				} else if (canRestore(spec) && current && current !== version && !isPackage(spec.kind)) {
 					const files = installedFiles(spec, destOf(spec, { paths }), paths.home).filter((f) => existsSync(f));
 
 					if (files.length > 0) {
-						takeBackup(paths, spec, current, files, deps.now().toISOString(), kindCtx(key).log);
+						await takeBackup(paths, spec, current, files, deps.now().toISOString(), kindCtx(key).log);
 					}
 				}
 
@@ -2376,9 +2376,9 @@ export function createEngine(deps: EngineDeps): Engine {
 
 				// A restore that went through leaves nothing interrupted to report at the next check.
 				interrupted.delete(key);
-				prune(paths, key, loadState(paths).settings.keepBackups);
+				await prune(paths, key, loadState(paths).settings.keepBackups);
 				await refreshMenu(spec);
-				await packOlder(paths, key, deps.run, kindCtx(key).log);
+				packLater(paths, key, deps.run, kindCtx(key).log);
 				const probe = await probeInstalled(spec, kindCtx(key));
 				const installed = "version" in probe ? probe.version : null;
 				const app = apps.get(key);
@@ -2813,7 +2813,8 @@ export function createEngine(deps: EngineDeps): Engine {
 					// The plan says its settings stay: this point keeps none, so restoring it swaps no settings and never asks
 					// to close the app first. The restore still keeps today's settings in the point of the version it replaces.
 					const bare = { ...spec, keep_with_restore: undefined };
-					commandPoint(bare, spec.restore, a.to, tagOf(checked.get(a.key)?.target, a.to));
+					// oxlint-disable-next-line no-await-in-loop -- each point is taken right before its own restore
+					await commandPoint(bare, spec.restore, a.to, tagOf(checked.get(a.key)?.target, a.to));
 				}
 
 				// oxlint-disable-next-line no-await-in-loop -- each restore takes the run lock, so they go one at a time

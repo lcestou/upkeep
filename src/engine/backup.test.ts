@@ -15,7 +15,9 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import {
+	allPacked,
 	listBackups,
+	packLater,
 	packOlder,
 	prune,
 	putConfigBack,
@@ -24,8 +26,9 @@ import {
 	takeBackup,
 	takePoint,
 	unpackPoint,
+	whenPacked,
 } from "./backup";
-import { ok, realRun, recordingRun, tempHome } from "./testkit";
+import { failure, ok, realRun, recordingRun, tempHome } from "./testkit";
 
 let t: ReturnType<typeof tempHome>;
 
@@ -39,7 +42,7 @@ test("a backup copies the files with their modes and restores them", async () =>
 	const zen = join(t.dir, "zen.AppImage");
 	writeFileSync(zen, "old zen");
 	chmodSync(zen, 0o775);
-	const point = takeBackup(t.paths, { key: "zen" }, "1.17.1b", [zen], "2026-11-10T10:00:00.000Z");
+	const point = await takeBackup(t.paths, { key: "zen" }, "1.17.1b", [zen], "2026-11-10T10:00:00.000Z");
 	expect(point).toEqual({ version: "1.17.1b", at: "2026-11-10T10:00:00.000Z" });
 	const meta = JSON.parse(readFileSync(join(t.paths.data, "backups/zen/1.17.1b/meta.json"), "utf8"));
 	expect(meta).toEqual({
@@ -59,7 +62,7 @@ test("a sudo backup restores through sudo -n install, and a password prompt fail
 	const f = join(t.dir, "starship");
 	writeFileSync(f, "s");
 	chmodSync(f, 0o755);
-	takeBackup(t.paths, { key: "starship", sudo: true }, "1.24.0", [f]);
+	await takeBackup(t.paths, { key: "starship", sudo: true }, "1.24.0", [f]);
 
 	const { run, calls } = recordingRun(t.paths, () => ({
 		code: 1,
@@ -83,16 +86,16 @@ test("a sudo backup restores through sudo -n install, and a password prompt fail
 	]);
 });
 
-test("listBackups is newest first and prune keeps at least one", () => {
+test("listBackups is newest first and prune keeps at least one", async () => {
 	const f = join(t.dir, "bat");
 	writeFileSync(f, "b");
-	takeBackup(t.paths, { key: "bat" }, "0.24.0", [f], "2026-01-01T00:00:00.000Z");
-	takeBackup(t.paths, { key: "bat" }, "0.26.1", [f], "2026-03-01T00:00:00.000Z");
-	takeBackup(t.paths, { key: "bat" }, "0.25.0", [f], "2026-02-01T00:00:00.000Z");
+	await takeBackup(t.paths, { key: "bat" }, "0.24.0", [f], "2026-01-01T00:00:00.000Z");
+	await takeBackup(t.paths, { key: "bat" }, "0.26.1", [f], "2026-03-01T00:00:00.000Z");
+	await takeBackup(t.paths, { key: "bat" }, "0.25.0", [f], "2026-02-01T00:00:00.000Z");
 	expect(listBackups(t.paths, "bat").map((p) => p.version)).toEqual(["0.26.1", "0.25.0", "0.24.0"]);
-	prune(t.paths, "bat", 2);
+	await prune(t.paths, "bat", 2);
 	expect(listBackups(t.paths, "bat").map((p) => p.version)).toEqual(["0.26.1", "0.25.0"]);
-	prune(t.paths, "bat", 0);
+	await prune(t.paths, "bat", 0);
 	expect(listBackups(t.paths, "bat").map((p) => p.version)).toEqual(["0.26.1"]);
 	expect(listBackups(t.paths, "none")).toEqual([]);
 });
@@ -107,7 +110,7 @@ test("restoring a version with no restore point says so", async () => {
 test("a restore whose install fails says so and stops", async () => {
 	const f = join(t.dir, "uv");
 	writeFileSync(f, "u");
-	takeBackup(t.paths, { key: "uv" }, "0.9.1", [f]);
+	await takeBackup(t.paths, { key: "uv" }, "0.9.1", [f]);
 
 	const { run } = recordingRun(t.paths, (argv) =>
 		argv[0] === "install"
@@ -121,19 +124,25 @@ test("a restore whose install fails says so and stops", async () => {
 	});
 });
 
-test("re-taking a restore point replaces its files rather than adding to them", () => {
+test("re-taking a restore point replaces its files rather than adding to them", async () => {
 	const a = join(t.dir, "uv");
 	const b = join(t.dir, "uvx");
 	writeFileSync(a, "u");
 	writeFileSync(b, "x");
-	takeBackup(t.paths, { key: "uv" }, "0.9.1", [a, b]);
-	takeBackup(t.paths, { key: "uv" }, "0.9.1", [a]);
+	await takeBackup(t.paths, { key: "uv" }, "0.9.1", [a, b]);
+	await takeBackup(t.paths, { key: "uv" }, "0.9.1", [a]);
 	expect(readdirSync(join(t.paths.data, "backups/uv/0.9.1")).toSorted()).toEqual(["meta.json", "uv"]);
 	expect(readdirSync(join(t.paths.data, "backups/uv"))).toEqual(["0.9.1"]);
 });
 
 test("a command point runs its restore argv, and one that wants a sudo password says so plainly", async () => {
-	takePoint(t.paths, { key: "tool" }, "1.0.0", { command: ["sudo", "tool-pin", "1.0.0"] }, "2026-11-10T10:00:00.000Z");
+	await takePoint(
+		t.paths,
+		{ key: "tool" },
+		"1.0.0",
+		{ command: ["sudo", "tool-pin", "1.0.0"] },
+		"2026-11-10T10:00:00.000Z",
+	);
 
 	const { run, calls } = recordingRun(t.paths, () => ({
 		code: 1,
@@ -154,8 +163,8 @@ test("a package point restores through its own tool: rpm -U --oldpackage, and dp
 	const deb = join(t.dir, "tool-1.0.0.deb");
 	writeFileSync(rpm, "r");
 	writeFileSync(deb, "d");
-	takePoint(t.paths, { key: "r" }, "1.0.0", { package: "rpm", file: rpm });
-	takePoint(t.paths, { key: "d" }, "1.0.0", { package: "deb", file: deb });
+	await takePoint(t.paths, { key: "r" }, "1.0.0", { package: "rpm", file: rpm });
+	await takePoint(t.paths, { key: "d" }, "1.0.0", { package: "deb", file: deb });
 	const meta = (key: string) => readMeta(join(t.paths.data, `backups/${key}/1.0.0`));
 	expect(meta("r")).toMatchObject({ rpm: true });
 	expect(meta("r")?.deb).toBeUndefined();
@@ -197,11 +206,11 @@ test("older points are packed, the newest stays plain, and a packed one restores
 	const folder = folderApp("one ");
 	const lines: Array<string> = [];
 	const log = (l: string) => lines.push(l);
-	takeBackup(t.paths, { key: "tool" }, "1.0", [folder], "2026-11-01T10:00:00.000Z");
+	await takeBackup(t.paths, { key: "tool" }, "1.0", [folder], "2026-11-01T10:00:00.000Z");
 	await packOlder(t.paths, "tool", realRun(t.paths), log);
 	expect(entriesOf("tool", "1.0")).toEqual(["folder-tool", "meta.json"]);
 	writeFileSync(join(folder, "lib/data"), "two ".repeat(20_000));
-	takeBackup(t.paths, { key: "tool" }, "2.0", [folder], "2026-11-02T10:00:00.000Z");
+	await takeBackup(t.paths, { key: "tool" }, "2.0", [folder], "2026-11-02T10:00:00.000Z");
 	await packOlder(t.paths, "tool", realRun(t.paths), log);
 	expect(entriesOf("tool", "1.0")).toEqual([".upkeep-packed.tar.zst", "meta.json"]);
 	expect(entriesOf("tool", "2.0")).toEqual(["folder-tool", "meta.json"]);
@@ -220,24 +229,62 @@ test("older points are packed, the newest stays plain, and a packed one restores
 	expect(lines).toEqual(["Packed the 1.0 restore point of tool.", "Packed the 1.0 restore point of tool."]);
 });
 
+test("a pack started for later holds back prune, a new point of the same app and allPacked until it is done", async () => {
+	const folder = folderApp("bg ");
+	await takeBackup(t.paths, { key: "tool" }, "1.0", [folder], "2026-11-01T10:00:00.000Z");
+	await takeBackup(t.paths, { key: "tool" }, "2.0", [folder], "2026-11-02T10:00:00.000Z");
+	let open = () => {};
+
+	const gate = new Promise<void>((resolve) => {
+		open = resolve;
+	});
+
+	const { run } = recordingRun(t.paths, (argv) => (argv.includes("-cf") ? gate.then(() => undefined) : undefined));
+	const order: Array<string> = [];
+	packLater(t.paths, "tool", run, (l) => order.push(l));
+	// A second pack of the same app chains after the first, which finds nothing left to do.
+	packLater(t.paths, "tool", run, (l) => order.push(l));
+	const pruned = prune(t.paths, "tool", 1).then(() => order.push("pruned"));
+	const taken = takeBackup(t.paths, { key: "tool" }, "3.0", [folder], "2026-11-03T10:00:00.000Z");
+	const all = allPacked().then(() => order.push("all packed"));
+	// Another app's points never wait on this one's pack.
+	await whenPacked(t.paths, "other");
+	expect(order).toEqual([]);
+	open();
+	await Promise.all([pruned, taken, all]);
+	expect(order).toEqual(["Packed the 1.0 restore point of tool.", "pruned", "all packed"]);
+	expect(listBackups(t.paths, "tool").map((p) => p.version)).toEqual(["3.0", "2.0"]);
+});
+
+test("a pack that throws is logged and does not hold back the next", async () => {
+	const lines: Array<string> = [];
+	// A file where the app's backup folder should be: listing it throws before packOlder's own guard.
+	mkdirSync(join(t.paths.data, "backups"), { recursive: true });
+	writeFileSync(join(t.paths.data, "backups/tool"), "");
+	packLater(t.paths, "tool", realRun(t.paths), (l) => lines.push(l));
+	await whenPacked(t.paths, "tool");
+	expect(lines).toHaveLength(1);
+	expect(lines[0]).toStartWith("Could not pack the restore points of tool: ");
+});
+
 test("AppImages, packages, commands and what does not shrink stay plain, and a failed pack leaves the point as it was", async () => {
 	const image = join(t.dir, "app.AppImage");
 	const b = Buffer.alloc(64 * 1024);
 	b.write("\u007fELF", 0, "latin1");
 	b.write("AI\u0002", 8, "latin1");
 	writeFileSync(image, b);
-	takeBackup(t.paths, { key: "img" }, "1.0", [image], "2026-11-01T10:00:00.000Z");
-	takeBackup(t.paths, { key: "img" }, "2.0", [image], "2026-11-02T10:00:00.000Z");
+	await takeBackup(t.paths, { key: "img" }, "1.0", [image], "2026-11-01T10:00:00.000Z");
+	await takeBackup(t.paths, { key: "img" }, "2.0", [image], "2026-11-02T10:00:00.000Z");
 	const deb = join(t.dir, "tool_1.0_amd64.deb");
 	writeFileSync(deb, "deb ".repeat(10_000));
-	takePoint(t.paths, { key: "pkg" }, "1.0", { package: "deb", file: deb }, "2026-11-01T10:00:00.000Z");
-	takePoint(t.paths, { key: "pkg" }, "2.0", { package: "deb", file: deb }, "2026-11-02T10:00:00.000Z");
-	takePoint(t.paths, { key: "cmd" }, "1.0", { command: ["x", "1.0"] }, "2026-11-01T10:00:00.000Z");
-	takePoint(t.paths, { key: "cmd" }, "2.0", { command: ["x", "2.0"] }, "2026-11-02T10:00:00.000Z");
+	await takePoint(t.paths, { key: "pkg" }, "1.0", { package: "deb", file: deb }, "2026-11-01T10:00:00.000Z");
+	await takePoint(t.paths, { key: "pkg" }, "2.0", { package: "deb", file: deb }, "2026-11-02T10:00:00.000Z");
+	await takePoint(t.paths, { key: "cmd" }, "1.0", { command: ["x", "1.0"] }, "2026-11-01T10:00:00.000Z");
+	await takePoint(t.paths, { key: "cmd" }, "2.0", { command: ["x", "2.0"] }, "2026-11-02T10:00:00.000Z");
 	const noise = join(t.dir, "noise.bin");
 	writeFileSync(noise, crypto.getRandomValues(new Uint8Array(64 * 1024)));
-	takeBackup(t.paths, { key: "noise" }, "1.0", [noise], "2026-11-01T10:00:00.000Z");
-	takeBackup(t.paths, { key: "noise" }, "2.0", [noise], "2026-11-02T10:00:00.000Z");
+	await takeBackup(t.paths, { key: "noise" }, "1.0", [noise], "2026-11-01T10:00:00.000Z");
+	await takeBackup(t.paths, { key: "noise" }, "2.0", [noise], "2026-11-02T10:00:00.000Z");
 	const { run, calls } = recordingRun(t.paths, () => undefined);
 
 	for (const key of ["img", "pkg", "cmd", "noise"]) {
@@ -252,8 +299,8 @@ test("AppImages, packages, commands and what does not shrink stay plain, and a f
 	expect(calls).toHaveLength(1);
 	// tar without zstd: the point stays plain, the half-written tarball goes, and the log says why.
 	const folder = folderApp("x");
-	takeBackup(t.paths, { key: "tool" }, "1.0", [folder], "2026-11-01T10:00:00.000Z");
-	takeBackup(t.paths, { key: "tool" }, "2.0", [folder], "2026-11-02T10:00:00.000Z");
+	await takeBackup(t.paths, { key: "tool" }, "1.0", [folder], "2026-11-01T10:00:00.000Z");
+	await takeBackup(t.paths, { key: "tool" }, "2.0", [folder], "2026-11-02T10:00:00.000Z");
 	const lines: Array<string> = [];
 
 	const none = recordingRun(t.paths, (argv) =>
@@ -267,8 +314,8 @@ test("AppImages, packages, commands and what does not shrink stay plain, and a f
 
 test("a pack or an unpack cut short is finished by the next run, and a tarball that will not open is kept", async () => {
 	const folder = folderApp("cut ");
-	takeBackup(t.paths, { key: "tool" }, "1.0", [folder], "2026-11-01T10:00:00.000Z");
-	takeBackup(t.paths, { key: "tool" }, "2.0", [folder], "2026-11-02T10:00:00.000Z");
+	await takeBackup(t.paths, { key: "tool" }, "1.0", [folder], "2026-11-01T10:00:00.000Z");
+	await takeBackup(t.paths, { key: "tool" }, "2.0", [folder], "2026-11-02T10:00:00.000Z");
 	await packOlder(t.paths, "tool", realRun(t.paths), () => {});
 	const point = join(t.paths.data, "backups/tool/1.0");
 	// A pack cut between its rename and its delete: a leftover plain entry beside the whole tarball.
@@ -295,7 +342,7 @@ test("a pack or an unpack cut short is finished by the next run, and a tarball t
 	expect(entriesOf("tool", "1.0")).toEqual([".upkeep-packed.tar.zst", "meta.json"]);
 	// A leftover unpack folder is cleared by prune, like a half-built point.
 	mkdirSync(`${point}.upkeep-unpack`);
-	prune(t.paths, "tool", 5);
+	await prune(t.paths, "tool", 5);
 	expect(existsSync(`${point}.upkeep-unpack`)).toBe(false);
 });
 
@@ -324,7 +371,7 @@ test("keep_with_restore travels with a restore point: saved, listed, put back, a
 	const s = settings("v1");
 	const bin = join(t.dir, "tool");
 	writeFileSync(bin, "bin 1");
-	takeBackup(t.paths, WITH_CONFIG, "1.0", [bin], "2026-11-10T10:00:00.000Z");
+	await takeBackup(t.paths, WITH_CONFIG, "1.0", [bin], "2026-11-10T10:00:00.000Z");
 	const meta = JSON.parse(readFileSync(join(t.paths.data, "backups/tool/1.0/meta.json"), "utf8"));
 	// The missing path is left out; the others are saved in the point's own folder.
 	expect(meta.config).toEqual([
@@ -348,7 +395,7 @@ test("keep_with_restore travels with a restore point: saved, listed, put back, a
 	expect(readFileSync(join(asideOf("tool", 0), "0/settings.json"), "utf8")).toBe("v2");
 	expect(readFileSync(join(asideOf("tool", 0), "1"), "utf8")).toBe("rc v2");
 	// A table with no keep_with_restore takes and lists points as before.
-	takeBackup(t.paths, { key: "plain" }, "1.0", [bin], "2026-11-10T10:00:00.000Z");
+	await takeBackup(t.paths, { key: "plain" }, "1.0", [bin], "2026-11-10T10:00:00.000Z");
 	expect(listBackups(t.paths, "plain")).toEqual([{ version: "1.0", at: "2026-11-10T10:00:00.000Z" }]);
 });
 
@@ -356,7 +403,7 @@ test("a rollback that passes no settings, or a table that dropped a path, leaves
 	settings("v1");
 	const bin = join(t.dir, "tool");
 	writeFileSync(bin, "bin 1");
-	takeBackup(t.paths, WITH_CONFIG, "1.0", [bin], "x");
+	await takeBackup(t.paths, WITH_CONFIG, "1.0", [bin], "x");
 	settings("v2");
 	// An install step failed: the new version never ran, so its settings stay.
 	expect(await restoreBackup(t.paths, { key: "tool" }, "1.0", realRun(t.paths))).toEqual({ ok: true });
@@ -370,21 +417,22 @@ test("a rollback that passes no settings, or a table that dropped a path, leaves
 	expect(readFileSync(join(t.paths.home, ".toolrc"), "utf8")).toBe("rc v2");
 });
 
-test("a second put-back changes nothing and keeps the first one's aside; asides are pruned to three, oldest first", () => {
+test("a second put-back changes nothing and keeps the first one's aside; asides are pruned to three, oldest first", async () => {
 	settings("v1");
-	takePoint(t.paths, WITH_CONFIG, "1.0", { command: ["true"] }, "x");
+	await takePoint(t.paths, WITH_CONFIG, "1.0", { command: ["true"] }, "x");
 	const point = join(t.paths.data, "backups/tool/1.0");
 	const saved = JSON.parse(readFileSync(join(point, "meta.json"), "utf8")).config;
 	settings("v2");
-	putConfigBack(point, saved, t.paths, "tool", NAMED, "2026-11-01T00:00:00.000Z");
+	await putConfigBack(point, saved, t.paths, "tool", NAMED, "2026-11-01T00:00:00.000Z");
 	// A rerun after a cut (recovery, or a retry) finds the point's copy already live and moves nothing.
-	putConfigBack(point, saved, t.paths, "tool", NAMED, "2026-11-02T00:00:00.000Z");
+	await putConfigBack(point, saved, t.paths, "tool", NAMED, "2026-11-02T00:00:00.000Z");
 	expect(asides("tool")).toHaveLength(1);
 	expect(readFileSync(join(asideOf("tool", 0), "0/settings.json"), "utf8")).toBe("v2");
 
 	for (const [n, day] of ["03", "04", "05"].entries()) {
 		settings(`w${n}`);
-		putConfigBack(point, saved, t.paths, "tool", NAMED, `2026-11-${day}T00:00:00.000Z`);
+		// oxlint-disable-next-line no-await-in-loop -- each put-back reads the asides the one before it left
+		await putConfigBack(point, saved, t.paths, "tool", NAMED, `2026-11-${day}T00:00:00.000Z`);
 	}
 
 	expect(asides("tool")).toHaveLength(3);
@@ -392,9 +440,9 @@ test("a second put-back changes nothing and keeps the first one's aside; asides 
 	expect(readFileSync(join(asideOf("tool", 2), "0/settings.json"), "utf8")).toBe("w2");
 });
 
-test("when one path fails the others' asides stay, and a retry finishes without deleting them", () => {
+test("when one path fails the others' asides stay, and a retry finishes without deleting them", async () => {
 	settings("v1");
-	takePoint(t.paths, WITH_CONFIG, "1.0", { command: ["true"] }, "x");
+	await takePoint(t.paths, WITH_CONFIG, "1.0", { command: ["true"] }, "x");
 	const point = join(t.paths.data, "backups/tool/1.0");
 	const saved = JSON.parse(readFileSync(join(point, "meta.json"), "utf8")).config;
 	settings("v2");
@@ -404,7 +452,7 @@ test("when one path fails the others' asides stay, and a retry finishes without 
 	chmodSync(blocker, 0o500);
 
 	try {
-		expect(() => putConfigBack(point, saved, t.paths, "tool", NAMED, "2026-11-01T00:00:00.000Z")).toThrow(
+		expect(await failure(putConfigBack(point, saved, t.paths, "tool", NAMED, "2026-11-01T00:00:00.000Z"))).toContain(
 			`Could not restore ${join(t.paths.home, ".toolrc")}: `,
 		);
 	} finally {
@@ -413,13 +461,13 @@ test("when one path fails the others' asides stay, and a retry finishes without 
 
 	expect(readFileSync(join(t.paths.home, ".toolrc"), "utf8")).toBe("rc v2");
 	expect(readFileSync(join(asideOf("tool", 0), "0/settings.json"), "utf8")).toBe("v2");
-	putConfigBack(point, saved, t.paths, "tool", NAMED, "2026-11-02T00:00:00.000Z");
+	await putConfigBack(point, saved, t.paths, "tool", NAMED, "2026-11-02T00:00:00.000Z");
 	expect(readFileSync(join(t.paths.home, ".toolrc"), "utf8")).toBe("rc v1");
 	expect(readFileSync(join(asideOf("tool", 0), "0/settings.json"), "utf8")).toBe("v2");
 	expect(readFileSync(join(asideOf("tool", 1), "1"), "utf8")).toBe("rc v2");
 });
 
-test("a linked settings folder and Upkeep's own folders are left out of the point; a link at restore is refused", () => {
+test("a linked settings folder and Upkeep's own folders are left out of the point; a link at restore is refused", async () => {
 	const real = join(t.paths.home, "dotfiles/app");
 	mkdirSync(real, { recursive: true });
 	writeFileSync(join(real, "conf"), "c");
@@ -430,7 +478,7 @@ test("a linked settings folder and Upkeep's own folders are left out of the poin
 	mkdirSync(own.config, { recursive: true });
 	const lines: Array<string> = [];
 	const spec = { key: "app", keep_with_restore: ["~/.config/app", "~/.config/upkeep"] };
-	takePoint(own, spec, "1.0", { command: ["true"] }, "x", (l) => lines.push(l));
+	await takePoint(own, spec, "1.0", { command: ["true"] }, "x", (l) => lines.push(l));
 	expect(lines).toEqual([
 		"Left ~/.config/app out of the restore point of app: it is a link; name the folder it points to.",
 		"Left ~/.config/upkeep out of the restore point of app: it holds Upkeep's own files.",
@@ -440,13 +488,13 @@ test("a linked settings folder and Upkeep's own folders are left out of the poin
 	const point = join(t.dir, "point");
 	mkdirSync(join(point, "upkeep-config/0"), { recursive: true });
 	const live = join(t.paths.home, ".config/app");
-	expect(() =>
-		putConfigBack(point, [{ path: live, name: "upkeep-config/0" }], t.paths, "app", ["~/.config/app"]),
-	).toThrow(`Could not restore ${live}: it is a link; name the folder it points to`);
+	expect(
+		await failure(putConfigBack(point, [{ path: live, name: "upkeep-config/0" }], t.paths, "app", ["~/.config/app"])),
+	).toContain(`Could not restore ${live}: it is a link; name the folder it points to`);
 	expect(readlinkSync(live)).toBe(real);
 });
 
-test("settings over 200 MB stay out of the point with a log line, and the update's point is still taken", () => {
+test("settings over 200 MB stay out of the point with a log line, and the update's point is still taken", async () => {
 	const big = join(t.paths.home, ".config/big");
 	mkdirSync(big, { recursive: true });
 	// Sparse: its size counts, its disk does not.
@@ -455,13 +503,15 @@ test("settings over 200 MB stay out of the point with a log line, and the update
 	const bin = join(t.dir, "tool");
 	writeFileSync(bin, "bin");
 	const lines: Array<string> = [];
-	takeBackup(t.paths, { key: "tool", keep_with_restore: ["~/.config/big"] }, "1.0", [bin], "x", (l) => lines.push(l));
+	await takeBackup(t.paths, { key: "tool", keep_with_restore: ["~/.config/big"] }, "1.0", [bin], "x", (l) =>
+		lines.push(l),
+	);
 	expect(lines).toEqual(["Left ~/.config/big out of the restore point of tool: 201 MB is over 200 MB."]);
 	expect(listBackups(t.paths, "tool")).toEqual([{ version: "1.0", at: "x" }]);
 	expect(existsSync(join(t.paths.data, "backups/tool/1.0/upkeep-config"))).toBe(false);
 });
 
-test("a setting that cannot be read is left out with a log line, never failing the point", () => {
+test("a setting that cannot be read is left out with a log line, never failing the point", async () => {
 	const locked = join(t.paths.home, ".config/locked");
 	mkdirSync(join(locked, "inner"), { recursive: true });
 	writeFileSync(join(locked, "inner/secret"), "s");
@@ -469,7 +519,7 @@ test("a setting that cannot be read is left out with a log line, never failing t
 	const lines: Array<string> = [];
 
 	try {
-		takePoint(
+		await takePoint(
 			t.paths,
 			{ key: "cmd", keep_with_restore: ["~/.config/locked"] },
 			"1.0",
@@ -489,7 +539,7 @@ test("a setting that cannot be read is left out with a log line, never failing t
 
 test("command and package points put settings back only when their tool worked, and are packed when they hold some", async () => {
 	settings("v1");
-	takePoint(t.paths, WITH_CONFIG, "1.0", { command: ["put-back", "1.0"] }, "2026-11-01T10:00:00.000Z");
+	await takePoint(t.paths, WITH_CONFIG, "1.0", { command: ["put-back", "1.0"] }, "2026-11-01T10:00:00.000Z");
 	settings("v2");
 	const failing = recordingRun(t.paths, () => ({ code: 3, stdout: "", stderr: "", timedOut: false }));
 	expect((await restoreBackup(t.paths, { key: "tool" }, "1.0", failing.run, NAMED)).ok).toBe(false);
@@ -502,8 +552,14 @@ test("command and package points put settings back only when their tool worked, 
 	const deb = join(t.dir, "tool_1.0.deb");
 	writeFileSync(deb, "deb ".repeat(5000));
 	settings("d1".repeat(5000));
-	takePoint(t.paths, { ...WITH_CONFIG, key: "pkg" }, "1.0", { package: "deb", file: deb }, "2026-11-01T10:00:00.000Z");
-	takePoint(t.paths, { key: "pkg" }, "2.0", { package: "deb", file: deb }, "2026-11-02T10:00:00.000Z");
+	await takePoint(
+		t.paths,
+		{ ...WITH_CONFIG, key: "pkg" },
+		"1.0",
+		{ package: "deb", file: deb },
+		"2026-11-01T10:00:00.000Z",
+	);
+	await takePoint(t.paths, { key: "pkg" }, "2.0", { package: "deb", file: deb }, "2026-11-02T10:00:00.000Z");
 	await packOlder(t.paths, "pkg", realRun(t.paths), () => {});
 	expect(entriesOf("pkg", "1.0")).toEqual([".upkeep-packed.tar.zst", "meta.json"]);
 	expect(entriesOf("pkg", "2.0")).toEqual(["meta.json", "tool_1.0.deb"]);
@@ -516,8 +572,8 @@ test("command and package points put settings back only when their tool worked, 
 	// A folder point packed with zstd unpacks its settings with its files.
 	const folder = folderApp("one ");
 	settings("p1");
-	takeBackup(t.paths, { ...WITH_CONFIG, key: "packed" }, "1.0", [folder], "2026-11-01T10:00:00.000Z");
-	takeBackup(t.paths, { key: "packed" }, "2.0", [folder], "2026-11-02T10:00:00.000Z");
+	await takeBackup(t.paths, { ...WITH_CONFIG, key: "packed" }, "1.0", [folder], "2026-11-01T10:00:00.000Z");
+	await takeBackup(t.paths, { key: "packed" }, "2.0", [folder], "2026-11-02T10:00:00.000Z");
 	await packOlder(t.paths, "packed", realRun(t.paths), () => {});
 	expect(entriesOf("packed", "1.0")).toEqual([".upkeep-packed.tar.zst", "meta.json"]);
 	settings("p2");
@@ -525,30 +581,30 @@ test("command and package points put settings back only when their tool worked, 
 	expect(readFileSync(join(t.paths.home, ".config/tool/settings.json"), "utf8")).toBe("p1");
 });
 
-test("putConfigBack skips a path outside home that meta.json was edited to name, and says which path failed", () => {
+test("putConfigBack skips a path outside home that meta.json was edited to name, and says which path failed", async () => {
 	const point = join(t.dir, "point");
 	mkdirSync(join(point, "upkeep-config"), { recursive: true });
 	writeFileSync(join(point, "upkeep-config/0"), "x");
 	const outside = join(t.dir, "outside");
 	writeFileSync(outside, "kept");
 	// Named by the table too, so only the home check stands between it and a swap.
-	expect(() => putConfigBack(point, [{ path: outside, name: "upkeep-config/0" }], t.paths, "tool", [outside])).toThrow(
-		`Could not restore ${outside}: it is not under home`,
-	);
+	expect(
+		await failure(putConfigBack(point, [{ path: outside, name: "upkeep-config/0" }], t.paths, "tool", [outside])),
+	).toContain(`Could not restore ${outside}: it is not under home`);
 	expect(readFileSync(outside, "utf8")).toBe("kept");
 	// A live path whose parent is a file cannot take the copy: the restore says so.
 	writeFileSync(join(t.paths.home, "plainfile"), "f");
 	const under = join(t.paths.home, "plainfile/x");
-	expect(() =>
-		putConfigBack(point, [{ path: under, name: "upkeep-config/0" }], t.paths, "tool", ["~/plainfile/x"]),
-	).toThrow(`Could not restore ${under}: `);
+	expect(
+		await failure(putConfigBack(point, [{ path: under, name: "upkeep-config/0" }], t.paths, "tool", ["~/plainfile/x"])),
+	).toContain(`Could not restore ${under}: `);
 });
 
 test("a path written with a trailing slash is saved, listed and put back as the same path", async () => {
 	settings("v1");
 	const bin = join(t.dir, "tool");
 	writeFileSync(bin, "bin 1");
-	takeBackup(t.paths, { key: "tool", keep_with_restore: ["~/.config/tool/"] }, "1.0", [bin], "x");
+	await takeBackup(t.paths, { key: "tool", keep_with_restore: ["~/.config/tool/"] }, "1.0", [bin], "x");
 	const meta = JSON.parse(readFileSync(join(t.paths.data, "backups/tool/1.0/meta.json"), "utf8"));
 	expect(meta.config).toEqual([{ path: join(t.paths.home, ".config/tool"), name: "upkeep-config/0" }]);
 	settings("v2");
@@ -558,9 +614,9 @@ test("a path written with a trailing slash is saved, listed and put back as the 
 	expect(readFileSync(join(t.paths.home, ".config/tool/settings.json"), "utf8")).toBe("v1");
 });
 
-test("on another file system, a failure after the live folder went puts it back from the aside's whole copy", () => {
+test("on another file system, a failure after the live folder went puts it back from the aside's whole copy", async () => {
 	settings("v1");
-	takePoint(t.paths, WITH_CONFIG, "1.0", { command: ["true"] }, "x");
+	await takePoint(t.paths, WITH_CONFIG, "1.0", { command: ["true"] }, "x");
 	const point = join(t.paths.data, "backups/tool/1.0");
 	const saved = JSON.parse(readFileSync(join(point, "meta.json"), "utf8")).config;
 	settings("v2");
@@ -579,23 +635,24 @@ test("on another file system, a failure after the live folder went puts it back 
 		renameSync(from, to);
 	};
 
-	expect(() => putConfigBack(point, saved, t.paths, "tool", NAMED, "2026-11-01T00:00:00.000Z", rename)).toThrow(
-		`Could not restore ${live}: EIO: i/o error`,
-	);
+	expect(
+		await failure(putConfigBack(point, saved, t.paths, "tool", NAMED, "2026-11-01T00:00:00.000Z", rename)),
+	).toContain(`Could not restore ${live}: EIO: i/o error`);
 	expect(readFileSync(join(live, "settings.json"), "utf8")).toBe("v2");
 	expect(readlinkSync(join(live, "current"))).toBe("settings.json");
 	expect(existsSync(`${live}.upkeep-new`)).toBe(false);
 });
 
-test("asides are kept by the order they were made, not by the clock: a clock set back never prunes the newest", () => {
+test("asides are kept by the order they were made, not by the clock: a clock set back never prunes the newest", async () => {
 	settings("v1");
-	takePoint(t.paths, WITH_CONFIG, "1.0", { command: ["true"] }, "x");
+	await takePoint(t.paths, WITH_CONFIG, "1.0", { command: ["true"] }, "x");
 	const point = join(t.paths.data, "backups/tool/1.0");
 	const saved = JSON.parse(readFileSync(join(point, "meta.json"), "utf8")).config;
 
 	for (const [n, at] of ["2026-11-05", "2026-11-04", "2026-11-03", "2026-11-02"].entries()) {
 		settings(`w${n}`);
-		putConfigBack(point, saved, t.paths, "tool", NAMED, `${at}T00:00:00.000Z`);
+		// oxlint-disable-next-line no-await-in-loop -- each put-back reads the asides the one before it left
+		await putConfigBack(point, saved, t.paths, "tool", NAMED, `${at}T00:00:00.000Z`);
 	}
 
 	expect(asides("tool")).toHaveLength(3);
@@ -604,9 +661,9 @@ test("asides are kept by the order they were made, not by the clock: a clock set
 	expect(readFileSync(join(asideOf("tool", 0), "0/settings.json"), "utf8")).toBe("w1");
 });
 
-test("a leftover .upkeep-old is dropped when the live path is there, and moved back first when it is not", () => {
+test("a leftover .upkeep-old is dropped when the live path is there, and moved back first when it is not", async () => {
 	settings("v1");
-	takePoint(t.paths, WITH_CONFIG, "1.0", { command: ["true"] }, "x");
+	await takePoint(t.paths, WITH_CONFIG, "1.0", { command: ["true"] }, "x");
 	const point = join(t.paths.data, "backups/tool/1.0");
 	const saved = JSON.parse(readFileSync(join(point, "meta.json"), "utf8")).config;
 	const live = join(t.paths.home, ".config/tool");
@@ -614,14 +671,14 @@ test("a leftover .upkeep-old is dropped when the live path is there, and moved b
 	settings("v2");
 	mkdirSync(`${live}.upkeep-old`);
 	writeFileSync(join(`${live}.upkeep-old`, "settings.json"), "stale");
-	putConfigBack(point, saved, t.paths, "tool", NAMED, "2026-11-01T00:00:00.000Z");
+	await putConfigBack(point, saved, t.paths, "tool", NAMED, "2026-11-01T00:00:00.000Z");
 	expect(existsSync(`${live}.upkeep-old`)).toBe(false);
 	expect(readFileSync(join(live, "settings.json"), "utf8")).toBe("v1");
 	expect(readFileSync(join(asideOf("tool", 0), "0/settings.json"), "utf8")).toBe("v2");
 	// Live path missing: the leftover may be the only copy, so it goes back in and then aside like any live folder.
 	renameSync(live, `${live}.upkeep-old`);
 	writeFileSync(join(`${live}.upkeep-old`, "settings.json"), "only copy");
-	putConfigBack(point, saved, t.paths, "tool", NAMED, "2026-11-02T00:00:00.000Z");
+	await putConfigBack(point, saved, t.paths, "tool", NAMED, "2026-11-02T00:00:00.000Z");
 	expect(existsSync(`${live}.upkeep-old`)).toBe(false);
 	expect(readFileSync(join(live, "settings.json"), "utf8")).toBe("v1");
 	expect(readFileSync(join(asideOf("tool", 1), "0/settings.json"), "utf8")).toBe("only copy");

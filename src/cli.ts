@@ -11,7 +11,7 @@ import type {
 	Suggestion,
 } from "./shared/types";
 import { SNAPSHOT_HISTORY_KEY } from "./shared/types";
-import { listBackups } from "./engine/backup";
+import { allPacked, listBackups } from "./engine/backup";
 import { COUNTDOWN_MS, powerBlocker, powerNow } from "./engine/power";
 import type { PowerAction } from "./engine/power";
 import { createEngine } from "./engine/engine";
@@ -974,15 +974,17 @@ export async function main(
 }
 
 if (import.meta.main) {
-	process.exit(
-		await main(process.argv.slice(2), {
-			...realDeps(
-				process.env,
-				join(import.meta.dir, "../manifest/apps.toml"),
-				join(import.meta.dir, "../catalogue"),
-				CATALOGUE_URL,
-			),
-			version: pkg.version,
-		}),
-	);
+	const code = await main(process.argv.slice(2), {
+		...realDeps(
+			process.env,
+			join(import.meta.dir, "../manifest/apps.toml"),
+			join(import.meta.dir, "../catalogue"),
+			CATALOGUE_URL,
+		),
+		version: pkg.version,
+	});
+
+	// An update packs the older restore points after it reports; exiting first would leave them plain until the next one.
+	await allPacked();
+	process.exit(code);
 }

@@ -1,6 +1,5 @@
 import {
 	chmodSync,
-	copyFileSync,
 	existsSync,
 	mkdirSync,
 	readdirSync,
@@ -11,10 +10,11 @@ import {
 	statSync,
 	writeFileSync,
 } from "node:fs";
+import { copyFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { MESSAGES } from "../../shared/messages";
 import type { AppSpec, DownloadCheck } from "../../shared/types";
-import { packOlder, prune, relink, restoreBackup, swapFolder, takeBackup, takePoint } from "../backup";
+import { packLater, prune, relink, restoreBackup, swapFolder, takeBackup, takePoint } from "../backup";
 import { cannotRun, gpuMismatch } from "../preflight";
 import { download, hashFile, needsSha512, signedIn, statedSize, verifyAsset } from "../download";
 import type { DownloadResult } from "../download";
@@ -540,7 +540,7 @@ const holds = (dir: string) => (b: string) => existsSync(join(dir, b)) && statSy
  * its one top folder (kitty-0.44.0/bin/kitty), so an archive holding only bin/ keeps it. A bin missing from the archive
  * is returned before anything moves; null when all is in place.
  */
-function placeFolder(spec: AppSpec, dest: string, extract: string, ctx: KindCtx): string | null {
+async function placeFolder(spec: AppSpec, dest: string, extract: string, ctx: KindCtx): Promise<string | null> {
 	const bins = spec.bins ?? [];
 	const entries = readdirSync(extract);
 	const only = entries.length === 1 ? join(extract, entries[0] ?? "") : "";
@@ -554,7 +554,7 @@ function placeFolder(spec: AppSpec, dest: string, extract: string, ctx: KindCtx)
 
 	const folder = expandHome(spec.folder ?? "", ctx.paths.home);
 	writeFileSync(join(top, OWN_MARK), `${spec.key}\n`);
-	swapFolder(top, folder, ctx.paths);
+	await swapFolder(top, folder, ctx.paths);
 	mkdirSync(dirname(dest), { recursive: true });
 
 	try {
@@ -783,7 +783,7 @@ export async function installRelease(spec: AppSpec, target: Target, ctx: KindCtx
 			if ("problem" in old) {
 				ctx.log(stopPressed(ctx) ? "Stopped before the restore point was taken." : `No restore point: ${old.problem}`);
 			} else {
-				takePoint(
+				await takePoint(
 					ctx.paths,
 					spec,
 					target.from,
@@ -800,7 +800,7 @@ export async function installRelease(spec: AppSpec, target: Target, ctx: KindCtx
 			const existing = targets.filter((f) => existsSync(f));
 
 			if (existing.length > 0 && target.from) {
-				takeBackup(ctx.paths, spec, target.from, existing, (ctx.now?.() ?? new Date()).toISOString(), ctx.log);
+				await takeBackup(ctx.paths, spec, target.from, existing, (ctx.now?.() ?? new Date()).toISOString(), ctx.log);
 				backupVersion = target.from;
 				ctx.log(`Restore point ${target.from} taken`);
 			}
@@ -832,7 +832,7 @@ export async function installRelease(spec: AppSpec, target: Target, ctx: KindCtx
 			} else {
 				mkdirSync(dirname(dest), { recursive: true });
 				const next = `${dest}.upkeep-new`;
-				copyFileSync(dl, next);
+				await copyFile(dl, next);
 				chmodSync(next, mode);
 				// Rename keeps the old inode alive for a process that has it open.
 				renameSync(next, dest);
@@ -847,7 +847,7 @@ export async function installRelease(spec: AppSpec, target: Target, ctx: KindCtx
 				let missing: string | null;
 
 				try {
-					missing = placeFolder(spec, dest, extract, ctx);
+					missing = await placeFolder(spec, dest, extract, ctx);
 				} catch (error) {
 					ctx.log(`Placing the folder: ${error instanceof Error ? error.message : String(error)}`);
 					missing = basename(spec.folder ?? dest);
@@ -980,8 +980,9 @@ export async function installRelease(spec: AppSpec, target: Target, ctx: KindCtx
 		}
 
 		if ("version" in after) {
-			prune(ctx.paths, spec.key, ctx.settings.keepBackups);
-			await packOlder(ctx.paths, spec.key, ctx.run, ctx.log);
+			await prune(ctx.paths, spec.key, ctx.settings.keepBackups);
+			// Packed after Done, not before: tar of a big folder app takes seconds and the row would stay busy.
+			packLater(ctx.paths, spec.key, ctx.run, ctx.log);
 			const detail = after.version !== target.version ? MESSAGES.reportsVersion(after.version) : undefined;
 
 			return finish({ result: "done", installed: after.version, detail, restartToApply: running });
