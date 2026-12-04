@@ -64,6 +64,8 @@ for (const locale of ["en-US", "de-DE"]) {
 					await page.getByTestId("notes-reader-address").fill("https://models.example.com/v1");
 					await page.getByTestId("notes-reader-address").blur();
 					await page.getByTestId("notes-reader-where").waitFor();
+					await page.getByTestId("notes-reader-test").click();
+					await page.getByTestId("notes-reader-pick").first().waitFor();
 					await page.getByTestId("notes-reader-key-toggle").check();
 					await page.getByTestId("notes-reader-key").waitFor();
 					found.push(...(await scan(page, "Settings reader")));

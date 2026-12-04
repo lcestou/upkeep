@@ -176,12 +176,15 @@ export async function listModels(
 	return { models: await modelNames(res) };
 }
 
-/** The model names in a /models answer: each data[].id that is text. Empty for a body that is not JSON or lists none. */
+/**
+ * The model names in a /models answer: each data[].id that is text, once each (Settings keys a button by name, and a
+ * server may list an id twice). Empty for a body that is not JSON or lists none.
+ */
 async function modelNames(res: Response): Promise<Array<string>> {
 	try {
 		const data = record(await res.json()).data;
 
-		return Array.isArray(data) ? data.map((m) => str(record(m).id)).filter((id) => id !== "") : [];
+		return Array.isArray(data) ? [...new Set(data.map((m) => str(record(m).id)).filter((id) => id !== ""))] : [];
 	} catch {
 		return [];
 	}
