@@ -29,7 +29,9 @@
 		PAUSE_DAYS,
 		skipLabel,
 		quietLine,
+		readerFailed,
 		readerHeading,
+		readerNothing,
 		readerReadOf,
 		readerWaiting,
 		statusText,
@@ -155,6 +157,9 @@ import type { Inline } from '../lib/notes';
 	let advice = $state<NotesAdvice | null>(null);
 	let adviceWaiting = $state(false);
 
+	/** The model gave no usable answer to the last question (no answer, refused, cut, not JSON): the log says which. */
+	let adviceFailed = $state(false);
+
 	/** The span, language, address and model the shown advice was asked with; not state, only compared. */
 	let adviceFor: Array<unknown> = [];
 
@@ -170,6 +175,7 @@ import type { Inline } from '../lib/notes';
 		if (!span?.releases.length || !s.notesReader || s.notesReaderModel === "") {
 			advice = null;
 			adviceWaiting = false;
+			adviceFailed = false;
 			adviceFor = [];
 			asked++;
 
@@ -183,18 +189,23 @@ import type { Inline } from '../lib/notes';
 		}
 
 		advice = null;
+		adviceFailed = false;
 		adviceFor = question;
 		adviceWaiting = true;
 		const key = untrack(() => app.key);
 		const mine = ++asked;
 
-		/** Shows what the model found while its question is still the last one; nothing found or no answer shows nothing. */
+		/**
+		 * Shows what the model found while its question is still the last one: its lines, a line saying it flagged nothing,
+		 * or a line saying it did not answer.
+		 */
 		async function loadAdvice() {
 			const res = await model.send("notesAdvice", { key, language: code });
 
 			if (mine === asked) {
 				adviceWaiting = false;
 				advice = res ?? null;
+				adviceFailed = !res;
 			}
 		}
 
@@ -745,7 +756,7 @@ import type { Inline } from '../lib/notes';
 					<p class="released" data-testid="breaking-hint">{TEXT.breakingHint}</p>
 				</div>
 			{/if}
-			{#if advice}
+			{#if advice && advice.items.length > 0}
 				<div class="breaking" data-testid="notes-reader">
 					<p class="nh"><Glyph name="bang" color="var(--rust)" /><span data-testid="notes-reader-heading">{readerHeading(advice.model)}</span></p>
 					<ul>
@@ -758,8 +769,13 @@ import type { Inline } from '../lib/notes';
 					</ul>
 					{#if advice.read < advice.of}<p class="released" data-testid="notes-reader-read">{readerReadOf(advice.read, advice.of)}</p>{/if}
 				</div>
+			{:else if advice}
+				<p class="released" data-testid="notes-reader-none">{readerNothing(advice.model)}</p>
+				{#if advice.read < advice.of}<p class="released" data-testid="notes-reader-read">{readerReadOf(advice.read, advice.of)}</p>{/if}
 			{:else if adviceWaiting}
 				<p class="released" data-testid="notes-reader-waiting">{readerWaiting(model.settings.notesReaderModel)}</p>
+			{:else if adviceFailed}
+				<p class="released" data-testid="notes-reader-failed">{readerFailed(model.settings.notesReaderModel)}</p>
 			{/if}
 			{#if spanned && span}
 				<div class="notes" data-testid="notes">

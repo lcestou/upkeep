@@ -243,9 +243,9 @@ export function adviceReleases(span: NotesSpan): Array<{ version: string; notes:
 /**
  * The items of the first JSON object in text that has an items list, each quote and reason as text ("" when missing):
  * an object runs from a { to the first } that closes something that parses, so prose around it, braces and {} in that
- * prose included, is passed over. Empty when no object has a list of items.
+ * prose included, is passed over. Null when no object has a list of items: the answer was cut or is not one.
  */
-function answerItems(text: string): Array<{ quote: string; why: string }> {
+function answerItems(text: string): Array<{ quote: string; why: string }> | null {
 	for (let start = text.indexOf("{"); start >= 0; start = text.indexOf("{", start + 1)) {
 		for (let end = text.indexOf("}", start); end >= 0; end = text.indexOf("}", end + 1)) {
 			let items: unknown;
@@ -266,7 +266,7 @@ function answerItems(text: string): Array<{ quote: string; why: string }> {
 		}
 	}
 
-	return [];
+	return null;
 }
 
 /** A line as quotes are compared: plain(), then every run of white space as one space. */
@@ -275,13 +275,22 @@ const flat = (line: string) => plain(line).replaceAll(/\s+/g, " ");
 /**
  * The items an answer's content holds that pass the quote check: the first {…} in it parsed as JSON, each quote at
  * least QUOTE_MIN characters and inside one line of one release sent (both sides through flat), the same quote once,
- * at most ADVICE_ITEMS, each reason cut at WHY_MAX. Content that is not JSON gives no items.
+ * at most ADVICE_ITEMS, each reason cut at WHY_MAX. Null when the content holds no list of items (cut, or not JSON).
  */
-export function checkedItems(content: string, sent: Array<{ version: string; notes: string }>): NotesAdvice["items"] {
+export function checkedItems(
+	content: string,
+	sent: Array<{ version: string; notes: string }>,
+): NotesAdvice["items"] | null {
+	const items = answerItems(content);
+
+	if (items === null) {
+		return null;
+	}
+
 	const lines = sent.map((r) => ({ version: r.version, lines: r.notes.split("\n").map(flat) }));
 	const out: NotesAdvice["items"] = [];
 
-	for (const it of answerItems(content)) {
+	for (const it of items) {
 		const quote = flat(it.quote);
 		const why = it.why.trim().replaceAll(/\s+/g, " ");
 		const from = lines.find((r) => r.lines.some((l) => l.includes(quote)));
@@ -300,10 +309,10 @@ export function checkedItems(content: string, sent: Array<{ version: string; not
 export type AdviceAsk = { address: string; model: string; key: string | null; language: string };
 
 /**
- * The lines in span that the model says may need action, after the quote check; null when there is nothing to show:
- * no release, a refused address, no answer in time, a status other than 200 (a 400 is asked once more without
- * response_format, which some servers refuse), an answer cut short, or no item that passes. log gets one English line
- * for each failure; an empty answer is not a failure. Never throws.
+ * The lines in span that the model says may need action, after the quote check: an empty list when the model answered
+ * and nothing passed, null when it gave no usable answer: no release, a refused address, no answer in time, a status
+ * other than 200 (a 400 is asked once more without response_format, which some servers refuse), an answer cut short or
+ * not JSON. log gets one English line for each failure. Never throws.
  */
 export async function askModel(
 	span: NotesSpan,
@@ -382,5 +391,12 @@ export async function askModel(
 
 	const items = checkedItems(content.text, sent);
 
-	return items.length === 0 ? null : { model: ask.model.trim(), read: sent.length, of: span.releases.length, items };
+	if (items === null) {
+		log("notes reader: answer held no list of items");
+
+		return null;
+	}
+
+	// An empty list is an answer: the model read the notes and nothing it named passed. Null is kept for no answer.
+	return { model: ask.model.trim(), read: sent.length, of: span.releases.length, items };
 }

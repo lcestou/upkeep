@@ -685,20 +685,29 @@ test("the notes reader asks its model only when switched on, once per update and
 	expect(engine.setModelKey(null)).toBe(true);
 	expect(metas).toHaveLength(2);
 	expect((await engine.readerState()).keyKept).toBe(false);
-	// An answer with nothing that passes is not kept, so the next open asks again.
+	// An answer that flags nothing is an answer: kept like any other, so the next open does not ask again.
 	modelContent = '{"items": []}';
 	engine.setSettings({ notesReaderModel: "other" });
+	expect(await engine.notesAdvice("tool", "de")).toMatchObject({ model: "other", items: [] });
+	expect(await engine.notesAdvice("tool", "de")).toMatchObject({ items: [] });
+	expect(modelCalls).toHaveLength(3);
+	// No usable answer is not kept: the next open asks again.
+	modelContent = "no list here";
+	engine.setSettings({ notesReaderModel: "third" });
 	expect(await engine.notesAdvice("tool", "de")).toBeNull();
+	const once = modelCalls.length;
 	expect(await engine.notesAdvice("tool", "de")).toBeNull();
-	expect(modelCalls).toHaveLength(4);
+	expect(modelCalls.length).toBeGreaterThan(once);
+	engine.setSettings({ notesReaderModel: "other" });
 	// Test lists the server's models with the kept key.
 	modelContent = "";
 	expect(await engine.modelTest("http://127.0.0.1:9/v1")).toEqual({ ok: true, models: [] });
 	expect(await engine.modelTest("http://user:pw@127.0.0.1:9/v1")).toEqual({ ok: false, problem: "key" });
 	// Switched off again: nothing is sent, even with an answer in memory.
+	const beforeOff = modelCalls.length;
 	engine.setSettings({ notesReader: false });
 	expect(await engine.notesAdvice("tool", "de")).toBeNull();
-	expect(modelCalls).toHaveLength(5);
+	expect(modelCalls).toHaveLength(beforeOff);
 	// Off keeps the address and model, so on again is one click; the same address saved again keeps the model too.
 	expect(engine.snapshot().settings.notesReaderModel).toBe("other");
 	engine.setSettings({ notesReaderAddress: " http://127.0.0.1:9/v1 " });
