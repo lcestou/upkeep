@@ -85,6 +85,36 @@ function guarded(extra: Record<string, string> = {}): Headers {
 	});
 }
 
+/**
+ * Built assets worth gzipping: text. Images and woff2 are compressed already. The socket at /rpc never is: its frames
+ * carry the sign-in near text a page can choose, which compression would leak by size (BREACH).
+ */
+const COMPRESSIBLE = /\.(?:js|mjs|css|html|json|svg|txt|po|map)$/;
+
+/**
+ * Whether an Accept-Encoding header takes gzip: gzip named decides by its own q (q=0 refuses it even beside "*"), else
+ * "*" does. A missing header takes nothing.
+ */
+function takesGzip(accept: string | null): boolean {
+	let star = false;
+
+	for (const part of (accept ?? "").toLowerCase().split(",")) {
+		const [coding = "", ...params] = part.split(";").map((p) => p.trim());
+		const q = params.find((p) => p.startsWith("q="));
+		const ok = q === undefined || Number(q.slice(2)) > 0;
+
+		if (coding === "gzip") {
+			return ok;
+		}
+
+		if (coding === "*") {
+			star = ok;
+		}
+	}
+
+	return star;
+}
+
 /** An empty answer with the guarded headers. */
 function empty(status: number): Response {
 	return new Response(null, { status, headers: guarded() });
@@ -174,6 +204,8 @@ export function createBrowserAccess(deps: BrowserAccessDeps): BrowserAccess {
 	const sockets = new Set<Bun.ServerWebSocket<Conn>>();
 	const throttle = createThrottle(10, 600_000, 600_000, deps.now);
 	const subscribers: Array<(v: BrowserAccessView) => void> = [];
+	// Gzipped text assets by name, made at the first ask for each.
+	const gzipped = new Map<string, Uint8Array<ArrayBuffer>>();
 
 	/** Browser access as the window sees it now, with the link while on. */
 	function view(): BrowserAccessView {
@@ -257,8 +289,12 @@ export function createBrowserAccess(deps: BrowserAccessDeps): BrowserAccess {
 		});
 	}
 
-	/** A built asset by its plain file name; anything with a slash, a dot first or an escape is 404. */
-	async function asset(name: string): Promise<Response> {
+	/**
+	 * A built asset by its plain file name; anything with a slash, a dot first or an escape is 404. Text assets go
+	 * gzipped to a browser that takes it, packed once per name and kept: built names carry their content hash, so a
+	 * name never changes content while Upkeep runs. accept is the request's Accept-Encoding.
+	 */
+	async function asset(name: string, accept: string | null): Promise<Response> {
 		if (!/^[A-Za-z0-9._-]+$/.test(name) || name.startsWith(".")) {
 			return empty(404);
 		}
@@ -269,7 +305,31 @@ export function createBrowserAccess(deps: BrowserAccessDeps): BrowserAccess {
 			return empty(404);
 		}
 
-		return new Response(file, { headers: guarded({ "Cache-Control": "public, max-age=31536000, immutable" }) });
+		const cache = "public, max-age=31536000, immutable";
+
+		if (!COMPRESSIBLE.test(name)) {
+			return new Response(file, { headers: guarded({ "Cache-Control": cache }) });
+		}
+
+		if (!takesGzip(accept)) {
+			return new Response(file, { headers: guarded({ "Cache-Control": cache, Vary: "Accept-Encoding" }) });
+		}
+
+		let packed = gzipped.get(name);
+
+		if (!packed) {
+			packed = Bun.gzipSync(await file.bytes());
+			gzipped.set(name, packed);
+		}
+
+		return new Response(packed, {
+			headers: guarded({
+				"Cache-Control": cache,
+				"Content-Type": file.type,
+				"Content-Encoding": "gzip",
+				Vary: "Accept-Encoding",
+			}),
+		});
 	}
 
 	/** A token link: the jump page, signing in on a good token, counting a wrong one only for a page load. */
@@ -365,7 +425,7 @@ export function createBrowserAccess(deps: BrowserAccessDeps): BrowserAccess {
 		}
 
 		if (url.pathname.startsWith("/assets/")) {
-			return asset(url.pathname.slice("/assets/".length));
+			return asset(url.pathname.slice("/assets/".length), req.headers.get("accept-encoding"));
 		}
 
 		return empty(404);

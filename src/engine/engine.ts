@@ -11,6 +11,7 @@ import type {
 	NotesSpan,
 	ReaderState,
 	Requests,
+	RunPhase,
 	RunResult,
 	RunState,
 	SecurityFix,
@@ -165,6 +166,11 @@ export type Engine = {
 	check(keys?: Array<string>, opts?: { quietOffline?: boolean }): Promise<void>;
 	/** Whether the last check found the network down: some app could not reach its forge and none that asks one got an answer. */
 	offline(): boolean;
+	/**
+	 * The run's phase alone, for a caller that asks often (a window resize, the quit guard): snapshot() clones every row
+	 * and reads state.json for this one word.
+	 */
+	phase(): RunPhase;
 	/**
 	 * now: a row held only because its release is still settling goes too, as Install now anyway asks. auto: an
 	 * automatic run, set only by installAuto, which never takes a versionless row the person held, paused or skipped,
@@ -2208,6 +2214,7 @@ export function createEngine(deps: EngineDeps): Engine {
 			emitRun();
 		},
 		offline: () => lastOffline,
+		phase: () => run.phase,
 		async endStep() {
 			const step = inStep;
 

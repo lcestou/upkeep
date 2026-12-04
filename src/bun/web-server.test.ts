@@ -200,6 +200,40 @@ test("the view is served to anyone with the marker, the CSP and no framing; othe
 	expect((await fetch(`${base}/elsewhere`)).status).toBe(404);
 });
 
+test("text assets go gzipped to a browser that takes gzip, plain to one that does not; fonts never", async () => {
+	const { a } = make();
+	const { base } = on(a);
+	const script = "export const words = '".concat("upkeep ".repeat(400), "';\n");
+	writeFileSync(join(t.dir, "view", "assets", "big.js"), script);
+	writeFileSync(join(t.dir, "view", "assets", "f.woff2"), "wOF2 not really");
+
+	/** The asset as the server sends it, undecoded, with the given Accept-Encoding. */
+	const raw = (name: string, accept: string) =>
+		fetch(`${base}/assets/${name}`, { headers: { "Accept-Encoding": accept }, decompress: false });
+
+	const packed = await raw("big.js", "gzip, deflate, br");
+	expect(packed.headers.get("content-encoding")).toBe("gzip");
+	expect(packed.headers.get("vary")).toBe("Accept-Encoding");
+	expect(packed.headers.get("content-type")).toContain("javascript");
+	expect(packed.headers.get("cache-control")).toBe("public, max-age=31536000, immutable");
+	expect(packed.headers.get("x-content-type-options")).toBe("nosniff");
+	const bytes = new Uint8Array(await packed.arrayBuffer());
+	expect(bytes.length).toBeLessThan(script.length);
+	expect(new TextDecoder().decode(Bun.gunzipSync(bytes))).toBe(script);
+	// The second ask is served from the copy already made.
+	expect(new Uint8Array(await (await raw("big.js", "gzip")).arrayBuffer())).toEqual(bytes);
+
+	const plain = await Promise.all(["identity", "br", "gzip;q=0, *"].map((accept) => raw("big.js", accept)));
+	expect(plain.map((r) => [r.headers.get("content-encoding"), r.headers.get("vary")])).toEqual(
+		Array.from({ length: 3 }, () => [null, "Accept-Encoding"]),
+	);
+	expect(await Promise.all(plain.map((r) => r.text()))).toEqual([script, script, script]);
+
+	const font = await raw("f.woff2", "gzip");
+	expect(font.headers.get("content-encoding")).toBeNull();
+	expect(await font.text()).toBe("wOF2 not really");
+});
+
 test("/hello says whether the sign-in is current, stale or missing, and refuses a host it does not know", async () => {
 	const { a, net } = make();
 	const { base, port, signin } = on(a);

@@ -145,7 +145,7 @@ export function selfPorts(host: SelfHost): SelfPorts {
 		appBytes: treeBytes,
 		now: host.deps.now,
 		busy() {
-			const run = host.engine.snapshot().run.phase;
+			const run = host.engine.phase();
 			const extras = host.extras.snapshot();
 
 			return (
