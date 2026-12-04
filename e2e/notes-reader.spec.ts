@@ -25,7 +25,18 @@ test("the notes reader is off by default; on, it shows its address, Test fills t
 	await expect(page.getByTestId("notes-reader-status")).toHaveText("Found 2 models.");
 	await expect(page.getByTestId("notes-reader-model-label")).toHaveText("Model");
 	await expect(page.getByTestId("notes-reader-model")).toHaveValue("qwen3-8b");
-	await expect(page.locator("#reader-models option")).toHaveCount(2);
+	// Every model found is one press away, whatever the field holds; the one in use is marked.
+	const picks = page.getByTestId("notes-reader-pick");
+	await expect(picks).toHaveText(["qwen3-8b", "llama3.1-8b"]);
+	await expect(picks.first()).toHaveAttribute("aria-pressed", "true");
+	await picks.nth(1).click();
+	await expect(page.getByTestId("notes-reader-model")).toHaveValue("llama3.1-8b");
+	await expect(picks.nth(1)).toHaveAttribute("aria-pressed", "true");
+	await expect(picks.first()).toHaveAttribute("aria-pressed", "false");
+	// A name typed by hand still goes in, and no button is marked.
+	await page.getByTestId("notes-reader-model").fill("my-model");
+	await page.getByTestId("notes-reader-model").blur();
+	await expect(picks.and(page.locator('[aria-pressed="true"]'))).toHaveCount(0);
 	// A server outside the home network is named, with what it learns.
 	await address.fill("https://models.example.com/v1");
 	await address.blur();
@@ -117,13 +128,13 @@ test("the reader's address, where it sends notes, Test's result and the kept key
 	await expect(address).toHaveValue("http://127.0.0.1:11434/v1");
 	await page.getByTestId("notes-reader-test").click();
 	await expect(page.getByTestId("notes-reader-status")).toHaveText("Found 2 models.");
-	await expect(page.locator("#reader-models option")).toHaveCount(2);
+	await expect(page.getByTestId("notes-reader-pick")).toHaveCount(2);
 	// Another tab points the reader at a server on the home network: this one follows, and drops the old server's Test.
 	await page.evaluate(() => globalThis.upkeepAsTab?.setSettings({ notesReaderAddress: "http://192.168.1.9:8080/v1" }));
 	await expect(address).toHaveValue("http://192.168.1.9:8080/v1");
 	await expect(page.getByTestId("notes-reader-where")).toHaveText("Notes go to your home network.");
 	await expect(page.getByTestId("notes-reader-status")).toHaveCount(0);
-	await expect(page.locator("#reader-models option")).toHaveCount(0);
+	await expect(page.getByTestId("notes-reader-pick")).toHaveCount(0);
 	await expect(page.getByTestId("notes-reader-model")).toHaveValue("");
 	// A key kept or forgotten there shows here.
 	await expect(page.getByTestId("notes-reader-key-kept")).toHaveCount(0);
@@ -178,4 +189,34 @@ test("a setting changed elsewhere does not ask the model again, even after it fo
 	await expect(pane.getByTestId("notes-reader-waiting")).toHaveCount(0);
 	const asks = await page.evaluate(() => (globalThis.upkeepOps ?? []).filter((o) => o === "advice zen").length);
 	expect(asks).toBe(1);
+});
+
+test.describe("on a phone", () => {
+	test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+	test("each field goes under its label, and its button stays inside the row", async ({ page }) => {
+		await load(page, "fixture&reader=on");
+		await page.getByTestId("tab-settings").tap();
+		await page.getByTestId("notes-reader-key-toggle").check();
+
+		const rows = [
+			{ label: "notes-reader-address-label", field: "notes-reader-address", button: "notes-reader-test" },
+			{ label: "setting-token-label", field: "token-input", button: "token-save" },
+		];
+
+		for (const { label, field, button } of rows) {
+			const l = await page.getByTestId(label).boundingBox();
+			const f = await page.getByTestId(field).boundingBox();
+			const b = await page.getByTestId(button).boundingBox();
+
+			const row = await page.getByTestId(field).evaluate((el) => {
+				const r = el.closest(".row");
+
+				return r ? r.getBoundingClientRect().right - Number.parseFloat(getComputedStyle(r).paddingRight) : 0;
+			});
+
+			expect(f?.y ?? 0).toBeGreaterThan((l?.y ?? 0) + (l?.height ?? 0) - 1);
+			expect((b?.x ?? 0) + (b?.width ?? 0)).toBeLessThanOrEqual(row);
+		}
+	});
 });
