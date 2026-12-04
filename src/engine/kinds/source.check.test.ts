@@ -121,13 +121,14 @@ test("a release ahead of the built commit is ready and carries the newest commit
 });
 
 test("identical or behind is fresh; diverged is ready with its sentence", async () => {
-	const answers = { [PROBE.join(" ")]: "0.9.0", [COMMIT.join(" ")]: "abc" };
+	// Each case is its own build: one build against one tag is remembered, as its answer does not change.
+	const answers = (sha: string) => ({ [PROBE.join(" ")]: "0.9.0", [COMMIT.join(" ")]: sha });
 	comparison = { status: "identical", ahead_by: 0 };
-	expect(await checkSource(srv(), ctx(answers).c)).toMatchObject({ status: "fresh", ahead: 0, commits: [] });
+	expect(await checkSource(srv(), ctx(answers("abc")).c)).toMatchObject({ status: "fresh", ahead: 0, commits: [] });
 	comparison = { status: "behind", ahead_by: 0 };
-	expect(await checkSource(srv(), ctx(answers).c)).toMatchObject({ status: "fresh" });
+	expect(await checkSource(srv(), ctx(answers("abd")).c)).toMatchObject({ status: "fresh" });
 	comparison = { status: "diverged", ahead_by: 2 };
-	expect(await checkSource(srv(), ctx(answers).c)).toMatchObject({
+	expect(await checkSource(srv(), ctx(answers("abe")).c)).toMatchObject({
 		status: "ready",
 		ahead: 2,
 		detail: "Built from a commit that is not on the release's history.",

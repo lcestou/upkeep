@@ -386,6 +386,19 @@ describe("engine events", () => {
 		expect(m.log.at(-1)?.id).toBe(2005);
 	});
 
+	test("a working row's progress keeps the notes and commits the row had", async () => {
+		const m = await started("empty");
+		const commits = [{ sha: "abc1234", title: "Fix the crash" }];
+		m.apply({ type: "app", app: { ...baseApp("fd"), status: "ready", notes: "Fixes a crash.", commits } });
+		m.apply({ type: "app", app: { ...baseApp("fd"), status: "working", stage: "download", stagePct: 40 } });
+		expect(app(m, "fd").stagePct).toBe(40);
+		expect(app(m, "fd").notes).toBe("Fixes a crash.");
+		expect(app(m, "fd").commits).toEqual(commits);
+		// Once the run ends the engine's full row is the truth again.
+		m.apply({ type: "app", app: { ...baseApp("fd"), status: "done" } });
+		expect(app(m, "fd").notes).toBeUndefined();
+	});
+
 	test("chrome, extras and meta replace what the window shows", async () => {
 		const m = await started("empty");
 		m.apply({

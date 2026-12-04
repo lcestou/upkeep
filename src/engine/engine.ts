@@ -523,8 +523,20 @@ export function createEngine(deps: EngineDeps): Engine {
 		}
 	};
 
-	const emitApp = (a: AppState) =>
-		emit({ type: "app", app: { ...a, restorePoints: [...a.restorePoints], stages: [...a.stages] } });
+	/**
+	 * Sends a copy of the row. A light one leaves out notes and commits (a long release can be 36 KB of them): progress
+	 * goes out several times a second, and every view keeps the notes the row's earlier event carried.
+	 */
+	const emitApp = (a: AppState, light = false) => {
+		const app = { ...a, restorePoints: [...a.restorePoints], stages: [...a.stages] };
+
+		if (light) {
+			delete app.notes;
+			delete app.commits;
+		}
+
+		emit({ type: "app", app });
+	};
 
 	const emitRun = () => emit({ type: "run", run: { ...run, results: [...run.results] } });
 	/** Appends to history.jsonl and says so, so an open History shows a restore or a run's rows without a reopen. */
@@ -600,12 +612,25 @@ export function createEngine(deps: EngineDeps): Engine {
 	}
 
 	loadSpecs();
-	// Read once: the catalogue ships with the app and does not change while it runs.
-	const catalogue = deps.catalogueDir ? loadCatalogue(deps.catalogueDir) : { apps: [], errors: [] };
+	let catalogueApps: Array<AppSpec> | undefined;
 
-	for (const e of catalogue.errors) {
-		say(null, e);
-	}
+	/**
+	 * The catalogue's tables, read on first use and kept: it ships with the app and does not change while it runs, and
+	 * reading it at start slowed the tray and every command line call that never adds an app. Its errors are logged then.
+	 */
+	const catalogue = (): Array<AppSpec> => {
+		if (catalogueApps === undefined) {
+			const read = deps.catalogueDir ? loadCatalogue(deps.catalogueDir) : { apps: [], errors: [] };
+
+			for (const e of read.errors) {
+				say(null, e);
+			}
+
+			catalogueApps = read.apps;
+		}
+
+		return catalogueApps;
+	};
 
 	sweepTrash(paths);
 
@@ -883,7 +908,7 @@ export function createEngine(deps: EngineDeps): Engine {
 					a.stage = stage;
 					a.stagePct = pct;
 					a.activeAt = now.toISOString();
-					emitApp(a);
+					emitApp(a, true);
 				}
 
 				// The current app's own download has the line to itself; early downloads start once it moves on.
@@ -3044,7 +3069,7 @@ export function createEngine(deps: EngineDeps): Engine {
 			const problems: Array<{ key: string; detail: string }> = [];
 
 			// A command table that is not the catalogue's is checked against the tool managers' own records, read again here.
-			const managed = list.some((s) => s.kind === "command" && !catalogue.apps.some((c) => c.key === s.key))
+			const managed = list.some((s) => s.kind === "command" && !catalogue().some((c) => c.key === s.key))
 				? await managedSpecs(deps.run, paths.home)
 				: [];
 
@@ -3178,7 +3203,7 @@ export function createEngine(deps: EngineDeps): Engine {
 			fetch: watchedFetch,
 			token,
 			specs,
-			catalogue: catalogue.apps,
+			catalogue: catalogue(),
 			catalogueUrl: deps.catalogueUrl,
 			log: (text) => say(null, text),
 			api: deps.api,
@@ -3205,7 +3230,7 @@ export function createEngine(deps: EngineDeps): Engine {
 			return Bun.deepEquals(want, s);
 		};
 
-		const tested = same(catalogue.apps.find((c) => c.key === s.key)) || same(managed.find((m) => m.key === s.key));
+		const tested = same(catalogue().find((c) => c.key === s.key)) || same(managed.find((m) => m.key === s.key));
 
 		if (!ADDABLE.has(s.kind) && !tested) {
 			return MESSAGES.kindNotAddable(s.key);

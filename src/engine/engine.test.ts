@@ -939,6 +939,37 @@ test("a kind the window cannot work out is added when the catalogue holds it as 
 	expect(loadManifest(join(t.paths.config, "apps.toml")).apps.find((a) => a.key === "glow")).toEqual(spec);
 });
 
+test("the catalogue is read when Add app first needs it, not when the engine starts, and its errors are logged then", async () => {
+	const d = await deps();
+	const catalogue = join(t.dir, "catalogue");
+	const engine = createEngine({ ...d, catalogueDir: catalogue });
+	const said: Array<string> = [];
+	engine.subscribe((e) => {
+		if (e.type === "log") {
+			said.push(e.line.text);
+		}
+	});
+	// Written after the start: a catalogue read at start would not hold them.
+	mkdirSync(catalogue);
+	writeFileSync(
+		join(catalogue, "glow.toml"),
+		'[apps.glow]\nname = "Glow"\nkind = "command"\ncheck = ["glow", "--version"]\nlatest = "npm:glow"\nupdate = ["glow", "up"]\n',
+	);
+	writeFileSync(join(catalogue, "odd.toml"), "");
+
+	const spec = {
+		key: "glow",
+		name: "Glow",
+		kind: "command" as const,
+		check: ["glow", "--version"],
+		latest: "npm:glow",
+		update: ["glow", "up"],
+	};
+
+	expect(await engine.addApps([spec])).toEqual({ added: ["glow"], problems: [] });
+	expect(said).toContain("catalogue/odd.toml: must hold exactly one table, [apps.odd]");
+});
+
 test("a catalogue key with steps of the caller's own is refused; only the name and dest may differ", async () => {
 	const d = await deps();
 	const catalogue = join(t.dir, "catalogue");

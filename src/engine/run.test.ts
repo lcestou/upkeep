@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { asRoot, asRootArgv, runsAsRoot, stepName, sudoNeedsPassword } from "./run";
+import { asRoot, asRootArgv, runsAsRoot, STREAM_TAIL, stepName, sudoNeedsPassword } from "./run";
 import { realRun, script, tempHome } from "./testkit";
 
 let t: ReturnType<typeof tempHome>;
@@ -46,6 +46,20 @@ test("onLine streams lines as they arrive", async () => {
 	const r = await realRun(t.paths)([s], { onLine: (l) => lines.push(l) });
 	expect(lines.toSorted()).toEqual(["a", "b", "c"]);
 	expect(r.stdout).toBe("a\nc");
+});
+
+test("a streamed step keeps only its output's end, and progress that never ends a line is one line", async () => {
+	// 2 MB of \r progress with no newline, then a last line: the result keeps the end, and onLine gets two lines.
+	const s = script(join(t.dir, "p.sh"), String.raw`yes $'\r50%' | head -c 2000000 | tr -d '\n'; printf '\ndone\n'`);
+	const lines: Array<string> = [];
+	const r = await realRun(t.paths)([s], { onLine: (l) => lines.push(l) });
+	expect(r.code).toBe(0);
+	expect(r.stdout.length).toBe(STREAM_TAIL);
+	expect(r.stdout.endsWith("\r50%\ndone\n")).toBe(true);
+	expect(lines.length).toBe(2);
+	expect(lines[0]?.length).toBeLessThanOrEqual(STREAM_TAIL);
+	expect(lines[0]?.endsWith("\r50%")).toBe(true);
+	expect(lines[1]).toBe("done");
 });
 
 test("a timeout kills the child and says so", async () => {

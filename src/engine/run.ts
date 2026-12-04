@@ -488,7 +488,17 @@ async function readAndRemove(file: string): Promise<string> {
 	}
 }
 
-/** Hands each finished line to onLine as it arrives and keeps the whole text in sink. A last line without a newline still counts. */
+/** How much of a streamed step's output its result keeps: the end, where a failing step says why. */
+export const STREAM_TAIL = 64 * 1024;
+
+/** The last STREAM_TAIL characters of text, or all of it when shorter. */
+const streamTail = (text: string) => (text.length > STREAM_TAIL ? text.slice(-STREAM_TAIL) : text);
+
+/**
+ * Hands each finished line to onLine as it arrives and keeps the last STREAM_TAIL characters in sink: callers read only
+ * the end for their message, and a long build's whole output would sit in memory. A last line without a newline still
+ * counts. A line longer than STREAM_TAIL (\r progress that never ends a line) reaches onLine as its end only.
+ */
 async function readLines(
 	stream: ReadableStream<Uint8Array>,
 	sink: { text: string },
@@ -508,17 +518,37 @@ async function readLines(
 
 		const text = decoder.decode(value, { stream: true });
 		sink.text += text;
-		rest += text;
-		const lines = rest.split("\n");
-		rest = lines.pop() ?? "";
+
+		// Cut only at twice the tail, so a run of small chunks does not copy 64 KB each.
+		if (sink.text.length > 2 * STREAM_TAIL) {
+			sink.text = streamTail(sink.text);
+		}
+
+		// Only the new chunk is searched: a line that never ends is not split again with every chunk.
+		const nl = text.lastIndexOf("\n");
+
+		if (nl === -1) {
+			rest += text;
+
+			if (rest.length > 2 * STREAM_TAIL) {
+				rest = streamTail(rest);
+			}
+
+			continue;
+		}
+
+		const lines = (rest + text.slice(0, nl)).split("\n");
+		rest = text.slice(nl + 1);
 
 		for (const l of lines) {
-			onLine(l);
+			onLine(streamTail(l));
 		}
 	}
 
+	sink.text = streamTail(sink.text);
+
 	if (rest) {
-		onLine(rest);
+		onLine(streamTail(rest));
 	}
 }
 
