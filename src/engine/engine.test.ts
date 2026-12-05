@@ -1721,13 +1721,16 @@ test("a pane takes gh's sign-in from the last ask; a check, a 401 to it or a sav
 });
 
 test("a settling row turns Ready on its own when its moment comes, without a check", async () => {
-	// fd's release came out 2026-11-09; a one-day wait ends 2026-11-10T00:00Z, here 150 ms from now.
-	const offset = Date.parse("2026-11-10T00:00:00Z") - 150 - Date.now();
+	// fd's release came out 2026-11-09; a one-day wait ends 2026-11-10T00:00Z.
+	const end = Date.parse("2026-11-10T00:00:00Z");
+	let offset = end - 3_600_000 - Date.now();
 	const engine = createEngine({ ...(await deps()), now: () => new Date(Date.now() + offset) });
 	await engine.check(["fd"]);
+	// The clock is set after the check, so a slow check on a loaded machine cannot use up the time left.
+	offset = end - 250 - Date.now();
 	engine.setSettings({ waitDays: 1 });
 	expect(engine.snapshot().apps.find((a) => a.key === "fd")?.status).toBe("held");
-	await Bun.sleep(400);
+	await Bun.sleep(600);
 	expect(engine.snapshot().apps.find((a) => a.key === "fd")).toMatchObject({ status: "ready", settles: undefined });
 	expect(engine.readyKeys(false)).toContain("fd");
 });
