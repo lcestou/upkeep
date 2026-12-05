@@ -6,7 +6,8 @@
 # Run it before a release, on a clean tree:   bash scripts/self-update-trial/trial.sh
 # One case again, reusing the builds:         UPKEEP_TRIAL_DIR=/tmp/upkeep-trial.XXXX bash scripts/self-update-trial/trial.sh T8
 #
-# It needs Xvfb, dbus-run-session, xdotool, python3 and unshare, and port 8765 free on 127.0.0.1. It builds six
+# It needs Xvfb, dbus-run-session, xdotool, python3 and unshare, and port 8765 free on 127.0.0.1 (UPKEEP_TRIAL_PORT
+# names another; a rerun on kept builds needs the port they were built with). It builds six
 # versions (about five minutes), then runs the cases (about six). It never touches the real home: the installs, the
 # homes and the logs are under its work folder, which it leaves in place for a look afterwards.
 #
@@ -17,7 +18,7 @@
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/../.." && pwd)
-PORT=8765
+PORT=${UPKEEP_TRIAL_PORT:-8765}
 
 # ---------------------------------------------------------------------------------------------------------------
 # One case, inside its own session bus: `trial.sh --case T1 <work>`
@@ -411,7 +412,7 @@ python3 -I "$HERE/server.py" "$WORK/serve" "$PORT" &
 SERVER=$!
 sleep 1
 kill -0 "$SERVER" 2>/dev/null || {
-	echo "port $PORT is taken; the builds have this address baked in"
+	echo "port $PORT is taken; the builds have this address baked in, so set UPKEEP_TRIAL_PORT to a free port"
 	exit 2
 }
 DISPLAY_N=${UPKEEP_TRIAL_DISPLAY:-97}
