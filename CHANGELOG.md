@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.9, 2026-12-04
 
 - The notes reader now reads a source build's or a command app's newest release notes when you open its pane (Strata, say); before, it never asked. Its answer sits in its own card, marked with a small spark (it turns while the model reads) so it is never mistaken for the keyword box: the lines that may need action, each quoted from the notes with the model's reason, or a plain line saying nothing was flagged (never "safe"). The card names the model and the time it answered, and Ask again has it read the notes anew. The model is told which app and versions the update is for, and to put the line most likely to break something first.
 - `upkeep check` names a table `apps.toml` cannot read and exits 1, as `upkeep list` does; before, it skipped it without a word and exited 0.
