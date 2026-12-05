@@ -2757,7 +2757,10 @@ export function createEngine(deps: EngineDeps): Engine {
 				.then((span) => askModel(span, ask, deps.fetch, (line) => say(key, line)))
 				.then((a) => {
 					if (a === null) {
-						advice.delete(id);
+						// Only this ask's own entry: an Ask again made while it ran holds id now, and its answer stays.
+						if (advice.get(id) === asking) {
+							advice.delete(id);
+						}
 
 						return null;
 					}

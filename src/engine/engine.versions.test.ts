@@ -75,6 +75,9 @@ let repoId = 7;
 let modelCalls: Array<{ url: string; auth: string | null; body: string }> = [];
 let modelContent = "";
 
+/** While set, the fake model server holds every answer until it resolves; each answer is the content at its request. */
+let modelHold: Promise<void> | null = null;
+
 let t: ReturnType<typeof tempHome>;
 
 beforeEach(() => {
@@ -111,10 +114,10 @@ function body(r: Rel) {
 
 /**
  * The engine over a temp home with tool 1.1.0 installed. asked lists the GitHub addresses fetched, with their etag.
- * now is the engine's clock; every release here came out 2026-11-09.
+ * now is the engine's clock; every release here came out 2026-11-09. extra is more tables after MANIFEST's.
  */
-async function setup(now = () => new Date()) {
-	writeFileSync(join(t.dir, "seed.toml"), MANIFEST);
+async function setup(now = () => new Date(), extra = "") {
+	writeFileSync(join(t.dir, "seed.toml"), MANIFEST + extra);
 	const bin = join(t.paths.home, ".local/bin");
 	script(join(bin, "tool"), 'echo "tool 1.1.0"');
 	mkdirSync(join(t.paths.home, ".config/tool"), { recursive: true });
@@ -129,6 +132,7 @@ async function setup(now = () => new Date()) {
 	repoId = 7;
 
 	modelCalls = [];
+	modelHold = null;
 
 	const fetch: FetchLike = async (url, init) => {
 		if (url.startsWith("http://127.0.0.1:9/v1/")) {
@@ -137,8 +141,10 @@ async function setup(now = () => new Date()) {
 				auth: new Headers(init?.headers).get("authorization"),
 				body: typeof init?.body === "string" ? init.body : "",
 			});
+			const content = modelContent;
+			await modelHold;
 
-			return Response.json({ choices: [{ message: { content: modelContent } }] });
+			return Response.json({ choices: [{ message: { content } }] });
 		}
 
 		if (url === "https://api.github.com/repos/o/tool") {
@@ -626,9 +632,78 @@ test("the notes read every release, with or without a file for this machine", as
 	expect(span.breaking).toEqual([{ version: "1.2.0", line: "Breaking: the --old flag is gone." }]);
 	// The list reaches the installed version, so nothing is said about older ones.
 	expect(span).toMatchObject({ older: 0, more: false });
-	// An app that keeps no release list answers with no span and no problem.
+	// A command app whose latest version has no notes (npm) answers with no span and no problem.
 	expect(await engine.releaseNotes("cmd")).toEqual({ releases: [], breaking: [], older: 0, more: false });
 	expect(await engine.releaseNotes("nope")).toMatchObject({ problem: MESSAGES.noApp("nope") });
+});
+
+test("a command app with no release list reads its newest release's notes, and the reader reads them too", async () => {
+	const { engine } = await setup(
+		undefined,
+		`
+[apps.gcmd]
+name = "Gcmd"
+kind = "command"
+check = ["~/.local/bin/gcmd", "--version"]
+latest = "github:o/tool"
+update = ["true"]
+`,
+	);
+
+	script(join(t.paths.home, ".local/bin/gcmd"), 'echo "gcmd 1.1.0"');
+	releases = [{ tag: "v1.3.0", notes: "- The --old flag was removed.\n- Faster start." }, ...START];
+	latestTag = "v1.3.0";
+	await engine.check();
+	// No list to walk: the span is the one release the check saw, notes and all.
+	const span = await engine.releaseNotes("gcmd");
+	expect(span.releases.map((r) => [r.version, r.notes])).toEqual([
+		["1.3.0", "- The --old flag was removed.\n- Faster start."],
+	]);
+	expect(span).toMatchObject({ older: 0, more: false });
+	modelContent = JSON.stringify({
+		items: [{ quote: "The --old flag was removed.", why: "Scripts using it stop working." }],
+	});
+	engine.setSettings({ notesReader: true, notesReaderAddress: "http://127.0.0.1:9/v1", notesReaderModel: "m" });
+	expect(await engine.notesAdvice("gcmd", "en")).toMatchObject({
+		read: 1,
+		items: [{ version: "1.3.0", quote: "The --old flag was removed." }],
+	});
+	expect(modelCalls[0]?.body).toContain("Gcmd, updating from 1.1.0 to 1.3.0.");
+});
+
+test("a first ask that fails after Ask again started leaves Ask again's answer kept", async () => {
+	const { engine } = await setup();
+	releases = [{ tag: "v1.3.0", notes: "- The --old flag was removed." }, ...START];
+	latestTag = "v1.3.0";
+	await engine.check();
+	engine.setSettings({ notesReader: true, notesReaderAddress: "http://127.0.0.1:9/v1", notesReaderModel: "m" });
+	let release = () => {};
+
+	modelHold = new Promise((r) => {
+		release = r;
+	});
+
+	/** Until the fake server has seen n requests. */
+	const sent = async (n: number) => {
+		while (modelCalls.length < n) {
+			// oxlint-disable-next-line no-await-in-loop -- polls until the fake server holds the request
+			await Bun.sleep(1);
+		}
+	};
+
+	// The first ask gets an answer that is not JSON; Ask again, sent while it runs, gets a good one.
+	modelContent = "not json";
+	const first = engine.notesAdvice("tool", "en");
+	await sent(1);
+	modelContent = JSON.stringify({ items: [{ quote: "The --old flag was removed.", why: "Scripts stop." }] });
+	const again = engine.notesAdvice("tool", "en", true);
+	await sent(2);
+	release();
+	expect(await first).toBeNull();
+	expect(await again).toMatchObject({ items: [{ quote: "The --old flag was removed." }] });
+	// The next open is answered from memory: the failed first ask did not drop Ask again's answer.
+	expect(await engine.notesAdvice("tool", "en")).toMatchObject({ items: [{ quote: "The --old flag was removed." }] });
+	expect(modelCalls).toHaveLength(2);
 });
 
 test("the notes reader asks its model only when switched on, once per update and model, and never for an app with no notes", async () => {
@@ -659,6 +734,8 @@ test("the notes reader asks its model only when switched on, once per update and
 	expect(modelCalls.map((c) => c.url)).toEqual(["http://127.0.0.1:9/v1/chat/completions"]);
 	// The reasons come in the window's language, named as the language names itself.
 	expect(modelCalls[0]?.body).toContain("in Deutsch.");
+	// The model is told which app the notes are for and between which versions.
+	expect(modelCalls[0]?.body).toContain("Tool, updating from 1.1.0 to 1.3.0.");
 	expect(modelCalls[0]?.auth).toBeNull();
 	// A second open is answered from memory, with the time the model answered, not the time it was shown again.
 	clock += 5 * 60_000;

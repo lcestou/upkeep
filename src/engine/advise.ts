@@ -322,7 +322,7 @@ export type AdviceAsk = {
  * The lines in span that the model says may need action, after the quote check: an empty list when the model answered
  * and nothing passed, null when it gave no usable answer: no release, a refused address, no answer in time, a status
  * other than 200 (a 400 is asked once more without response_format, which some servers refuse), an answer cut short or
- * not JSON. log gets one English line for each failure. Never throws. The caller stamps the time (it holds the clock).
+ * not JSON. log gets one English line for each failure but no release (no pane asks then). Never throws. The caller stamps the time (it holds the clock).
  */
 export async function askModel(
 	span: NotesSpan,
@@ -333,7 +333,20 @@ export async function askModel(
 ): Promise<Omit<NotesAdvice, "at"> | null> {
 	const sent = adviceReleases(span);
 
-	if (sent.length === 0 || ask.model.trim() === "" || readerAddressProblem(ask.address) !== null) {
+	if (sent.length === 0) {
+		return null;
+	}
+
+	// The pane says the log tells why, so a blank model or a refused address gets its line too.
+	if (ask.model.trim() === "") {
+		log("notes reader: no model named");
+
+		return null;
+	}
+
+	if (readerAddressProblem(ask.address) !== null) {
+		log("notes reader: the server address cannot be used");
+
 		return null;
 	}
 

@@ -237,6 +237,8 @@ test("a refused key, no answer in time, a cut answer or an unusable setup shows 
 	expect(await askModel(span, { ...ASK, model: " " }, never.fetch, log)).toBeNull();
 	expect(await askModel(span, { ...ASK, address: "http://models.example.com/v1" }, never.fetch, log)).toBeNull();
 	expect(never.sent).toEqual([]);
+	// The pane points at the log, so each refusal there says why; no release means no pane asked.
+	expect(logged.slice(-2)).toEqual(["notes reader: no model named", "notes reader: the server address cannot be used"]);
 });
 
 test("releases are joined newest first up to the budget, the newest always sent and cut at it", () => {
