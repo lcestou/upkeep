@@ -19,6 +19,10 @@ set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/../.." && pwd)
 PORT=${UPKEEP_TRIAL_PORT:-8765}
+# How long a case waits for an update to be prepared and swapped in. Unloaded it takes 10 to 20 s; the framework's
+# helper syncs every file it stages, so a busy disk stretches it (40 s each under a steady fsync load, and past 90 s
+# while a local model loaded 40 GB, which failed T10 once). wait_for returns as soon as the check passes.
+UPDATE_WAIT=240
 
 # ---------------------------------------------------------------------------------------------------------------
 # One case, inside its own session bus: `trial.sh --case T1 <work>`
@@ -144,7 +148,7 @@ TOML
 	T1) # A good update, applied by automatic mode with Upkeep in the tray.
 		serve B && seed true && install A
 		first=$(launcher_pid)
-		wait_for 90 is_ver 0.1.1
+		wait_for $UPDATE_WAIT is_ver 0.1.1
 		sleep 6
 		healthy 0.1.1
 		expect test "$(launcher_pid)" != "$first"
@@ -161,7 +165,7 @@ TOML
 		serve B && seed true && install A
 		expect test -e "$HOME/Desktop/Upkeep.desktop"
 		rm -f "$HOME/Desktop/Upkeep.desktop"
-		wait_for 90 is_ver 0.1.1
+		wait_for $UPDATE_WAIT is_ver 0.1.1
 		sleep 6
 		healthy 0.1.1
 		refute test -e "$HOME/Desktop/Upkeep.desktop"
@@ -171,7 +175,7 @@ TOML
 		mkdir -p "$HOME/Desktop"
 		serve B && seed true && install A
 		expect test -e "$HOME/Desktop/Upkeep.desktop"
-		wait_for 90 is_ver 0.1.1
+		wait_for $UPDATE_WAIT is_ver 0.1.1
 		sleep 6
 		healthy 0.1.1
 		expect test -e "$HOME/Desktop/Upkeep.desktop"
@@ -183,7 +187,7 @@ TOML
 		variant=$([ "$CASE" = T2 ] && echo Bexit || echo Bhang)
 		serve "$variant" && seed true && install A
 		first=$(launcher_pid)
-		wait_for 100 logged "start test of 0.1.1 answered"
+		wait_for $UPDATE_WAIT logged "start test of 0.1.1 answered"
 		sleep 2
 		healthy 0.1.0
 		expect test "$(launcher_pid)" = "$first"
@@ -207,7 +211,7 @@ open(p, "wb").write(b)
 PY
 		seed true && install A
 		first=$(launcher_pid)
-		wait_for 90 logged "download failed"
+		wait_for $UPDATE_WAIT logged "download failed"
 		sleep 2
 		healthy 0.1.0
 		expect test "$(launcher_pid)" = "$first"
@@ -220,7 +224,7 @@ PY
 		serve B nopatch && : >"$WORK/serve/.cut"
 		seed true && install A
 		first=$(launcher_pid)
-		wait_for 90 logged "download failed"
+		wait_for $UPDATE_WAIT logged "download failed"
 		sleep 2
 		healthy 0.1.0
 		expect test "$(launcher_pid)" = "$first"
@@ -228,7 +232,7 @@ PY
 		aside "$WORK/serve/.cut"
 		# A failed download is not a failed build: the next start tries again.
 		stop_all && start_entry
-		wait_for 90 is_ver 0.1.1
+		wait_for $UPDATE_WAIT is_ver 0.1.1
 		sleep 6
 		healthy 0.1.1
 		;;
@@ -261,7 +265,7 @@ PY
 		;;
 	T8) # A new version that passes its start test and dies on a normal start: the menu entry puts the old one back.
 		serve Blate && seed true && install A
-		wait_for 90 is_ver 0.1.1
+		wait_for $UPDATE_WAIT is_ver 0.1.1
 		sleep 4
 		refute has_launcher
 		expect test -d "$CH/app.keep"
@@ -325,12 +329,12 @@ JSON
 		;;
 	T10) # Two updates in a row: an install that updated itself can do it again.
 		serve B && seed true && install A
-		wait_for 90 is_ver 0.1.1
+		wait_for $UPDATE_WAIT is_ver 0.1.1
 		sleep 6
 		healthy 0.1.1
 		serve C
 		stop_all && start_entry
-		wait_for 90 is_ver 0.1.2
+		wait_for $UPDATE_WAIT is_ver 0.1.2
 		sleep 6
 		healthy 0.1.2
 		refute test -e "$CH/app.keep"
@@ -343,12 +347,12 @@ JSON
 		eval "$(xdotool getwindowgeometry --shell "$(xdotool search --onlyvisible --name '^Upkeep$' | head -1)")"
 		# The row's main button sits at the right end of the row under the header.
 		xdotool mousemove --sync $((X + WIDTH - 77)) $((Y + 78)) click 1
-		wait_for 60 logged "download-complete"
+		wait_for $UPDATE_WAIT logged "download-complete"
 		sleep 6
 		refute logged "framework: applying"
 		first=$(launcher_pid)
 		xdotool mousemove --sync $((X + WIDTH - 72)) $((Y + 78)) click 1
-		wait_for 60 is_ver 0.1.1
+		wait_for $UPDATE_WAIT is_ver 0.1.1
 		sleep 8
 		healthy 0.1.1
 		expect test "$(launcher_pid)" != "$first"
@@ -359,7 +363,7 @@ JSON
 		serve B && seed true
 		TMPDIR="$HOME/ro-tmp" install A
 		first=$(launcher_pid)
-		wait_for 60 logged "framework: error"
+		wait_for $UPDATE_WAIT logged "framework: error"
 		sleep 3
 		healthy 0.1.0
 		expect test "$(launcher_pid)" = "$first"
@@ -480,7 +484,9 @@ for c in $CASES; do
 	# T7 needs its own mount namespace for the small file system.
 	wrap=()
 	[ "$c" = T7 ] && wrap=(unshare -r -m)
-	if timeout 600 dbus-run-session -- "${wrap[@]}" bash "$0" --case "$c" "$WORK" >"$WORK/logs/$c.log" 2>&1; then
+	# Room for the longest case's waits (T11: two updates of UPDATE_WAIT plus its window and sleeps), so a slow disk
+	# fails a case only when an update really does not land.
+	if timeout $((3 * UPDATE_WAIT + 180)) dbus-run-session -- "${wrap[@]}" bash "$0" --case "$c" "$WORK" >"$WORK/logs/$c.log" 2>&1; then
 		echo "   pass"
 	else
 		echo "   FAIL (see $WORK/logs/$c.log)"
