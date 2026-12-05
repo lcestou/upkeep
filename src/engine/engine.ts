@@ -2730,6 +2730,7 @@ export function createEngine(deps: EngineDeps): Engine {
 				key: readModelKey(paths),
 				// A code the window does not know (a hand-made request) asks in English.
 				language: LANGUAGES.find((l) => l.code === language)?.name ?? "English",
+				update: { app: app.name, from: app.installed, to: app.latest },
 			};
 
 			const spanKey = spanId(app);

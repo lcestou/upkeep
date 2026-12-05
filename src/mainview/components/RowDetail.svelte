@@ -804,7 +804,7 @@ import type { Inline } from '../lib/notes';
 						<p class="released reader" data-testid="notes-reader-none"><Glyph name="spark" color="var(--text-3)" /><span>{readerNothing()}</span></p>
 						{#if advice.read < advice.of}<p class="released" data-testid="notes-reader-read">{readerReadOf(advice.read, advice.of)}</p>{/if}
 					{:else if adviceWaiting}
-						<p class="released reader" data-testid="notes-reader-waiting"><Glyph name="spark" color="var(--water)" /><span>{readerWaiting(model.settings.notesReaderModel)}</span></p>
+						<p class="released reader asking" data-testid="notes-reader-waiting"><Glyph name="spark" color="var(--water)" /><span>{readerWaiting(model.settings.notesReaderModel)}</span></p>
 					{:else if adviceFailed}
 						<p class="released reader" data-testid="notes-reader-failed"><Glyph name="spark" color="var(--text-3)" /><span>{readerFailed(model.settings.notesReaderModel)}</span></p>
 					{/if}
@@ -1102,6 +1102,20 @@ import type { Inline } from '../lib/notes';
 	}
 	.reader :global(.glyph) {
 		margin-top: 0.1em;
+	}
+	/* While the model reads, the spark turns a quarter and dips in size, the look people know from other model tools.
+	   A quarter turn of a four-point star lands on the same shape, so the loop has no seam, and reduced motion (app.css)
+	   stops it on that same shape. One 16 px glyph, so it runs every frame rather than in steps. */
+	.asking :global(.glyph) {
+		animation: twinkle 1.6s ease-in-out infinite;
+	}
+	@keyframes twinkle {
+		50% {
+			transform: rotate(45deg) scale(0.7);
+		}
+		100% {
+			transform: rotate(90deg);
+		}
 	}
 	.breaking {
 		display: grid;
