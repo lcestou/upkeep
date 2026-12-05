@@ -484,7 +484,9 @@ for c in $CASES; do
 	# T7 needs its own mount namespace for the small file system.
 	wrap=()
 	[ "$c" = T7 ] && wrap=(unshare -r -m)
-	if timeout 600 dbus-run-session -- "${wrap[@]}" bash "$0" --case "$c" "$WORK" >"$WORK/logs/$c.log" 2>&1; then
+	# Room for the longest case's waits (T11: two updates of UPDATE_WAIT plus its window and sleeps), so a slow disk
+	# fails a case only when an update really does not land.
+	if timeout $((3 * UPDATE_WAIT + 180)) dbus-run-session -- "${wrap[@]}" bash "$0" --case "$c" "$WORK" >"$WORK/logs/$c.log" 2>&1; then
 		echo "   pass"
 	else
 		echo "   FAIL (see $WORK/logs/$c.log)"
