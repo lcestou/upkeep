@@ -3791,16 +3791,6 @@ msgstr "Il server ha risposto con un errore."
 msgid "Notes go to {0}, outside your network: it learns which apps and versions you run."
 msgstr "Le note vanno a {0}, fuori dalla tua rete: saprà quali app e versioni usi."
 
-#. 0: model
-#: src/mainview/lib/copy.ts
-msgid "May need action (read by {0})"
-msgstr "Potrebbe richiedere un intervento (letto da {0})"
-
-#. 0: model
-#: src/mainview/lib/copy.ts
-msgid "Asking {0}…"
-msgstr "Chiedo a {0}…"
-
 #. 0: read; 1: of
 #: src/mainview/lib/copy.ts
 msgid "Read the newest {0} of {1} releases."
@@ -3889,12 +3879,36 @@ msgstr "{0} {1} è compilato per CUDA {2}, che richiede il driver NVIDIA {3} o p
 msgid "{0} {1} is built for AMD's ROCm, and this computer has no ROCm graphics driver, so nothing was installed. Set up ROCm first, or point the table's asset pattern at a build without ROCm, then update {2} again."
 msgstr "{0} {1} è compilato per ROCm di AMD, e questo computer non ha un driver grafico ROCm, quindi non è stato installato nulla. Installa prima ROCm, oppure punta il pattern asset della tabella a una build senza ROCm, poi aggiorna di nuovo {2}."
 
-#. 0: model
 #: src/mainview/lib/copy.ts
-msgid "{0} flagged nothing in these notes. That does not mean nothing changed."
-msgstr "{0} non ha segnalato nulla in queste note. Non significa che non sia cambiato nulla."
+msgid "Ask again"
+msgstr "Chiedi di nuovo"
+
+#: src/mainview/lib/copy.ts
+msgid "May need action"
+msgstr "Potrebbe richiedere un intervento"
 
 #. 0: model
 #: src/mainview/lib/copy.ts
-msgid "{0} did not answer. The log says why."
-msgstr "{0} non ha risposto. Il registro dice perché."
+msgid "Asking {0} to read these notes. This can take a minute."
+msgstr "Chiedo a {0} di leggere queste note. Può volerci un minuto."
+
+#: src/mainview/lib/copy.ts
+msgid "Nothing in these notes was flagged. That does not mean nothing changed."
+msgstr "In queste note non è stato segnalato nulla. Non significa che non sia cambiato nulla."
+
+#. 0: model
+#: src/mainview/lib/copy.ts
+msgid "{0} gave no answer Upkeep could use. The log below says why."
+msgstr "{0} non ha dato una risposta che Upkeep possa usare. Il registro qui sotto dice perché."
+
+#. 0: model; 1: time
+#: src/mainview/lib/copy.ts
+msgid "Read by {0} at {1}. A model can miss things."
+msgstr "Letto da {0} alle {1}. Un modello può non accorgersi di qualcosa."
+
+#: src/mainview/lib/copy.ts
+msgid "# line may need action."
+msgid_plural "# lines may need action."
+msgstr[0] "# riga potrebbe richiedere un intervento."
+msgstr[1] "# righe potrebbero richiedere un intervento."
+msgstr[2] "# di righe potrebbero richiedere un intervento."

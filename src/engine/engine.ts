@@ -217,9 +217,10 @@ export type Engine = {
 	/**
 	 * With the notes reader on, what its model finds in the notes of key's pending update, or null. Uses the span the
 	 * pane's releaseNotes just fetched, so the forge is not asked twice. One answer per app, versions, address, model and
-	 * language is kept in memory for the session; a null is not kept, so the next open asks again.
+	 * language is kept in memory for the session; a null is not kept, so the next open asks again. again (the pane's Ask
+	 * again) drops the kept answer and asks the model anew.
 	 */
-	notesAdvice(key: string, language: string): Promise<NotesAdvice | null>;
+	notesAdvice(key: string, language: string, again?: boolean): Promise<NotesAdvice | null>;
 	/** The models a server lists at address, asked with the kept key, for Settings' Test. */
 	modelTest(address: string): Promise<Requests["modelTest"]["response"]>;
 	/** Whether a model-server key is kept, and where the saved address sends notes. */
@@ -2715,7 +2716,7 @@ export function createEngine(deps: EngineDeps): Engine {
 
 			return span;
 		},
-		async notesAdvice(key, language) {
+		async notesAdvice(key, language, again = false) {
 			const settings = loadState(paths).settings;
 			const app = apps.get(key);
 
@@ -2729,10 +2730,16 @@ export function createEngine(deps: EngineDeps): Engine {
 				key: readModelKey(paths),
 				// A code the window does not know (a hand-made request) asks in English.
 				language: LANGUAGES.find((l) => l.code === language)?.name ?? "English",
+				update: { app: app.name, from: app.installed, to: app.latest },
 			};
 
 			const spanKey = spanId(app);
 			const id = JSON.stringify([key, spanKey, ask.address, ask.model, language]);
+
+			if (again) {
+				advice.delete(id);
+			}
+
 			const kept = advice.get(id);
 
 			if (kept) {
@@ -2750,10 +2757,16 @@ export function createEngine(deps: EngineDeps): Engine {
 				.then((span) => askModel(span, ask, deps.fetch, (line) => say(key, line)))
 				.then((a) => {
 					if (a === null) {
-						advice.delete(id);
+						// Only this ask's own entry: an Ask again made while it ran holds id now, and its answer stays.
+						if (advice.get(id) === asking) {
+							advice.delete(id);
+						}
+
+						return null;
 					}
 
-					return a;
+					// Stamped once, when the model answered: a kept answer shows when it was read, not when it was shown.
+					return { ...a, at: deps.now().toISOString() };
 				});
 
 			advice.set(id, asking);

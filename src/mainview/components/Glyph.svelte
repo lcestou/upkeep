@@ -29,6 +29,9 @@
 	{:else if name === "bang"}
 		<path d="M8 1.9 14.6 13.5H1.4L8 1.9Z" />
 		<path d="M8 6.4v3.1M8 11.6v.01" />
+	{:else if name === "spark"}
+		<!-- The notes reader: a four-point spark marks what a model said, apart from the keyword box's bang. -->
+		<path d="M8 1.75C8.55 5.3 10.7 7.45 14.25 8 10.7 8.55 8.55 10.7 8 14.25 7.45 10.7 5.3 8.55 1.75 8 5.3 7.45 7.45 5.3 8 1.75Z" />
 	{:else}
 		<path d="m4.25 4.25 7.5 7.5M11.75 4.25l-7.5 7.5" />
 	{/if}

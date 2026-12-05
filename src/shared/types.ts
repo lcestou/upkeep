@@ -388,10 +388,12 @@ export type NotesSpan = { releases: Array<ReleaseNotes>; breaking: Array<Breakin
 
 /**
  * What a model read in an update's notes: up to three lines that may need action, each quoted word for word from the
- * notes of version, with the model's reason. read is how many releases were sent, of how many the span holds.
+ * notes of version, with the model's reason. read is how many releases were sent, of how many the span holds. at is
+ * the ISO time the answer arrived, so an answer the engine kept still shows when it was read.
  */
 export type NotesAdvice = {
 	model: string;
+	at: string;
 	read: number;
 	of: number;
 	items: Array<{ version: string; quote: string; why: string }>;
@@ -816,8 +818,9 @@ export type Requests = {
 	/**
 	 * With the notes reader on, what its model finds in the notes of the app's pending update, or null for nothing to
 	 * show (off, no notes, no answer, nothing that passes the quote check). language is the window's, for the reasons.
+	 * again drops the answer kept for this update and model and asks anew (Ask again).
 	 */
-	notesAdvice: { params: { key: string; language: string }; response: NotesAdvice | null };
+	notesAdvice: { params: { key: string; language: string; again?: boolean }; response: NotesAdvice | null };
 	/** Lists the models at address, for Settings' Test, with the kept key. */
 	modelTest: {
 		params: { address: string };

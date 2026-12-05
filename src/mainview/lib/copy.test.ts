@@ -3,8 +3,12 @@ import type { AppState, RunResult, RunState } from "../../shared/types";
 import {
 	READER,
 	READER_PROBLEM,
+	readerBy,
+	readerFailed,
+	readerFlagged,
 	readerFound,
 	readerHeading,
+	readerNothing,
 	readerOutside,
 	readerReadOf,
 	readerWaiting,
@@ -530,8 +534,12 @@ test("the notes reader's words: every Settings line, every reason Test gives, an
 	expect(readerOutside("api.example.com")).toBe(
 		"Notes go to api.example.com, outside your network: it learns which apps and versions you run.",
 	);
-	expect(readerHeading("m")).toBe("May need action (read by m)");
-	expect(readerWaiting("m")).toBe("Asking m…");
+	expect(readerHeading()).toBe("May need action");
+	expect(readerWaiting("m")).toBe("Asking m to read these notes. This can take a minute.");
+	expect(readerNothing()).toBe("Nothing in these notes was flagged. That does not mean nothing changed.");
+	expect(readerFailed("m")).toBe("m gave no answer Upkeep could use. The log below says why.");
+	expect(readerBy("m", "10:05")).toBe("Read by m at 10:05. A model can miss things.");
+	expect([readerFlagged(1), readerFlagged(3)]).toEqual(["1 line may need action.", "3 lines may need action."]);
 	expect(readerReadOf(2, 5)).toBe("Read the newest 2 of 5 releases.");
 });
 

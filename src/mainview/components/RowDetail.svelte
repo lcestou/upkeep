@@ -29,9 +29,12 @@
 		PAUSE_DAYS,
 		skipLabel,
 		quietLine,
+		READER,
 		readerFailed,
 		readerHeading,
 		readerNothing,
+		readerBy,
+		readerFlagged,
 		readerReadOf,
 		readerWaiting,
 		statusText,
@@ -119,12 +122,11 @@ import type { Inline } from '../lib/notes';
 
 	const notes = $derived(app.notes ? parseNotes(app.notes) : []);
 
-	// The notes of every release skipped over, asked for when the pane opens on a listable app with a newer release, and
-	// again only when the installed or latest version or the pre-release switch changes (a row's every event would
-	// otherwise ask the forge again).
-	const spanOf = $derived(
-		app.prerelease !== undefined && pending ? `${app.installed} ${app.latest} ${app.prerelease}` : null,
-	);
+	// The notes of every release skipped over, asked for when the pane opens on an app with a newer release, and again
+	// only when the installed or latest version or the pre-release switch changes (a row's every event would otherwise
+	// ask the forge again). An app with no release list (a source build, a command) gets its newest release's notes as
+	// the span, so the keyword box and the notes reader read it too.
+	const spanOf = $derived(pending ? `${app.installed} ${app.latest} ${app.prerelease ?? "-"}` : null);
 
 	let span = $state<NotesSpan | null>(null);
 
@@ -166,6 +168,27 @@ import type { Inline } from '../lib/notes';
 	/** Counts questions asked; an answer is shown only while its question is still the last one. */
 	let asked = 0;
 
+	/** An Ask again is under way: its button stays in place, inert, until the answer or a new question. */
+	let reasking = $state(false);
+
+	// The moment the model answered, in the window's language; a kept answer keeps its own time.
+	const answeredAt = $derived(
+		advice ? new Intl.DateTimeFormat(language.locale, { timeStyle: "short" }).format(new Date(advice.at)) : "",
+	);
+
+	// What a screen reader hears, once per change: the waiting sentence, then the result; empty with no question.
+	const readerSaid = $derived(
+		adviceWaiting
+			? readerWaiting(model.settings.notesReaderModel)
+			: advice
+				? advice.items.length > 0
+					? readerFlagged(advice.items.length)
+					: readerNothing()
+				: adviceFailed
+					? readerFailed(model.settings.notesReaderModel)
+					: "",
+	);
+
 	$effect(() => {
 		// Replaced by every meta event (a run's end, any setting): only a changed question is asked again, so an open pane
 		// never calls the model over a setting it does not read. A key changed elsewhere is used from the next open.
@@ -176,6 +199,7 @@ import type { Inline } from '../lib/notes';
 			advice = null;
 			adviceWaiting = false;
 			adviceFailed = false;
+			reasking = false;
 			adviceFor = [];
 			asked++;
 
@@ -188,29 +212,31 @@ import type { Inline } from '../lib/notes';
 			return;
 		}
 
+		adviceFor = question;
+		void untrack(() => askReader(false));
+	});
+
+	/**
+	 * Asks the notes reader about this pane's update and shows what it found while its question is still the last one:
+	 * its lines, a line saying it flagged nothing, or a line saying it did not answer. again (Ask again) drops the
+	 * answer the engine kept and asks the model anew, and keeps its button in place until the answer; a new question
+	 * (another app, language, address or model) is not a re-ask, so its card shows no button while it waits.
+	 */
+	async function askReader(again: boolean) {
 		advice = null;
 		adviceFailed = false;
-		adviceFor = question;
 		adviceWaiting = true;
-		const key = untrack(() => app.key);
+		reasking = again;
 		const mine = ++asked;
+		const res = await model.send("notesAdvice", { key: app.key, language: language.code, again });
 
-		/**
-		 * Shows what the model found while its question is still the last one: its lines, a line saying it flagged nothing,
-		 * or a line saying it did not answer.
-		 */
-		async function loadAdvice() {
-			const res = await model.send("notesAdvice", { key, language: code });
-
-			if (mine === asked) {
-				adviceWaiting = false;
-				advice = res ?? null;
-				adviceFailed = !res;
-			}
+		if (mine === asked) {
+			adviceWaiting = false;
+			reasking = false;
+			advice = res ?? null;
+			adviceFailed = !res;
 		}
-
-		void loadAdvice();
-	});
+	}
 
 	// One release alone is the latest's notes, unless older ones were left out: then the pane says so under it.
 	const spanned = $derived(
@@ -756,26 +782,46 @@ import type { Inline } from '../lib/notes';
 					<p class="released" data-testid="breaking-hint">{TEXT.breakingHint}</p>
 				</div>
 			{/if}
-			{#if advice && advice.items.length > 0}
-				<div class="breaking" data-testid="notes-reader">
-					<p class="nh"><Glyph name="bang" color="var(--rust)" /><span data-testid="notes-reader-heading">{readerHeading(advice.model)}</span></p>
-					<ul>
-						{#each advice.items as item, i (i)}
-							<li data-testid="notes-reader-line">
-								<span class="mono">{item.version}</span> {item.quote}
-								{#if item.why}<span class="why">{item.why}</span>{/if}
-							</li>
-						{/each}
-					</ul>
-					{#if advice.read < advice.of}<p class="released" data-testid="notes-reader-read">{readerReadOf(advice.read, advice.of)}</p>{/if}
+			<!-- The reader's one announcement: its card has no live region, and focus never moves when the answer comes. -->
+			<span class="sr-only" role="status" data-testid="notes-reader-said">{readerSaid}</span>
+			{#if advice || adviceWaiting || adviceFailed}
+				<!-- Everything the notes reader says sits in its own card, apart from the project's notes below it. -->
+				<div class="reader-card" data-testid="notes-reader-card">
+					{#if advice && advice.items.length > 0}
+						<div class="breaking" data-testid="notes-reader">
+							<p class="nh"><Glyph name="spark" color="var(--rust)" /><span data-testid="notes-reader-heading">{readerHeading()}</span></p>
+							<ul>
+								{#each advice.items as item, i (i)}
+									<li data-testid="notes-reader-line">
+										<span class="mono">{item.version}</span> <q>{item.quote}</q>
+										{#if item.why}<span class="why">{item.why}</span>{/if}
+									</li>
+								{/each}
+							</ul>
+							{#if advice.read < advice.of}<p class="released" data-testid="notes-reader-read">{readerReadOf(advice.read, advice.of)}</p>{/if}
+						</div>
+					{:else if advice}
+						<p class="released reader" data-testid="notes-reader-none"><Glyph name="spark" color="var(--text-3)" /><span>{readerNothing()}</span></p>
+						{#if advice.read < advice.of}<p class="released" data-testid="notes-reader-read">{readerReadOf(advice.read, advice.of)}</p>{/if}
+					{:else if adviceWaiting}
+						<p class="released reader asking" data-testid="notes-reader-waiting"><Glyph name="spark" color="var(--water)" /><span>{readerWaiting(model.settings.notesReaderModel)}</span></p>
+					{:else if adviceFailed}
+						<p class="released reader" data-testid="notes-reader-failed"><Glyph name="spark" color="var(--text-3)" /><span>{readerFailed(model.settings.notesReaderModel)}</span></p>
+					{/if}
+					{#if advice || adviceFailed || reasking}
+						<div class="reader-foot">
+							{#if advice}<p class="released" data-testid="notes-reader-by">{readerBy(advice.model, answeredAt)}</p>{/if}
+							<!-- Mounted through a re-ask and never disabled, so keyboard focus stays on it while the model reads. -->
+							<button
+								type="button"
+								class="btn small again"
+								data-testid="notes-reader-again"
+								aria-disabled={reasking ? "true" : undefined}
+								onclick={() => !reasking && askReader(true)}>{READER.again}</button
+							>
+						</div>
+					{/if}
 				</div>
-			{:else if advice}
-				<p class="released" data-testid="notes-reader-none">{readerNothing(advice.model)}</p>
-				{#if advice.read < advice.of}<p class="released" data-testid="notes-reader-read">{readerReadOf(advice.read, advice.of)}</p>{/if}
-			{:else if adviceWaiting}
-				<p class="released" data-testid="notes-reader-waiting">{readerWaiting(model.settings.notesReaderModel)}</p>
-			{:else if adviceFailed}
-				<p class="released" data-testid="notes-reader-failed">{readerFailed(model.settings.notesReaderModel)}</p>
 			{/if}
 			{#if spanned && span}
 				<div class="notes" data-testid="notes">
@@ -1018,6 +1064,58 @@ import type { Inline } from '../lib/notes';
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--s2);
+	}
+	/* The notes reader's card: what a model said, set apart from the notes the project wrote. */
+	.reader-card {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s2);
+		padding: var(--s3);
+		border: 1px solid var(--line);
+		border-radius: var(--radius);
+		background: var(--raised);
+		max-width: 68ch;
+	}
+	.reader-card > :global(*) {
+		margin: 0;
+	}
+	/* The card's foot: who read the notes and when on the left, Ask again on the right; on a phone they wrap. */
+	.reader-foot {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s2) var(--s3);
+	}
+	.reader-foot > p {
+		margin: 0;
+	}
+	/* Bordered, its edge on the card's text edge: right beside the footer line, at the left when alone or wrapped. */
+	.again {
+		flex: none;
+	}
+	/* The notes reader's own lines: its spark, then the sentence, wrapping beside it. */
+	.reader {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--s2);
+	}
+	.reader :global(.glyph) {
+		margin-top: 0.1em;
+	}
+	/* While the model reads, the spark turns a quarter and dips in size, the look people know from other model tools.
+	   A quarter turn of a four-point star lands on the same shape, so the loop has no seam, and reduced motion (app.css)
+	   stops it on that same shape. One 16 px glyph, so it runs every frame rather than in steps. */
+	.asking :global(.glyph) {
+		animation: twinkle 1.6s ease-in-out infinite;
+	}
+	@keyframes twinkle {
+		50% {
+			transform: rotate(45deg) scale(0.7);
+		}
+		100% {
+			transform: rotate(90deg);
+		}
 	}
 	.breaking {
 		display: grid;

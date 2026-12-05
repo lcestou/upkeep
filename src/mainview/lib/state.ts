@@ -1,6 +1,6 @@
 import type { AppState, AppStatus } from "../../shared/types";
 
-export type GlyphName = "dot" | "wait" | "bud" | "drop" | "leaf" | "hand" | "pause" | "bang" | "cross";
+export type GlyphName = "dot" | "wait" | "bud" | "drop" | "leaf" | "hand" | "pause" | "bang" | "cross" | "spark";
 
 /** The care band's token and glyph for each status (plan F4b). */
 export const CARE = {

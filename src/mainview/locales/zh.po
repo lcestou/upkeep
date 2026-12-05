@@ -3739,16 +3739,6 @@ msgstr "服务器返回了错误。"
 msgid "Notes go to {0}, outside your network: it learns which apps and versions you run."
 msgstr "说明会发送到你网络之外的 {0}：它会知道你使用哪些应用和版本。"
 
-#. 0: model
-#: src/mainview/lib/copy.ts
-msgid "May need action (read by {0})"
-msgstr "可能需要处理（由 {0} 阅读）"
-
-#. 0: model
-#: src/mainview/lib/copy.ts
-msgid "Asking {0}…"
-msgstr "正在询问 {0}…"
-
 #. 0: read; 1: of
 #: src/mainview/lib/copy.ts
 msgid "Read the newest {0} of {1} releases."
@@ -3837,12 +3827,34 @@ msgstr "{0} {1} 是为 CUDA {2} 构建的，需要 NVIDIA 驱动 {3} 或更高�
 msgid "{0} {1} is built for AMD's ROCm, and this computer has no ROCm graphics driver, so nothing was installed. Set up ROCm first, or point the table's asset pattern at a build without ROCm, then update {2} again."
 msgstr "{0} {1} 是为 AMD 的 ROCm 构建的，而此电脑没有 ROCm 显卡驱动，因此未安装任何内容。请先安装 ROCm，或将表中的 asset 模式指向不含 ROCm 的版本，然后再次更新 {2}。"
 
-#. 0: model
 #: src/mainview/lib/copy.ts
-msgid "{0} flagged nothing in these notes. That does not mean nothing changed."
-msgstr "{0} 在这些说明中没有标出任何内容。这并不表示没有任何改动。"
+msgid "Ask again"
+msgstr "重新询问"
+
+#: src/mainview/lib/copy.ts
+msgid "May need action"
+msgstr "可能需要处理"
 
 #. 0: model
 #: src/mainview/lib/copy.ts
-msgid "{0} did not answer. The log says why."
-msgstr "{0} 没有回应。原因见日志。"
+msgid "Asking {0} to read these notes. This can take a minute."
+msgstr "正在请 {0} 阅读这些说明。这可能需要一分钟。"
+
+#: src/mainview/lib/copy.ts
+msgid "Nothing in these notes was flagged. That does not mean nothing changed."
+msgstr "这些说明中没有标出任何内容。这并不表示没有任何改动。"
+
+#. 0: model
+#: src/mainview/lib/copy.ts
+msgid "{0} gave no answer Upkeep could use. The log below says why."
+msgstr "{0} 没有给出 Upkeep 可用的回答。原因见下方日志。"
+
+#. 0: model; 1: time
+#: src/mainview/lib/copy.ts
+msgid "Read by {0} at {1}. A model can miss things."
+msgstr "由 {0} 于 {1} 阅读。模型可能会有遗漏。"
+
+#: src/mainview/lib/copy.ts
+msgid "# line may need action."
+msgid_plural "# lines may need action."
+msgstr[0] "# 行可能需要处理。"

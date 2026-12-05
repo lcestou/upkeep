@@ -295,7 +295,7 @@ Sources: `app.css`, `App.svelte`, the component styles. Corners are small and pr
 
 The window itself rounds to 8 px (`--window-radius`) to match Linux Mint's Mint-Y theme. Rounding needs a see-through window, and the desktop draws no shadow under a see-through window, so a rounded Upkeep window has no shadow; Settings says so ("A rounded window has no shadow from the desktop."). The shell is clipped with `clip-path` as well as the radius so fixed layers stay inside the corners. With its own frame and not maximised, the page draws a 1 px `line` edge inside the window. Square corners and maximised windows have no radius and keep the desktop's shadow.
 
-Bands are 4 px solid stripes on the row's left edge. Status glyphs are 16 px line drawings, 1.6 px stroke, round caps.
+Bands are 4 px solid stripes on the row's left edge. Status glyphs are 16 px line drawings, 1.6 px stroke, round caps. The notes reader's lines carry a four-point spark (water while it asks, rust when it found lines that may need action, text-3 otherwise), so what a model said never looks like the keyword box's bang.
 
 ## Components
 
@@ -422,7 +422,7 @@ Sources: `App.svelte`, `AppList.svelte`, `HeaderBar.svelte`, `e2e/keyboard.spec.
 Sources: `app.css`, `lib/motion.ts`, component styles. One custom easing, `--ease-out: cubic-bezier(0.16, 1, 0.3, 1)`, for the leaf and the version weight; everything else uses `ease-out` or `linear`.
 
 - 100 ms: button and window-button hover. 120 ms: checkbox, tabs. 150 ms: chevrons, scroll shades. 160 ms linear: stem fill; 160 ms fade: the state sentence. 200 ms: pane fly-in (32 px from the right), check bar, run bar fill. 240 ms: row dimming, restore point fade, footer slot swap; footer buttons fly 8 px. 280 ms: the leaf. 320 ms: rows reordering between groups (flip). 400 ms: the version weight.
-- Loops: the checking dot pulses between 1 and 0.85 opacity over 1.2 s in 8 steps, the version skeleton breathes over 1.4 s in 12 steps (a row of them repaints a few times a second, not every frame), the sweep runs 1.1 s, the spinner 800 ms (a `text` arc in the Add pane's busy buttons, a `water` arc on Upkeep's own row while it downloads, tests or restarts).
+- Loops: the checking dot pulses between 1 and 0.85 opacity over 1.2 s in 8 steps, the version skeleton breathes over 1.4 s in 12 steps (a row of them repaints a few times a second, not every frame), the sweep runs 1.1 s, the notes reader's spark turns a quarter and dips to 70% over 1.6 s while it asks, the spinner 800 ms (a `text` arc in the Add pane's busy buttons, a `water` arc on Upkeep's own row while it downloads, tests or restarts).
 - Reduced motion: CSS cuts every animation and transition to 0.001 ms and one iteration, and `ms()` returns 0 for every Svelte transition. The sweep parks at 75% and the spinner stops. `e2e/motion.spec.ts` checks every state is still reached.
 
 ### Window frame

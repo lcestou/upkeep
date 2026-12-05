@@ -162,7 +162,7 @@ export function upkeepRequests(
 		setPrerelease: ({ key, prerelease }) => ({ ok: engine.setPrerelease(key, prerelease) }),
 		versions: ({ key }) => engine.versions(key),
 		releaseNotes: ({ key }) => engine.releaseNotes(key),
-		notesAdvice: ({ key, language }) => engine.notesAdvice(key, language),
+		notesAdvice: ({ key, language, again }) => engine.notesAdvice(key, language, again === true),
 		modelTest: ({ address }) => engine.modelTest(address),
 		readerState: () => engine.readerState(),
 		setModelKey: async ({ key }) => {
