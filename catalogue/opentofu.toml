@@ -1,0 +1,9 @@
+# The program is tofu.
+[apps.opentofu]
+name = "OpenTofu"
+kind = "archive"
+repo = "opentofu/opentofu"
+asset = '^tofu_[0-9.]+_linux_amd64\.zip$'
+asset_aarch64 = '^tofu_[0-9.]+_linux_arm64\.zip$'
+dest = "~/.local/bin/tofu"
+bins = ["tofu"]

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The catalogue has 10 more apps: VSCodium, LibreWolf (from Codeberg), OpenTofu, SOPS, DBeaver Community, UltiMaker Cura, Shotcut, GitHub Desktop, Mattermost and Floorp.
+- Add app takes a program whose file name ends in its architecture (`sops-v3.13.3.linux.amd64`) as the program itself; before, it found nothing that runs on the machine.
 - The catalogue has 9 more apps: Fabric, code2prompt, ToolHive, yek, KoboldCpp and llamafile from GitHub, glab from GitLab, and Mergiraf and forgejo-cli from Codeberg, the first catalogue apps released off GitHub.
 - Scan no longer offers a program that a listed source build puts in place (its `place` targets, such as `~/.local/bin/llama-server`) as a new app.
 - The Claude Code plugins row checks in under a second when no marketplace changed, where it took about 8 s with nine marketplaces. Upkeep first asks the marketplaces' repositories, several side by side, whether their branch moved, and has Claude Code pull only the ones that did, still one at a time.

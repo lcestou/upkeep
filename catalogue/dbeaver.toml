@@ -1,0 +1,11 @@
+# Its launcher opens the window when asked for a version, so Upkeep reads back the version it installed.
+[apps.dbeaver]
+name = "DBeaver Community"
+kind = "archive"
+repo = "dbeaver/dbeaver"
+asset = '^dbeaver-ce-[0-9.]+-linux-x86_64\.tar\.gz$'
+asset_aarch64 = '^dbeaver-ce-[0-9.]+-linux-aarch64\.tar\.gz$'
+folder = "~/.local/share/dbeaver"
+bins = ["dbeaver"]
+dest = "~/.local/bin/dbeaver"
+probe = false

@@ -1,0 +1,11 @@
+# The community Linux build of GitHub Desktop.
+[apps.github-desktop]
+name = "GitHub Desktop"
+kind = "appimage"
+repo = "shiftkey/desktop"
+asset = '^GitHubDesktop-linux-x86_64-[0-9.]+-linux[0-9]+\.AppImage$'
+asset_aarch64 = '^GitHubDesktop-linux-arm64-[0-9.]+-linux[0-9]+\.AppImage$'
+dest = "~/.local/bin/github-desktop.AppImage"
+meta_path = "github-desktop.desktop"
+process = "github-desktop"
+relaunch = true

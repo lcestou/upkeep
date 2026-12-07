@@ -1,0 +1,9 @@
+[apps.shotcut]
+name = "Shotcut"
+kind = "appimage"
+repo = "mltframework/shotcut"
+asset = '^shotcut-linux-x86_64-[0-9.]+\.AppImage$'
+dest = "~/.local/bin/shotcut.AppImage"
+meta_path = "shotcut.desktop"
+process = "shotcut"
+relaunch = true

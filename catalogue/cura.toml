@@ -1,0 +1,9 @@
+[apps.cura]
+name = "UltiMaker Cura"
+kind = "appimage"
+repo = "Ultimaker/Cura"
+asset = '^UltiMaker-Cura-[0-9.]+-linux-X64\.AppImage$'
+dest = "~/.local/bin/cura.AppImage"
+meta_path = "com.ultimaker.cura.desktop"
+process = "UltiMaker-Cura"
+relaunch = true

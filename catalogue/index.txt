@@ -545,6 +545,7 @@ ctlptl
 ctop
 cty
 cue
+cura
 curlie
 cursor
 cute-chess
@@ -573,6 +574,7 @@ dayglance
 dayon
 db-toolkit
 dbdelve
+dbeaver
 dbflux
 dbgate
 dbin
@@ -856,6 +858,7 @@ flintlockd
 flipflop
 flipperui
 floci
+floorp
 flow
 flow-browser
 flowpipe
@@ -1002,6 +1005,7 @@ gitbackup
 gitcomet
 gitfourchette
 github-comment
+github-desktop
 github-mcp-server
 github-stars-manager
 gitify
@@ -1525,6 +1529,7 @@ libreremoteplay-x11
 librescore
 librespeed-cli
 libresprite
+librewolf
 licasa
 lightcraft
 lightforge
@@ -1648,6 +1653,7 @@ maskit
 materialious
 materializr
 matlivre
+mattermost
 maturin
 mayo
 mbx
@@ -2005,6 +2011,7 @@ openshot
 openslides
 openterfaceqt
 opentodolist
+opentofu
 opentubex-beta
 openwhispr
 operator-sdk
@@ -2483,6 +2490,7 @@ sherif
 shfmt
 shioaji-pro
 shockwave
+shotcut
 shoutrrr
 shroudly
 shuck
@@ -2555,6 +2563,7 @@ songloft
 sonicvisualiser
 sonobuoy
 sonora
+sops
 soundcraft
 sourcegit
 spacectl
@@ -2993,6 +3002,7 @@ vrcnext
 vrcx
 vrrtest
 vscli
+vscodium
 vsh
 vt
 vultr-cli

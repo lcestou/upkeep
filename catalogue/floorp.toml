@@ -1,0 +1,11 @@
+# Its --version prints the Firefox version under it (161.0), not Floorp's own, so Upkeep reads back the version it installed.
+[apps.floorp]
+name = "Floorp"
+kind = "archive"
+repo = "floorp-projects/floorp"
+asset = '^floorp-linux-x86_64\.tar\.xz$'
+asset_aarch64 = '^floorp-linux-aarch64\.tar\.xz$'
+folder = "~/.local/share/floorp"
+bins = ["floorp"]
+dest = "~/.local/bin/floorp"
+probe = false
