@@ -451,6 +451,7 @@ cncjs-app
 cockpit-tools
 code
 code-radio-ubuntu
+code2prompt
 codebook-lsp
 codenomad-tauri
 codepilot
@@ -798,6 +799,7 @@ extreme-infinitv
 eza
 f2
 faas-cli
+fabric
 fac
 falco
 falconhound
@@ -882,6 +884,7 @@ fogg
 folio
 folo
 fontmatrix-gcc
+forgejo-cli
 forsion
 fortio
 forwarder
@@ -1016,6 +1019,7 @@ gitui
 gitversion
 gitwand
 gke-policy
+glab
 gleam
 glider
 glooctl
@@ -1393,6 +1397,7 @@ kmonad
 kn
 knowte
 ko
+koboldcpp
 koishi-desktop
 koji
 koka
@@ -1546,6 +1551,7 @@ litexl
 liveagent
 livi
 lla
+llamafile
 llauncher
 llm-wiki
 llmfit
@@ -1675,6 +1681,7 @@ memosync
 memv
 menyoki
 mergestat
+mergiraf
 mermaid-ascii
 merman-cli
 mermark-editor
@@ -2810,6 +2817,7 @@ tofu-ls
 token-monitor
 tombi
 tone
+toolhive
 topf
 topgrade
 totk
@@ -3113,6 +3121,7 @@ yank-note
 yapfast
 yarc-launcher
 yazi
+yek
 yj
 yo
 yololabel

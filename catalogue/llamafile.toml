@@ -1,0 +1,8 @@
+# An Actually Portable Executable: a shell runs it, but it is not ELF, so Upkeep cannot start it to read its version.
+[apps.llamafile]
+name = "llamafile"
+kind = "file"
+repo = "Mozilla-Ocho/llamafile"
+asset = '^llamafile-[0-9.]+$'
+dest = "~/.local/bin/llamafile"
+probe = false

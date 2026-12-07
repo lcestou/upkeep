@@ -1,0 +1,8 @@
+[apps.mergiraf]
+name = "Mergiraf"
+kind = "archive"
+repo = "codeberg.org/mergiraf/mergiraf"
+asset = '^mergiraf_x86_64-unknown-linux-gnu\.tar\.gz$'
+asset_aarch64 = '^mergiraf_aarch64-unknown-linux-gnu\.tar\.gz$'
+dest = "~/.local/bin/mergiraf"
+bins = ["mergiraf"]

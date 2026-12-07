@@ -1,0 +1,10 @@
+# The program is fj.
+[apps.forgejo-cli]
+name = "forgejo-cli"
+kind = "archive"
+repo = "codeberg.org/forgejo-contrib/forgejo-cli"
+asset = '^forgejo-cli-x86_64-linux\.tar\.gz$'
+asset_aarch64 = '^forgejo-cli-aarch64-linux\.tar\.gz$'
+dest = "~/.local/bin/fj"
+bins = ["fj"]
+version_args = ["version"]

@@ -838,6 +838,25 @@ test("scan skips a file named after an app the list tracks without a dest", asyn
 	expect(r.suggestions.map((s) => s.path)).toEqual([join(bin, "cursory")]);
 });
 
+test("scan skips the files a listed source build places, though the build has no dest", async () => {
+	const bin = join(t.paths.home, ".local/bin");
+	elf(join(bin, "llama-server"));
+	elf(join(bin, "llama-cli"));
+
+	const specs: Array<AppSpec> = [
+		{
+			key: "llama",
+			name: "llama.cpp",
+			kind: "source",
+			repo: "ggml-org/llama.cpp",
+			place: [{ from: "{stage}/bin/llama-server", to: "~/.local/bin/llama-server" }],
+		},
+	];
+
+	const r = await scan(ctx(specs).c);
+	expect(r.suggestions.map((s) => s.path)).toEqual([join(bin, "llama-cli")]);
+});
+
 test("a rate-limited search stops the scan with what it has", async () => {
 	const bin = join(t.paths.home, ".local/bin");
 	elf(join(bin, "aaa"));

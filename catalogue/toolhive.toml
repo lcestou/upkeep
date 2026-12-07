@@ -1,0 +1,10 @@
+# The program is thv.
+[apps.toolhive]
+name = "ToolHive"
+kind = "archive"
+repo = "stacklok/toolhive"
+asset = '^toolhive_[0-9.]+_linux_amd64\.tar\.gz$'
+asset_aarch64 = '^toolhive_[0-9.]+_linux_arm64\.tar\.gz$'
+dest = "~/.local/bin/thv"
+bins = ["thv"]
+version_args = ["version"]
