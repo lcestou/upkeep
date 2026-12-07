@@ -1747,6 +1747,11 @@ export async function scan(ctx: DiscoverCtx): Promise<{ suggestions: Array<Sugge
 			}
 		}
 
+		// A source build's place targets are its installed files, though it has no dest (llama-server in ~/.local/bin).
+		for (const p of s.place ?? []) {
+			listed.add(expandHome(p.to, home));
+		}
+
 		if (!s.dest) {
 			continue;
 		}
