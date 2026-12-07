@@ -1,0 +1,9 @@
+# GitLab's own CLI, released on gitlab.com.
+[apps.glab]
+name = "glab"
+kind = "archive"
+repo = "gitlab.com/gitlab-org/cli"
+asset = '^glab_[0-9.]+_linux_amd64\.tar\.gz$'
+asset_aarch64 = '^glab_[0-9.]+_linux_arm64\.tar\.gz$'
+dest = "~/.local/bin/glab"
+bins = ["glab"]

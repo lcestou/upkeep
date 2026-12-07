@@ -9144,6 +9144,16 @@
 			"code-radio-1.0.6-macos-arm64"
 		]
 	},
+	"code2prompt": {
+		"repo": "mufeedvh/code2prompt",
+		"tag": "v4.2.0",
+		"assets": [
+			"code2prompt-aarch64-apple-darwin",
+			"code2prompt-x86_64-apple-darwin",
+			"code2prompt-x86_64-pc-windows-msvc.exe",
+			"code2prompt-x86_64-unknown-linux-gnu"
+		]
+	},
 	"codebook-lsp": {
 		"repo": "blopker/codebook",
 		"tag": "v0.4.0",
@@ -16533,6 +16543,21 @@
 			"faas-cli.sha256"
 		]
 	},
+	"fabric": {
+		"repo": "danielmiessler/fabric",
+		"tag": "v1.4.594",
+		"assets": [
+			"fabric_1.4.594_checksums.txt",
+			"fabric_Darwin_arm64.tar.gz",
+			"fabric_Darwin_x86_64.tar.gz",
+			"fabric_Linux_arm64.tar.gz",
+			"fabric_Linux_i386.tar.gz",
+			"fabric_Linux_x86_64.tar.gz",
+			"fabric_Windows_arm64.zip",
+			"fabric_Windows_i386.zip",
+			"fabric_Windows_x86_64.zip"
+		]
+	},
 	"fac": {
 		"repo": "mkchoi212/fac",
 		"tag": "v2.0.0",
@@ -18382,6 +18407,11 @@
 			"fontmatrix-1.0.1-windows-cl-msvc2022-x86_64.exe.sha256",
 			"fontmatrix-1.0.1-windows-cl-msvc2022-x86_64.7z.sha256"
 		]
+	},
+	"forgejo-cli": {
+		"repo": "codeberg.org/forgejo-contrib/forgejo-cli",
+		"tag": "v0.7.0",
+		"assets": ["forgejo-cli-aarch64-linux.tar.gz", "forgejo-cli-x86_64-linux.tar.gz", "forgejo-cli-x86_64-windows.zip"]
 	},
 	"forsion": {
 		"repo": "Changan-Su/Forsion",
@@ -20934,6 +20964,48 @@
 			"gke-policy-automation_v1.4.8_SHA256SUMS.sig",
 			"gke-policy-automation_v1.4.8_windows_amd64.zip",
 			"gke-policy-automation_v1.4.8_SHA256SUMS"
+		]
+	},
+	"glab": {
+		"repo": "gitlab.com/gitlab-org/cli",
+		"tag": "v1.135.0",
+		"assets": [
+			"glab_1.135.0_linux_386.apk",
+			"glab_1.135.0_Windows_arm64_installer.exe",
+			"glab_1.135.0_Windows_x86_64_installer.exe",
+			"glab_1.135.0_freebsd_386.tar.gz",
+			"glab_1.135.0_linux_arm64.apk",
+			"glab_1.135.0_linux_amd64.deb",
+			"glab_1.135.0_linux_arm64.tar.gz",
+			"glab_1.135.0_linux_386.tar.gz",
+			"glab_1.135.0_windows_arm64.zip",
+			"glab_1.135.0_linux_s390x.deb",
+			"glab_1.135.0_freebsd_armv6.tar.gz",
+			"glab_1.135.0_windows_386.zip",
+			"glab_1.135.0_source.tar.gz",
+			"glab_1.135.0_linux_ppc64le.tar.gz",
+			"glab_1.135.0_linux_ppc64le.deb",
+			"glab_1.135.0_linux_amd64.rpm",
+			"glab_1.135.0_linux_arm64.rpm",
+			"checksums.txt",
+			"glab_1.135.0_linux_386.rpm",
+			"glab_1.135.0_linux_arm64.deb",
+			"glab_1.135.0_linux_armv6.deb",
+			"glab_1.135.0_linux_ppc64le.rpm",
+			"glab_1.135.0_linux_amd64.tar.gz",
+			"glab_1.135.0_linux_386.deb",
+			"glab_1.135.0_darwin_amd64.tar.gz",
+			"glab_1.135.0_linux_amd64.apk",
+			"glab_1.135.0_linux_s390x.apk",
+			"glab_1.135.0_linux_ppc64le.apk",
+			"glab_1.135.0_linux_s390x.tar.gz",
+			"glab_1.135.0_linux_s390x.rpm",
+			"glab_1.135.0_freebsd_amd64.tar.gz",
+			"glab_1.135.0_linux_armv6.tar.gz",
+			"glab_1.135.0_windows_amd64.zip",
+			"glab_1.135.0_linux_armv6.rpm",
+			"glab_1.135.0_linux_armv6.apk",
+			"glab_1.135.0_darwin_arm64.tar.gz"
 		]
 	},
 	"gleam": {
@@ -28383,6 +28455,19 @@
 			"multiple.intoto.jsonl"
 		]
 	},
+	"koboldcpp": {
+		"repo": "LostRuins/koboldcpp",
+		"tag": "v1.126.2",
+		"assets": [
+			"koboldcpp-linux-x64",
+			"koboldcpp-linux-x64-nocuda",
+			"koboldcpp-linux-x64-oldpc",
+			"koboldcpp-mac-arm64",
+			"koboldcpp-nocuda.exe",
+			"koboldcpp-oldpc.exe",
+			"koboldcpp.exe"
+		]
+	},
 	"koishi-desktop": {
 		"repo": "koishijs/koishi-desktop",
 		"tag": "v1.1.4",
@@ -31515,6 +31600,20 @@
 			"themes.zip"
 		]
 	},
+	"llamafile": {
+		"repo": "Mozilla-Ocho/llamafile",
+		"tag": "0.10.7",
+		"assets": [
+			"agentfile-0.10.7",
+			"diffusionfile-0.10.7",
+			"llamafile-0.10.7",
+			"llamafile-0.10.7-thin",
+			"llamafile-0.10.7.zip",
+			"transcribefile-0.10.7",
+			"whisperfile-0.10.7",
+			"zipalign-0.10.7"
+		]
+	},
 	"llauncher": {
 		"repo": "AugustLigh/LLauncher",
 		"tag": "1.3.5",
@@ -33967,6 +34066,19 @@
 		"repo": "mergestat/mergestat-lite",
 		"tag": "v0.6.2",
 		"assets": ["mergestat-linux-amd64.tar.gz", "mergestat-macos-amd64.tar.gz"]
+	},
+	"mergiraf": {
+		"repo": "codeberg.org/mergiraf/mergiraf",
+		"tag": "v0.20.0",
+		"assets": [
+			"mergiraf_aarch64-apple-darwin.tar.gz",
+			"mergiraf_aarch64-unknown-linux-gnu.tar.gz",
+			"mergiraf_aarch64-unknown-linux-musl.tar.gz",
+			"mergiraf_x86_64-apple-darwin.tar.gz",
+			"mergiraf_x86_64-pc-windows-gnu.zip",
+			"mergiraf_x86_64-unknown-linux-gnu.tar.gz",
+			"mergiraf_x86_64-unknown-linux-musl.tar.gz"
+		]
 	},
 	"mermaid-ascii": {
 		"repo": "AlexanderGrooff/mermaid-ascii",
@@ -57834,6 +57946,40 @@
 			"tone-0.2.5-win-x64.zip"
 		]
 	},
+	"toolhive": {
+		"repo": "stacklok/toolhive",
+		"tag": "v0.77.0",
+		"assets": [
+			"crd-api.md",
+			"publisher-provided.schema.json",
+			"skill.schema.json",
+			"swagger.json",
+			"swagger.yaml",
+			"thv-cli-docs.tar.gz",
+			"thv-crds.tar.gz",
+			"toolhive-0.77.0.tar.gz",
+			"toolhive_0.77.0_checksums.txt",
+			"toolhive_0.77.0_darwin_amd64.tar.gz",
+			"toolhive_0.77.0_darwin_amd64.tar.gz.sbom.json",
+			"toolhive_0.77.0_darwin_amd64.tar.gz.sigstore.json",
+			"toolhive_0.77.0_darwin_arm64.tar.gz",
+			"toolhive_0.77.0_darwin_arm64.tar.gz.sbom.json",
+			"toolhive_0.77.0_darwin_arm64.tar.gz.sigstore.json",
+			"toolhive_0.77.0_linux_amd64.tar.gz",
+			"toolhive_0.77.0_linux_amd64.tar.gz.sbom.json",
+			"toolhive_0.77.0_linux_amd64.tar.gz.sigstore.json",
+			"toolhive_0.77.0_linux_arm64.tar.gz",
+			"toolhive_0.77.0_linux_arm64.tar.gz.sbom.json",
+			"toolhive_0.77.0_linux_arm64.tar.gz.sigstore.json",
+			"toolhive_0.77.0_windows_amd64.zip",
+			"toolhive_0.77.0_windows_amd64.zip.sbom.json",
+			"toolhive_0.77.0_windows_amd64.zip.sigstore.json",
+			"toolhive_0.77.0_windows_arm64.zip",
+			"toolhive_0.77.0_windows_arm64.zip.sbom.json",
+			"toolhive_0.77.0_windows_arm64.zip.sigstore.json",
+			"upstream-registry.schema.json"
+		]
+	},
 	"topf": {
 		"repo": "postfinance/topf",
 		"tag": "v0.6.2",
@@ -64104,6 +64250,21 @@
 			"yazi-x86_64-unknown-linux-gnu.zip",
 			"yazi-x86_64-unknown-linux-musl.deb",
 			"yazi-x86_64-unknown-linux-musl.zip"
+		]
+	},
+	"yek": {
+		"repo": "bodo-run/yek",
+		"tag": "v0.26.0",
+		"assets": [
+			"SHA256SUMS",
+			"yek-aarch64-apple-darwin.tar.gz",
+			"yek-aarch64-pc-windows-msvc.zip",
+			"yek-aarch64-unknown-linux-gnu.tar.gz",
+			"yek-aarch64-unknown-linux-musl.tar.gz",
+			"yek-x86_64-apple-darwin.tar.gz",
+			"yek-x86_64-pc-windows-msvc.zip",
+			"yek-x86_64-unknown-linux-gnu.tar.gz",
+			"yek-x86_64-unknown-linux-musl.tar.gz"
 		]
 	},
 	"yj": {

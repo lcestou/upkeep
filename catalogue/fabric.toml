@@ -1,0 +1,8 @@
+[apps.fabric]
+name = "Fabric"
+kind = "archive"
+repo = "danielmiessler/fabric"
+asset = '^fabric_Linux_x86_64\.tar\.gz$'
+asset_aarch64 = '^fabric_Linux_arm64\.tar\.gz$'
+dest = "~/.local/bin/fabric"
+bins = ["fabric"]

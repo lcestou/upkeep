@@ -1,0 +1,7 @@
+# The CUDA build; it also runs on a machine without an NVIDIA card.
+[apps.koboldcpp]
+name = "KoboldCpp"
+kind = "file"
+repo = "LostRuins/koboldcpp"
+asset = '^koboldcpp-linux-x64$'
+dest = "~/.local/bin/koboldcpp"
