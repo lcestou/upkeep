@@ -92,13 +92,54 @@ async function folderChanged(ctx: KindCtx, dir: string, sha: string, folder: str
 	return (await ctx.run(argv, { timeoutMs: STEP_MS, cwd: ctx.paths.home })).code === 1;
 }
 
-/** Pulls every marketplace clone, as Claude Code does at its own start. A failure is logged and the old clones stand. */
-async function refreshMarkets(ctx: KindCtx): Promise<void> {
-	ctx.log(`$ ${CLAUDE} plugin marketplace update`);
-	const r = await ctx.run([CLAUDE, "plugin", "marketplace", "update"], { timeoutMs: STEP_MS, cwd: ctx.paths.home });
+/** The marketplace part of a plugin id ("name@market"), or "" for an id that names none. */
+function marketOf(id: string): string {
+	const at = id.lastIndexOf("@");
 
-	if (r.code !== 0) {
-		ctx.log("Marketplace refresh failed.");
+	return at > 0 ? id.slice(at + 1) : "";
+}
+
+/**
+ * Whether a marketplace clone's branch moved on its remote: one rev-parse in the clone, one git ls-remote. A clone git
+ * cannot read (missing, not a repo, detached at a pinned commit) or a remote that does not answer counts as moved, so
+ * Claude Code's own update decides; only a branch whose remote names the commit the clone holds is skipped.
+ */
+async function marketMoved(ctx: KindCtx, dir: string): Promise<boolean> {
+	const opts = { timeoutMs: 30_000, cwd: ctx.paths.home, env: { GIT_TERMINAL_PROMPT: "0" } };
+	const local = await ctx.run(["git", "-C", dir, "rev-parse", "HEAD", "--symbolic-full-name", "HEAD"], opts);
+	const [sha, ref] = local.stdout.trim().split("\n");
+
+	if (local.code !== 0 || !sha || !ref?.startsWith("refs/heads/")) {
+		return true;
+	}
+
+	const remote = await ctx.run(["git", "-C", dir, "ls-remote", "origin", ref], opts);
+	const line = remote.stdout.split("\n").find((l) => l.trim().split(/\s+/)[1] === ref);
+
+	return remote.code !== 0 || line?.trim().split(/\s+/)[0] !== sha;
+}
+
+/**
+ * Pulls the clones of the marketplaces these plugins come from, through Claude Code's own update, as it does at its own
+ * start. Every remote is asked side by side first and only a clone whose branch moved is pulled, one at a time, as
+ * Claude Code writes one known_marketplaces.json. A failure is logged and the old clone stands.
+ */
+async function refreshMarkets(ctx: KindCtx, list: Array<Entry>): Promise<void> {
+	const markets = [...new Set(list.map((e) => marketOf(e.id)))].filter(Boolean);
+	const moved = await Promise.all(markets.map((m) => marketMoved(ctx, marketDir(ctx.paths.home, m))));
+
+	for (const m of markets.filter((_, i) => moved[i])) {
+		ctx.log(`$ ${CLAUDE} plugin marketplace update ${m}`);
+
+		// oxlint-disable-next-line no-await-in-loop -- one pull at a time, as Claude Code writes one known_marketplaces.json
+		const r = await ctx.run([CLAUDE, "plugin", "marketplace", "update", m], {
+			timeoutMs: STEP_MS,
+			cwd: ctx.paths.home,
+		});
+
+		if (r.code !== 0) {
+			ctx.log(`Marketplace ${m} refresh failed.`);
+		}
 	}
 }
 
@@ -117,9 +158,10 @@ export async function checkClaudePlugins(ctx: KindCtx): Promise<Checked | null> 
 		return null;
 	}
 
-	await refreshMarkets(ctx);
+	const list = entries(file, ctx.paths.home);
+	await refreshMarkets(ctx, list);
 
-	const rows = entries(file, ctx.paths.home).map((e) => {
+	const rows = list.map((e) => {
 		const at = e.id.lastIndexOf("@");
 		const name = at > 0 ? e.id.slice(0, at) : e.id;
 		const dir = marketDir(ctx.paths.home, e.id.slice(at + 1));
@@ -202,8 +244,8 @@ function outcomeOf(stdout: string, stderr: string): PluginOutcome {
 export async function installClaudePlugins(ctx: KindCtx): Promise<Outcome> {
 	const clock = stageClock(ctx);
 	clock.start("install", 0);
-	await refreshMarkets(ctx);
 	const list = entries(join(ctx.paths.home, REGISTRY), ctx.paths.home);
+	await refreshMarkets(ctx, list);
 	const failed: Array<string> = [];
 	let updated = 0;
 

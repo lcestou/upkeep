@@ -54,7 +54,7 @@ function market(name: string, plugins: Array<Record<string, unknown>>, manifests
 	return dir;
 }
 
-test("no registry leaves the row out; one refreshes the marketplaces and is fresh with nothing behind", async () => {
+test("no registry leaves the row out; one with no plugins pulls no marketplace and is fresh", async () => {
 	const { run, calls } = recordingRun(t.paths, () => ok(""));
 	expect(await checkClaudePlugins(ctx(run))).toBeNull();
 	expect(lines[0]).toStartWith("Claude Code plugins: no registry at ");
@@ -66,7 +66,7 @@ test("no registry leaves the row out; one refreshes the marketplaces and is fres
 		status: "fresh",
 		target: { from: null, version: "", tag: "" },
 	});
-	expect(calls.map((c) => c.argv.join(" "))).toEqual(["claude plugin marketplace update"]);
+	expect(calls).toEqual([]);
 });
 
 test("a plugin whose marketplace holds a newer version, or new commits in its own folder, makes the row ready by name", async () => {
@@ -116,14 +116,69 @@ test("a plugin whose marketplace holds a newer version, or new commits in its ow
 		latest: null,
 		detail: "New versions in their marketplaces: new, entry, pinned, sha.",
 	});
-	expect(lines).toContain("Marketplace refresh failed.");
+	expect(lines).toContain("Marketplace m refresh failed.");
 	expect(lines).toContain("new@m: 1.0.0 to 1.1.0 in its marketplace");
 	expect(lines).toContain("sha@c: new commits in its marketplace");
 	// git is asked only about a plugin versioned by commit that records the commit it came from, and only its folder.
-	expect(calls.filter((c) => c.argv[0] === "git").map((c) => c.argv.join(" "))).toEqual([
+	expect(calls.filter((c) => c.argv[3] === "diff").map((c) => c.argv.join(" "))).toEqual([
 		`git -C ${commits} diff --quiet abc HEAD -- ./sha`,
 		`git -C ${commits} diff --quiet abc HEAD -- ./still`,
 	]);
+});
+
+test("only a marketplace whose branch moved on its remote, or that git cannot read, is pulled, one at a time", async () => {
+	registry({
+		"a@same": [{ version: "1.0.0" }],
+		"b@same": [{ version: "1.0.0" }],
+		"c@moved": [{ version: "1.0.0" }],
+		"d@pinned": [{ version: "1.0.0" }],
+		"e@offline": [{ version: "1.0.0" }],
+		bare: [{ version: "1.0.0" }],
+	});
+
+	const dirs = Object.fromEntries(["same", "moved", "pinned", "offline"].map((m) => [m, market(m, [])]));
+
+	const head: Record<string, string> = {
+		[dirs.same ?? ""]: "aaa\nrefs/heads/main\n",
+		[dirs.moved ?? ""]: "bbb\nrefs/heads/main\n",
+		[dirs.offline ?? ""]: "ccc\nrefs/heads/main\n",
+		// A clone pinned to a commit is detached: rev-parse names HEAD, not a branch.
+		[dirs.pinned ?? ""]: "ddd\nHEAD\n",
+	};
+
+	const remote: Record<string, string> = {
+		// Another branch whose name ends the same way is not the clone's.
+		[dirs.same ?? ""]: "fff\trefs/heads/x/refs/heads/main\naaa\trefs/heads/main\n",
+		[dirs.moved ?? ""]: "eee\trefs/heads/main\n",
+	};
+
+	const { run, calls } = recordingRun(t.paths, (argv) => {
+		const dir = argv[2] ?? "";
+
+		if (argv[3] === "rev-parse") {
+			return ok(head[dir] ?? "");
+		}
+
+		if (argv[3] === "ls-remote") {
+			return dir === dirs.offline ? ok("", 128) : ok(remote[dir] ?? "");
+		}
+
+		return ok("");
+	});
+
+	expect(await checkClaudePlugins(ctx(run))).toMatchObject({ status: "fresh" });
+	expect(calls.filter((c) => c.argv[0] === "claude").map((c) => c.argv.join(" "))).toEqual([
+		"claude plugin marketplace update moved",
+		"claude plugin marketplace update pinned",
+		"claude plugin marketplace update offline",
+	]);
+	// Each clone is asked once, and a detached one never reaches its remote; a remote never waits on a password.
+	expect(calls.filter((c) => c.argv[3] === "ls-remote").map((c) => c.argv.slice(2).join(" "))).toEqual([
+		`${dirs.same} ls-remote origin refs/heads/main`,
+		`${dirs.moved} ls-remote origin refs/heads/main`,
+		`${dirs.offline} ls-remote origin refs/heads/main`,
+	]);
+	expect(calls.filter((c) => c.argv[0] === "git").every((c) => c.opts.env?.GIT_TERMINAL_PROMPT === "0")).toBe(true);
 });
 
 test("a clone named in known_marketplaces.json is read there; a git that cannot answer reports nothing", async () => {
@@ -176,15 +231,15 @@ test("each install is updated in its own scope and folder, never with -y; one ba
 	const out = await installClaudePlugins(ctx(run));
 	expect(out).toMatchObject({ result: "failed", detail: "Could not update d@m, e@m. See the log." });
 	expect(calls.every((c) => !c.argv.includes("-y"))).toBe(true);
-	expect(calls.map((c) => [c.argv.slice(3).join(" "), c.opts.cwd])).toEqual([
-		["update", t.paths.home],
+	expect(calls.filter((c) => c.argv[0] === "claude").map((c) => [c.argv.slice(3).join(" "), c.opts.cwd])).toEqual([
+		["update m", t.paths.home],
 		["a@m --scope user --json", t.paths.home],
 		["b@m --scope user --json", t.paths.home],
 		["c@m --scope local --json", "/work/proj"],
 		["d@m --scope user --json", t.paths.home],
 		["e@m --scope user --json", t.paths.home],
 	]);
-	expect(lines).toContain("Marketplace refresh failed.");
+	expect(lines).toContain("Marketplace m refresh failed.");
 	expect(lines).toContain("a@m is up to date");
 	expect(lines).toContain("b@m updated to 2.0");
 	expect(lines).toContain("d@m update failed: not json at all");
@@ -243,6 +298,9 @@ test("Stop now waits out the plugin being updated and skips the rest", async () 
 
 	const outcome = await installClaudePlugins({ ...ctx(withCancel(run, stop.signal)), cancel: stop.signal });
 	expect(outcome).toMatchObject({ result: "stopped", detail: "Updated 1. New sessions pick them up." });
-	expect(calls.map((c) => c.argv.slice(2, 4).join(" "))).toEqual(["marketplace update", "update a@m"]);
+	expect(calls.filter((c) => c.argv[0] === "claude").map((c) => c.argv.slice(2, 4).join(" "))).toEqual([
+		"marketplace update",
+		"update a@m",
+	]);
 	expect(calls.every((c) => c.opts.cuttable !== true)).toBe(true);
 });
