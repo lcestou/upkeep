@@ -231,7 +231,11 @@ test("check: apps land in manifest order, absent apps are left out", async () =>
 	expect(
 		events.some((e) => e.type === "log" && e.line.text === `Gone is not installed at ${join(bin, "gone")}, skipped.`),
 	).toBe(true);
-	expect(events.findLast((e) => e.type === "run")).toMatchObject({ run: { phase: "idle" } });
+	// The absent app leaves the count with its row: the check ends at 6 of 6, the rows shown, never 6 of 7.
+	const checking = events.flatMap((e) => (e.type === "run" && e.run.phase === "checking" ? [e.run] : []));
+	expect(checking[0]?.total).toBe(7);
+	expect(checking.at(-1)).toMatchObject({ index: 6, total: 6 });
+	expect(events.findLast((e) => e.type === "run")).toMatchObject({ run: { phase: "idle", index: 6, total: 6 } });
 	expect(events.at(-1)?.type).toBe("meta");
 	expect(engine.readyKeys(false)).toEqual(["boom", "fd", "claude"]);
 	expect(engine.readyKeys(true)).toEqual(["fd", "claude", "plugins"]);
@@ -2371,7 +2375,8 @@ test("an import during a check is checked again once that check is over: dropped
 	expect(engine.snapshot().apps.some((a) => a.key === "bat")).toBe(false);
 	expect(events.some((e) => e.type === "meta" && e.settings.keepBackups === 5)).toBe(true);
 	// The check under way had the old list; a second one ran for the new list.
-	expect(events.filter((e) => e.type === "run" && e.run.phase === "checking" && e.run.index === 0)).toHaveLength(2);
+	const checks = new Set(events.flatMap((e) => (e.type === "run" && e.run.phase === "checking" ? [e.run.id] : [])));
+	expect(checks.size).toBe(2);
 });
 
 test("an app removed while a check runs does not come back when that check ends", async () => {
