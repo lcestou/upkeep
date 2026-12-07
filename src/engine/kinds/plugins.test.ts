@@ -133,15 +133,18 @@ test("only a marketplace whose branch moved on its remote, or that git cannot re
 		"c@moved": [{ version: "1.0.0" }],
 		"d@pinned": [{ version: "1.0.0" }],
 		"e@offline": [{ version: "1.0.0" }],
+		"f@gone": [{ version: "1.0.0" }],
 		bare: [{ version: "1.0.0" }],
 	});
 
-	const dirs = Object.fromEntries(["same", "moved", "pinned", "offline"].map((m) => [m, market(m, [])]));
+	const dirs = Object.fromEntries(["same", "moved", "pinned", "offline", "gone"].map((m) => [m, market(m, [])]));
 
 	const head: Record<string, string> = {
 		[dirs.same ?? ""]: "aaa\nrefs/heads/main\n",
 		[dirs.moved ?? ""]: "bbb\nrefs/heads/main\n",
 		[dirs.offline ?? ""]: "ccc\nrefs/heads/main\n",
+		// A branch deleted on the remote: ls-remote answers, with no line for it.
+		[dirs.gone ?? ""]: "ggg\nrefs/heads/main\n",
 		// A clone pinned to a commit is detached: rev-parse names HEAD, not a branch.
 		[dirs.pinned ?? ""]: "ddd\nHEAD\n",
 	};
@@ -171,12 +174,14 @@ test("only a marketplace whose branch moved on its remote, or that git cannot re
 		"claude plugin marketplace update moved",
 		"claude plugin marketplace update pinned",
 		"claude plugin marketplace update offline",
+		"claude plugin marketplace update gone",
 	]);
 	// Each clone is asked once, and a detached one never reaches its remote; a remote never waits on a password.
 	expect(calls.filter((c) => c.argv[3] === "ls-remote").map((c) => c.argv.slice(2).join(" "))).toEqual([
 		`${dirs.same} ls-remote origin refs/heads/main`,
 		`${dirs.moved} ls-remote origin refs/heads/main`,
 		`${dirs.offline} ls-remote origin refs/heads/main`,
+		`${dirs.gone} ls-remote origin refs/heads/main`,
 	]);
 	expect(calls.filter((c) => c.argv[0] === "git").every((c) => c.opts.env?.GIT_TERMINAL_PROMPT === "0")).toBe(true);
 });
@@ -278,6 +283,30 @@ test("an update stopped at its time limit fails, whatever it printed first", asy
 		detail: "Could not update a@m. See the log.",
 	});
 	expect(lines).toContain("a@m update failed: ran past 120 s and was stopped");
+});
+
+test("an install pulls no marketplace whose branch has not moved", async () => {
+	registry({ "a@m": [{}] });
+	const dir = market("m", []);
+
+	const { run, calls } = recordingRun(t.paths, (argv) => {
+		if (argv[3] === "rev-parse") {
+			return ok("aaa\nrefs/heads/main\n");
+		}
+
+		if (argv[3] === "ls-remote") {
+			return ok("aaa\trefs/heads/main\n");
+		}
+
+		return ok('{"updateOutcome":"up_to_date"}');
+	});
+
+	expect(await installClaudePlugins(ctx(run))).toMatchObject({ result: "done" });
+	expect(calls.map((c) => c.argv.slice(0, 4).join(" "))).toEqual([
+		`git -C ${dir} rev-parse`,
+		`git -C ${dir} ls-remote`,
+		"claude plugin update a@m",
+	]);
 });
 
 test("Stop now waits out the plugin being updated and skips the rest", async () => {

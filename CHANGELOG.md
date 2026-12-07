@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- The Claude Code plugins row checks in under a second when no marketplace changed, where it took about 8 s with nine marketplaces. Upkeep first asks every marketplace's GitHub repository at once whether its branch moved, and has Claude Code pull only the ones that did, still one at a time.
+- The Claude Code plugins row checks in under a second when no marketplace changed, where it took about 8 s with nine marketplaces. Upkeep first asks the marketplaces' repositories, several side by side, whether their branch moved, and has Claude Code pull only the ones that did, still one at a time.
 - "Checking N of M" counts only the apps that get a row. An app in `apps.toml` that its check finds not installed leaves the count when that check answers, so a list showing 34 apps no longer counts to 35.
 
 ## 0.1.9, 2026-12-04
