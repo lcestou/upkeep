@@ -77,7 +77,7 @@ function fakeClaude(version: string): string {
 
 test("check reads the command's version and npm's latest; a missing command is left out", async () => {
 	expect(await checkCommand(claude([]), ctx())).toBeNull();
-	expect(lines).toEqual(["Claude Code is not installed at claude, skipped."]);
+	expect(lines).toEqual(["Claude Code is not installed: its check found no copy, skipped."]);
 	fakeClaude("2.1.322");
 	expect(await checkCommand(claude([]), ctx())).toMatchObject({
 		installed: "2.1.322",

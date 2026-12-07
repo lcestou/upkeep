@@ -18,7 +18,7 @@ export async function checkCommand(spec: AppSpec, ctx: KindCtx): Promise<Checked
 	const probe = await probeCommand(check, { run: ctx.run });
 
 	if ("state" in probe && probe.state === "absent") {
-		ctx.log(`${spec.name} is not installed at ${check[0] ?? ""}, skipped.`);
+		ctx.log(`${spec.name} is not installed: its check found no copy, skipped.`);
 
 		return null;
 	}

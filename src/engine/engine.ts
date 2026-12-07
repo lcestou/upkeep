@@ -1476,7 +1476,13 @@ export function createEngine(deps: EngineDeps): Engine {
 					accept(spec, c, history);
 				}
 
-				done();
+				// An app found not installed has no row, so it leaves the count too: "Checking N of M" ends at the rows shown.
+				if (c === null) {
+					run.total -= 1;
+					emitRun();
+				} else {
+					done();
+				}
 			}),
 		);
 		await watchApps(list);
