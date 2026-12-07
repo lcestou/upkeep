@@ -207,8 +207,13 @@ export function kindOf(name: string): AppKind | "unopened" | null {
 		return "unopened";
 	}
 
-	// A trailing ".3" is a version, not an extension.
-	if (!/\.[a-z][a-z0-9]*$/.test(n) || n.endsWith("-gh") || TRIPLE.test(n)) {
+	// A trailing ".3" is a version, not an extension; nor is an architecture (sops-v3.13.3.linux.amd64).
+	if (
+		!/\.[a-z][a-z0-9]*$/.test(n) ||
+		/\.(amd64|arm64|x86_64|aarch64)$/.test(n) ||
+		n.endsWith("-gh") ||
+		TRIPLE.test(n)
+	) {
 		return "file";
 	}
 

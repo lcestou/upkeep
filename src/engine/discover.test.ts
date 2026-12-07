@@ -435,11 +435,13 @@ test("32-bit, other architectures, and an asset that names no architecture all l
 	).toEqual(["caddy_2.11.9_linux_amd64.tar.gz", "emacs-lsp_linux_amd64.tar.gz"]);
 });
 
-test("kinds: bare names, -gh and the machine triple are files; archives the installer cannot open are named", () => {
+test("kinds: bare names, -gh, an architecture suffix and the machine triple are files; archives the installer cannot open are named", () => {
 	expect(kindOf("borg-linux-glibc236")).toBe("file");
 	expect(kindOf("tool-1.2.3")).toBe("file");
 	expect(kindOf("gh-x86_64-unknown-linux-gnu")).toBe("file");
 	expect(kindOf("dsh-gh")).toBe("file");
+	expect(kindOf("sops-v3.13.3.linux.amd64")).toBe("file");
+	expect(kindOf("sops-v3.13.3.linux.arm64")).toBe("file");
 	expect(kindOf("zen.linux-x86_64.tar.xz")).toBe("archive");
 	expect(kindOf("fish-4.2.1-linux-x86_64.tar.zst")).toBe("archive");
 	expect(kindOf("t.tar.bz2")).toBe("archive");
