@@ -3858,3 +3858,7 @@ msgstr "{0} が {1} に読みました。モデルは見落とすことがあり
 msgid "# line may need action."
 msgid_plural "# lines may need action."
 msgstr[0] "# 行が対応を必要とするかもしれません。"
+
+#: src/mainview/lib/engine-text.ts
+msgid "It can also update itself while it runs: its release carries its own updater."
+msgstr "実行中に自分で更新することもできます。リリースに独自のアップデーターが含まれています。"

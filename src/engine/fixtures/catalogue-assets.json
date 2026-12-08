@@ -6514,6 +6514,18 @@
 			"CalibRaw-x86_64.AppImage"
 		]
 	},
+	"calibre": {
+		"repo": "kovidgoyal/calibre",
+		"tag": "v9.20.0",
+		"assets": [
+			"calibre-64bit-9.20.0.msi",
+			"calibre-9.20.0-arm64.txz",
+			"calibre-9.20.0-x86_64.txz",
+			"calibre-9.20.0.dmg",
+			"calibre-9.20.0.tar.xz",
+			"calibre-portable-installer-9.20.0.exe"
+		]
+	},
 	"canexplorer": {
 		"repo": "AKJ7/CANExplorer",
 		"tag": "v1.8.0",

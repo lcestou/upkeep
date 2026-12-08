@@ -1,0 +1,10 @@
+# The archive holds the whole app with no top folder; its programs sit at the root.
+[apps.calibre]
+name = "calibre"
+kind = "archive"
+repo = "kovidgoyal/calibre"
+asset = '^calibre-[0-9.]+-x86_64\.txz$'
+asset_aarch64 = '^calibre-[0-9.]+-arm64\.txz$'
+folder = "~/.local/share/calibre"
+bins = ["calibre", "ebook-convert", "ebook-viewer", "ebook-edit", "calibredb", "ebook-meta"]
+dest = "~/.local/bin/calibre"

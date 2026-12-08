@@ -52,17 +52,17 @@ test("the source-build examples load with no errors", () => {
 	]);
 });
 
-test("the catalogue loads 3194 apps, one per file, none of them installing without asking", () => {
+test("the catalogue loads 3195 apps, one per file, none of them installing without asking", () => {
 	const { apps, errors } = loadCatalogue(CATALOGUE);
 	expect(errors).toEqual([]);
-	expect(apps.length).toBe(3194);
+	expect(apps.length).toBe(3195);
 	const counts: Record<string, number> = {};
 
 	for (const a of apps) {
 		counts[a.kind] = (counts[a.kind] ?? 0) + 1;
 	}
 
-	expect(counts).toEqual({ appimage: 1794, archive: 1132, file: 259, deb: 2, source: 2, command: 5 });
+	expect(counts).toEqual({ appimage: 1794, archive: 1133, file: 259, deb: 2, source: 2, command: 5 });
 	expect(apps.filter((a) => a.auto)).toEqual([]);
 	const fd = apps.find((a) => a.key === "fd");
 	expect(fd).toEqual({
@@ -450,6 +450,23 @@ name = "a-web"
 [[apps.a.serve.test]]
 name = "answers"
 `);
+});
+
+test("an installed catalogue reads its packed tables, and a file of its own beside the pack wins", () => {
+	writeFileSync(
+		join(dir, "catalogue.toml"),
+		'[apps.zed]\nname = "Zed"\nkind = "file"\nrepo = "a/b"\nasset = "x$"\ndest = "~/z"\n\n[apps.bat]\nname = "bat"\nkind = "file"\nrepo = "a/b"\nasset = "x$"\ndest = "~/b"\n',
+	);
+	writeFileSync(
+		join(dir, "bat.toml"),
+		'[apps.bat]\nname = "bat, tested again"\nkind = "file"\nrepo = "a/b"\nasset = "x$"\ndest = "~/b"\n',
+	);
+	const { apps, errors } = loadCatalogue(dir);
+	expect(errors).toEqual([]);
+	expect(apps.map((a) => [a.key, a.name])).toEqual([
+		["bat", "bat, tested again"],
+		["zed", "Zed"],
+	]);
 });
 
 test("a catalogue file must hold one table named like the file; a broken one is reported and left out", () => {

@@ -1011,9 +1011,13 @@ export function parseManifest(text: string, label: string): { apps: Array<AppSpe
 	return { apps, errors };
 }
 
+/** The file the build packs the catalogue into (scripts/post-build.ts), so an install writes one file, not thousands. */
+export const CATALOGUE_PACK = "catalogue.toml";
+
 /**
  * The catalogue: one file per app, each holding the single [apps.<key>] table named like the file. A file that
- * breaks that rule is reported and left out; a missing folder is an empty catalogue.
+ * breaks that rule is reported and left out; a missing folder is an empty catalogue. An installed copy holds them
+ * packed in CATALOGUE_PACK; a file of its own beside the pack wins over the packed table of the same key.
  */
 export function loadCatalogue(dir: string): { apps: Array<AppSpec>; errors: Array<string> } {
 	let names: Array<string>;
@@ -1026,10 +1030,19 @@ export function loadCatalogue(dir: string): { apps: Array<AppSpec>; errors: Arra
 		return { apps: [], errors: [] };
 	}
 
-	const apps: Array<AppSpec> = [];
+	const byKey = new Map<string, AppSpec>();
 	const errors: Array<string> = [];
 
-	for (const name of names) {
+	if (names.includes(CATALOGUE_PACK)) {
+		const r = loadManifest(join(dir, CATALOGUE_PACK));
+		errors.push(...r.errors.map((e) => `catalogue/${CATALOGUE_PACK}: ${e}`));
+
+		for (const app of r.apps) {
+			byKey.set(app.key, app);
+		}
+	}
+
+	for (const name of names.filter((n) => n !== CATALOGUE_PACK)) {
 		const key = basename(name, ".toml");
 		const r = loadManifest(join(dir, name));
 		errors.push(...r.errors.map((e) => `catalogue/${name}: ${e}`));
@@ -1037,11 +1050,11 @@ export function loadCatalogue(dir: string): { apps: Array<AppSpec>; errors: Arra
 		if (r.apps.length !== 1 || r.apps[0]?.key !== key) {
 			errors.push(`catalogue/${name}: must hold exactly one table, [apps.${key}]`);
 		} else {
-			apps.push(r.apps[0]);
+			byKey.set(key, r.apps[0]);
 		}
 	}
 
-	return { apps, errors };
+	return { apps: [...byKey.values()].toSorted((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0)), errors };
 }
 
 /** Copies the seed list into config/apps.toml when there is none. Never overwrites the owner's file. */

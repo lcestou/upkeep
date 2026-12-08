@@ -117,8 +117,9 @@ function splitPre(v: string): Split {
 }
 
 /**
- * Whether two release parts name the same release once the shorter is padded with zero parts (2.0 and 2.0.0). Only
- * the pre-release comparison asks: between two releases isNewer keeps sort -V's order, where 2.0.0 is after 2.0.
+ * Whether two release parts name the same release once the shorter is padded with zero parts (2.0 and 2.0.0), with
+ * number parts compared as numbers (1.01 and 1.1). Only the pre-release comparison asks; between two releases isNewer
+ * treats only trailing zero parts as the same release, so 1.01 and 1.1 keep sort -V's byte-order tie.
  */
 function samePadded(a: string, b: string): boolean {
 	const pa = a.split(".");
@@ -178,7 +179,9 @@ export function isNewer(installed: string | null, latest: string | null): boolea
 	const a = installed.replaceAll(/[a-z]/g, "");
 	const b = latest.replaceAll(/[a-z]/g, "");
 
-	if (a !== b) {
+	// The old bash updater's sort -V put 1.2.0 after 1.2. Upkeep does not: an app that trims its trailing zero (calibre
+	// --version says 9.20 for 9.20.0) would show the same update after every install. 1.01 and 1.1 still differ.
+	if (a !== b && a.replace(/(\.0+)+$/, "") !== b.replace(/(\.0+)+$/, "")) {
 		// sort's last-resort byte order decides a -V tie, as GNU sort does.
 		const cmp = sortV(a, b) || (a < b ? -1 : 1);
 

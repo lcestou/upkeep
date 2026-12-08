@@ -44,6 +44,18 @@ test("a -V tie between different strings falls back to byte order, as sort does"
 	expect(isNewer("1.1", "1.01")).toBe(false);
 });
 
+test("a version with its trailing zero parts trimmed is the same release", () => {
+	// calibre --version says 9.20 for the 9.20.0 release. The bash version_compare table above leaves this pair out: it
+	// called 1.2.0 newer than 1.2, and Upkeep does not.
+	expect(isNewer("1.2", "1.2.0")).toBe(false);
+	expect(isNewer("9.20", "9.20.0")).toBe(false);
+	expect(isNewer("9.20.0", "9.20")).toBe(false);
+	expect(isNewer("2", "2.0.0")).toBe(false);
+	expect(isNewer("9.20", "9.20.1")).toBe(true);
+	expect(isNewer("9.20.0", "9.21")).toBe(true);
+	expect(isNewer("9.2", "9.20")).toBe(true);
+});
+
 test("a pre-release suffix stays on the version it is read with", () => {
 	expect(tagVersion("v2.0.0-rc.1")).toBe("2.0.0-rc.1");
 	expect(extractVersion("tool-1.3.0-beta2-linux.tar.gz")).toBe("1.3.0-beta2");

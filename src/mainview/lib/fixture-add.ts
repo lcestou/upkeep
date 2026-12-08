@@ -206,6 +206,21 @@ export function suggestFor(input: string, asset: string | undefined, has: (key: 
 		return { suggestions: [{ ...obsidian(asset), also: [OBSIDIAN_ALSO] }] };
 	}
 
+	// An AppImage whose release carries electron-updater's latest-linux.yml: the card notes it updates itself.
+	if (text === "mattermost") {
+		const o = obsidian(asset);
+
+		return {
+			suggestions: [
+				{
+					...o,
+					spec: { ...o.spec, key: "mattermost", name: "Mattermost", repo: "mattermost/desktop" },
+					also: [UPDATES_ITSELF],
+				},
+			],
+		};
+	}
+
 	if (text === BTOP_PATH) {
 		return { suggestions: [btop(asset)] };
 	}
@@ -253,6 +268,9 @@ export function suggestFor(input: string, asset: string | undefined, has: (key: 
 	};
 }
 
+/** What the engine says of an AppImage whose release carries its own updater. */
+const UPDATES_ITSELF = "It can also update itself while it runs: its release carries its own updater.";
+
 /** What the engine says when Obsidian's Flatpak is installed too. */
 const OBSIDIAN_ALSO =
 	"Obsidian is also installed as a Flatpak (md.obsidian.Obsidian), which updates on its own: two copies, each with its own menu entry.";
@@ -263,12 +281,13 @@ export function scanResults(onlyUnknown = false, also = false): Array<Suggestion
 		return [unknown("/home/owner/.local/bin/mytool"), unknown("/home/owner/bin/backup-sync")];
 	}
 
-	// Obsidian is also a Flatpak here: its row says so and starts unticked. Three tickable rows, for a Shift-click range.
+	// Obsidian is also a Flatpak here: its row says so and starts unticked. glow notes it updates itself and stays
+	// ticked. Three tickable rows, for a Shift-click range.
 	if (also) {
 		return [
 			{ ...fromFile("/home/owner/Applications/Obsidian-1.9.4.AppImage"), source: "scan", also: [OBSIDIAN_ALSO] },
 			btop(),
-			{ ...glow(), source: "scan", path: "/home/owner/.local/bin/glow" },
+			{ ...glow(), source: "scan", path: "/home/owner/.local/bin/glow", also: [UPDATES_ITSELF] },
 		];
 	}
 

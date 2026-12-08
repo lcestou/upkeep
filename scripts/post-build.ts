@@ -4,8 +4,9 @@
 // code runs, so on a system without it (Fedora Workstation, Silverblue, Bazzite) Upkeep would not start at all. The
 // launcher's LD_LIBRARY_PATH is its own bin folder, which is why they go there and not in the app's resources. Copy
 // targets outside the app's resources are refused by the build, hence a hook.
-import { copyFileSync, existsSync, readdirSync, readFileSync } from "node:fs";
+import { copyFileSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { CATALOGUE_PACK } from "../src/engine/manifest";
 
 const buildDir = process.env.ELECTROBUN_BUILD_DIR ?? "";
 
@@ -39,4 +40,29 @@ for (const bin of bins) {
 	}
 
 	console.log(`post-build: tray libraries (${arch}) copied to ${bin}`);
+}
+
+// The catalogue ships as one file: the installer and Upkeep's own update flush every file they write to disk, and at
+// about 4 ms each the 3,000 single tables made an install take 15 s more (2026-12-08). loadCatalogue reads the pack.
+for (const bin of bins) {
+	const dir = join(bin, "../Resources/app/catalogue");
+
+	const tables = readdirSync(dir)
+		.filter((n) => n.endsWith(".toml"))
+		.toSorted();
+
+	if (tables.includes(CATALOGUE_PACK)) {
+		throw new Error(`post-build: catalogue/${CATALOGUE_PACK} is the pack's own name, not an app's`);
+	}
+
+	writeFileSync(
+		join(dir, CATALOGUE_PACK),
+		tables.map((n) => readFileSync(join(dir, n), "utf8").trimEnd()).join("\n\n") + "\n",
+	);
+
+	for (const n of tables) {
+		rmSync(join(dir, n));
+	}
+
+	console.log(`post-build: ${tables.length} catalogue tables packed into ${CATALOGUE_PACK}`);
 }
