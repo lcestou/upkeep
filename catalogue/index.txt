@@ -321,6 +321,7 @@ cadcraft
 caddy
 calendarsync
 calibraw
+calibre
 canexplorer
 canvastty
 capacity-tester
