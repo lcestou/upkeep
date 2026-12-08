@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.10, 2026-12-08
 
 - Installing or updating Upkeep takes seconds instead of about 20: the catalogue ships as one file instead of more than 3,000, each of which the installer flushed to disk on its own.
 - A version with its trailing zero trimmed is the same release: an app whose `--version` says 9.20 for the 9.20.0 release no longer shows that update again after every install.
