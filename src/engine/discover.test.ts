@@ -442,6 +442,10 @@ test("kinds: bare names, -gh, an architecture suffix and the machine triple are 
 	expect(kindOf("dsh-gh")).toBe("file");
 	expect(kindOf("sops-v3.13.3.linux.amd64")).toBe("file");
 	expect(kindOf("sops-v3.13.3.linux.arm64")).toBe("file");
+	const sops = ["sops-v3.13.3.darwin.amd64", "sops-v3.13.3.linux.amd64", "sops-v3.13.3.linux.arm64"];
+	expect(
+		machineAssets(sops.map((name) => ({ name, url: "", size: 1, digest: null }))).candidates.map((c) => c.asset.name),
+	).toEqual(["sops-v3.13.3.linux.amd64"]);
 	expect(kindOf("zen.linux-x86_64.tar.xz")).toBe("archive");
 	expect(kindOf("fish-4.2.1-linux-x86_64.tar.zst")).toBe("archive");
 	expect(kindOf("t.tar.bz2")).toBe("archive");
