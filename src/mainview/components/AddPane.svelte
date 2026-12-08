@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { MESSAGES } from "../../shared/messages";
 	import { say } from "../lib/engine-say";
 	import type { AppSpec, Suggestion } from "../../shared/types";
 	import { ADD, TEXT, aboutManifest, addApps, addedMany, addedOne, foundApps } from "../lib/copy";
@@ -6,6 +7,12 @@
 	import { tick } from "svelte";
 	import { rangeClicks } from "../lib/range";
 	import SuggestionCard from "./SuggestionCard.svelte";
+
+	/**
+	 * Whether a found app's notes name something else that already keeps it up to date (a Flatpak, a second manager).
+	 * The app's own updater does not count: it is only a note, and the person may well want Upkeep to keep it too.
+	 */
+	const keptElsewhere = (s: Suggestion): boolean => s.also?.some((line) => line !== MESSAGES.updatesItself()) ?? false;
 
 	let { model, onclose }: { model: Model; onclose: () => void } = $props();
 
@@ -155,7 +162,7 @@
 		scanned = res.suggestions;
 		// Something else already keeping an app up to date is a reason to look first: such a row starts unticked.
 		scanTicks = new Set(
-			res.suggestions.filter((s) => s.confidence === "sure" && !s.problem && !s.also?.length).map((s) => s.spec.key),
+			res.suggestions.filter((s) => s.confidence === "sure" && !s.problem && !keptElsewhere(s)).map((s) => s.spec.key),
 		);
 	}
 

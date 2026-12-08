@@ -281,12 +281,13 @@ export function scanResults(onlyUnknown = false, also = false): Array<Suggestion
 		return [unknown("/home/owner/.local/bin/mytool"), unknown("/home/owner/bin/backup-sync")];
 	}
 
-	// Obsidian is also a Flatpak here: its row says so and starts unticked. Three tickable rows, for a Shift-click range.
+	// Obsidian is also a Flatpak here: its row says so and starts unticked. glow notes it updates itself and stays
+	// ticked. Three tickable rows, for a Shift-click range.
 	if (also) {
 		return [
 			{ ...fromFile("/home/owner/Applications/Obsidian-1.9.4.AppImage"), source: "scan", also: [OBSIDIAN_ALSO] },
 			btop(),
-			{ ...glow(), source: "scan", path: "/home/owner/.local/bin/glow" },
+			{ ...glow(), source: "scan", path: "/home/owner/.local/bin/glow", also: [UPDATES_ITSELF] },
 		];
 	}
 

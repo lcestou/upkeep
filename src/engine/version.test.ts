@@ -45,7 +45,9 @@ test("a -V tie between different strings falls back to byte order, as sort does"
 });
 
 test("a version with its trailing zero parts trimmed is the same release", () => {
-	// calibre --version says 9.20 for the 9.20.0 release.
+	// calibre --version says 9.20 for the 9.20.0 release. The bash version_compare table above leaves this pair out: it
+	// called 1.2.0 newer than 1.2, and Upkeep does not.
+	expect(isNewer("1.2", "1.2.0")).toBe(false);
 	expect(isNewer("9.20", "9.20.0")).toBe(false);
 	expect(isNewer("9.20.0", "9.20")).toBe(false);
 	expect(isNewer("2", "2.0.0")).toBe(false);

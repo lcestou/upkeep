@@ -117,8 +117,9 @@ function splitPre(v: string): Split {
 }
 
 /**
- * Whether two release parts name the same release once the shorter is padded with zero parts (2.0 and 2.0.0). Only
- * the pre-release comparison asks: between two releases isNewer keeps sort -V's order, where 2.0.0 is after 2.0.
+ * Whether two release parts name the same release once the shorter is padded with zero parts (2.0 and 2.0.0), with
+ * number parts compared as numbers (1.01 and 1.1). Only the pre-release comparison asks; between two releases isNewer
+ * treats only trailing zero parts as the same release, so 1.01 and 1.1 keep sort -V's byte-order tie.
  */
 function samePadded(a: string, b: string): boolean {
 	const pa = a.split(".");

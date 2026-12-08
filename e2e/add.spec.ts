@@ -349,4 +349,9 @@ test("a scanned app that is also a Flatpak says so and starts unticked; the othe
 	await expect(page.getByTestId(`scan-also-${key}`)).toContainText("also installed as a Flatpak");
 	await expect(page.getByTestId(`scan-tick-${key}`)).not.toBeChecked();
 	await expect(page.getByTestId("scan-tick-btop")).toBeChecked();
+	// An app's own updater is only a note: the row says so and stays ticked.
+	await expect(page.getByTestId("scan-also-glow")).toHaveText(
+		"It can also update itself while it runs: its release carries its own updater.",
+	);
+	await expect(page.getByTestId("scan-tick-glow")).toBeChecked();
 });
