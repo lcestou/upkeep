@@ -1,0 +1,9 @@
+# Without --disable-version-check, --version asks GitHub for the newest release each time.
+[apps.sops]
+name = "SOPS"
+kind = "file"
+repo = "getsops/sops"
+asset = '^sops-v[0-9.]+\.linux\.amd64$'
+asset_aarch64 = '^sops-v[0-9.]+\.linux\.arm64$'
+dest = "~/.local/bin/sops"
+version_args = ["--version", "--disable-version-check"]
