@@ -452,6 +452,23 @@ name = "answers"
 `);
 });
 
+test("an installed catalogue reads its packed tables, and a file of its own beside the pack wins", () => {
+	writeFileSync(
+		join(dir, "catalogue.toml"),
+		'[apps.zed]\nname = "Zed"\nkind = "file"\nrepo = "a/b"\nasset = "x$"\ndest = "~/z"\n\n[apps.bat]\nname = "bat"\nkind = "file"\nrepo = "a/b"\nasset = "x$"\ndest = "~/b"\n',
+	);
+	writeFileSync(
+		join(dir, "bat.toml"),
+		'[apps.bat]\nname = "bat, tested again"\nkind = "file"\nrepo = "a/b"\nasset = "x$"\ndest = "~/b"\n',
+	);
+	const { apps, errors } = loadCatalogue(dir);
+	expect(errors).toEqual([]);
+	expect(apps.map((a) => [a.key, a.name])).toEqual([
+		["bat", "bat, tested again"],
+		["zed", "Zed"],
+	]);
+});
+
 test("a catalogue file must hold one table named like the file; a broken one is reported and left out", () => {
 	writeFileSync(
 		join(dir, "good.toml"),

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Installing or updating Upkeep takes seconds instead of about 20: the catalogue ships as one file instead of more than 3,000, each of which the installer flushed to disk on its own.
 - A version with its trailing zero trimmed is the same release: an app whose `--version` says 9.20 for the 9.20.0 release no longer shows that update again after every install.
 - The catalogue has calibre.
 - Add app and Scan note on an AppImage's card when it can also update itself: its release carries an Electron or Tauri updater. It is only a note; the app can still be added and kept up to date by Upkeep.
