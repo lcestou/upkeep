@@ -206,6 +206,21 @@ export function suggestFor(input: string, asset: string | undefined, has: (key: 
 		return { suggestions: [{ ...obsidian(asset), also: [OBSIDIAN_ALSO] }] };
 	}
 
+	// An AppImage whose release carries electron-updater's latest-linux.yml: the card notes it updates itself.
+	if (text === "mattermost") {
+		const o = obsidian(asset);
+
+		return {
+			suggestions: [
+				{
+					...o,
+					spec: { ...o.spec, key: "mattermost", name: "Mattermost", repo: "mattermost/desktop" },
+					also: [UPDATES_ITSELF],
+				},
+			],
+		};
+	}
+
 	if (text === BTOP_PATH) {
 		return { suggestions: [btop(asset)] };
 	}
@@ -252,6 +267,9 @@ export function suggestFor(input: string, asset: string | undefined, has: (key: 
 			"Give an app's name, a repo like owner/name or gitlab.com/group/name, a GitHub, GitLab or Codeberg link, or a file path.",
 	};
 }
+
+/** What the engine says of an AppImage whose release carries its own updater. */
+const UPDATES_ITSELF = "It can also update itself while it runs: its release carries its own updater.";
 
 /** What the engine says when Obsidian's Flatpak is installed too. */
 const OBSIDIAN_ALSO =

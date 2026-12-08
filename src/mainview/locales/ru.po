@@ -3939,3 +3939,7 @@ msgstr[0] "# строка может потребовать действий."
 msgstr[1] "# строки могут потребовать действий."
 msgstr[2] "# строк могут потребовать действий."
 msgstr[3] "# строки может потребовать действий."
+
+#: src/mainview/lib/engine-text.ts
+msgid "It can also update itself while it runs: its release carries its own updater."
+msgstr "Оно также может обновляться само во время работы: в его выпуске есть собственный модуль обновления."

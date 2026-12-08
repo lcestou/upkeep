@@ -3912,3 +3912,7 @@ msgid_plural "# lines may need action."
 msgstr[0] "# ligne peut demander une action."
 msgstr[1] "# lignes peuvent demander une action."
 msgstr[2] "# de lignes peuvent demander une action."
+
+#: src/mainview/lib/engine-text.ts
+msgid "It can also update itself while it runs: its release carries its own updater."
+msgstr "Elle peut aussi se mettre à jour seule pendant qu'elle tourne : sa version fournit son propre outil de mise à jour."

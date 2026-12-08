@@ -43,6 +43,7 @@ export const ENGINE_COPY = {
 		`${v1} has installed ${v0} too: two copies, each updated by its own manager. Remove one of them to keep one.`,
 	alsoSameDest: (v0: string) =>
 		`${v0} in the list already installs to the same place, so the two would overwrite each other.`,
+	updatesItself: () => `It can also update itself while it runs: its release carries its own updater.`,
 	notInstalledYet: (v0: string) => `It is not installed here yet: Upkeep keeps ${v0} up to date once it is.`,
 	uninstallInstalledOnly: () => `Only an installed Upkeep can uninstall itself.`,
 	uninstallFromWindow: () => `Uninstall Upkeep from its window on the PC.`,

@@ -3939,3 +3939,7 @@ msgstr[0] "# wiersz może wymagać działania."
 msgstr[1] "# wiersze mogą wymagać działania."
 msgstr[2] "# wierszy może wymagać działania."
 msgstr[3] "# wiersza może wymagać działania."
+
+#: src/mainview/lib/engine-text.ts
+msgid "It can also update itself while it runs: its release carries its own updater."
+msgstr "Może też aktualizować się sama podczas działania: jej wydanie zawiera własny program do aktualizacji."

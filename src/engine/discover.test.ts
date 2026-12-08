@@ -1047,6 +1047,36 @@ test("a generic repo name finds the owner's AppImage by what the release ships",
 	expect(r.suggestions[0]?.spec.install_if_missing).toBeUndefined();
 });
 
+test("an AppImage whose release carries an Electron or Tauri updater says it updates itself; an archive does not", async () => {
+	releases["o/el"] = {
+		tag_name: "v1.0",
+		assets: [
+			{ name: "el-1.0.AppImage", size: 1 },
+			{ name: "latest-linux.yml", size: 1 },
+		],
+	};
+	releases["o/ta"] = {
+		tag_name: "v1.0",
+		assets: [
+			{ name: "ta_1.0_amd64.AppImage", size: 1 },
+			{ name: "ta_1.0_amd64.AppImage.tar.gz", size: 1 },
+		],
+	};
+	releases["o/plain"] = { tag_name: "v1.0", assets: [{ name: "plain-1.0.AppImage", size: 1 }] };
+	releases["o/arc"] = {
+		tag_name: "v1.0",
+		assets: [
+			{ name: "arc-1.0-linux-x86_64.zip", size: 0 },
+			{ name: "latest.json", size: 1 },
+		],
+	};
+	const said = MESSAGES.updatesItself();
+	expect((await suggest("o/el", ctx().c)).suggestions[0]?.also).toEqual([said]);
+	expect((await suggest("o/ta", ctx().c)).suggestions[0]?.also).toEqual([said]);
+	expect((await suggest("o/plain", ctx().c)).suggestions[0]?.also).toBeUndefined();
+	expect((await suggest("o/arc", ctx().c)).suggestions[0]?.also ?? []).not.toContain(said);
+});
+
 test("a repo whose stems are all too short falls back to the repo name", async () => {
 	releases["o/tool"] = { tag_name: "v1.0", assets: [{ name: "x86_64.AppImage", size: 1 }] };
 	expect((await suggest("o/tool", ctx().c)).suggestions[0]?.spec).toMatchObject({ key: "tool", name: "tool" });

@@ -3858,3 +3858,7 @@ msgstr "由 {0} 于 {1} 阅读。模型可能会有遗漏。"
 msgid "# line may need action."
 msgid_plural "# lines may need action."
 msgstr[0] "# 行可能需要处理。"
+
+#: src/mainview/lib/engine-text.ts
+msgid "It can also update itself while it runs: its release carries its own updater."
+msgstr "它也可以在运行时自行更新：它的发布版本自带更新程序。"

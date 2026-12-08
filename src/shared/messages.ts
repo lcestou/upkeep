@@ -79,6 +79,8 @@ export const MESSAGES = {
 	/** discover.ts. {0} name of the app already in the list */
 	alsoSameDest: (v0: Value) =>
 		`${v0} in the list already installs to the same place, so the two would overwrite each other.`,
+	/** discover.ts. Said of an AppImage whose release carries an Electron or Tauri updater. */
+	updatesItself: () => `It can also update itself while it runs: its release carries its own updater.`,
 	/** discover.ts. {0} app name */
 	notInstalledYet: (v0: Value) => `It is not installed here yet: Upkeep keeps ${v0} up to date once it is.`,
 	/** bun/index.ts */

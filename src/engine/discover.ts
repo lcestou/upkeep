@@ -181,6 +181,9 @@ const TARBALL = /\.(tar\.gz|tgz|tar\.xz|txz|tar\.bz2|tbz2?|tar\.zst)$/i;
 const SOURCE = /(^|[-_.])(source|sources|src|orig)[-_.]/i;
 const TRIPLE = /x86_64-unknown-linux-(gnu|musl)$/i;
 
+// The files an Electron (electron-updater) or Tauri updater reads. Both replace only an AppImage, never a package or archive.
+const SELF_UPDATER = /^latest-linux(-arm64)?\.yml$|^latest\.json$|\.AppImage\.tar\.gz$/i;
+
 export type Candidate = { asset: Asset; kind: AppKind };
 
 /** The installable kind of an asset name, "unopened" for an archive the installer cannot open, null for anything else. */
@@ -794,6 +797,11 @@ export async function fromRepo(repo: string, ctx: DiscoverCtx, opts: RepoOpts = 
 
 	if (opts.file) {
 		suggestion.path = opts.file.path;
+	}
+
+	// Only a note: Upkeep still keeps it, and the person decides (some turn the app's own updater off).
+	if (kind === "appimage" && release.assets.some((a) => SELF_UPDATER.test(a.name))) {
+		suggestion.also = [MESSAGES.updatesItself()];
 	}
 
 	if (ctx.specs.some((s) => s.key === key)) {

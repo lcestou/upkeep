@@ -3912,3 +3912,7 @@ msgid_plural "# lines may need action."
 msgstr[0] "# riga potrebbe richiedere un intervento."
 msgstr[1] "# righe potrebbero richiedere un intervento."
 msgstr[2] "# di righe potrebbero richiedere un intervento."
+
+#: src/mainview/lib/engine-text.ts
+msgid "It can also update itself while it runs: its release carries its own updater."
+msgstr "Può anche aggiornarsi da sola mentre è in esecuzione: la sua release include un proprio programma di aggiornamento."
