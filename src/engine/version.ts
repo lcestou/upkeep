@@ -178,7 +178,9 @@ export function isNewer(installed: string | null, latest: string | null): boolea
 	const a = installed.replaceAll(/[a-z]/g, "");
 	const b = latest.replaceAll(/[a-z]/g, "");
 
-	if (a !== b) {
+	// The old bash updater's sort -V put 1.2.0 after 1.2. Upkeep does not: an app that trims its trailing zero (calibre
+	// --version says 9.20 for 9.20.0) would show the same update after every install. 1.01 and 1.1 still differ.
+	if (a !== b && a.replace(/(\.0+)+$/, "") !== b.replace(/(\.0+)+$/, "")) {
 		// sort's last-resort byte order decides a -V tie, as GNU sort does.
 		const cmp = sortV(a, b) || (a < b ? -1 : 1);
 
