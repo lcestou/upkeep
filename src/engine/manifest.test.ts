@@ -52,17 +52,17 @@ test("the source-build examples load with no errors", () => {
 	]);
 });
 
-test("the catalogue loads 3196 apps, one per file, none of them installing without asking", () => {
+test("the catalogue loads 3194 apps, one per file, none of them installing without asking", () => {
 	const { apps, errors } = loadCatalogue(CATALOGUE);
 	expect(errors).toEqual([]);
-	expect(apps.length).toBe(3196);
+	expect(apps.length).toBe(3194);
 	const counts: Record<string, number> = {};
 
 	for (const a of apps) {
 		counts[a.kind] = (counts[a.kind] ?? 0) + 1;
 	}
 
-	expect(counts).toEqual({ appimage: 1795, archive: 1133, file: 259, deb: 2, source: 2, command: 5 });
+	expect(counts).toEqual({ appimage: 1794, archive: 1132, file: 259, deb: 2, source: 2, command: 5 });
 	expect(apps.filter((a) => a.auto)).toEqual([]);
 	const fd = apps.find((a) => a.key === "fd");
 	expect(fd).toEqual({

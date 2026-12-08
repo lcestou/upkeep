@@ -858,7 +858,6 @@ flintlockd
 flipflop
 flipperui
 floci
-floorp
 flow
 flow-browser
 flowpipe
@@ -1653,7 +1652,6 @@ maskit
 materialious
 materializr
 matlivre
-mattermost
 maturin
 mayo
 mbx
