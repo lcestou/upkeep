@@ -273,6 +273,10 @@ test("the self-update requests pass the press on, and What's new opens the offer
 	expect(await r.self({})).toEqual({ phase: "none" });
 	// Nothing is offered: there is no page to open.
 	expect(await r.open({ what: "self-notes" })).toEqual({ ok: false });
+	// A copy a package manager owns has no offer either, and says who updates it.
+	selfState = { phase: "managed", by: "pacman" };
+	expect(await r.self({})).toEqual(selfState);
+	expect(await r.open({ what: "self-notes" })).toEqual({ ok: false });
 	selfState = { phase: "ready", from: "0.1.0", version: "0.1.1" };
 	expect(await r.self({})).toEqual(selfState);
 	expect(await r.selfUpdate({})).toEqual({ ok: true });

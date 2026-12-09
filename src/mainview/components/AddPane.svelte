@@ -53,6 +53,14 @@
 		void find();
 	});
 
+	// The empty list's Scan this computer: the pane scans as it opens, once per press.
+	$effect(() => {
+		if (model.scanOnOpen) {
+			model.scanOnOpen = false;
+			void scan();
+		}
+	});
+
 	/** Runs one request; a rejection (a timeout, a lost window) says so and gives the field back. */
 	async function guard<T>(kind: "find" | "scan" | "pick" | "add", run: () => Promise<T>): Promise<T | null> {
 		busy = kind;

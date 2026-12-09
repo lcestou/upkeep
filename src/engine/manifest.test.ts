@@ -52,17 +52,17 @@ test("the source-build examples load with no errors", () => {
 	]);
 });
 
-test("the catalogue loads 3195 apps, one per file, none of them installing without asking", () => {
+test("the catalogue loads 3196 apps, one per file, none of them installing without asking", () => {
 	const { apps, errors } = loadCatalogue(CATALOGUE);
 	expect(errors).toEqual([]);
-	expect(apps.length).toBe(3195);
+	expect(apps.length).toBe(3196);
 	const counts: Record<string, number> = {};
 
 	for (const a of apps) {
 		counts[a.kind] = (counts[a.kind] ?? 0) + 1;
 	}
 
-	expect(counts).toEqual({ appimage: 1794, archive: 1133, file: 259, deb: 2, source: 2, command: 5 });
+	expect(counts).toEqual({ appimage: 1794, archive: 1134, file: 259, deb: 2, source: 2, command: 5 });
 	expect(apps.filter((a) => a.auto)).toEqual([]);
 	const fd = apps.find((a) => a.key === "fd");
 	expect(fd).toEqual({
@@ -236,14 +236,19 @@ test("an AppImage needs repo, or a latest that carries its download", () => {
 	);
 	writeFileSync(
 		file,
-		`${readFileSync(file, "utf8")}\n[apps.src]\nname = "Src"\nkind = "source"\nlatest = "json:https://api.test/y"\nbuild = ["make"]\n`,
+		`${readFileSync(file, "utf8")}\n[apps.src]\nname = "Src"\nkind = "source"\nlatest = "json:https://api.test/y"\nbuild = ["make"]\n` +
+			// An archive takes its download from a json: answer too (VS Code's update feed).
+			'[apps.code]\nname = "Code"\nkind = "archive"\nlatest = "json:https://api.test/z"\nasset = "x"\ndest = "~/c"\nbins = ["code"]\n' +
+			// A package's restore point is the older package fetched by its tag, which a feed cannot give.
+			'[apps.pkg]\nname = "Pkg"\nkind = "deb"\nlatest = "json:https://api.test/p"\nasset = "x"\ndest = "/usr/bin/p"\nsudo = true\n',
 	);
 	const { apps, errors } = loadManifest(file);
 	expect(errors).toEqual([
 		"none: repo or latest is required for kind appimage",
-		"src: a json: latest is only for kind appimage",
+		"src: a json: latest is only for kinds appimage, archive and file",
+		"pkg: a json: latest is only for kinds appimage, archive and file",
 	]);
-	expect(apps.map((a) => a.key)).toEqual(["cursor"]);
+	expect(apps.map((a) => a.key)).toEqual(["cursor", "code"]);
 });
 
 test("versionless is for Claude Code's plugins only, and the plugins row always is", () => {
@@ -543,7 +548,7 @@ test("repo forms: GitHub's owner/name, a known host, a self-hosted forge that na
 		expect(one(...file, `repo = "${bad}"`)).toBe(form);
 	}
 
-	expect(one(...file)).toBe("x: repo or a links: latest is required for kind file");
+	expect(one(...file)).toBe("x: repo, or a links: or json: latest, is required for kind file");
 });
 
 test("a links: latest is an https page with an asset pattern, on a kind that installs a release file", () => {

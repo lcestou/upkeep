@@ -236,15 +236,15 @@ export function needsSha512(asset: Pick<Asset, "sum">): boolean {
  * Throws when the file is not the asset the release describes, and otherwise says how it was checked. The forge's
  * digest wins over the release's checksum file; an asset with neither is checked by size only, and one with no listed
  * size (size 0) only by the floor, which counts as not checked; a truncated download above the floor is caught by
- * the verify probe and its restore point. A file its checksum file vouches for skips the floor, since its hash proves
- * it whole. A sha512 sum with no sha512 in result fails, never passes unchecked.
+ * the verify probe and its restore point. A file its checksum file or its digest (a json: feed's sha256hash) vouches
+ * for skips the floor, since its hash proves it whole. A sha512 sum with no sha512 in result fails, never passes unchecked.
  */
 export function verifyAsset(result: DownloadResult, asset: Pick<Asset, "size" | "digest" | "sum">): DownloadCheck {
 	if (asset.size > 0 && result.bytes !== asset.size) {
 		throw new Error(MESSAGES.downloadSizeMismatch(result.bytes, asset.size));
 	}
 
-	if (asset.size === 0 && !asset.sum && result.bytes < MIN_UNLISTED_BYTES) {
+	if (asset.size === 0 && !asset.sum && !asset.digest && result.bytes < MIN_UNLISTED_BYTES) {
 		throw new Error(MESSAGES.downloadTooSmall(result.bytes));
 	}
 

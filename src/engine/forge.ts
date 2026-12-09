@@ -356,7 +356,7 @@ export function pageLinks(html: string, page: string): Array<Asset> {
  * matched name holds (2.10 is newer than 2.9). With opts.tag, the links of that version instead, for a restore point.
  * Every link of the chosen version that matches is an asset, so two matches are the table's to narrow, as with a
  * release. A name without a dotted version is passed over. Nothing on the page lists a size or a checksum, so each
- * download is held to the floor, as a json: one is.
+ * download is held to the floor, as a json: one without a sha256hash is.
  */
 export async function linksRelease(page: string, pattern: string, opts: ReleaseOpts): Promise<Release | Failure> {
 	if (!httpsUrl(page)) {

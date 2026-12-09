@@ -368,6 +368,38 @@ test("a tagged release has a cache file of its own, and two tags never share one
 	expect(readdirSync(dir).toSorted()).toEqual(["sharkdp__fd@v1%2F2.json", "sharkdp__fd@v1_2.json"]);
 });
 
+test("a json: source in VS Code's shape takes productVersion and url, never the commit, and holds the file to its sha256", async () => {
+	const url = "https://update.example.test/api/update/linux-x64/stable/latest";
+	const dl = "https://dl.example.test/stable/fd90a6/code-stable-x64-1796167592.tar.gz";
+	const commit = "fd90a6deb021003d28f232fd2199a70348aa3d28";
+	const sha = "F1DED37104F5E121D475256593BF47DE8863AD404237E8C7110D8EDF54E19D00";
+	const body = { url: dl, name: "1.149.0", version: commit, productVersion: "1.149.0", sha256hash: sha };
+	const r = await latestFromSource(`json:${url}`, { cacheDir: dir, fetch: answer(body) });
+	expect(r).toMatchObject({ version: "1.149.0" });
+	expect("release" in r ? r.release?.assets : null).toEqual([
+		{ name: "code-stable-x64-1796167592.tar.gz", url: dl, size: 0, digest: `sha256:${sha.toLowerCase()}` },
+	]);
+
+	// A hash written with its algorithm in front counts as the same hash.
+	const prefixed = await latestFromSource(`json:${url}`, {
+		cacheDir: dir,
+		fetch: answer({ ...body, sha256hash: `sha256:${sha}` }),
+	});
+
+	expect("release" in prefixed ? prefixed.release?.assets[0]?.digest : null).toBe(`sha256:${sha.toLowerCase()}`);
+
+	// The app's name is no version, nor is a commit alone.
+	const named = await latestFromSource(`json:${url}`, { cacheDir: dir, fetch: answer({ name: "Cursor", url: dl }) });
+	expect(named).toEqual({ failure: "http", detail: `${url} sent no version.` });
+
+	const onlyCommit = await latestFromSource(`json:${url}`, {
+		cacheDir: dir,
+		fetch: answer({ url: dl, version: commit }),
+	});
+
+	expect(onlyCommit).toEqual({ failure: "http", detail: `${url} sent no version.` });
+});
+
 test("a json: source gives the version and its one download; anything off is a failure, never up to date", async () => {
 	const url = "https://api2.example.test/updates/linux-x64/app";
 	const dl = "https://downloads.example.test/production/abc/linux/x64/Cursor-3.29.15-x86_64.AppImage";

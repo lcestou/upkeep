@@ -231,9 +231,10 @@ export function lift(key: string, table: Record<string, unknown>): AppSpec | str
 		return MESSAGES.liftLatestScheme(key);
 	}
 
-	// Only an AppImage installs the download a json: answer names; any other kind would read it as a GitHub repo.
-	if (spec.latest?.startsWith("json:") && spec.kind !== "appimage") {
-		return MESSAGES.liftJsonOnlyAppimage(key);
+	// A json: answer names one download, the newest, and no older one: a .deb or .rpm, whose restore point is the
+	// older package fetched again by its tag, cannot use it. An AppImage, archive or file keeps a copy instead.
+	if (spec.latest?.startsWith("json:") && !["appimage", "archive", "file"].includes(spec.kind)) {
+		return MESSAGES.liftJsonKinds(key);
 	}
 
 	// A .zsync address never changes between versions, so there is no older file to fetch: an AppImage only.
@@ -254,7 +255,13 @@ export function lift(key: string, table: Record<string, unknown>): AppSpec | str
 		}
 	}
 
-	if (RELEASE_KINDS.has(spec.kind) && spec.kind !== "appimage" && !spec.repo && !spec.latest?.startsWith("links:")) {
+	if (
+		RELEASE_KINDS.has(spec.kind) &&
+		spec.kind !== "appimage" &&
+		!spec.repo &&
+		!spec.latest?.startsWith("links:") &&
+		!spec.latest?.startsWith("json:")
+	) {
 		return MESSAGES.liftRepoOrLinks(key, spec.kind);
 	}
 

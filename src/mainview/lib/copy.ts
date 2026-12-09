@@ -792,8 +792,7 @@ export const RUN_TEXT = {
 export const allFreshLine = (n: number) => plural(n, ["All # apps are up to date.", "All # apps are up to date."]);
 
 /** The list with no apps yet, as a new person first sees it. */
-export const emptyLine = () =>
-	"Add the apps you want Upkeep to keep up to date: type a name such as fd, or paste a GitHub repo.";
+export const emptyLine = () => "Upkeep can find the apps already on this computer, or add one by name, repo or link.";
 
 /** The empty-filter message; the text is quoted exactly as typed after trimming by the caller. */
 export const noMatch = (text: string) => `No app matches "${text}".`;
@@ -1361,6 +1360,12 @@ export const SELF = {
 
 /** The row's sentence on the first start of a new version. */
 export const selfUpdated = (version: string) => `Upkeep was updated to ${version}.`;
+
+/** Settings, in place of the automatic-update switch, when a package manager installed this copy. */
+export const selfManaged = (by: string) => `Upkeep's own updates come from ${by}.`;
+
+/** Settings, in place of the Uninstall button, when a package manager installed this copy. */
+export const uninstallManaged = (by: string) => `${by} installed Upkeep, so remove it with ${by}.`;
 
 /** The row's sentence after the start script put the version before back. */
 export const selfRolledBack = (version: string) =>

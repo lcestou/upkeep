@@ -503,10 +503,6 @@ msgid "All # apps are up to date."
 msgid_plural "All # apps are up to date."
 msgstr[0] "全部 # 个应用均为最新。"
 
-#: src/mainview/lib/copy.ts
-msgid "Add the apps you want Upkeep to keep up to date: type a name such as fd, or paste a GitHub repo."
-msgstr "添加要让 Upkeep 保持最新的应用：输入名称（如 fd），或粘贴 GitHub 仓库。"
-
 #. 0: text
 #: src/mainview/lib/copy.ts
 msgid "No app matches \"{0}\"."
@@ -1646,11 +1642,6 @@ msgstr "{0}：kind appimage 需要 repo 或 latest"
 
 #. 0: v0
 #: src/mainview/lib/engine-text.ts
-msgid "{0}: a json: latest is only for kind appimage"
-msgstr "{0}：json: 类型的 latest 仅用于 kind appimage"
-
-#. 0: v0
-#: src/mainview/lib/engine-text.ts
 msgid "{0}: relaunch needs dest"
 msgstr "{0}：relaunch 需要 dest"
 
@@ -1958,11 +1949,6 @@ msgstr "{0}：forge 必须是 gitlab 或 gitea"
 #: src/mainview/lib/engine-text.ts
 msgid "{0}: forge is only for a repo on a host other than github.com, gitlab.com or codeberg.org"
 msgstr "{0}：forge 仅用于 github.com、gitlab.com 和 codeberg.org 以外主机上的仓库"
-
-#. 0: v0; 1: v1
-#: src/mainview/lib/engine-text.ts
-msgid "{0}: repo or a links: latest is required for kind {1}"
-msgstr "{0}：kind {1} 需要 repo 或 links: 类型的 latest"
 
 #. 0: v0
 #: src/mainview/lib/engine-text.ts
@@ -3862,3 +3848,29 @@ msgstr[0] "# 行可能需要处理。"
 #: src/mainview/lib/engine-text.ts
 msgid "It can also update itself while it runs: its release carries its own updater."
 msgstr "它也可以在运行时自行更新：它的发布版本自带更新程序。"
+
+#. 0: by
+#: src/mainview/lib/copy.ts
+msgid "Upkeep's own updates come from {0}."
+msgstr "Upkeep 自身的更新来自 {0}。"
+
+#. 0: by; 1: by
+#. 0: v0; 1: v0
+#: src/mainview/lib/copy.ts
+#: src/mainview/lib/engine-text.ts
+msgid "{0} installed Upkeep, so remove it with {1}."
+msgstr "Upkeep 由 {0} 安装，请用 {1} 卸载。"
+
+#. 0: v0; 1: v1
+#: src/mainview/lib/engine-text.ts
+msgid "{0}: repo, or a links: or json: latest, is required for kind {1}"
+msgstr "{0}：kind {1} 需要 repo，或 links: 或 json: 类型的 latest"
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep can find the apps already on this computer, or add one by name, repo or link."
+msgstr "Upkeep 可以找到这台电脑上已有的应用，也可以按名称、仓库或链接添加。"
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "{0}: a json: latest is only for kinds appimage, archive and file"
+msgstr "{0}：json: 类型的 latest 仅用于 kind appimage、archive 和 file"

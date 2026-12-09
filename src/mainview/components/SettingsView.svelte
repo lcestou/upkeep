@@ -24,8 +24,10 @@
 		rateText,
 		readerFound,
 		readerOutside,
+		selfManaged,
 		setupFailed,
 		tokenKeptLine,
+		uninstallManaged,
 		webhookKeptLine,
 		versionText,
 	} from "../lib/copy";
@@ -773,7 +775,9 @@
 					</p>{/if}
 			</div>
 		{/if}
-		{#if !model.inBrowser}
+		{#if model.self.phase === "managed"}
+		<div class="row"><span class="text" data-testid="setting-self-managed">{selfManaged(model.self.by)}</span></div>
+		{:else if !model.inBrowser}
 		<label class="row">
 			<span class="text">
 				<span data-testid="setting-self-auto-label">{SELF.auto}</span>
@@ -1277,7 +1281,9 @@
 			{/each}
 		</div>
 		<div class="uninstall">
-			{#if model.inBrowser}
+			{#if model.self.phase === "managed"}
+				<p class="help" data-testid="uninstall-managed">{uninstallManaged(model.self.by)}</p>
+			{:else if model.inBrowser}
 				<p class="help" data-testid="uninstall-elsewhere">{BROWSER.uninstallElsewhere}</p>
 			{:else if closing}
 				<p role="status" data-testid="uninstall-closing">{UNINSTALL.closing}</p>

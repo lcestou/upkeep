@@ -626,8 +626,18 @@ async function jsonRelease(url: string, opts: ReleaseOpts): Promise<{ version: s
 	}
 
 	const b = record(body);
-	const version = str(b.version);
-	const download = str(b.downloadUrl);
+
+	// Cursor's shape names version and downloadUrl; VS Code's names productVersion and url, and its version field is a
+	// commit hash, which is never taken for a version. Its sha256hash holds the download to that hash.
+	// name is never read: a feed may hold the app's name there ("Cursor"), which is no version.
+	const version = [str(b.productVersion), str(b.version)].find((v) => v && !/^[0-9a-f]{40}$/.test(v)) ?? "";
+
+	const download = str(b.downloadUrl) || str(b.url);
+
+	const sha = str(b.sha256hash)
+		.toLowerCase()
+		.replace(/^sha256:/, "");
+
 	let at: URL | null;
 
 	try {
@@ -640,14 +650,20 @@ async function jsonRelease(url: string, opts: ReleaseOpts): Promise<{ version: s
 		return { failure: "http", detail: MESSAGES.urlSentNoVersion(url) };
 	}
 
-	const asset = { name: basename(at.pathname), url: at.href, size: 0, digest: null };
+	const asset = {
+		name: basename(at.pathname),
+		url: at.href,
+		size: 0,
+		digest: /^[0-9a-f]{64}$/.test(sha) ? `sha256:${sha}` : null,
+	};
 
 	return { version, release: { tag: version, version, url: "", publishedAt: "", notes: "", assets: [asset] } };
 }
 
 /**
  * A latest version from a source string: "npm:<pkg>", "pypi:<pkg>", "crates:<crate>", "github:<owner>/<repo>", "npm-tags:<pkg>",
- * "json:<url>" (an object with "version" and "downloadUrl"; an AppImage takes it in place of repo) or "text:<url>" (the
+ * "json:<url>" (an object with "version" and "downloadUrl", or "productVersion" and "url"; an AppImage, archive or
+ * file takes it in place of repo) or "text:<url>" (the
  * answer's first line is the version, for a tool whose own updater reads such a file rather than the registry it is on).
  */
 export async function latestFromSource(

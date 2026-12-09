@@ -79,6 +79,17 @@ The installer on the [release page](https://github.com/lcestou/upkeep/releases) 
 
 - A build run from a checkout (`bun run dev`).
 - An install made before Upkeep could update itself. Run the installer once; from then on it updates itself.
+- A copy a package manager installed (see below): that package manager updates it.
+
+## Installed by a package manager
+
+A distribution package (the AUR, a `.deb` repository, a Flatpak-free system image) owns Upkeep's files, so Upkeep must not replace or delete them. The package says so with one file: put the package manager's name on the first line of `managed-by` in the app folder, the one that holds `bin/` and `Resources/`:
+
+```sh
+echo pacman > "$pkgdir/opt/upkeep/app/managed-by"
+```
+
+Upkeep then never looks for its own updates, never shows the switch to update itself or the button to uninstall, and says in Settings that its updates come from that package manager, and that it removes Upkeep. Everything else works as usual.
 
 ## How this is tested
 

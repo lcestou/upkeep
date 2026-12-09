@@ -513,7 +513,9 @@ export type SelfState =
 	| { phase: "restarting"; from: string; version: string }
 	| { phase: "failed"; from: string; version: string; why: string }
 	| { phase: "rolled-back"; from: string; version: string }
-	| { phase: "updated"; from: string; version: string };
+	| { phase: "updated"; from: string; version: string }
+	/** A package manager installed this copy (its managed-by file): Upkeep never updates or uninstalls itself. */
+	| { phase: "managed"; by: string };
 
 export type WindowButton = "close" | "minimize" | "maximize";
 

@@ -83,6 +83,8 @@ export const MESSAGES = {
 	updatesItself: () => `It can also update itself while it runs: its release carries its own updater.`,
 	/** discover.ts. {0} app name */
 	notInstalledYet: (v0: Value) => `It is not installed here yet: Upkeep keeps ${v0} up to date once it is.`,
+	/** bun/index.ts. {0} the package manager that installed Upkeep, from its managed-by file */
+	uninstallManaged: (v0: Value) => `${v0} installed Upkeep, so remove it with ${v0}.`,
 	/** bun/index.ts */
 	uninstallInstalledOnly: () => `Only an installed Upkeep can uninstall itself.`,
 	/** bun/web-handlers.ts */
@@ -421,7 +423,7 @@ export const MESSAGES = {
 	liftLatestScheme: (v0: Value) =>
 		`${v0}: latest must start with npm:, pypi:, github:, npm-tags:, json:, crates:, text:, links: or zsync:`,
 	/** manifest.ts. {0} app key */
-	liftJsonOnlyAppimage: (v0: Value) => `${v0}: a json: latest is only for kind appimage`,
+	liftJsonKinds: (v0: Value) => `${v0}: a json: latest is only for kinds appimage, archive and file`,
 	/** manifest.ts. {0} app key */
 	liftRepoForm: (v0: Value) =>
 		`${v0}: repo must be owner/name on GitHub, or host/owner/name such as gitlab.com/group/name or codeberg.org/owner/name`,
@@ -433,7 +435,7 @@ export const MESSAGES = {
 	liftForgeOnlySelfHosted: (v0: Value) =>
 		`${v0}: forge is only for a repo on a host other than github.com, gitlab.com or codeberg.org`,
 	/** manifest.ts. {0} app key; {1} kind */
-	liftRepoOrLinks: (v0: Value, v1: Value) => `${v0}: repo or a links: latest is required for kind ${v1}`,
+	liftRepoOrLinks: (v0: Value, v1: Value) => `${v0}: repo, or a links: or json: latest, is required for kind ${v1}`,
 	/** manifest.ts. {0} app key */
 	liftLinksPage: (v0: Value) => `${v0}: a links: latest needs an https page and an asset pattern`,
 	/** manifest.ts. {0} app key */

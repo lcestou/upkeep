@@ -503,10 +503,6 @@ msgid "All # apps are up to date."
 msgid_plural "All # apps are up to date."
 msgstr[0] "# 件のアプリはすべて最新です。"
 
-#: src/mainview/lib/copy.ts
-msgid "Add the apps you want Upkeep to keep up to date: type a name such as fd, or paste a GitHub repo."
-msgstr "Upkeep で最新に保ちたいアプリを追加してください。fd などの名前を入力するか、GitHub リポジトリを貼り付けます。"
-
 #. 0: text
 #: src/mainview/lib/copy.ts
 msgid "No app matches \"{0}\"."
@@ -1646,11 +1642,6 @@ msgstr "{0}：kind appimage には repo か latest が必要です"
 
 #. 0: v0
 #: src/mainview/lib/engine-text.ts
-msgid "{0}: a json: latest is only for kind appimage"
-msgstr "{0}：json: の latest は kind appimage 専用です"
-
-#. 0: v0
-#: src/mainview/lib/engine-text.ts
 msgid "{0}: relaunch needs dest"
 msgstr "{0}：relaunch には dest が必要です"
 
@@ -1958,11 +1949,6 @@ msgstr "{0}：forge は gitlab か gitea である必要があります"
 #: src/mainview/lib/engine-text.ts
 msgid "{0}: forge is only for a repo on a host other than github.com, gitlab.com or codeberg.org"
 msgstr "{0}：forge は github.com、gitlab.com、codeberg.org 以外のホスト上のリポジトリ専用です"
-
-#. 0: v0; 1: v1
-#: src/mainview/lib/engine-text.ts
-msgid "{0}: repo or a links: latest is required for kind {1}"
-msgstr "{0}：kind {1} には repo か links: の latest が必要です"
 
 #. 0: v0
 #: src/mainview/lib/engine-text.ts
@@ -3862,3 +3848,29 @@ msgstr[0] "# 行が対応を必要とするかもしれません。"
 #: src/mainview/lib/engine-text.ts
 msgid "It can also update itself while it runs: its release carries its own updater."
 msgstr "実行中に自分で更新することもできます。リリースに独自のアップデーターが含まれています。"
+
+#. 0: by
+#: src/mainview/lib/copy.ts
+msgid "Upkeep's own updates come from {0}."
+msgstr "Upkeep 自体の更新は {0} から届きます。"
+
+#. 0: by; 1: by
+#. 0: v0; 1: v0
+#: src/mainview/lib/copy.ts
+#: src/mainview/lib/engine-text.ts
+msgid "{0} installed Upkeep, so remove it with {1}."
+msgstr "Upkeep は {0} でインストールされたので、{1} で削除してください。"
+
+#. 0: v0; 1: v1
+#: src/mainview/lib/engine-text.ts
+msgid "{0}: repo, or a links: or json: latest, is required for kind {1}"
+msgstr "{0}：kind {1} には repo か、links: または json: の latest が必要です"
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep can find the apps already on this computer, or add one by name, repo or link."
+msgstr "Upkeep はこのコンピューターにすでにあるアプリを見つけられます。名前、リポジトリ、リンクから追加することもできます。"
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "{0}: a json: latest is only for kinds appimage, archive and file"
+msgstr "{0}：json: の latest は kind appimage、archive、file 専用です"

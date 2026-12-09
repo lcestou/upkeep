@@ -519,10 +519,6 @@ msgstr[0] "# app al día."
 msgstr[1] "Las # apps están al día."
 msgstr[2] "Las # apps están al día."
 
-#: src/mainview/lib/copy.ts
-msgid "Add the apps you want Upkeep to keep up to date: type a name such as fd, or paste a GitHub repo."
-msgstr "Añade las apps que quieres que Upkeep mantenga al día: escribe un nombre como fd o pega un repo de GitHub."
-
 #. 0: text
 #: src/mainview/lib/copy.ts
 msgid "No app matches \"{0}\"."
@@ -1682,11 +1678,6 @@ msgstr "{0}: repo o latest es obligatorio para kind appimage"
 
 #. 0: v0
 #: src/mainview/lib/engine-text.ts
-msgid "{0}: a json: latest is only for kind appimage"
-msgstr "{0}: un latest json: solo vale para kind appimage"
-
-#. 0: v0
-#: src/mainview/lib/engine-text.ts
 msgid "{0}: relaunch needs dest"
 msgstr "{0}: relaunch necesita dest"
 
@@ -1994,11 +1985,6 @@ msgstr "{0}: forge debe ser gitlab o gitea"
 #: src/mainview/lib/engine-text.ts
 msgid "{0}: forge is only for a repo on a host other than github.com, gitlab.com or codeberg.org"
 msgstr "{0}: forge solo vale para un repo en un host distinto de github.com, gitlab.com o codeberg.org"
-
-#. 0: v0; 1: v1
-#: src/mainview/lib/engine-text.ts
-msgid "{0}: repo or a links: latest is required for kind {1}"
-msgstr "{0}: repo o un latest links: es obligatorio para kind {1}"
 
 #. 0: v0
 #: src/mainview/lib/engine-text.ts
@@ -3916,3 +3902,29 @@ msgstr[2] "# de líneas pueden requerir acción."
 #: src/mainview/lib/engine-text.ts
 msgid "It can also update itself while it runs: its release carries its own updater."
 msgstr "También puede actualizarse por su cuenta mientras se ejecuta: su versión trae su propio actualizador."
+
+#. 0: by
+#: src/mainview/lib/copy.ts
+msgid "Upkeep's own updates come from {0}."
+msgstr "Las actualizaciones de Upkeep vienen de {0}."
+
+#. 0: by; 1: by
+#. 0: v0; 1: v0
+#: src/mainview/lib/copy.ts
+#: src/mainview/lib/engine-text.ts
+msgid "{0} installed Upkeep, so remove it with {1}."
+msgstr "{0} instaló Upkeep, así que quítalo con {1}."
+
+#. 0: v0; 1: v1
+#: src/mainview/lib/engine-text.ts
+msgid "{0}: repo, or a links: or json: latest, is required for kind {1}"
+msgstr "{0}: repo, o un latest links: o json:, es obligatorio para kind {1}"
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep can find the apps already on this computer, or add one by name, repo or link."
+msgstr "Upkeep puede encontrar las apps que ya hay en este equipo, o añadir una por nombre, repo o enlace."
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "{0}: a json: latest is only for kinds appimage, archive and file"
+msgstr "{0}: un latest json: solo vale para kind appimage, archive y file"

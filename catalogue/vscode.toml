@@ -1,0 +1,12 @@
+# Microsoft's own build, from VS Code's update feed; the feed has one address per architecture, so x86_64 only. The
+# tarball says when an update is out but never installs it, so Upkeep keeps it.
+[apps.vscode]
+name = "Visual Studio Code"
+kind = "archive"
+latest = "json:https://update.code.visualstudio.com/api/update/linux-x64/stable/latest"
+asset = '^code-stable-x64-[0-9]+\.tar\.gz$'
+folder = "~/.local/share/vscode"
+bins = ["bin/code"]
+dest = "~/.local/bin/code"
+process = "code"
+relaunch = true

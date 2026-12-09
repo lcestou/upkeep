@@ -346,6 +346,15 @@ describe("the inspector and the add pane", () => {
 		expect(m.openKey).toBeNull();
 	});
 
+	test("Scan this computer closes the inspector, opens the add pane and asks it to scan", async () => {
+		const m = await started();
+		m.select("fd");
+		m.openScan();
+		expect(m.openKey).toBeNull();
+		expect(m.adding).toBe(true);
+		expect(m.scanOnOpen).toBe(true);
+	});
+
 	test("a notice clears itself after five seconds and a second one restarts the clock", async () => {
 		const m = await started();
 		jest.useFakeTimers();
