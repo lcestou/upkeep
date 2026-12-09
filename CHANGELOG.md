@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- A copy of Upkeep that a distribution package installed (a `managed-by` file in its app folder names the package manager) never updates or uninstalls itself, and Settings says the package manager does both. docs/updating-upkeep.md says how a package marks itself.
+- The catalogue has Visual Studio Code, from Microsoft's own update feed. A `json:` latest now works for every kind that installs a release file, and reads feeds that name their fields `productVersion` and `url`; a `sha256hash` in the answer holds the download to that hash.
+
 ## 0.1.10, 2026-12-08
 
 - Installing or updating Upkeep takes seconds instead of about 20: the catalogue ships as one file instead of more than 3,000, each of which the installer flushed to disk on its own.

@@ -45,6 +45,7 @@ export const ENGINE_COPY = {
 		`${v0} in the list already installs to the same place, so the two would overwrite each other.`,
 	updatesItself: () => `It can also update itself while it runs: its release carries its own updater.`,
 	notInstalledYet: (v0: string) => `It is not installed here yet: Upkeep keeps ${v0} up to date once it is.`,
+	uninstallManaged: (v0: string) => `${v0} installed Upkeep, so remove it with ${v0}.`,
 	uninstallInstalledOnly: () => `Only an installed Upkeep can uninstall itself.`,
 	uninstallFromWindow: () => `Uninstall Upkeep from its window on the PC.`,
 	onlyInWindow: () => `Only Upkeep's window on the PC can do this.`,
@@ -227,14 +228,14 @@ export const ENGINE_COPY = {
 	liftFolderPlace: (v0: string) => `${v0}: folder must be a folder of its own under home, such as ~/.local/share/${v0}`,
 	liftLatestScheme: (v0: string) =>
 		`${v0}: latest must start with npm:, pypi:, github:, npm-tags:, json:, crates:, text:, links: or zsync:`,
-	liftJsonOnlyAppimage: (v0: string) => `${v0}: a json: latest is only for kind appimage`,
+	liftJsonKinds: (v0: string) => `${v0}: a json: latest is only for kinds appimage, archive, file, deb and rpm`,
 	liftRepoForm: (v0: string) =>
 		`${v0}: repo must be owner/name on GitHub, or host/owner/name such as gitlab.com/group/name or codeberg.org/owner/name`,
 	liftForgeNeeded: (v0: string, v1: string) => `${v0}: forge must say gitlab or gitea for a repo on ${v1}`,
 	liftForgeValues: (v0: string) => `${v0}: forge must be gitlab or gitea`,
 	liftForgeOnlySelfHosted: (v0: string) =>
 		`${v0}: forge is only for a repo on a host other than github.com, gitlab.com or codeberg.org`,
-	liftRepoOrLinks: (v0: string, v1: string) => `${v0}: repo or a links: latest is required for kind ${v1}`,
+	liftRepoOrLinks: (v0: string, v1: string) => `${v0}: repo, or a links: or json: latest, is required for kind ${v1}`,
 	liftLinksPage: (v0: string) => `${v0}: a links: latest needs an https page and an asset pattern`,
 	liftLinksKinds: (v0: string) => `${v0}: a links: latest is only for kinds appimage, archive, file, deb and rpm`,
 	liftZsyncAppimage: (v0: string) => `${v0}: a zsync: latest is only for kind appimage, with an https address`,

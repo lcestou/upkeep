@@ -25,6 +25,7 @@ import { isDevBuild, playDevScript } from "./dev-script";
 import { startSchedule } from "./schedule";
 import { checkAndRetry, checkAtStart } from "./start-check";
 import { claimInstance, releaseInstance } from "./instance";
+import { managedBy } from "./managed";
 import { selfPorts } from "./self-electrobun";
 import { countApps, ownHash } from "./self-starttest";
 import type { TrayLike } from "./sni";
@@ -436,6 +437,9 @@ const whenDone = createWhenDone({
 const launcher = join(import.meta.dir, "../../../bin/launcher");
 const appIcon = join(import.meta.dir, "../../appIcon.png");
 
+/** The package manager that owns this copy (a managed-by file beside bin/), or null for Upkeep's own install. */
+const managed = selftest ? null : managedBy(dirname(dirname(launcher)));
+
 /** The menu entry the installer writes, which Upkeep points at its start script and an uninstall removes. */
 const menuEntry = join(dirname(deps.paths.data), "applications", "Upkeep.desktop");
 
@@ -464,36 +468,40 @@ function applyLoginSetting(): void {
 	}
 }
 
-/** Upkeep's own update. Absent in a start test, which must not look for updates or settle anything. */
-const self: Self | null = selftest
-	? null
-	: createSelf(
-			selfPorts({
-				engine,
-				extras,
-				deps,
-				env: process.env,
-				windowOpen: () => win?.isVisible() ?? false,
-				powerPending: () => whenDone.powerPending(),
-				// The framework asked the quit handler before it gave up: undo what the handler did. The socket is
-				// claimed again only when it was given away; asking for a socket Upkeep still owns would only make it
-				// show its own window.
-				stayUp: async () => {
-					quitting = false;
+/**
+ * Upkeep's own update. Absent in a start test, which must not look for updates or settle anything, and in a copy a
+ * package manager owns, whose files only that manager may replace.
+ */
+const self: Self | null =
+	selftest || managed
+		? null
+		: createSelf(
+				selfPorts({
+					engine,
+					extras,
+					deps,
+					env: process.env,
+					windowOpen: () => win?.isVisible() ?? false,
+					powerPending: () => whenDone.powerPending(),
+					// The framework asked the quit handler before it gave up: undo what the handler did. The socket is
+					// claimed again only when it was given away; asking for a socket Upkeep still owns would only make it
+					// show its own window.
+					stayUp: async () => {
+						quitting = false;
 
-					if (!socketFreed) {
-						return;
-					}
+						if (!socketFreed) {
+							return;
+						}
 
-					socketFreed = false;
-					await claimInstance(deps.paths.socket, openWindow);
-				},
-			}),
-		);
+						socketFreed = false;
+						await claimInstance(deps.paths.socket, openWindow);
+					},
+				}),
+			);
 
-/** What the view may ask of self-update; a start test answers that there is none. */
+/** What the view may ask of self-update; a start test answers that there is none, a managed copy who updates it. */
 const selfApi: Pick<Self, "snapshot" | "prepare" | "restart" | "dismiss"> = self ?? {
-	snapshot: () => ({ phase: "none" }),
+	snapshot: () => (managed ? { phase: "managed", by: managed } : { phase: "none" }),
 	prepare: async () => {},
 	restart: async () => {},
 	dismiss: () => {},
@@ -521,6 +529,11 @@ function windowHooks(onSnapshot?: () => void): WindowHooks {
 		},
 		applyEntries: applyLoginSetting,
 		uninstall: (purge) => {
+			// The package manager installed these files and is the one to remove them.
+			if (managed) {
+				return { ok: false, problem: MESSAGES.uninstallManaged(managed) };
+			}
+
 			if (isDevBuild(import.meta.dir) || !existsSync(launcher)) {
 				return { ok: false, problem: MESSAGES.uninstallInstalledOnly() };
 			}

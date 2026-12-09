@@ -90,3 +90,15 @@ test("Settings has the switch for updating Upkeep on its own, off until turned o
 	await page.getByTestId("tab-settings").click();
 	await expect(page.getByTestId("setting-self-auto")).toBeChecked();
 });
+
+test("a copy a package manager installed says who updates and removes it, with no switch, button or offer", async ({
+	page,
+}) => {
+	await load(page, "fixture&self=managed");
+	await expect(page.getByTestId("self-sentence")).toHaveCount(0);
+	await page.getByTestId("tab-settings").click();
+	await expect(page.getByTestId("setting-self-managed")).toHaveText("Upkeep's own updates come from pacman.");
+	await expect(page.getByTestId("setting-self-auto")).toHaveCount(0);
+	await expect(page.getByTestId("uninstall-managed")).toHaveText("pacman installed Upkeep, so remove it with pacman.");
+	await expect(page.getByTestId("uninstall")).toHaveCount(0);
+});

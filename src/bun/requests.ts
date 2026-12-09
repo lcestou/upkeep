@@ -216,7 +216,7 @@ export function upkeepRequests(
 				const self = hooks.self.snapshot();
 
 				// No offer, or one with no version to name: there is no page to open.
-				if (self.phase === "none" || !self.version) {
+				if (!("version" in self) || !self.version) {
 					return { ok: false };
 				}
 

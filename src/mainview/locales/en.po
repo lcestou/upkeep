@@ -1664,11 +1664,6 @@ msgstr "{0}: repo or latest is required for kind appimage"
 
 #. 0: v0
 #: src/mainview/lib/engine-text.ts
-msgid "{0}: a json: latest is only for kind appimage"
-msgstr "{0}: a json: latest is only for kind appimage"
-
-#. 0: v0
-#: src/mainview/lib/engine-text.ts
 msgid "{0}: relaunch needs dest"
 msgstr "{0}: relaunch needs dest"
 
@@ -1976,11 +1971,6 @@ msgstr "{0}: forge must be gitlab or gitea"
 #: src/mainview/lib/engine-text.ts
 msgid "{0}: forge is only for a repo on a host other than github.com, gitlab.com or codeberg.org"
 msgstr "{0}: forge is only for a repo on a host other than github.com, gitlab.com or codeberg.org"
-
-#. 0: v0; 1: v1
-#: src/mainview/lib/engine-text.ts
-msgid "{0}: repo or a links: latest is required for kind {1}"
-msgstr "{0}: repo or a links: latest is required for kind {1}"
 
 #. 0: v0
 #: src/mainview/lib/engine-text.ts
@@ -3889,3 +3879,25 @@ msgstr[1] "# lines may need action."
 #: src/mainview/lib/engine-text.ts
 msgid "It can also update itself while it runs: its release carries its own updater."
 msgstr "It can also update itself while it runs: its release carries its own updater."
+
+#. 0: by
+#: src/mainview/lib/copy.ts
+msgid "Upkeep's own updates come from {0}."
+msgstr "Upkeep's own updates come from {0}."
+
+#. 0: by; 1: by
+#. 0: v0; 1: v0
+#: src/mainview/lib/copy.ts
+#: src/mainview/lib/engine-text.ts
+msgid "{0} installed Upkeep, so remove it with {1}."
+msgstr "{0} installed Upkeep, so remove it with {1}."
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "{0}: a json: latest is only for kinds appimage, archive, file, deb and rpm"
+msgstr "{0}: a json: latest is only for kinds appimage, archive, file, deb and rpm"
+
+#. 0: v0; 1: v1
+#: src/mainview/lib/engine-text.ts
+msgid "{0}: repo, or a links: or json: latest, is required for kind {1}"
+msgstr "{0}: repo, or a links: or json: latest, is required for kind {1}"

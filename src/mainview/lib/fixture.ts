@@ -853,6 +853,11 @@ function selfStart(phase: FixtureOptions["self"]): SelfState {
 		return { phase: "none" };
 	}
 
+	// A copy pacman installed: no offer, only who updates it.
+	if (phase === "managed") {
+		return { phase, by: "pacman" };
+	}
+
 	const base = { from: "0.1.0", version: "0.1.1" };
 
 	if (phase === "failed") {

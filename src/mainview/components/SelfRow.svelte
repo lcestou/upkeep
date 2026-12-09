@@ -75,7 +75,7 @@ once as a test beside this one; only then does Restart now appear, and only the 
 	);
 </script>
 
-{#if self.phase !== "none"}
+{#if self.phase !== "none" && self.phase !== "managed"}
 	<div
 		class="self"
 		class:bad

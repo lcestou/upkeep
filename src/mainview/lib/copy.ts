@@ -1362,6 +1362,12 @@ export const SELF = {
 /** The row's sentence on the first start of a new version. */
 export const selfUpdated = (version: string) => `Upkeep was updated to ${version}.`;
 
+/** Settings, in place of the automatic-update switch, when a package manager installed this copy. */
+export const selfManaged = (by: string) => `Upkeep's own updates come from ${by}.`;
+
+/** Settings, in place of the Uninstall button, when a package manager installed this copy. */
+export const uninstallManaged = (by: string) => `${by} installed Upkeep, so remove it with ${by}.`;
+
 /** The row's sentence after the start script put the version before back. */
 export const selfRolledBack = (version: string) =>
 	`Upkeep ${version} would not start, so the version before it was put back.`;
