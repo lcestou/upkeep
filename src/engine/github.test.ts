@@ -385,7 +385,9 @@ test("a json: source in VS Code's shape takes productVersion and url, never the 
 		cacheDir: dir,
 		fetch: answer({ ...body, sha256hash: `sha256:${sha}` }),
 	});
+
 	expect("release" in prefixed ? prefixed.release?.assets[0]?.digest : null).toBe(`sha256:${sha.toLowerCase()}`);
+
 	// A commit alone is no version.
 	const onlyCommit = await latestFromSource(`json:${url}`, {
 		cacheDir: dir,
