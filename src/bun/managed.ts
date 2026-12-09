@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-/** The file a package puts in Upkeep's app folder to say which package manager owns this copy (docs/packaging.md). */
+/** The file a package puts in Upkeep's app folder to say which package manager owns this copy (docs/updating-upkeep.md). */
 export const MANAGED_FILE = "managed-by";
 
 /**

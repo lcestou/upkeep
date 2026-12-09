@@ -252,6 +252,9 @@ test("verifyAsset checks size and digest, and says how", () => {
 	expect(verifyAsset(r, { size: 10, digest: null })).toBe("size");
 	expect(() => verifyAsset(r, { size: 11, digest: null })).toThrow("Download is 10 bytes, expected 11.");
 	expect(() => verifyAsset(r, { size: 10, digest: "sha256:cd" })).toThrow("Checksum does not match the release.");
+	// An unlisted size (a json: feed) with a digest needs no 1 MiB floor: its hash proves the file whole.
+	expect(verifyAsset(r, { size: 0, digest: "sha256:ab" })).toBe("digest");
+	expect(() => verifyAsset(r, { size: 0, digest: null })).toThrow();
 });
 
 test("verifyAsset: the release's checksum file when there is no digest, and the digest wins when there is", () => {

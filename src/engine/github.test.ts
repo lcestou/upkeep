@@ -380,6 +380,12 @@ test("a json: source in VS Code's shape takes productVersion and url, never the 
 		{ name: "code-stable-x64-1796167592.tar.gz", url: dl, size: 0, digest: `sha256:${sha.toLowerCase()}` },
 	]);
 
+	// A hash written with its algorithm in front counts as the same hash.
+	const prefixed = await latestFromSource(`json:${url}`, {
+		cacheDir: dir,
+		fetch: answer({ ...body, sha256hash: `sha256:${sha}` }),
+	});
+	expect("release" in prefixed ? prefixed.release?.assets[0]?.digest : null).toBe(`sha256:${sha.toLowerCase()}`);
 	// A commit alone is no version.
 	const onlyCommit = await latestFromSource(`json:${url}`, {
 		cacheDir: dir,

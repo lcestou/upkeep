@@ -3861,11 +3861,6 @@ msgstr "Upkeep 自体の更新は {0} から届きます。"
 msgid "{0} installed Upkeep, so remove it with {1}."
 msgstr "Upkeep は {0} でインストールされたので、{1} で削除してください。"
 
-#. 0: v0
-#: src/mainview/lib/engine-text.ts
-msgid "{0}: a json: latest is only for kinds appimage, archive, file, deb and rpm"
-msgstr "{0}：json: の latest は kind appimage、archive、file、deb、rpm 専用です"
-
 #. 0: v0; 1: v1
 #: src/mainview/lib/engine-text.ts
 msgid "{0}: repo, or a links: or json: latest, is required for kind {1}"
@@ -3874,3 +3869,8 @@ msgstr "{0}：kind {1} には repo か、links: または json: の latest が�
 #: src/mainview/lib/copy.ts
 msgid "Upkeep can find the apps already on this computer, or add one by name, repo or link."
 msgstr "Upkeep はこのコンピューターにすでにあるアプリを見つけられます。名前、リポジトリ、リンクから追加することもできます。"
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "{0}: a json: latest is only for kinds appimage, archive and file"
+msgstr "{0}：json: の latest は kind appimage、archive、file 専用です"

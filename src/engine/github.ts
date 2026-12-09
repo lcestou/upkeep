@@ -633,7 +633,9 @@ async function jsonRelease(url: string, opts: ReleaseOpts): Promise<{ version: s
 		[str(b.productVersion), str(b.version), str(b.name)].find((v) => v && !/^[0-9a-f]{40}$/.test(v)) ?? "";
 
 	const download = str(b.downloadUrl) || str(b.url);
-	const sha = str(b.sha256hash).toLowerCase();
+	const sha = str(b.sha256hash)
+		.toLowerCase()
+		.replace(/^sha256:/, "");
 	let at: URL | null;
 
 	try {

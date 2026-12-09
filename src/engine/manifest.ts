@@ -231,8 +231,9 @@ export function lift(key: string, table: Record<string, unknown>): AppSpec | str
 		return MESSAGES.liftLatestScheme(key);
 	}
 
-	// A json: answer names one download: only a kind that installs a release file can use it.
-	if (spec.latest?.startsWith("json:") && !RELEASE_KINDS.has(spec.kind)) {
+	// A json: answer names one download, the newest, and no older one: a .deb or .rpm, whose restore point is the
+	// older package fetched again by its tag, cannot use it. An AppImage, archive or file keeps a copy instead.
+	if (spec.latest?.startsWith("json:") && !["appimage", "archive", "file"].includes(spec.kind)) {
 		return MESSAGES.liftJsonKinds(key);
 	}
 

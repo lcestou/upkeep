@@ -3942,11 +3942,6 @@ msgstr "Обновления самого Upkeep приходят из {0}."
 msgid "{0} installed Upkeep, so remove it with {1}."
 msgstr "Upkeep установлен через {0}, поэтому удаляйте его через {1}."
 
-#. 0: v0
-#: src/mainview/lib/engine-text.ts
-msgid "{0}: a json: latest is only for kinds appimage, archive, file, deb and rpm"
-msgstr "{0}: latest вида json: только для kind appimage, archive, file, deb и rpm"
-
 #. 0: v0; 1: v1
 #: src/mainview/lib/engine-text.ts
 msgid "{0}: repo, or a links: or json: latest, is required for kind {1}"
@@ -3955,3 +3950,8 @@ msgstr "{0}: для kind {1} нужно repo или latest вида links: ил�
 #: src/mainview/lib/copy.ts
 msgid "Upkeep can find the apps already on this computer, or add one by name, repo or link."
 msgstr "Upkeep может найти приложения, которые уже есть на этом компьютере, или добавить одно по названию, репозиторию или ссылке."
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "{0}: a json: latest is only for kinds appimage, archive and file"
+msgstr "{0}: latest вида json: только для kind appimage, archive и file"

@@ -3888,11 +3888,6 @@ msgstr "Upkeeps eigene Updates kommen von {0}."
 msgid "{0} installed Upkeep, so remove it with {1}."
 msgstr "{0} hat Upkeep installiert, entferne es also mit {1}."
 
-#. 0: v0
-#: src/mainview/lib/engine-text.ts
-msgid "{0}: a json: latest is only for kinds appimage, archive, file, deb and rpm"
-msgstr "{0}: ein json:-latest gibt es nur für kind appimage, archive, file, deb und rpm"
-
 #. 0: v0; 1: v1
 #: src/mainview/lib/engine-text.ts
 msgid "{0}: repo, or a links: or json: latest, is required for kind {1}"
@@ -3901,3 +3896,8 @@ msgstr "{0}: repo oder ein links:- oder json:-latest ist für kind {1} Pflicht"
 #: src/mainview/lib/copy.ts
 msgid "Upkeep can find the apps already on this computer, or add one by name, repo or link."
 msgstr "Upkeep kann die Apps finden, die schon auf diesem Computer sind, oder eine per Name, Repo oder Link hinzufügen."
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "{0}: a json: latest is only for kinds appimage, archive and file"
+msgstr "{0}: ein json:-latest gibt es nur für kind appimage, archive und file"

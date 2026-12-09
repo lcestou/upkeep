@@ -238,12 +238,15 @@ test("an AppImage needs repo, or a latest that carries its download", () => {
 		file,
 		`${readFileSync(file, "utf8")}\n[apps.src]\nname = "Src"\nkind = "source"\nlatest = "json:https://api.test/y"\nbuild = ["make"]\n` +
 			// An archive takes its download from a json: answer too (VS Code's update feed).
-			'[apps.code]\nname = "Code"\nkind = "archive"\nlatest = "json:https://api.test/z"\nasset = "x"\ndest = "~/c"\nbins = ["code"]\n',
+			'[apps.code]\nname = "Code"\nkind = "archive"\nlatest = "json:https://api.test/z"\nasset = "x"\ndest = "~/c"\nbins = ["code"]\n' +
+			// A package's restore point is the older package fetched by its tag, which a feed cannot give.
+			'[apps.pkg]\nname = "Pkg"\nkind = "deb"\nlatest = "json:https://api.test/p"\nasset = "x"\ndest = "/usr/bin/p"\nsudo = true\n',
 	);
 	const { apps, errors } = loadManifest(file);
 	expect(errors).toEqual([
 		"none: repo or latest is required for kind appimage",
-		"src: a json: latest is only for kinds appimage, archive, file, deb and rpm",
+		"src: a json: latest is only for kinds appimage, archive and file",
+		"pkg: a json: latest is only for kinds appimage, archive and file",
 	]);
 	expect(apps.map((a) => a.key)).toEqual(["cursor", "code"]);
 });
