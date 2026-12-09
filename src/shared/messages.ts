@@ -83,9 +83,9 @@ export const MESSAGES = {
 	updatesItself: () => `It can also update itself while it runs: its release carries its own updater.`,
 	/** discover.ts. {0} app name */
 	notInstalledYet: (v0: Value) => `It is not installed here yet: Upkeep keeps ${v0} up to date once it is.`,
-	/** bun/index.ts */
 	/** bun/index.ts. {0} the package manager that installed Upkeep, from its managed-by file */
 	uninstallManaged: (v0: Value) => `${v0} installed Upkeep, so remove it with ${v0}.`,
+	/** bun/index.ts */
 	uninstallInstalledOnly: () => `Only an installed Upkeep can uninstall itself.`,
 	/** bun/web-handlers.ts */
 	uninstallFromWindow: () => `Uninstall Upkeep from its window on the PC.`,

@@ -388,7 +388,10 @@ test("a json: source in VS Code's shape takes productVersion and url, never the 
 
 	expect("release" in prefixed ? prefixed.release?.assets[0]?.digest : null).toBe(`sha256:${sha.toLowerCase()}`);
 
-	// A commit alone is no version.
+	// The app's name is no version, nor is a commit alone.
+	const named = await latestFromSource(`json:${url}`, { cacheDir: dir, fetch: answer({ name: "Cursor", url: dl }) });
+	expect(named).toEqual({ failure: "http", detail: `${url} sent no version.` });
+
 	const onlyCommit = await latestFromSource(`json:${url}`, {
 		cacheDir: dir,
 		fetch: answer({ url: dl, version: commit }),
