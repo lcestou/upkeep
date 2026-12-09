@@ -519,10 +519,6 @@ msgstr[0] "# app em dia."
 msgstr[1] "Todos os # apps estão em dia."
 msgstr[2] "Todos os # apps estão em dia."
 
-#: src/mainview/lib/copy.ts
-msgid "Add the apps you want Upkeep to keep up to date: type a name such as fd, or paste a GitHub repo."
-msgstr "Adicione os apps que você quer que o Upkeep mantenha em dia: digite um nome como fd ou cole um repositório do GitHub."
-
 #. 0: text
 #: src/mainview/lib/copy.ts
 msgid "No app matches \"{0}\"."
@@ -3910,7 +3906,7 @@ msgstr "Também pode se atualizar sozinho enquanto está aberto: a versão traz 
 #. 0: by
 #: src/mainview/lib/copy.ts
 msgid "Upkeep's own updates come from {0}."
-msgstr "{'de': 'Upkeeps eigene Updates kommen von {0}.', 'es': 'Las actualizaciones de Upkeep vienen de {0}.', 'fr': "Les mises à jour d'Upkeep viennent de {0}.", 'it': 'Gli aggiornamenti di Upkeep arrivano da {0}.', 'ja': 'Upkeep 自体の更新は {0} から届きます。', 'pl': 'Aktualizacje samego Upkeep pochodzą z {0}.', 'pt': 'As atualizações do próprio Upkeep vêm de {0}.', 'ru': 'Обновления самого Upkeep приходят из {0}.', 'zh': 'Upkeep 自身的更新来自 {0}。'}"
+msgstr "{'de': 'Upkeeps eigene Updates kommen von {0}.', 'es': 'Las actualizaciones de Upkeep vienen de {0}.', 'fr': \"Les mises à jour d'Upkeep viennent de {0}.\", 'it': 'Gli aggiornamenti di Upkeep arrivano da {0}.', 'ja': 'Upkeep 自体の更新は {0} から届きます。', 'pl': 'Aktualizacje samego Upkeep pochodzą z {0}.', 'pt': 'As atualizações do próprio Upkeep vêm de {0}.', 'ru': 'Обновления самого Upkeep приходят из {0}.', 'zh': 'Upkeep 自身的更新来自 {0}。'}"
 
 #. 0: by; 1: by
 #. 0: v0; 1: v0
@@ -3928,3 +3924,7 @@ msgstr "{'de': '{0}: ein json:-latest gibt es nur für kind appimage, archive, f
 #: src/mainview/lib/engine-text.ts
 msgid "{0}: repo, or a links: or json: latest, is required for kind {1}"
 msgstr "{'de': '{0}: repo oder ein links:- oder json:-latest ist für kind {1} Pflicht', 'es': '{0}: repo, o un latest links: o json:, es obligatorio para kind {1}', 'fr': '{0} : repo, ou un latest links: ou json:, est requis pour le kind {1}', 'it': '{0}: repo, o un latest links: o json:, è obbligatorio per kind {1}', 'ja': '{0}：kind {1} には repo か、links: または json: の latest が必要です', 'pl': '{0}: repo albo latest typu links: lub json: jest wymagane dla kind {1}', 'pt': '{0}: repo, ou um latest links: ou json:, é obrigatório para kind {1}', 'ru': '{0}: для kind {1} нужно repo или latest вида links: или json:', 'zh': '{0}：kind {1} 需要 repo，或 links: 或 json: 类型的 latest'}"
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep can find the apps already on this computer, or add one by name, repo or link."
+msgstr "O Upkeep pode encontrar os apps que já estão neste computador, ou adicionar um por nome, repositório ou link."

@@ -792,8 +792,7 @@ export const RUN_TEXT = {
 export const allFreshLine = (n: number) => plural(n, ["All # apps are up to date.", "All # apps are up to date."]);
 
 /** The list with no apps yet, as a new person first sees it. */
-export const emptyLine = () =>
-	"Add the apps you want Upkeep to keep up to date: type a name such as fd, or paste a GitHub repo.";
+export const emptyLine = () => "Upkeep can find the apps already on this computer, or add one by name, repo or link.";
 
 /** The empty-filter message; the text is quoted exactly as typed after trimming by the caller. */
 export const noMatch = (text: string) => `No app matches "${text}".`;

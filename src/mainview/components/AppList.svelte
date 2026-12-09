@@ -321,7 +321,10 @@
 						{#if model.inBrowser}
 							<span class="add-elsewhere" data-testid="add-elsewhere">{BROWSER.addElsewhere}</span>
 						{:else}
-						<button type="button" class="btn primary" data-testid="add-app" onclick={() => model.openAdd()}>
+						<button type="button" class="btn primary" data-testid="empty-scan" onclick={() => model.openScan()}>
+							{ADD.scan}
+						</button>
+						<button type="button" class="btn" data-testid="add-app" onclick={() => model.openAdd()}>
 							<svg class="plus" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>
 							{ADD.button}
 						</button>
@@ -658,6 +661,8 @@
 	}
 	.morning-actions {
 		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
 		gap: var(--s2);
 	}
 	.nomatch {

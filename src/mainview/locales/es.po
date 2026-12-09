@@ -519,10 +519,6 @@ msgstr[0] "# app al día."
 msgstr[1] "Las # apps están al día."
 msgstr[2] "Las # apps están al día."
 
-#: src/mainview/lib/copy.ts
-msgid "Add the apps you want Upkeep to keep up to date: type a name such as fd, or paste a GitHub repo."
-msgstr "Añade las apps que quieres que Upkeep mantenga al día: escribe un nombre como fd o pega un repo de GitHub."
-
 #. 0: text
 #: src/mainview/lib/copy.ts
 msgid "No app matches \"{0}\"."
@@ -3910,14 +3906,14 @@ msgstr "También puede actualizarse por su cuenta mientras se ejecuta: su versi�
 #. 0: by
 #: src/mainview/lib/copy.ts
 msgid "Upkeep's own updates come from {0}."
-msgstr "{'de': 'Upkeeps eigene Updates kommen von {0}.', 'es': 'Las actualizaciones de Upkeep vienen de {0}.', 'fr': "Les mises à jour d'Upkeep viennent de {0}.", 'it': 'Gli aggiornamenti di Upkeep arrivano da {0}.', 'ja': 'Upkeep 自体の更新は {0} から届きます。', 'pl': 'Aktualizacje samego Upkeep pochodzą z {0}.', 'pt': 'As atualizações do próprio Upkeep vêm de {0}.', 'ru': 'Обновления самого Upkeep приходят из {0}.', 'zh': 'Upkeep 自身的更新来自 {0}。'}"
+msgstr "{'de': 'Upkeeps eigene Updates kommen von {0}.', 'es': 'Las actualizaciones de Upkeep vienen de {0}.', 'fr': \"Les mises à jour d'Upkeep viennent de {0}.\", 'it': 'Gli aggiornamenti di Upkeep arrivano da {0}.', 'ja': 'Upkeep 自体の更新は {0} から届きます。', 'pl': 'Aktualizacje samego Upkeep pochodzą z {0}.', 'pt': 'As atualizações do próprio Upkeep vêm de {0}.', 'ru': 'Обновления самого Upkeep приходят из {0}.', 'zh': 'Upkeep 自身的更新来自 {0}。'}"
 
 #. 0: by; 1: by
 #. 0: v0; 1: v0
 #: src/mainview/lib/copy.ts
 #: src/mainview/lib/engine-text.ts
 msgid "{0} installed Upkeep, so remove it with {1}."
-msgstr "{'de': '{0} hat Upkeep installiert, entfernen Sie es also mit {1}.', 'es': '{0} instaló Upkeep, así que quítelo con {1}.', 'fr': '{0} a installé Upkeep : supprimez-le avec {1}.', 'it': '{0} ha installato Upkeep, quindi rimuovilo con {1}.', 'ja': 'Upkeep は {0} でインストールされたので、{1} で削除してください。', 'pl': 'Upkeep zainstalował {0}, więc usuń go za pomocą {1}.', 'pt': '{0} instalou o Upkeep, então remova-o com {1}.', 'ru': 'Upkeep установлен через {0}, поэтому удаляйте его через {1}.', 'zh': 'Upkeep 由 {0} 安装，请用 {1} 卸载。'}"
+msgstr "{'de': '{0} hat Upkeep installiert, entfernen Sie es also mit {1}.', 'es': '{0} instaló Upkeep, así que quítalo con {1}.', 'fr': '{0} a installé Upkeep : supprimez-le avec {1}.', 'it': '{0} ha installato Upkeep, quindi rimuovilo con {1}.', 'ja': 'Upkeep は {0} でインストールされたので、{1} で削除してください。', 'pl': 'Upkeep zainstalował {0}, więc usuń go za pomocą {1}.', 'pt': '{0} instalou o Upkeep, então remova-o com {1}.', 'ru': 'Upkeep установлен через {0}, поэтому удаляйте его через {1}.', 'zh': 'Upkeep 由 {0} 安装，请用 {1} 卸载。'}"
 
 #. 0: v0
 #: src/mainview/lib/engine-text.ts
@@ -3928,3 +3924,7 @@ msgstr "{'de': '{0}: ein json:-latest gibt es nur für kind appimage, archive, f
 #: src/mainview/lib/engine-text.ts
 msgid "{0}: repo, or a links: or json: latest, is required for kind {1}"
 msgstr "{'de': '{0}: repo oder ein links:- oder json:-latest ist für kind {1} Pflicht', 'es': '{0}: repo, o un latest links: o json:, es obligatorio para kind {1}', 'fr': '{0} : repo, ou un latest links: ou json:, est requis pour le kind {1}', 'it': '{0}: repo, o un latest links: o json:, è obbligatorio per kind {1}', 'ja': '{0}：kind {1} には repo か、links: または json: の latest が必要です', 'pl': '{0}: repo albo latest typu links: lub json: jest wymagane dla kind {1}', 'pt': '{0}: repo, ou um latest links: ou json:, é obrigatório para kind {1}', 'ru': '{0}: для kind {1} нужно repo или latest вида links: или json:', 'zh': '{0}：kind {1} 需要 repo，或 links: 或 json: 类型的 latest'}"
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep can find the apps already on this computer, or add one by name, repo or link."
+msgstr "Upkeep puede encontrar las apps que ya hay en este equipo, o añadir una por nombre, repo o enlace."

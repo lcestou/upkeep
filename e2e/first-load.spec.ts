@@ -81,13 +81,25 @@ test("Check again runs a check with a loading bar and ends Checked just now", as
 	await expect(page.getByTestId("check")).toBeFocused();
 });
 
-test("a new person's empty list says No apps yet and offers Add app, not Everything is fresh", async ({ page }) => {
+test("a new person's empty list says No apps yet and offers Scan first, then Add app, not Everything is fresh", async ({
+	page,
+}) => {
 	await load(page, "fixture=none");
 	await expect(sentence(page)).toHaveText("No apps yet");
 	await expect(page.getByTestId("empty-line")).toHaveText(
-		"Add the apps you want Upkeep to keep up to date: type a name such as fd, or paste a GitHub repo.",
+		"Upkeep can find the apps already on this computer, or add one by name, repo or link.",
 	);
 	await expect(page.getByTestId("all-fresh")).toHaveCount(0);
+	await expect(page.getByTestId("empty-scan")).toHaveText("Scan this computer");
 	await page.getByTestId("add-app").click();
 	await expect(page.getByTestId("add-input")).toBeFocused();
+});
+
+test("Scan this computer on the empty list opens Add app with the scan already run, sure finds ticked", async ({
+	page,
+}) => {
+	await load(page, "fixture=none");
+	await page.getByTestId("empty-scan").click();
+	await expect(page.getByTestId("scan-tick-btop")).toBeChecked();
+	await expect(page.getByTestId("add-input")).toBeVisible();
 });

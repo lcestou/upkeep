@@ -187,6 +187,8 @@ export class Model {
 	/** Text handed to the add pane from outside it (a drop); findSeq asks the pane to find it. */
 	addInput = $state("");
 	findSeq = $state(0);
+	/** Set when the pane should scan the computer as it opens (the empty list's first button); the pane clears it. */
+	scanOnOpen = $state(false);
 	/** Bumped after an add, so the list opens Fresh when an added app landed there. */
 	reveal = $state(0);
 	/** Said in the add pane when a drop carried no path the window can read. */
@@ -817,6 +819,16 @@ export class Model {
 	close(): void {
 		this.openKey = null;
 		this.adding = false;
+	}
+
+	/** Opens the add pane and has it scan the computer at once, as the empty list's first button does. */
+	openScan(): void {
+		if (this.inBrowser) {
+			return;
+		}
+
+		this.openAdd();
+		this.scanOnOpen = true;
 	}
 
 	/** Opens the add pane. When input is given it is handed over and findSeq is bumped to make the pane look it up; with none, what was typed before stays. */
