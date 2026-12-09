@@ -3852,24 +3852,24 @@ msgstr "実行中に自分で更新することもできます。リリースに
 #. 0: by
 #: src/mainview/lib/copy.ts
 msgid "Upkeep's own updates come from {0}."
-msgstr "{'de': 'Upkeeps eigene Updates kommen von {0}.', 'es': 'Las actualizaciones de Upkeep vienen de {0}.', 'fr': \"Les mises à jour d'Upkeep viennent de {0}.\", 'it': 'Gli aggiornamenti di Upkeep arrivano da {0}.', 'ja': 'Upkeep 自体の更新は {0} から届きます。', 'pl': 'Aktualizacje samego Upkeep pochodzą z {0}.', 'pt': 'As atualizações do próprio Upkeep vêm de {0}.', 'ru': 'Обновления самого Upkeep приходят из {0}.', 'zh': 'Upkeep 自身的更新来自 {0}。'}"
+msgstr "Upkeep 自体の更新は {0} から届きます。"
 
 #. 0: by; 1: by
 #. 0: v0; 1: v0
 #: src/mainview/lib/copy.ts
 #: src/mainview/lib/engine-text.ts
 msgid "{0} installed Upkeep, so remove it with {1}."
-msgstr "{'de': '{0} hat Upkeep installiert, entfernen Sie es also mit {1}.', 'es': '{0} instaló Upkeep, así que quítelo con {1}.', 'fr': '{0} a installé Upkeep : supprimez-le avec {1}.', 'it': '{0} ha installato Upkeep, quindi rimuovilo con {1}.', 'ja': 'Upkeep は {0} でインストールされたので、{1} で削除してください。', 'pl': 'Upkeep zainstalował {0}, więc usuń go za pomocą {1}.', 'pt': '{0} instalou o Upkeep, então remova-o com {1}.', 'ru': 'Upkeep установлен через {0}, поэтому удаляйте его через {1}.', 'zh': 'Upkeep 由 {0} 安装，请用 {1} 卸载。'}"
+msgstr "Upkeep は {0} でインストールされたので、{1} で削除してください。"
 
 #. 0: v0
 #: src/mainview/lib/engine-text.ts
 msgid "{0}: a json: latest is only for kinds appimage, archive, file, deb and rpm"
-msgstr "{'de': '{0}: ein json:-latest gibt es nur für kind appimage, archive, file, deb und rpm', 'es': '{0}: un latest json: solo vale para kind appimage, archive, file, deb y rpm', 'fr': '{0} : un latest json: est réservé aux kinds appimage, archive, file, deb et rpm', 'it': '{0}: un latest json: vale solo per kind appimage, archive, file, deb e rpm', 'ja': '{0}：json: の latest は kind appimage、archive、file、deb、rpm 専用です', 'pl': '{0}: latest typu json: jest tylko dla kind appimage, archive, file, deb i rpm', 'pt': '{0}: um latest json: só vale para kind appimage, archive, file, deb e rpm', 'ru': '{0}: latest вида json: только для kind appimage, archive, file, deb и rpm', 'zh': '{0}：json: 类型的 latest 仅用于 kind appimage、archive、file、deb 和 rpm'}"
+msgstr "{0}：json: の latest は kind appimage、archive、file、deb、rpm 専用です"
 
 #. 0: v0; 1: v1
 #: src/mainview/lib/engine-text.ts
 msgid "{0}: repo, or a links: or json: latest, is required for kind {1}"
-msgstr "{'de': '{0}: repo oder ein links:- oder json:-latest ist für kind {1} Pflicht', 'es': '{0}: repo, o un latest links: o json:, es obligatorio para kind {1}', 'fr': '{0} : repo, ou un latest links: ou json:, est requis pour le kind {1}', 'it': '{0}: repo, o un latest links: o json:, è obbligatorio per kind {1}', 'ja': '{0}：kind {1} には repo か、links: または json: の latest が必要です', 'pl': '{0}: repo albo latest typu links: lub json: jest wymagane dla kind {1}', 'pt': '{0}: repo, ou um latest links: ou json:, é obrigatório para kind {1}', 'ru': '{0}: для kind {1} нужно repo или latest вида links: или json:', 'zh': '{0}：kind {1} 需要 repo，或 links: 或 json: 类型的 latest'}"
+msgstr "{0}：kind {1} には repo か、links: または json: の latest が必要です"
 
 #: src/mainview/lib/copy.ts
 msgid "Upkeep can find the apps already on this computer, or add one by name, repo or link."

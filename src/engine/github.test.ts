@@ -379,11 +379,13 @@ test("a json: source in VS Code's shape takes productVersion and url, never the 
 	expect("release" in r ? r.release?.assets : null).toEqual([
 		{ name: "code-stable-x64-1796167592.tar.gz", url: dl, size: 0, digest: `sha256:${sha.toLowerCase()}` },
 	]);
+
 	// A commit alone is no version.
 	const onlyCommit = await latestFromSource(`json:${url}`, {
 		cacheDir: dir,
 		fetch: answer({ url: dl, version: commit }),
 	});
+
 	expect(onlyCommit).toEqual({ failure: "http", detail: `${url} sent no version.` });
 });
 

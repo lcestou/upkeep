@@ -626,10 +626,12 @@ async function jsonRelease(url: string, opts: ReleaseOpts): Promise<{ version: s
 	}
 
 	const b = record(body);
+
 	// Cursor's shape names version and downloadUrl; VS Code's names productVersion and url, and its version field is a
 	// commit hash, which is never taken for a version. Its sha256hash holds the download to that hash.
 	const version =
 		[str(b.productVersion), str(b.version), str(b.name)].find((v) => v && !/^[0-9a-f]{40}$/.test(v)) ?? "";
+
 	const download = str(b.downloadUrl) || str(b.url);
 	const sha = str(b.sha256hash).toLowerCase();
 	let at: URL | null;

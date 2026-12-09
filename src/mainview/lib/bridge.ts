@@ -13,6 +13,7 @@ export type UpkeepRPC = {
 };
 
 const VARIANTS: Array<FixtureVariant> = ["default", "empty", "checking", "problems", "many", "built", "none", "calm"];
+
 const SELF_PHASES = [
 	"available",
 	"preparing",
@@ -23,6 +24,7 @@ const SELF_PHASES = [
 	"updated",
 	"managed",
 ] as const;
+
 const RATES = ["out", "signed", "soon"] as const;
 const BROWSER_PORTS = ["taken", "failed", "starting"] as const;
 
