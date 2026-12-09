@@ -70,7 +70,7 @@ tar -xzf linux-x64-Upkeep-Setup.tar.gz
 
 It needs no root. Upkeep goes under `~/.local/share/dev.afk.upkeep/` with an entry in the menu. **Uninstall Upkeep** at the end of Settings removes it with its menu and login entries and the `upkeep` command, and can delete its settings and app list too; the apps it kept up to date stay. The window needs WebKitGTK 4.1, which the supported desktops already have.
 
-The list starts empty. Press **Add app** and type a name, paste a repo, or choose **Scan this computer** to find what is already installed.
+The list starts empty. Press **Scan this computer** to find what is already installed, or **Add app** to type a name or paste a repo or link.
 
 <details>
 <summary>Build it from source</summary>
