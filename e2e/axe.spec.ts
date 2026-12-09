@@ -13,6 +13,25 @@ async function scan(page: Page, screen: string): Promise<Array<string>> {
 	return r.violations.flatMap((v) => v.nodes.map((n) => `${screen} | ${v.id} | ${n.target.join(" ")}`));
 }
 
+/**
+ * A new person's empty list, the Add pane its Scan this computer opens with the scan done, and Settings in a copy a
+ * package manager installed. press is click on a desktop and tap on a phone.
+ */
+async function firstRunAndManaged(page: Page, press: "click" | "tap"): Promise<Array<string>> {
+	const found: Array<string> = [];
+	await load(page, "fixture=none");
+	found.push(...(await scan(page, "empty list")));
+	await page.getByTestId("empty-scan")[press]();
+	await page.getByTestId("scan-tick-btop").waitFor();
+	found.push(...(await scan(page, "scan from the empty list")));
+	await load(page, "fixture&self=managed");
+	await page.getByTestId("tab-settings")[press]();
+	await page.getByTestId("setting-self-managed").waitFor();
+	found.push(...(await scan(page, "managed settings")));
+
+	return found;
+}
+
 for (const locale of ["en-US", "de-DE"]) {
 	for (const colorScheme of ["dark", "light"] as const) {
 		for (const size of [
@@ -21,6 +40,10 @@ for (const locale of ["en-US", "de-DE"]) {
 		]) {
 			test.describe(`${locale}, ${colorScheme}, ${size.width}x${size.height}`, () => {
 				test.use({ locale, colorScheme, viewport: size, contextOptions: { reducedMotion: "reduce" } });
+
+				test("the empty list, the scan it starts, and Settings in a managed copy", async ({ page }) => {
+					expect(await firstRunAndManaged(page, "click")).toEqual([]);
+				});
 
 				test("Stop now's screens: quiet row, pane, footer, summary, History", async ({ page }) => {
 					const found: Array<string> = [];
@@ -87,6 +110,10 @@ for (const locale of ["en-US", "de-DE"]) {
 				isMobile: true,
 				hasTouch: true,
 				contextOptions: { reducedMotion: "reduce" },
+			});
+
+			test("the phone layout: the empty list, the scan it starts, and Settings in a managed copy", async ({ page }) => {
+				expect(await firstRunAndManaged(page, "tap")).toEqual([]);
 			});
 
 			test("the phone layout: list, detail sheet, log, each tab, a run and a sign-in page", async ({ page }) => {
