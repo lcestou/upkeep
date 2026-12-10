@@ -3870,11 +3870,6 @@ msgstr "{0}：kind {1} 需要 repo，或 links: 或 json: 类型的 latest"
 msgid "Upkeep can find the apps already on this computer, or add one by name, repo or link."
 msgstr "Upkeep 可以找到这台电脑上已有的应用，也可以按名称、仓库或链接添加。"
 
-#. 0: v0
-#: src/mainview/lib/engine-text.ts
-msgid "{0}: a json: latest is only for kinds appimage, archive and file"
-msgstr "{0}：json: 类型的 latest 仅用于 kind appimage、archive 和 file"
-
 #: src/mainview/lib/copy.ts
 msgid "Copy log"
 msgstr "复制日志"
@@ -3883,3 +3878,8 @@ msgstr "复制日志"
 #: src/mainview/lib/copy.ts
 msgid "From the last run, {0}."
 msgstr "来自上次运行（{0}）。"
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "{0}: a json: latest names a download for kinds appimage, archive and file, and a version field (json:<url>#<field>) for other kinds"
+msgstr "{0}：json: 类型的 latest 对 kind appimage、archive 和 file 指向下载文件，对其他 kind 指向版本字段（json:<url>#<field>）"

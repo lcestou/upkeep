@@ -400,6 +400,38 @@ test("a json: source in VS Code's shape takes productVersion and url, never the 
 	expect(onlyCommit).toEqual({ failure: "http", detail: `${url} sent no version.` });
 });
 
+test("a json: source with #field reads the version in that field and sends no fragment; no version there is a failure", async () => {
+	const url = "https://vendor.example.test/api/version";
+	const seen: Array<string> = [];
+
+	const fetch: FetchLike = async (u) => {
+		seen.push(u);
+
+		return Response.json({ skills: "4.13.2", beta: "4.13.7" });
+	};
+
+	expect(await latestFromSource(`json:${url}#skills`, { cacheDir: dir, fetch })).toEqual({ version: "4.13.2" });
+	expect(seen).toEqual([url]);
+
+	const none: Failure = { failure: "http", detail: `${url} sent no version.` };
+	const notJson: FetchLike = async () => new Response("<html>");
+	const unavailable: FetchLike = async () => new Response("", { status: 503 });
+
+	expect(await latestFromSource(`json:${url}#missing`, { cacheDir: dir, fetch })).toEqual(none);
+	expect(await latestFromSource(`json:${url}#v`, { cacheDir: dir, fetch: answer({ v: "not a version" }) })).toEqual(
+		none,
+	);
+	expect(await latestFromSource(`json:${url}#skills`, { cacheDir: dir, fetch: notJson })).toEqual(none);
+	expect(await latestFromSource(`json:${url}#skills`, { cacheDir: dir, fetch: unavailable })).toEqual({
+		failure: "http",
+		detail: `${url} answered 503.`,
+	});
+
+	const off = await latestFromSource(`json:${url}#skills`, { cacheDir: dir, fetch: down });
+
+	expect(isFailure(off) && off.failure).toBe("network");
+});
+
 test("a json: source gives the version and its one download; anything off is a failure, never up to date", async () => {
 	const url = "https://api2.example.test/updates/linux-x64/app";
 	const dl = "https://downloads.example.test/production/abc/linux/x64/Cursor-3.29.15-x86_64.AppImage";

@@ -3870,11 +3870,6 @@ msgstr "{0}：kind {1} には repo か、links: または json: の latest が�
 msgid "Upkeep can find the apps already on this computer, or add one by name, repo or link."
 msgstr "Upkeep はこのコンピューターにすでにあるアプリを見つけられます。名前、リポジトリ、リンクから追加することもできます。"
 
-#. 0: v0
-#: src/mainview/lib/engine-text.ts
-msgid "{0}: a json: latest is only for kinds appimage, archive and file"
-msgstr "{0}：json: の latest は kind appimage、archive、file 専用です"
-
 #: src/mainview/lib/copy.ts
 msgid "Copy log"
 msgstr "ログをコピー"
@@ -3883,3 +3878,8 @@ msgstr "ログをコピー"
 #: src/mainview/lib/copy.ts
 msgid "From the last run, {0}."
 msgstr "前回の実行（{0}）のログです。"
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "{0}: a json: latest names a download for kinds appimage, archive and file, and a version field (json:<url>#<field>) for other kinds"
+msgstr "{0}：json: の latest は kind appimage、archive、file ではダウンロードを、ほかの kind ではバージョンのフィールド（json:<url>#<field>）を指します"

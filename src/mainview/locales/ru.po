@@ -3951,11 +3951,6 @@ msgstr "{0}: для kind {1} нужно repo или latest вида links: ил�
 msgid "Upkeep can find the apps already on this computer, or add one by name, repo or link."
 msgstr "Upkeep может найти приложения, которые уже есть на этом компьютере, или добавить одно по названию, репозиторию или ссылке."
 
-#. 0: v0
-#: src/mainview/lib/engine-text.ts
-msgid "{0}: a json: latest is only for kinds appimage, archive and file"
-msgstr "{0}: latest вида json: только для kind appimage, archive и file"
-
 #: src/mainview/lib/copy.ts
 msgid "Copy log"
 msgstr "Копировать журнал"
@@ -3964,3 +3959,8 @@ msgstr "Копировать журнал"
 #: src/mainview/lib/copy.ts
 msgid "From the last run, {0}."
 msgstr "Последний проход, {0}."
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "{0}: a json: latest names a download for kinds appimage, archive and file, and a version field (json:<url>#<field>) for other kinds"
+msgstr "{0}: latest вида json: указывает загрузку для kind appimage, archive и file и поле версии (json:<url>#<field>) для остальных kind"
