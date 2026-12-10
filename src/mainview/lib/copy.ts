@@ -310,7 +310,20 @@ export const TEXT = {
 		return "Show in the app menu";
 	},
 	get runItYourself() {
-		return "Run it yourself:";
+		return "Run it yourself";
+	},
+	/** The heading over the pane's three ways to put an update off. */
+	get notNow() {
+		return "Not now";
+	},
+	get skipHint() {
+		return "This version only. A newer one is still offered.";
+	},
+	get holdHint() {
+		return "No updates until you release the hold.";
+	},
+	get pauseHint() {
+		return "No updates for the days you pick, then they come again.";
 	},
 	get runCommand() {
 		return "Run";
@@ -747,10 +760,10 @@ export const NO_RESTORE = {
 	deb: undefined,
 	rpm: undefined,
 	get source() {
-		return "Built in a fresh clone, so there is no restore point.";
+		return "Upkeep builds this app fresh each time, so it keeps no copy to go back to.";
 	},
 	get command() {
-		return "It updates itself, and its table has no restore command.";
+		return "Upkeep cannot keep a copy of an app that updates itself.";
 	},
 	get "claude-plugins"() {
 		return "Claude Code keeps no older plugin to go back to.";
