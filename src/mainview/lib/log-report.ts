@@ -22,7 +22,16 @@ export function logReport(
 	];
 
 	// A fence longer than any run of backticks in the lines, so a tool's own ``` cannot close it early.
-	const fence = "`".repeat(Math.max(3, ...lines.flatMap((l) => (l.text.match(/`+/g) ?? []).map((m) => m.length + 1))));
+	// A loop, not Math.max(...runs): a long log can hold more runs than a call takes arguments.
+	let width = 3;
+
+	for (const l of lines) {
+		for (const run of l.text.match(/`+/g) ?? []) {
+			width = Math.max(width, run.length + 1);
+		}
+	}
+
+	const fence = "`".repeat(width);
 
 	return [...head, "", fence, ...lines.map((l) => `${clockTime(l.at)} ${l.text}`), fence, ""].join("\n");
 }

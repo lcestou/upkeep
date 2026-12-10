@@ -41,4 +41,9 @@ describe("logReport", () => {
 		const text = logReport(app, [{ at: "09:00:00", text: "printed ```js and ````" }], "1");
 		expect(text).toContain("\n`````\n09:00:00 printed ```js and ````\n`````\n");
 	});
+
+	test("a log with more backtick runs than a call takes arguments still gets its fence", () => {
+		const text = logReport(app, [{ at: "09:00:00", text: "` ".repeat(1_000_000) }], "1");
+		expect(text).toContain("\n```\n09:00:00 ` ");
+	});
 });

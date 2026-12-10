@@ -60,6 +60,7 @@ import type { Inline } from '../lib/notes';
 
 	// Which copy button says Copied: the By hand command or the log.
 	let copied = $state<"run" | "log" | null>(null);
+	let copiedTimer: ReturnType<typeof setTimeout> | undefined;
 	let restoreNote = $state<string | null>(null);
 	let busy = $state(false);
 	let resultEl = $state<HTMLElement | null>(null);
@@ -381,11 +382,9 @@ import type { Inline } from '../lib/notes';
 		}
 
 		copied = what;
-		setTimeout(() => {
-			if (copied === what) {
-				copied = null;
-			}
-		}, 2000);
+		// One timer: a second copy restarts the two seconds instead of an older timer clearing it early.
+		clearTimeout(copiedTimer);
+		copiedTimer = setTimeout(() => (copied = null), 2000);
 	}
 
 	let askingRestart = $state(false);

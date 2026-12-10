@@ -96,6 +96,11 @@ test("the By hand row copies its command", async ({ page }) => {
 	await expect(page.getByTestId("detail-strata")).toContainText("Run it yourself:");
 	await page.getByTestId("copy-strata").click();
 	await expect(page.getByTestId("copy-strata")).toHaveText("Copied");
+	// A second copy restarts the two seconds: the first copy's timer does not clear it early.
+	await page.waitForTimeout(1500);
+	await page.getByTestId("copy-strata").click();
+	await page.waitForTimeout(900);
+	await expect(page.getByTestId("copy-strata")).toHaveText("Copied", { timeout: 1 });
 	await expect(page.getByTestId("copy-strata")).toHaveText("Copy", { timeout: 4000 });
 });
 
