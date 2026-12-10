@@ -11,7 +11,7 @@ async function openPlan(page: Page) {
 	await page.getByTestId("tab-history").click();
 	const oldest = page.getByTestId("history").locator("section").nth(2);
 	const open = oldest.getByTestId("history-go-back");
-	await expect(open).toHaveText("Go back to before this run…");
+	await expect(open).toHaveText("Go back to before this run");
 	await expect(open).toHaveAttribute("aria-expanded", "false");
 	await open.click();
 	await expect(open).toHaveAttribute("aria-expanded", "true");

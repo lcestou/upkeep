@@ -284,14 +284,14 @@ test("the subline's dot has the same gap on both sides", async ({ page }) => {
 	expect(before).toBeGreaterThan(2);
 });
 
-test("History marks a failure in the failure red, not the rust of Needs a look", async ({ page }) => {
+test("History marks a rolled back app Put back in rust, not the failure red", async ({ page }) => {
 	await load(page);
 	await page.getByTestId("tab-history").click();
 	const rolled = await page.locator("li.r-rolled_back .result").evaluate((el) => getComputedStyle(el).color);
 
-	const fail = await page.evaluate(() => {
+	const rust = await page.evaluate(() => {
 		const probe = document.createElement("span");
-		probe.style.color = "var(--fail)";
+		probe.style.color = "var(--rust)";
 		document.body.append(probe);
 		const c = getComputedStyle(probe).color;
 		probe.remove();
@@ -299,7 +299,8 @@ test("History marks a failure in the failure red, not the rust of Needs a look",
 		return c;
 	});
 
-	expect(rolled).toBe(fail);
+	expect(rolled).toBe(rust);
+	await expect(page.locator("li.r-rolled_back .result")).toHaveText("Put back");
 });
 
 test("on a 2x screen the ready glyph is the vector mark", async ({ page }) => {

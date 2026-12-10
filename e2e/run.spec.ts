@@ -9,7 +9,7 @@ test("a full run walks every stage to 3 updated, 1 failed and opens the pane on 
 	const texts = await seen();
 
 	for (const word of [
-		"Queued",
+		"Waiting",
 		"Backing up",
 		"Installing",
 		"Verifying",
@@ -45,10 +45,12 @@ test("the pane's Retry reruns only the failed app and keeps the first pass", asy
 	await expect(page.getByTestId("count-run")).toHaveText("4");
 });
 
-test("footer Retry 1 failed reruns only the failed app, Done returns to the list", async ({ page }) => {
+test("footer Retry names the one failed app, reruns only the failed app, Done returns to the list", async ({
+	page,
+}) => {
 	await load(page, "fixture&speed=4");
 	await page.getByTestId("install").click();
-	await expect(page.getByTestId("retry")).toHaveText("Retry 1 failed", { timeout: 20_000 });
+	await expect(page.getByTestId("retry")).toHaveText("Retry wrangler", { timeout: 20_000 });
 	await page.getByTestId("retry").click();
 	await expect(sentence(page)).toHaveText("4 updated", { timeout: 10_000 });
 	await page.getByTestId("done").click();
@@ -112,10 +114,10 @@ test("apps behind the one installing download early, wait with their file, and s
 	});
 
 	await page.getByTestId("install").click();
-	await expect(page.getByTestId("status-fd")).toHaveText("Downloaded, waits its turn");
-	await expect(page.getByTestId("status-cursor")).toHaveText("Downloaded, waits its turn");
+	await expect(page.getByTestId("status-fd")).toHaveText("Waiting, downloaded");
+	await expect(page.getByTestId("status-cursor")).toHaveText("Waiting, downloaded");
 	// A command app never downloads ahead.
-	await expect(page.getByTestId("status-wrangler")).toHaveText("Queued");
+	await expect(page.getByTestId("status-wrangler")).toHaveText("Waiting");
 	expect(await page.getByTestId("status-cursor").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 	await expect(sentence(page)).toHaveText(/^Installing wrangler/, { timeout: 10_000 });
 	const fd = await stem.jsonValue();
@@ -124,12 +126,12 @@ test("apps behind the one installing download early, wait with their file, and s
 	expect(Math.min(...fd)).toBeGreaterThanOrEqual(44);
 });
 
-test("Stop drops the early files: the rows waiting say Queued again, then Ready", async ({ page }) => {
+test("Stop drops the early files: the rows waiting say Waiting again, then Ready", async ({ page }) => {
 	await load(page, "fixture&speed=1");
 	await page.getByTestId("install").click();
-	await expect(page.getByTestId("status-cursor")).toHaveText("Downloaded, waits its turn");
+	await expect(page.getByTestId("status-cursor")).toHaveText("Waiting, downloaded");
 	await page.getByTestId("stop").click();
-	await expect(page.getByTestId("status-cursor")).toHaveText("Queued");
+	await expect(page.getByTestId("status-cursor")).toHaveText("Waiting");
 	await expect(sentence(page)).toHaveText("1 updated, 3 not started", { timeout: 10_000 });
 	await expect(page.getByTestId("status-cursor")).toHaveText("Ready");
 });

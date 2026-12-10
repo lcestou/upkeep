@@ -245,7 +245,7 @@ Sources: `app.css` and the `@media (max-width: 759px)` block at the end of each 
 - Every button, tab, select and tick is a 44 px target. A tick keeps its 20 px drawn box inside a clear 12 px border, with a negative margin so the target overlaps its neighbours instead of pushing them apart.
 - The header wraps to two rows: the mark, the state sentence with its note under it, and Check again; then the tabs at full width, sharing it equally.
 - A ledger row is a card: the tick in a 44 px column, the name and its chips on the first line, the versions and the status word on the second. Kind, size, restore point and the repo leave the row for the pane. The column head keeps Select all, the filter and Add app. System rows follow the same card, and a long version wraps instead of being cut.
-- The footer wraps: the selection count or the run bar on top, then Show log with a full-width Install, Stop or Done. During a run Show log and When done share a row and Stop takes the next. Its bottom padding clears `env(safe-area-inset-bottom)`; the page sets `viewport-fit=cover`. Select all and none leave the footer; the head's tick does both.
+- The footer wraps: the selection count or the one run line on top, then Show log with a full-width Install, Stop or Done. During a run Show log and When done share a row and Stop takes the next. Its bottom padding clears `env(safe-area-inset-bottom)`; the page sets `viewport-fit=cover`. Select all and none leave the footer; the head's tick does both.
 - History rows stack the name and versions over the result, the time at the right. Settings keeps a switch beside its words and puts a choice, a field or a segmented control under its label at full width. Cleanup puts its chips under the name and wraps a long path whole.
 - `e2e/phone.spec.ts` checks every view at 390 and 360 px in both engines: no sideways scroll, every target 44 px square, body text 14 px at least, the pane at full width, Install in view.
 
@@ -270,7 +270,7 @@ Always, a bed of eight sprout marks grows along the bottom of the list on a soil
 
 Opening a row or Add app docks a pane at the right at `max(380px, 42%)` of the bench, on `surface`, with a `line-soft` rule on its left. Pane padding is 20 px sides and 24 px bottom, sections 20 px apart, and its contents indent 24 px to sit under the name past the glyph. Below 900 px the pane is a full-width sheet over the list with Back to list first in its header, the list behind it is `inert`, and focus moves into the sheet.
 
-Other views: History centres at 820 px, Settings at 560 px. The log drawer spans the window above the footer at 45% of the height left after header and footer.
+Other views: History centres at 820 px, Settings at 560 px. The log drawer spans the window above the footer at 45% of the height left after header and footer; with no lines yet it is only as tall as its title and one sentence, and Pause scrolling shows once lines arrive. Its lines sit in three columns: the time, the app (as wide as the longest name shown, up to 20 characters) and the message, which keeps its own line breaks under the message column.
 
 Contract difference: the contract names five groups; the code adds the run group, Restart to finish, Checking and System.
 
@@ -347,7 +347,7 @@ Every row has the same set of cells in every state. A row with a reason sentence
 | ----------- | ------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
 | checking    | `line`        | pulsing dot in `dot`                                               | "Checking", 440 weight, `text-3`; versions show a breathing skeleton               |
 | ready       | `sun`         | the mark (pixel sprout below 1.5 dppx)                             | "Ready" in sun                                                                     |
-| queued      | `sun`         | hourglass                                                          | "Queued" in sun, or "Downloaded, waits its turn" once its file came down early; place number in the tick column |
+| queued      | `sun`         | hourglass                                                          | "Waiting" in sun, or "Waiting, downloaded" once its file came down early; place number in the tick column |
 | working     | `water`       | three rising dashes, as the tray's working picture, never the leaf | the stem with "Downloading 12.1 of 30 MB", "Backing up", "Installing", "Verifying" |
 | done        | `leaf`        | leaf                                                               | the full stem, "Updated to 10.5.2" or "Restart Zen Browser to finish"              |
 | fresh       | `leaf` at 0.3 | leaf in `text-3`                                                   | empty, or "Restart Zen Browser to finish"                                          |
@@ -383,11 +383,11 @@ Under the sheets a sticky footer on `ground` holds the one primary button, "Revi
 
 ### The stem
 
-`Stem.svelte`. One span per stage of the app's kind (Download, Back up, Install, Verify), each span's flex-grow set to that stage's weight. Weights come from the app's last successful update, each floored at 8 and summing to 100, or from the kind's default (`src/engine/store.ts`): AppImage and binaries 60/10/20/10; .deb 50/40/10 and source 10/80/10 with no Back up; self-updating and updater-script apps 85/15 for Install and Verify. No span is drawn narrower than 28 px, so the leaves stay countable.
+`Stem.svelte`. One span per stage of the app's kind (Download, Back up, Install, Verify), all of equal width so the nodes line up from row to row. Each node is an image named for its stage, with the same name as its tooltip. The stage weights set the overall percentage, not the spans. Weights come from the app's last successful update, each floored at 8 and summing to 100, or from the kind's default (`src/engine/store.ts`): AppImage and binaries 60/10/20/10; .deb 50/40/10 and source 10/80/10 with no Back up; self-updating and updater-script apps 85/15 for Install and Verify. No span is drawn narrower than 28 px, so the leaves stay countable.
 
 Each span is a 2 px `line` rail with a `water` fill, then an 8 px node with a 1.5 px border. A finished span fills to the end in leaf, its node fills leaf, and a 9 px leaf grows from the node (scale and rotate, 280 ms `--ease-out`). The active node has a water border. Download fills by bytes; a stage with no percent shows a 40% sweep moving across the rail (1.1 s, stopped at 75% under reduced motion). The caption under the stem is 12 px, water at 560 while live, leaf when done. A live stem is a `progressbar` with its value and the caption as its value text.
 
-The footer run bar repeats the run in miniature: one stop per queued app, each with its glyph, the name in tag caps at 12 px, and a 4 px rail filled in the state's colour.
+The footer run bar repeats the run in miniature: one stop per queued app, each with its glyph, the name in tag caps at 12 px, and a 4 px rail under it filled in the state's colour. A slot starts at its name's width and shares the rest evenly, and the rails sit 3 px apart so they read as one segmented line. Under 760 px the stops give way to one line, the working app and its place ("Zen Browser, 1 of 4"), over one rail for the whole run.
 
 ### Pane
 
@@ -437,8 +437,9 @@ Every string is in `src/mainview/lib/copy.ts`, and each has a `data-testid` the 
 
 - Name the app, the version and the step: "Installing Zen Browser, 2 of 4", "Updated to 10.5.2", "Rolled back to 3.29.9", "Downloading 12.1 of 30 MB".
 - Counts are plain sentences: "7 updates ready", "3 updated, 1 failed", "All 32 apps are up to date.", "Everything is fresh".
-- Buttons are verbs with their object: "Install 7 updates", "Retry 1 failed", "Stop after this one", "Restore 1.24b", "Remove from Upkeep".
+- Buttons are verbs with their object: "Install 7 updates", "Retry 1 failed" (with one failed app, "Retry Wrangler", the same action as the pane's Retry), "Stop after this one", "Restore 1.24b", "Remove from Upkeep".
 - Explain a refusal or a missing thing in one sentence: "Tick an update to install.", "It updates itself, and its table has no restore command.", "Remove fd from the list? The app itself stays installed.", "Could not write apps.toml:" with the reason, then "Nothing was changed."
+- History writes a version pair with the ledger's arrow, says a rolled back app was "Put back" in rust (it is safe on its old version), and puts its durations in sans numerals ("14 s"). Go back to before this run is a small outlined button.
 - History names what a run was: a retry's sentence starts with "Retry: " ("Retry: 1 updated"), an app installed fresh reads "Installed 15.2.0" instead of a pair, and during a run "A run is in progress." heads the page with past runs listed under it.
 - Sentence case, no exclamation marks, no hand-typed three-dot ellipsis (`e2e/polish.spec.ts` checks the whole window). A long label is truncated by the browser's ellipsis or fitted, never cut by hand.
 

@@ -77,7 +77,7 @@ for (const phone of PHONES) {
 			const box = await install.boundingBox();
 			expect(box?.width).toBeGreaterThan(phone.width / 2);
 			await install.tap();
-			await expect(page.getByTestId("runbar")).toBeVisible();
+			await expect(page.getByTestId("runbar-brief")).toBeVisible();
 			await expect(page.getByTestId("stop")).toBeInViewport({ ratio: 1 });
 			await expectFits(page);
 		});

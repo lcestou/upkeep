@@ -53,7 +53,8 @@
 	<div class="track">
 		{#each app.stages as s, i (s.id)}
 			{@const p = phase(i)}
-			<span class="span {p}" style:flex-grow={s.weight} title={STAGE_NAME[s.id]}>
+			<!-- Equal spans, so the dots line up across rows; the stage weights still drive the percentage. -->
+			<span class="span {p}" title={STAGE_NAME[s.id]}>
 				<span class="rail">
 					{#if p === "active" && app.stagePct === null}
 						<span class="fill sweep"></span>
@@ -61,7 +62,7 @@
 						<span class="fill" style:transform="scaleX({fill(i)})"></span>
 					{/if}
 				</span>
-				<span class="node"></span>
+				<span class="node" role="img" aria-label={STAGE_NAME[s.id]}></span>
 				<svg class="sprout" viewBox="0 0 10 10" aria-hidden="true">
 					<path d="M.8 9.2C.8 4.4 4.4.8 9.2.8c0 4.8-3.6 8.4-8.4 8.4Z" />
 				</svg>
@@ -91,8 +92,8 @@
 		position: relative;
 		display: flex;
 		align-items: center;
-		flex-basis: 0;
-		/* Four leaves stay countable: no stage is drawn narrower than 28 px, the measured weights apply above that. */
+		flex: 1 1 0;
+		/* Four leaves stay countable: no stage is drawn narrower than 28 px. */
 		min-width: 28px;
 	}
 	.rail {

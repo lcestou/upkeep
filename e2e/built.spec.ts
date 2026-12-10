@@ -53,7 +53,7 @@ test("the commits list is a labelled tab stop, scrolls past twelve lines, and cu
 	expect(side).toBeLessThanOrEqual(0);
 });
 
-test("a built row's stem has five stages summing to 100, and shows Build while it builds", async ({ page }) => {
+test("a built row's stem has five equal stages, each dot named, and shows Build while it builds", async ({ page }) => {
 	await load(page, "fixture=built&speed=0.4");
 	await page.getByTestId("select-none").click();
 	await page.getByTestId("tick-llama").check();
@@ -61,9 +61,10 @@ test("a built row's stem has five stages summing to 100, and shows Build while i
 	const stem = page.getByTestId("stem-llama");
 	const spans = stem.locator(".span");
 	await expect(spans).toHaveCount(5);
-	const weights = await spans.evaluateAll((els) => els.map((e) => Number(getComputedStyle(e).flexGrow)));
-	expect(weights.reduce((a, b) => a + b, 0)).toBe(100);
+	const widths = await spans.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)));
+	expect(new Set(widths).size).toBe(1);
 	await expect(spans.nth(2)).toHaveAttribute("title", "Build");
+	await expect(spans.nth(2).locator(".node")).toHaveAttribute("aria-label", "Build");
 	await expect(page.getByTestId("row-llama")).toContainText("Building", { timeout: 10_000 });
 	await expect(stem.locator('.span.active[title="Build"]')).toHaveCount(1);
 	await expect(sentence(page)).toHaveText("1 updated", { timeout: 20_000 });

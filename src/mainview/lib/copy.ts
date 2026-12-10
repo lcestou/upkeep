@@ -367,10 +367,10 @@ export const TEXT = {
 		return "Open log file";
 	},
 	get logPause() {
-		return "Pause";
+		return "Pause scrolling";
 	},
 	get logFollow() {
-		return "Follow new lines";
+		return "Resume scrolling";
 	},
 	get noLog() {
 		return "No log lines yet.";
@@ -384,8 +384,8 @@ export const TEXT = {
 	get failed() {
 		return "Failed";
 	},
-	get rolledBack() {
-		return "Rolled back";
+	get putBack() {
+		return "Put back";
 	},
 	get stoppedByYou() {
 		return "Stopped by you";
@@ -660,6 +660,9 @@ export const stoppingNowLabel = (name: string) => `Stopping ${name}…`;
 /** The Retry button when n apps failed; always reads "failed", even for a rolled-back app. */
 export const retryLabel = (n: number) => plural(n, ["Retry # failed", "Retry # failed"]);
 
+/** The footer Retry when one app failed: it names the app, so it reads as the same action as the pane's Retry, not a second one. */
+export const retryOneLabel = (name: string) => `Retry ${name}`;
+
 /** The rate-limit line in Settings. Counts requests, not apps. */
 export const rateText = (remaining: number, limit: number) =>
 	`GitHub requests left this hour: ${remaining} of ${limit}`;
@@ -731,7 +734,7 @@ export const CHECKED_SHORT = {
 		return "Matches the checksum file";
 	},
 	get size() {
-		return "Size checked only";
+		return "Checked by size only, no checksum";
 	},
 	get none() {
 		return "Download not checked";
@@ -841,7 +844,7 @@ export function statusText(app: AppState): string {
 		case "problem":
 			return "Needs a look";
 		case "queued":
-			return app.downloaded ? "Downloaded, waits its turn" : "Queued";
+			return app.downloaded ? "Waiting, downloaded" : "Waiting";
 		case "working":
 			return workingText(app.stage, app.stagePct, app.size);
 		case "done":
@@ -930,6 +933,9 @@ export type SentenceInput = {
 	/** How many apps the list holds; zero says so instead of calling an empty list fresh. */
 	total?: number;
 };
+
+/** The phone footer's one run line: the working app and its place in the queue; index counts from 1, as the engine sends it. */
+export const runPosition = (name: string, index: number, total: number) => `${name}, ${index} of ${total}`;
 
 /** The one-line state of the whole list in the header. A run phase wins over ready and problem counts; an empty list says so, and a list with nothing to do says everything is fresh. */
 export function stateSentence({ run, ready, problems, currentName, notStarted = 0, total }: SentenceInput): string {
@@ -2159,7 +2165,7 @@ export const readerReadOf = (read: number, of: number) => `Read the newest ${rea
 /** History's Go back to before a run: the heading's button, the plan under it and why an app cannot go back. */
 export const GO_BACK = {
 	get open() {
-		return "Go back to before this run…";
+		return "Go back to before this run";
 	},
 	get loading() {
 		return "Working out what to put back…";

@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { workingText } from "../lib/copy";
+	import { runPosition, workingText } from "../lib/copy";
+	import type { AppState } from "../../shared/types";
 	import type { Model } from "../lib/model.svelte";
 	import { CARE, glyphColor, progressOf } from "../lib/state";
 	import Glyph from "./Glyph.svelte";
@@ -8,6 +9,14 @@
 
 	const stops = $derived(model.queue);
 
+	/** How far stop app has come, from 0 to 1; a failed, rolled back or stopped app counts as through, it holds no one up. */
+	function reach(app: AppState): number {
+		return app.status === "failed" || app.status === "rolled_back" || app.status === "stopped" ? 1 : progressOf(app);
+	}
+
+	// The phone's one line: the run as a whole, so four cut names do not crowd the footer.
+	const whole = $derived(stops.length > 0 ? stops.reduce((sum, app) => sum + reach(app), 0) / stops.length : 0);
+
 	// Announced once per stage, not per percent: the stage word without its number.
 	const stage = $derived(model.current ? `${model.current.name}: ${workingText(model.current.stage, null)}` : "");
 </script>
@@ -15,7 +24,7 @@
 <span class="sr-only" role="status">{stage}</span>
 <ol class="runbar" data-testid="runbar">
 	{#each stops as app (app.key)}
-		{@const p = app.status === "failed" || app.status === "rolled_back" || app.status === "stopped" ? 1 : progressOf(app)}
+		{@const p = reach(app)}
 		<li class="stop s-{app.status}" style:--tone={CARE[app.status].band}>
 			<span class="label">
 				<Glyph name={CARE[app.status].glyph} color={glyphColor(app.status)} />
@@ -25,6 +34,12 @@
 		</li>
 	{/each}
 </ol>
+{#if model.current}
+	<div class="brief" data-testid="runbar-brief">
+		<span class="name" data-testid="runbar-position">{runPosition(model.current.name, model.run.index, model.run.total)}</span>
+		<span class="rail"><span class="fill" style:transform="scaleX({whole})"></span></span>
+	</div>
+{/if}
 
 <style>
 	.runbar {
@@ -32,12 +47,14 @@
 		margin: 0;
 		padding: 0;
 		display: flex;
-		gap: 6px;
+		/* Rails 3 px apart read as one segmented progress line. */
+		gap: 3px;
 		min-width: 0;
 		flex: 1;
 	}
 	.stop {
-		flex: 1 1 0;
+		/* Each slot starts at its name's width and shares the rest evenly, so a short name is not left in a wide slot. */
+		flex: 1 1 auto;
 		min-width: 0;
 		display: flex;
 		flex-direction: column;
@@ -69,6 +86,32 @@
 		border-radius: 2px;
 		background: oklch(0.955 0.012 110 / 0.12);
 		overflow: hidden;
+	}
+	.brief {
+		display: none;
+	}
+	/* The phone line is a sentence, not a tag: the name as written, then its place in the queue. */
+	.brief .name {
+		font-stretch: normal;
+		font-weight: 560;
+		text-transform: none;
+		letter-spacing: normal;
+		word-spacing: normal;
+		font-size: var(--fs-13);
+		color: var(--text);
+	}
+	@media (max-width: 759px) {
+		.runbar {
+			display: none;
+		}
+		.brief {
+			display: flex;
+			flex-direction: column;
+			gap: 6px;
+			min-width: 0;
+			flex: 1;
+			--tone: var(--water);
+		}
 	}
 	.fill {
 		display: block;

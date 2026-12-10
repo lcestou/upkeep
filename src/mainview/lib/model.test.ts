@@ -20,7 +20,7 @@ const until = async (ok: () => boolean, ms = 8000) => {
 	}
 };
 
-async function started(variant: "default" | "empty" | "checking" | "problems" | "many" = "default") {
+async function started(variant: "default" | "empty" | "calm" | "checking" | "problems" | "many" = "default") {
 	const model = new Model(createFixture({ variant, speed: 40 }));
 	await model.start();
 
