@@ -73,7 +73,7 @@ test("History says how each download was checked, under its row", async ({ page 
 		"SHA-256 matches the forge",
 		"Matches the checksum file",
 		"Download not checked",
-		"Size checked only",
+		"Checked by size only, no checksum",
 	]) {
 		await expect(lines.filter({ hasText: new RegExp(`^${text}$`) })).toHaveCount(1);
 	}

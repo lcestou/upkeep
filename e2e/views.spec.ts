@@ -5,7 +5,7 @@ test("the three tabs, with arrow keys", async ({ page }) => {
 	await page.getByTestId("tab-history").click();
 	await expect(page.getByTestId("tab-history")).toHaveAttribute("aria-selected", "true");
 	await expect(page.getByTestId("history")).toContainText("Ghostty Terminal");
-	await expect(page.getByTestId("history")).toContainText("Rolled back");
+	await expect(page.getByTestId("history")).toContainText("Put back");
 	await page.keyboard.press("ArrowRight");
 	await expect(page.getByTestId("tab-settings")).toBeFocused();
 	await expect(page.getByTestId("settings")).toBeVisible();
@@ -129,16 +129,19 @@ test("the Log drawer fills during a run and History gains the run", async ({ pag
 	await load(page, "fixture&speed=4");
 	await page.getByTestId("log-toggle").click();
 	await expect(page.getByTestId("log-drawer")).toContainText("No log lines yet.");
+	// Nothing to pause yet, and the empty drawer is only as tall as its sentence.
+	await expect(page.getByTestId("log-follow")).toHaveCount(0);
+	expect((await page.getByTestId("log-drawer").boundingBox())?.height).toBeLessThan(120);
 	await page.getByTestId("install").click();
 	await expect(page.getByTestId("log-drawer")).toContainText("Run started: 4 apps.");
 	await expect(page.getByTestId("log-drawer")).toContainText("Downloading Zen Browser 1.24.1b.");
-	// It follows new lines from the start; Pause holds the place, and following again jumps to the newest line.
+	// It follows new lines from the start; Pause scrolling holds the place, and following again jumps to the newest line.
 	const follow = page.getByTestId("log-follow");
-	await expect(follow).toHaveText("Pause");
+	await expect(follow).toHaveText("Pause scrolling");
 	await follow.click();
-	await expect(follow).toHaveText("Follow new lines");
+	await expect(follow).toHaveText("Resume scrolling");
 	await follow.click();
-	await expect(follow).toHaveText("Pause");
+	await expect(follow).toHaveText("Pause scrolling");
 	await page.keyboard.press("Escape");
 	await expect(page.getByTestId("log-drawer")).toHaveCount(0);
 	await expect(page.getByTestId("log-toggle")).toBeFocused();
@@ -196,7 +199,7 @@ test("a build that floods the Log keeps the window answering, and the Log keeps 
 
 	const pouring = page.evaluate(() => globalThis.upkeepFlood?.(1200));
 	await page.getByTestId("log-follow").click();
-	await expect(page.getByTestId("log-follow")).toHaveText("Follow new lines");
+	await expect(page.getByTestId("log-follow")).toHaveText("Resume scrolling");
 	await pouring;
 
 	const gap = await meter.evaluate((w) => {

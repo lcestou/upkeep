@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { TEXT, installLabel, retryLabel, stoppingLabel, stoppingNowLabel } from "../lib/copy";
+	import { TEXT, installLabel, retryLabel, retryOneLabel, stoppingLabel, stoppingNowLabel } from "../lib/copy";
 	import type { Model } from "../lib/model.svelte";
 	import { ms } from "../lib/motion";
 	import type { Attachment } from "svelte/attachments";
@@ -23,6 +23,11 @@
 					: n === 0
 						? TEXT.whyTick
 						: null,
+	);
+
+	// One failed app is named on the footer Retry, so it matches the Retry in that app's pane.
+	const failedName = $derived(
+		model.failedKeys.length === 1 ? (model.apps.find((a) => a.key === model.failedKeys[0])?.name ?? null) : null,
 	);
 
 	let root = $state<HTMLElement | null>(null);
@@ -81,7 +86,7 @@
 			{:else if phase === "summary"}
 				{#if model.failedKeys.length > 0}
 					<button type="button" class="btn" data-testid="retry" disabled={model.starting} onclick={() => model.retry()}
-						>{retryLabel(model.failedKeys.length)}</button
+						>{failedName ? retryOneLabel(failedName) : retryLabel(model.failedKeys.length)}</button
 					>
 				{/if}
 				{#if model.notStarted > 0}

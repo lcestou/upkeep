@@ -109,6 +109,8 @@ import {
 	versionText,
 	WIN,
 	workingText,
+	retryOneLabel,
+	runPosition,
 } from "./copy";
 
 const run = (patch: Partial<RunState>): RunState => ({
@@ -432,7 +434,7 @@ test("each way a download was checked has a pane sentence and a History line", (
 	expect(ways.map((w) => CHECKED_SHORT[w])).toEqual([
 		"SHA-256 matches the forge",
 		"Matches the checksum file",
-		"Size checked only",
+		"Checked by size only, no checksum",
 		"Download not checked",
 	]);
 });
@@ -548,7 +550,7 @@ test("Go back's plan words say how each app comes back, and why one cannot", () 
 	expect(goBackVersions("5.2.0", "5.1.3")).toBe("5.2.0 to 5.1.3");
 	expect(goBackProblem("Zen", "Close Zen first.")).toBe("Zen: Close Zen first.");
 	expect([GO_BACK.open, GO_BACK.loading, GO_BACK.intro, GO_BACK.nothing, GO_BACK.run, GO_BACK.cancel]).toEqual([
-		"Go back to before this run…",
+		"Go back to before this run",
 		"Working out what to put back…",
 		"Each ticked app goes back to the version it had just before this run.",
 		"Every app is already at the version it had before this run.",
@@ -566,4 +568,9 @@ test("Go back's plan words say how each app comes back, and why one cannot", () 
 		"No kept copy of this version, and no way to fetch it again",
 		"This version is no longer among its releases",
 	]);
+});
+
+test("the run's phone line and a one-app Retry name the app", () => {
+	expect(runPosition("Zen Browser", 1, 4)).toBe("Zen Browser, 1 of 4");
+	expect(retryOneLabel("Wrangler")).toBe("Retry Wrangler");
 });

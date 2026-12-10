@@ -14,7 +14,8 @@ import type { CleanupId, HistoryRow } from '../../shared/types';
 	const STATUS = {
 		updated: "done",
 		failed: "failed",
-		rolled_back: "rolled_back",
+		// A rolled back app is safe on its old version: a problem to look at, not a failure.
+		rolled_back: "problem",
 		stopped: "stopped",
 		restored: "held",
 		cleaned: "done",
@@ -25,7 +26,7 @@ import type { CleanupId, HistoryRow } from '../../shared/types';
 	const RESULT = $derived({
 		updated: TEXT.updated,
 		failed: TEXT.failed,
-		rolled_back: TEXT.rolledBack,
+		rolled_back: TEXT.putBack,
 		stopped: TEXT.stoppedByYou,
 		restored: TEXT.restored,
 		cleaned: CLEAN.cleaned,
@@ -96,7 +97,7 @@ import type { CleanupId, HistoryRow } from '../../shared/types';
 					{#if run.rows.some((r) => r.retry)}<span class="tag" data-testid="history-retry">{RUN_TEXT.retry}</span>{/if}</h2>
 					{#if changedApp(run.rows)}<button
 							type="button"
-							class="btn small quiet"
+							class="btn small"
 							aria-expanded={planFor === run.id}
 							data-testid="history-go-back"
 							onclick={() => (planFor = planFor === run.id ? null : run.id)}>{GO_BACK.open}</button
@@ -116,7 +117,10 @@ import type { CleanupId, HistoryRow } from '../../shared/types';
 										>{:else if row.from === null && row.to}<span class="mono vers" data-testid="history-vers"
 											>{installedText(row.to)}</span
 										>{:else if row.key !== SNAPSHOT_HISTORY_KEY}<span class="mono vers" data-testid="history-vers"
-											>{row.from ?? ""} <span class="to">to</span> <span class:struck={row.result !== "updated"}>{row.to ?? ""}</span></span
+											>{row.from ?? ""}
+												<svg class="arrow" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"
+													><path d="M1.5 6h8.25M7 3.25 9.75 6 7 8.75" /></svg
+												><span class="sr-only">to</span> <span class:struck={row.result !== "updated"}>{row.to ?? ""}</span></span
 										>{/if}
 								</span>
 								{#if row.detail}<span class="detail" class:note={isStopNote(row.detail)}>{say(row.detail)}</span>{/if}
@@ -128,7 +132,7 @@ import type { CleanupId, HistoryRow } from '../../shared/types';
 							<span class="result" data-testid="history-result"
 								>{row.key === SNAPSHOT_HISTORY_KEY && row.result === "updated" ? SYS.snapshotTaken : RESULT[row.result]}</span
 							>
-							<span class="mono dur">{formatDuration(row.ms)}</span>
+							<span class="dur">{formatDuration(row.ms)}</span>
 						</li>
 					{/each}
 				</ul>
@@ -229,10 +233,14 @@ import type { CleanupId, HistoryRow } from '../../shared/types';
 		color: var(--text-2);
 		white-space: nowrap;
 	}
-	.to {
-		font-family: var(--sans);
-		color: var(--text-3);
-		font-size: var(--fs-12);
+	/* The ledger's arrow between versions, so a pair reads the same in both places. */
+	.arrow {
+		vertical-align: -1px;
+		fill: none;
+		stroke: var(--text-3);
+		stroke-width: 1.4;
+		stroke-linecap: round;
+		stroke-linejoin: round;
 	}
 	.struck {
 		text-decoration: line-through;
@@ -247,6 +255,13 @@ import type { CleanupId, HistoryRow } from '../../shared/types';
 	.detail.note {
 		color: var(--text-2);
 	}
+	/* A rolled back app's new version is crossed out and why is said plainly, without failure red. */
+	.r-rolled_back .struck {
+		text-decoration-color: var(--rust);
+	}
+	.r-rolled_back .detail {
+		color: var(--text-2);
+	}
 	.r-stopped .struck {
 		text-decoration-color: var(--text-3);
 	}
@@ -254,18 +269,23 @@ import type { CleanupId, HistoryRow } from '../../shared/types';
 		font-weight: 560;
 		color: var(--leaf);
 	}
-	/* One colour, one meaning: failure red, as in the ledger; rust stays for Needs a look. */
-	.r-failed .result,
-	.r-rolled_back .result {
+	/* One colour, one meaning: failure red, as in the ledger. A rolled back app was put back safely: rust, as Needs a look. */
+	.r-failed .result {
 		color: var(--fail);
+	}
+	.r-rolled_back .result {
+		color: var(--rust);
 	}
 	/* Left alone on purpose: neither done nor failed. */
 	.r-skipped .result {
 		color: var(--text-2);
 	}
+	/* Sans numerals, as the rest of the row: mono drew a wide gap before the unit. */
 	.dur {
 		justify-self: end;
 		color: var(--text-3);
+		font-size: var(--fs-13);
+		font-variant-numeric: tabular-nums;
 	}
 	.empty {
 		margin: var(--s6) auto;
