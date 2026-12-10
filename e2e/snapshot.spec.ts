@@ -27,7 +27,10 @@ test("the snapshot setting shows only while installing is on and a snapshot tool
 	await page.getByTestId("tab-settings").click();
 	const row = page.getByTestId("setting-system-snapshot");
 	await expect(row).not.toBeChecked();
-	await expect(page.getByTestId("setting-system-snapshot-help")).toHaveText(
+	await expect(page.getByTestId("setting-system-snapshot-short")).toHaveText(
+		"Takes a restore point of the system first.",
+	);
+	await expect(page.getByTestId("setting-system-snapshot-more-text")).toHaveText(
 		"Uses Timeshift. One is taken before system updates install, unless the newest snapshot is under 6 hours old; in btrfs mode, always. Upkeep keeps its own 3 newest and never deletes yours.",
 	);
 	await row.check();

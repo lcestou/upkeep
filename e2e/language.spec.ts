@@ -144,7 +144,7 @@ test("Import of a file whose apps run commands shows them first; Cancel writes n
 		"It turns off these settings, which are on on this computer:",
 	);
 	await expect(page.getByTestId("import-switch-off")).toHaveText([
-		"Wait for an unmetered connection and mains power for automatic app updates",
+		"Hold automatic app updates on mobile data or battery",
 	]);
 	// Focus starts on Cancel, so a stray Enter writes nothing.
 	await expect(page.getByTestId("import-cancel")).toBeFocused();

@@ -10,7 +10,10 @@ test("the notes reader is off by default; on, it shows its address, Test fills t
 	await page.getByTestId("tab-settings").click();
 	await expect(page.getByTestId("setting-notes-reader-label")).toHaveText("Read release notes with a model");
 	await expect(page.getByTestId("setting-notes-reader-hint")).toHaveText(
-		"Asks a model server you name which lines in an update's notes may break something. Only when you open an app. A server that loads models on demand will load one when asked.",
+		"Asks an AI model you run which lines in an update's notes may break something.",
+	);
+	await expect(page.getByTestId("setting-notes-reader-more-text")).toHaveText(
+		"It asks only when you open an app. A server that loads models on demand will load one when asked.",
 	);
 	const box = page.getByTestId("setting-notes-reader");
 	await expect(box).not.toBeChecked();

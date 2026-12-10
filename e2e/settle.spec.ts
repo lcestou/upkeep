@@ -10,7 +10,10 @@ test("Wait before offering a new release holds a young release back, says when, 
 	await page.getByTestId("tab-settings").click();
 	await expect(page.getByTestId("setting-wait-days-label")).toHaveText("Wait before offering a new release");
 	await expect(page.getByTestId("setting-wait-days-hint")).toHaveText(
-		"A new release of an app often gets a quick fix in its first days. Counted from when it came out. Upkeep's own updates do not wait.",
+		"New releases often get a quick fix in their first days.",
+	);
+	await expect(page.getByTestId("setting-wait-days-more-text")).toHaveText(
+		"Counted from when a release came out. Upkeep's own updates do not wait.",
 	);
 	const wait = page.getByTestId("setting-wait-days");
 	await expect(wait).toHaveValue("0");
@@ -55,8 +58,12 @@ test("a pasted GitHub token shows only its last four characters, a wrong paste i
 	await page.getByTestId("tab-settings").click();
 	await expect(page.getByTestId("setting-token-label")).toHaveText("GitHub token");
 	await expect(page.getByTestId("setting-token-hint")).toHaveText(
-		"Raises GitHub's limit from 60 to 5,000 requests an hour and reaches private repos. Used before gh's own sign-in. Kept on this computer, readable by you alone.",
+		"Optional. Lets Upkeep check more often and read private repos.",
 	);
+	await expect(page.getByTestId("setting-token-more-text")).toHaveText(
+		"GitHub allows 5,000 requests an hour with a token instead of 60. Used before gh's own sign-in. Kept on this computer, readable by you alone.",
+	);
+	await expect(page.getByTestId("token-input")).toHaveAttribute("placeholder", "ghp_...");
 	const input = page.getByTestId("token-input");
 	await expect(input).toHaveAttribute("type", "password");
 	await input.fill("not a token");

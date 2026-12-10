@@ -572,6 +572,17 @@
 		border-top: 1px solid var(--line-soft);
 		background: var(--ground);
 	}
+	/* A card cut by the bar fades into it, so it reads as more below. The fade is the bar's top margin tall, so at the
+	   end of the list it covers only that gap and the card keeps its bottom edge and corners. */
+	.foot::before {
+		content: "";
+		position: absolute;
+		inset-inline: 0;
+		bottom: 100%;
+		height: var(--s5);
+		background: linear-gradient(to bottom, transparent, var(--ground));
+		pointer-events: none;
+	}
 	.why {
 		font-size: var(--fs-12);
 		color: var(--text-2);
