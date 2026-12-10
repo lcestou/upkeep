@@ -318,6 +318,9 @@ export const TEXT = {
 	get copied() {
 		return "Copied";
 	},
+	get copyLog() {
+		return "Copy log";
+	},
 	get log() {
 		return "Show log";
 	},
@@ -1056,6 +1059,9 @@ export const removeAsk = (name: string) => `Remove ${name} from the list? The ap
 
 /** Notice after an app was removed from the list. */
 export const removedNote = (name: string) => `Removed ${name}.`;
+
+/** Above an app's log when this window has no lines for it yet and shows its last run's, read from that run's file. */
+export const pastRunLog = (when: string) => `From the last run, ${when}.`;
 
 /** Restart now, for an app whose table says how to restart it. */
 export const RESTART = {

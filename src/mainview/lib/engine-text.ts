@@ -228,7 +228,8 @@ export const ENGINE_COPY = {
 	liftFolderPlace: (v0: string) => `${v0}: folder must be a folder of its own under home, such as ~/.local/share/${v0}`,
 	liftLatestScheme: (v0: string) =>
 		`${v0}: latest must start with npm:, pypi:, github:, npm-tags:, json:, crates:, text:, links: or zsync:`,
-	liftJsonKinds: (v0: string) => `${v0}: a json: latest is only for kinds appimage, archive and file`,
+	liftJsonKinds: (v0: string) =>
+		`${v0}: a json: latest names a download for kinds appimage, archive and file, and a version field (json:<url>#<field>) for kinds command, manual and source`,
 	liftRepoForm: (v0: string) =>
 		`${v0}: repo must be owner/name on GitHub, or host/owner/name such as gitlab.com/group/name or codeberg.org/owner/name`,
 	liftForgeNeeded: (v0: string, v1: string) => `${v0}: forge must say gitlab or gitea for a repo on ${v1}`,

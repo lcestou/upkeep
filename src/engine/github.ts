@@ -602,30 +602,13 @@ export async function githubToken(run: Run, pasted: string | null = null): Promi
  * download URL is taken: the answer decides what gets installed.
  */
 async function jsonRelease(url: string, opts: ReleaseOpts): Promise<{ version: string; release: Release } | Failure> {
-	let res: Response;
+	const got = await getJson(url, opts);
 
-	try {
-		res = await opts.fetch(url, { headers: { Accept: "application/json" } });
-	} catch (error) {
-		return {
-			failure: "network",
-			detail: MESSAGES.couldNotReachUrl(url, error instanceof Error ? error.message : String(error)),
-		};
+	if (isFailure(got)) {
+		return got;
 	}
 
-	if (!res.ok) {
-		return { failure: "http", detail: MESSAGES.urlAnswered(url, res.status) };
-	}
-
-	let body: unknown;
-
-	try {
-		body = await res.json();
-	} catch {
-		// not JSON: no version, said below
-	}
-
-	const b = record(body);
+	const b = got.body;
 
 	// Cursor's shape names version and downloadUrl; VS Code's names productVersion and url, and its version field is a
 	// commit hash, which is never taken for a version. Its sha256hash holds the download to that hash.
@@ -660,10 +643,50 @@ async function jsonRelease(url: string, opts: ReleaseOpts): Promise<{ version: s
 	return { version, release: { tag: version, version, url: "", publishedAt: "", notes: "", assets: [asset] } };
 }
 
+/** The answer at url as an object; an answer that is not JSON, or not an object, is an empty one, said by the caller. */
+async function getJson(url: string, opts: ReleaseOpts): Promise<{ body: Record<string, unknown> } | Failure> {
+	let res: Response;
+
+	try {
+		res = await opts.fetch(url, { headers: { Accept: "application/json" } });
+	} catch (error) {
+		return {
+			failure: "network",
+			detail: MESSAGES.couldNotReachUrl(url, error instanceof Error ? error.message : String(error)),
+		};
+	}
+
+	if (!res.ok) {
+		return { failure: "http", detail: MESSAGES.urlAnswered(url, res.status) };
+	}
+
+	try {
+		return { body: record(await res.json()) };
+	} catch {
+		return { body: {} };
+	}
+}
+
+/**
+ * The version in one top-level field of a vendor's JSON answer ("json:<url>#<field>"), for an app whose own updater
+ * reads that answer. Only a value that starts with a digit and holds no space is a version, as for "text:".
+ */
+async function jsonField(url: string, field: string, opts: ReleaseOpts): Promise<{ version: string } | Failure> {
+	const got = await getJson(url, opts);
+
+	if (isFailure(got)) {
+		return got;
+	}
+
+	const version = str(got.body[field]).trim();
+
+	return /^\d[\w.+-]*$/.test(version) ? { version } : { failure: "http", detail: MESSAGES.urlSentNoVersion(url) };
+}
+
 /**
  * A latest version from a source string: "npm:<pkg>", "pypi:<pkg>", "crates:<crate>", "github:<owner>/<repo>", "npm-tags:<pkg>",
  * "json:<url>" (an object with "version" and "downloadUrl", or "productVersion" and "url"; an AppImage, archive or
- * file takes it in place of repo) or "text:<url>" (the
+ * file takes it in place of repo), "json:<url>#<field>" (the version in that field, for any other kind) or "text:<url>" (the
  * answer's first line is the version, for a tool whose own updater reads such a file rather than the registry it is on).
  */
 export async function latestFromSource(
@@ -687,7 +710,9 @@ export async function latestFromSource(
 	}
 
 	if (scheme === "json") {
-		return jsonRelease(name, opts);
+		const hash = name.indexOf("#");
+
+		return hash === -1 ? jsonRelease(name, opts) : jsonField(name.slice(0, hash), name.slice(hash + 1), opts);
 	}
 
 	if (scheme === "text") {

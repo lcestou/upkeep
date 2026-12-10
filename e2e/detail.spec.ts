@@ -96,7 +96,32 @@ test("the By hand row copies its command", async ({ page }) => {
 	await expect(page.getByTestId("detail-strata")).toContainText("Run it yourself:");
 	await page.getByTestId("copy-strata").click();
 	await expect(page.getByTestId("copy-strata")).toHaveText("Copied");
+	// A second copy restarts the two seconds: the first copy's timer does not clear it early.
+	await page.waitForTimeout(1500);
+	await page.getByTestId("copy-strata").click();
+	await page.waitForTimeout(900);
+	await expect(page.getByTestId("copy-strata")).toHaveText("Copied", { timeout: 1 });
 	await expect(page.getByTestId("copy-strata")).toHaveText("Copy", { timeout: 4000 });
+});
+
+test("the log copies every line with what the app is, and a pane opened before any run shows the last run's", async ({
+	page,
+}) => {
+	await load(page);
+	await page.getByTestId("open-fd").click();
+	await expect(page.getByTestId("detail-fd")).toContainText("No log lines yet.");
+	await expect(page.getByTestId("copy-log-fd")).toHaveCount(0);
+	await page.getByTestId("inspector-close").click();
+	await page.getByTestId("group-fresh-toggle").click();
+	await page.getByTestId("open-claude").click();
+	await expect(page.getByTestId("past-log")).toHaveText(/^From the last run, .+\.$/);
+	await expect(page.getByTestId("pane-log").locator("li")).toHaveCount(3);
+	await page.getByTestId("copy-log-claude").click();
+	await expect(page.getByTestId("copy-log-claude")).toHaveText("Copied");
+	const text = await page.evaluate(() => globalThis.upkeepCopied);
+	expect(text).toContain("log for Claude Code (claude)\nKind: command\nInstalled: 2.4.12\n");
+	expect(text).toContain("```\n08:12:03 Updating Claude Code from 2.4.10 to 2.4.12\n08:12:03 $ claude update\n");
+	await expect(page.getByTestId("copy-log-claude")).toHaveText("Copy log", { timeout: 4000 });
 });
 
 test("Install automatically adds the Auto chip", async ({ page }) => {

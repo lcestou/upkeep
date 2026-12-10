@@ -240,15 +240,27 @@ test("an AppImage needs repo, or a latest that carries its download", () => {
 			// An archive takes its download from a json: answer too (VS Code's update feed).
 			'[apps.code]\nname = "Code"\nkind = "archive"\nlatest = "json:https://api.test/z"\nasset = "x"\ndest = "~/c"\nbins = ["code"]\n' +
 			// A package's restore point is the older package fetched by its tag, which a feed cannot give.
-			'[apps.pkg]\nname = "Pkg"\nkind = "deb"\nlatest = "json:https://api.test/p"\nasset = "x"\ndest = "/usr/bin/p"\nsudo = true\n',
+			'[apps.pkg]\nname = "Pkg"\nkind = "deb"\nlatest = "json:https://api.test/p"\nasset = "x"\ndest = "/usr/bin/p"\nsudo = true\n' +
+			// A field gives only a version: right for an app that updates itself, never for one Upkeep downloads.
+			'[apps.tool]\nname = "Tool"\nkind = "command"\nlatest = "json:https://api.test/v#skills"\ncheck = ["t", "-v"]\nupdate = ["t", "up"]\n' +
+			'[apps.img]\nname = "Img"\nkind = "appimage"\nlatest = "json:https://api.test/i#version"\nasset = "x"\ndest = "~/i.AppImage"\n' +
+			'[apps.deb2]\nname = "Deb2"\nkind = "deb"\nlatest = "json:https://api.test/d#version"\nasset = "x"\ndest = "/usr/bin/d"\nsudo = true\n' +
+			'[apps.odd]\nname = "Odd"\nkind = "command"\nlatest = "json:https://api.test/v#a b"\ncheck = ["t", "-v"]\nupdate = ["t", "up"]\n',
 	);
 	const { apps, errors } = loadManifest(file);
+
+	const kinds =
+		"a json: latest names a download for kinds appimage, archive and file, and a version field (json:<url>#<field>) for kinds command, manual and source";
+
 	expect(errors).toEqual([
 		"none: repo or latest is required for kind appimage",
-		"src: a json: latest is only for kinds appimage, archive and file",
-		"pkg: a json: latest is only for kinds appimage, archive and file",
+		`src: ${kinds}`,
+		`pkg: ${kinds}`,
+		`img: ${kinds}`,
+		`deb2: ${kinds}`,
+		`odd: ${kinds}`,
 	]);
-	expect(apps.map((a) => a.key)).toEqual(["cursor", "code"]);
+	expect(apps.map((a) => a.key)).toEqual(["cursor", "code", "tool"]);
 });
 
 test("versionless is for Claude Code's plugins only, and the plugins row always is", () => {

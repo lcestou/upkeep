@@ -232,8 +232,14 @@ export function lift(key: string, table: Record<string, unknown>): AppSpec | str
 	}
 
 	// A json: answer names one download, the newest, and no older one: a .deb or .rpm, whose restore point is the
-	// older package fetched again by its tag, cannot use it. An AppImage, archive or file keeps a copy instead.
-	if (spec.latest?.startsWith("json:") && !["appimage", "archive", "file"].includes(spec.kind)) {
+	// older package fetched again by its tag, cannot use it. An AppImage, archive or file keeps a copy instead. With
+	// #<field> it gives only a version, which is all a kind that does not install a release file needs.
+	if (
+		spec.latest?.startsWith("json:") &&
+		!(RELEASE_KINDS.has(spec.kind)
+			? ["appimage", "archive", "file"].includes(spec.kind) && !spec.latest.includes("#")
+			: /^json:[^#]+#[A-Za-z_][\w-]*$/.test(spec.latest))
+	) {
 		return MESSAGES.liftJsonKinds(key);
 	}
 

@@ -3897,7 +3897,16 @@ msgstr "{0}: repo, or a links: or json: latest, is required for kind {1}"
 msgid "Upkeep can find the apps already on this computer, or add one by name, repo or link."
 msgstr "Upkeep can find the apps already on this computer, or add one by name, repo or link."
 
+#: src/mainview/lib/copy.ts
+msgid "Copy log"
+msgstr "Copy log"
+
+#. 0: when
+#: src/mainview/lib/copy.ts
+msgid "From the last run, {0}."
+msgstr "From the last run, {0}."
+
 #. 0: v0
 #: src/mainview/lib/engine-text.ts
-msgid "{0}: a json: latest is only for kinds appimage, archive and file"
-msgstr "{0}: a json: latest is only for kinds appimage, archive and file"
+msgid "{0}: a json: latest names a download for kinds appimage, archive and file, and a version field (json:<url>#<field>) for kinds command, manual and source"
+msgstr "{0}: a json: latest names a download for kinds appimage, archive and file, and a version field (json:<url>#<field>) for kinds command, manual and source"
