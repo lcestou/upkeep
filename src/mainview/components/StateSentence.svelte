@@ -43,7 +43,7 @@
 			(restart.length > 0
 				? restartLine(restart)
 				: checked && model.run.phase === "idle"
-					? [checked, ...(manual > 0 ? [byHandLine(manual)] : [])].join(" · ")
+					? [...(manual > 0 ? [byHandLine(manual)] : []), checked].join(" · ")
 					: ""),
 	);
 </script>
@@ -71,12 +71,13 @@
 		{:else if restart.length > 0}
 			<span class="checked restart" data-testid="restart-line">{restartLine(restart)}</span>
 		{:else if checked && model.run.phase === "idle"}
-			<span class="checked" data-testid="checked">{checked}</span>
-			{#if manual > 0}<span class="checked unit"
-					><span class="sep" aria-hidden="true" data-testid="subline-sep">·</span><span data-testid="by-hand-line"
-						>{byHandLine(manual)}</span
-					></span
-				>{/if}
+			<!-- The by-hand count leads: it is work waiting, so when the line runs short the check time wraps away, not it. -->
+			{#if manual > 0}<span class="checked" data-testid="by-hand-line">{byHandLine(manual)}</span>{/if}
+			<span class="checked"
+				>{#if manual > 0}<span class="sep" aria-hidden="true" data-testid="subline-sep">·</span>{/if}<span data-testid="checked"
+					>{checked}</span
+				></span
+			>
 		{/if}
 	</span>
 </div>
@@ -151,12 +152,6 @@
 	}
 	.lead-in::before {
 		content: "\200b";
-	}
-	/* Below 860 px the by-hand count leaves first; By hand is in the list. */
-	@media (max-width: 859px) {
-		.unit {
-			display: none;
-		}
 	}
 	/* Narrow (a phone's browser): the note goes under the title instead of beside it. */
 	@media (max-width: 759px) {

@@ -21,9 +21,16 @@
 
 	// Selection controls only where something can be ticked.
 	const selectable = $derived(model.view === "updates" && (model.ready.length > 0 || model.systemCan.size > 0));
+
+	// The primary button belongs to the Updates view; an empty or all-fresh list has nothing to install either.
+	const controls = $derived(
+		((model.apps.length > 0 && !model.allFresh) || model.systemCan.size > 0 || running) && model.view === "updates",
+	);
 </script>
 
-<footer class="bar" bind:offsetHeight={height}>
+<!-- With no main action (History, Settings, Cleanup, an empty list) the bar is a slim row holding Show log; When done
+	shows on every view, so the bar keeps its full height while it speaks. -->
+<footer class="bar" class:slim={!controls && !running && !selectable && !model.systemPlan} bind:offsetHeight={height}>
 	{#if model.systemPlan && model.view === "updates"}<SystemConfirm {model} plan={model.systemPlan} />{/if}
 	<div class="inner">
 	<div class="start">
@@ -48,7 +55,7 @@
 			>{/if}
 		<!-- The primary button belongs to the Updates view; History and Settings show Show log alone. -->
 		<!-- An empty list has nothing to install, so it shows no Install either. -->
-		{#if ((model.apps.length > 0 && !model.allFresh) || model.systemCan.size > 0 || running) && model.view === "updates"}
+		{#if controls}
 			<RunControls {model} />
 		{/if}
 	</div>
@@ -62,6 +69,9 @@
 		background: var(--shell);
 		border-top: 1px solid oklch(0.12 0.03 160);
 		z-index: 3;
+	}
+	.bar.slim:not(:has(:global(.when), .hint)) {
+		height: 44px;
 	}
 	/* One inset with the header and the list at every width: no cap, no centring. */
 	.inner {

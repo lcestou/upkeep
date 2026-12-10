@@ -6,9 +6,12 @@
 	let {
 		app,
 		from = null,
+		row = false,
 	}: {
 		app: Pick<AppState, "status" | "installed" | "latest" | "versionless">;
 		from?: string | null;
+		/** In a list row a versionless app shows the dash; the row's Status says why. The pane keeps the words. */
+		row?: boolean;
 	} = $props();
 
 	const done = $derived(app.status === "done");
@@ -23,6 +26,8 @@
 
 {#if app.status === "checking" && app.installed === null && app.latest === null}
 	<span class="versions"><span class="skeleton" aria-hidden="true"></span></span>
+{:else if app.versionless && row}
+	<span class="versions"><span class="installed" aria-hidden="true" data-testid="versionless-na"><span class="na">{NOT_APPLICABLE}</span></span></span>
 {:else if app.versionless}
 	<span class="versions"><span class="versionless" title={TEXT.versionless}>{TEXT.versionless}</span></span>
 {:else}
@@ -80,8 +85,10 @@
 		font-variation-settings: "wght" 720;
 		color: var(--leaf);
 	}
-	/* A failed or skipped target stays neutral: the glyph, band and status words carry it, never the version. */
+	/* A failed or skipped target stays neutral: the glyph, band and status words carry it, never the version. The one
+	   not-applicable mark: an em dash in the body face, as the row's other empty cells (AppRow.svelte). */
 	.na {
+		font-family: var(--sans);
 		color: var(--text-3);
 	}
 	/* Stays inside the Version column: wraps to two lines at most, never runs on into Status. */
@@ -125,7 +132,7 @@
 		.installed:empty {
 			display: none;
 		}
-		/* Whole, never cut: the row's version cell grows past its 9rem for a long pair instead (AppRow.svelte). */
+		/* Whole, never cut: the row's version cell spans the card (AppRow.svelte). */
 		.installed,
 		.latest {
 			flex: none;

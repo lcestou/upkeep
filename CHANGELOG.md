@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The list keeps every cell on one line: a cell that runs short ends in an ellipsis with the whole text in its tooltip, and beside an open pane a by-hand row shows its command alone. Group headings stay in view while their rows scroll, every empty cell shows the same dash, a held app with a security fix says so in Status, an app that checks itself says so in Status, and the header names the by-hand count first so it never drops off. On History, Settings and Cleanup the footer is a slim row.
 - An app Upkeep does not download (a `command`, `manual` or `source` table) can read its latest version from one field of a vendor's JSON answer: `latest = "json:<url>#<field>"`. Use it when the app's own updater reads that answer, so Upkeep never offers a version the updater will not install (Impeccable's npm `latest` tag pointed at a beta while its updater stayed on the stable release, and every update failed with "Still at 4.13.2").
 - An app's pane has **Copy log** beside its log: it copies every line the pane holds, headed by the app's name, kind, versions, status and failure reason, ready to paste to a person or an agent. A pane opened before the app ran in this window shows and copies the app's last run, read from that run's log file.
 - A new person's empty list leads with **Scan this computer**, which opens Add app with the scan already run and the sure finds ticked; **Add app** sits beside it for a name, repo or link.

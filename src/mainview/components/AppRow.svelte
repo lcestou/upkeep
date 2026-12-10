@@ -29,16 +29,17 @@ import type { Model } from '../lib/model.svelte';
 	const restore = $derived(restoreText(app));
 	const stemmed = $derived(app.status === "working" || app.status === "done");
 
-	// A held row whose waiting update fixes a security hole says so in words, in place of the security chip.
-	const heldSecurity = $derived(app.status === "held" && app.security !== undefined);
+	// A plain hold whose waiting update fixes a security hole says why in Status, as every hold reason does; the chip
+	// stays the row's one orange mark.
+	const heldSecurity = $derived(
+		app.status === "held" && app.security !== undefined && !app.paused && !app.skipped && !app.settles,
+	);
 
 	// A ready row may carry why its last try ended; it reads like any reason line.
 	const sentence = $derived(
 		app.detail && ["problem", "failed", "rolled_back", "stopped", "done", "ready"].includes(app.status)
 			? say(app.detail)
-			: heldSecurity
-				? TEXT.heldSecurity
-				: null,
+			: null,
 	);
 
 	// While a row is re-checked it keeps what it showed before: its versions and its (disabled) tick.
@@ -53,9 +54,18 @@ import type { Model } from '../lib/model.svelte';
 	const back = $derived(inRun && (app.status === "queued" || app.status === "done"));
 	const chip = CHIP.running;
 
-	// A fresh row waiting on a restart sits under the "Restart to finish" heading and already shows its name.
+	// A fresh row waiting on a restart sits under the "Restart to finish" heading and already shows its name. A row with
+	// no version to show says why in Status, so the Version column holds only versions or the dash.
 	const statusWord = $derived(
-		fresh ? (app.restartToApply ? TEXT.restartToFinish : "") : statusText({ ...app, status: shown }),
+		fresh
+			? app.restartToApply
+				? TEXT.restartToFinish
+				: app.versionless
+					? TEXT.versionless
+					: ""
+			: heldSecurity
+				? TEXT.heldSecurity
+				: statusText({ ...app, status: shown }),
 	);
 
 	// The bare group word (Ready, Needs a look, Held, By hand, Checking, Restart to finish) only repeats the heading above the row (and
@@ -67,7 +77,7 @@ import type { Model } from '../lib/model.svelte';
 			shown === "problem" ||
 			shown === "manual" ||
 			(fresh && app.restartToApply === true) ||
-			(shown === "held" && !app.paused && !app.skipped && !app.settles),
+			(shown === "held" && !app.paused && !app.skipped && !app.settles && !heldSecurity),
 	);
 
 	// Kind names how the app installs, in every state and group, so the column never changes meaning row to row.
@@ -112,7 +122,6 @@ import type { Model } from '../lib/model.svelte';
 	class="row ledger-cols s-{shown}"
 	class:fresh
 	class:said={sentence !== null || workLine !== null || watchLine !== null}
-	class:held-sec={heldSecurity}
 	class:quiet={quiet !== null && !app.waiting && !model.run.stoppingNow}
 	class:wide={sentence !== null && noVersions}
 	class:open
@@ -161,8 +170,8 @@ import type { Model } from '../lib/model.svelte';
 			<!-- One line: each chip shrinks to its glyph when the name needs the room; nothing wraps or is cut. The repo
 				lives in the pane only, so every row's line reads the same. -->
 			<span class="line" {@attach fitLine}>
-				<span class="tag-name" id="name-{app.key}">{app.name}</span>
-				{#if app.running || (!fresh && (app.sudo || app.auto || (app.security && !heldSecurity)))}
+				<span class="tag-name" id="name-{app.key}" title={app.name}>{app.name}</span>
+				{#if app.running || (!fresh && (app.sudo || app.auto || app.security))}
 					<span class="chips">
 						{#if app.running}<span class="chip-use" title={chip.title} data-testid="chip-running"
 								><span class="dot" aria-hidden="true"></span><span class="ct">{chip.text}</span></span
@@ -172,7 +181,7 @@ import type { Model } from '../lib/model.svelte';
 									><path d="M3.5 5.5V4a2.5 2.5 0 0 1 5 0v1.5M2.75 5.5h6.5v4.25h-6.5Z" /></svg
 								><span class="ct">{CHIP.root.text}</span></span
 							>{/if}
-						{#if app.security && !fresh && !heldSecurity}<span class="chip sec" title={CHIP.security.title} data-testid="chip-security"
+						{#if app.security && !fresh}<span class="chip sec" title={CHIP.security.title} data-testid="chip-security"
 								><svg class="cg shield" viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"
 									><path d="M6 1.25 2.25 2.75v3c0 2.4 1.6 4.1 3.75 5 2.15-.9 3.75-2.6 3.75-5v-3Z" /></svg
 								><span class="ct">{CHIP.security.text}</span></span
@@ -189,7 +198,7 @@ import type { Model } from '../lib/model.svelte';
 				>{/if}
 		</span>
 		<span class="cell kind" title={kindWord}><span class="kind-in">{kindWord}</span></span>
-		<span class="cell ver"><Versions app={look} {from} /></span>
+		<span class="cell ver"><Versions app={look} {from} row /></span>
 		<span class="cell size mono">
 			{#if size !== null}{formatBytes(size)}{:else}<span class="na" aria-hidden="true" title={sizeWhy} data-testid="size-na-{app.key}"
 					>{NOT_APPLICABLE}</span
@@ -225,7 +234,9 @@ import type { Model } from '../lib/model.svelte';
 					></span>
 				</span>
 			{:else}
-				<span class="status-text" class:sr-only={plainWord} data-testid="status-{app.key}">{statusWord}</span>
+				<span class="status-text" class:sr-only={plainWord} title={statusWord || undefined} data-testid="status-{app.key}"
+					>{statusWord}</span
+				>
 			{/if}
 		</span>
 		<!-- Always present and absolutely placed, so opening a row never changes the button's set of grid items. -->
@@ -257,8 +268,9 @@ import type { Model } from '../lib/model.svelte';
 		background: var(--surface);
 		/* The hairline is drawn, not laid out, so the row's height centres its text exactly. */
 		box-shadow: inset 0 -1px 0 var(--line-soft);
-		/* A focused row clears the sticky column header (34 px) and the covered bottom edge. */
-		scroll-margin: 42px 0 8px;
+		/* A focused row clears the sticky column header (34 px), the group heading stuck under it (44 px) and the
+		   covered bottom edge. */
+		scroll-margin: 86px 0 8px;
 		transition:
 			opacity 240ms ease-out,
 			background-color 100ms ease-out;
@@ -423,16 +435,13 @@ import type { Model } from '../lib/model.svelte';
 		grid-column: kind;
 		min-width: 0;
 	}
-	/* A kind longer than its column, as some languages write it ("Eigener Updater"), wraps to a second line before it
-	   is cut; the title has it whole. */
+	/* One line, as every cell: a kind longer than its column, as some languages write it, takes the ellipsis; the title
+	   has it whole. */
 	.kind-in {
-		display: -webkit-box;
-		-webkit-box-orient: vertical;
-		-webkit-line-clamp: 2;
-		line-clamp: 2;
+		display: block;
 		overflow: hidden;
-		overflow-wrap: break-word;
-		line-height: 15px;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 	.ver {
 		grid-column: ver;
@@ -567,8 +576,7 @@ import type { Model } from '../lib/model.svelte';
 		line-height: 15px;
 		color: var(--text-2);
 	}
-	.s-problem .sentence,
-	.held-sec .sentence {
+	.s-problem .sentence {
 		color: oklch(0.84 0.08 48);
 	}
 	.s-failed .sentence,
@@ -579,8 +587,10 @@ import type { Model } from '../lib/model.svelte';
 		font-size: var(--fs-12);
 		color: var(--text-3);
 	}
-	/* A cell that does not apply to the row: a faint dash, with the reason in its title. */
+	/* A cell that does not apply to the row: one faint em dash in the body face, in a mono column too, with the reason
+	   in its title. */
 	.na {
+		font-family: var(--sans);
 		color: var(--text-3);
 		cursor: help;
 	}
@@ -630,6 +640,7 @@ import type { Model } from '../lib/model.svelte';
 		font-weight: 540;
 		color: var(--bloom);
 	}
+	/* Whole words while they fit, then the browser's ellipsis for a single word wider than the cell; the title has it. */
 	.command {
 		display: block;
 		flex: 1 1 auto;
@@ -638,6 +649,13 @@ import type { Model } from '../lib/model.svelte';
 		color: var(--text);
 		white-space: nowrap;
 		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	/* Beside the pane the list is narrow: the command alone says what to run; the row's band and hand say it is by hand. */
+	@container list (max-width: 639px) {
+		.run-label {
+			display: none;
+		}
 	}
 	.status {
 		display: flex;
@@ -675,8 +693,10 @@ import type { Model } from '../lib/model.svelte';
 		font-weight: 440;
 		color: var(--text-3);
 	}
-	/* Narrow (a phone's browser): each row is a card. The name and its chips on top, the versions and the status word
-	   under them; kind, size and restore point live in the pane. A window dragged under 760 px gets it too (app.css). */
+	/* Narrow (a phone's browser): each row is a card. The name and its chips on top, the versions under them and the
+	   status on its own line under those, all on one left edge, so a long version never crowds the status and a long
+	   command has the card's width; kind, size and restore point live in the pane. A window dragged under 760 px gets
+	   it too (app.css). */
 	@media (max-width: 759px) {
 		.row,
 		.row.said,
@@ -688,7 +708,7 @@ import type { Model } from '../lib/model.svelte';
 			height: auto;
 			min-height: 64px;
 			padding-right: var(--s4);
-			scroll-margin: 68px 0 8px;
+			scroll-margin: 128px 0 8px;
 		}
 		.row.fresh {
 			height: auto;
@@ -707,9 +727,7 @@ import type { Model } from '../lib/model.svelte';
 		}
 		.hit {
 			grid-column: rest;
-			/* The version cell grows to 9rem, so the status starts at the same x on every row; only a version longer
-			   than that pushes its own row's status right. */
-			grid-template-columns: [mark] 20px [ver] minmax(auto, 9rem) [status] minmax(0, 1fr) [end];
+			grid-template-columns: [mark] 20px [ver status] minmax(0, 1fr) [end];
 			column-gap: var(--s2);
 			row-gap: var(--s1);
 			align-content: center;
@@ -744,9 +762,13 @@ import type { Model } from '../lib/model.svelte';
 			grid-column: ver;
 		}
 		.status {
-			grid-row: 2;
+			grid-row: 3;
 			grid-column: status;
 			align-items: flex-start;
+		}
+		/* A status said only for a screen reader (the group heading says it) takes no line of its own. */
+		.status:not(:has(> :not(.sr-only, :empty))) {
+			grid-row: 2;
 		}
 		/* A long status ("Waiting, downloaded") wraps inside its cell, left-aligned like every row's status. */
 		.status-text {

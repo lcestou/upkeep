@@ -19,11 +19,15 @@ for (const width of [980, 1400]) {
 		await page.getByTestId("check").click();
 		await expect(sentence(page)).toHaveText(/^Checking/);
 		ys.checking = await centreY(page);
-		await expect(sentence(page)).toHaveText("4 updates ready", { timeout: 20_000 });
+		await expect(sentence(page)).toHaveText("4 updates ready", {
+			timeout: 20_000,
+		});
 		await page.getByTestId("install").click();
 		await expect(sentence(page)).toHaveText(/^Installing/);
 		ys.running = await centreY(page);
-		await expect(sentence(page)).toHaveText("3 updated, 1 failed", { timeout: 40_000 });
+		await expect(sentence(page)).toHaveText("3 updated, 1 failed", {
+			timeout: 40_000,
+		});
 		ys.summary = await centreY(page);
 
 		for (const [state, y] of Object.entries(ys)) {
@@ -32,15 +36,15 @@ for (const width of [980, 1400]) {
 	});
 }
 
-// 2. At 760 the check time stays whole beside the title, the by-hand count leaves, and title carries the text.
-test("at 760 the subline keeps the check time whole on the title's line", async ({ page }) => {
+// 2. At 760 the by-hand count stays whole beside the title (work waiting outranks the check time), and title carries
+// the whole line.
+test("at 760 the subline keeps the by-hand count whole on the title's line", async ({ page }) => {
 	await page.setViewportSize({ width: 760, height: 520 });
 	await load(page);
 	const sub = page.getByTestId("subline");
-	await expect(sub).toHaveAttribute("title", "Checked 2 minutes ago · 3 more by hand");
-	await expect(page.getByTestId("by-hand-line")).toBeHidden();
+	await expect(sub).toHaveAttribute("title", "3 more by hand · Checked 2 minutes ago");
 
-	const box = await page.getByTestId("checked").evaluate((el) => {
+	const box = await page.getByTestId("by-hand-line").evaluate((el) => {
 		const r = el.getBoundingClientRect();
 		const more = el.parentElement?.getBoundingClientRect();
 
@@ -50,12 +54,12 @@ test("at 760 the subline keeps the check time whole on the title's line", async 
 		};
 	});
 
-	expect(box.inside, "the check time is on the visible line").toBe(true);
-	expect(box.w, "the check time is not cut").toBeLessThanOrEqual(0);
+	expect(box.inside, "the by-hand count is on the visible line").toBe(true);
+	expect(box.w, "the by-hand count is not cut").toBeLessThanOrEqual(0);
 	const head = await sentence(page).boundingBox();
-	const checked = await page.getByTestId("checked").boundingBox();
+	const byHand = await page.getByTestId("by-hand-line").boundingBox();
 	expect(
-		Math.abs((checked?.y ?? 0) + (checked?.height ?? 0) - ((head?.y ?? 0) + (head?.height ?? 0))),
+		Math.abs((byHand?.y ?? 0) + (byHand?.height ?? 0) - ((head?.y ?? 0) + (head?.height ?? 0))),
 	).toBeLessThanOrEqual(4);
 });
 
@@ -223,7 +227,9 @@ test("PageDown and PageUp move row focus by the rows that fit in the list", asyn
 	await expect(page.getByTestId(`open-${rows[2 * fit]}`)).toBeFocused();
 	await page.keyboard.press("PageUp");
 	await expect(page.getByTestId(`open-${rows[fit]}`)).toBeFocused();
-	await expect(page.getByTestId(`open-${rows[fit]}`)).toBeInViewport({ ratio: 1 });
+	await expect(page.getByTestId(`open-${rows[fit]}`)).toBeInViewport({
+		ratio: 1,
+	});
 });
 
 // 10. Problem rows use the same cells as every row.
@@ -284,7 +290,9 @@ test("rows being re-checked keep their versions and their ticks", async ({ page 
 test("after Done a failed app is back in Ready to install with its last try's reason", async ({ page }) => {
 	await load(page, "fixture&speed=4");
 	await page.getByTestId("install").click();
-	await expect(sentence(page)).toHaveText("3 updated, 1 failed", { timeout: 20_000 });
+	await expect(sentence(page)).toHaveText("3 updated, 1 failed", {
+		timeout: 20_000,
+	});
 	await page.getByTestId("done").click();
 	const row = page.getByTestId("row-wrangler");
 	await expect(page.getByTestId("tick-wrangler")).toBeChecked();
@@ -332,9 +340,10 @@ test("a narrowed In use chip keeps its dot, its title and its words for assistiv
 	await expect(chip).toHaveAttribute("title", /^In use/);
 	await expect(chip.locator(".dot")).toBeVisible();
 
-	const ct = await chip
-		.locator(".ct")
-		.evaluate((el) => ({ display: getComputedStyle(el).display, text: el.textContent }));
+	const ct = await chip.locator(".ct").evaluate((el) => ({
+		display: getComputedStyle(el).display,
+		text: el.textContent,
+	}));
 
 	expect(ct.text).toBe("In use");
 	expect(ct.display).not.toBe("none");
@@ -423,9 +432,13 @@ test("History lists past runs under the live run's line", async ({ page }) => {
 test("a retry run's History sentence starts with Retry:", async ({ page }) => {
 	await load(page, "fixture&speed=4");
 	await page.getByTestId("install").click();
-	await expect(sentence(page)).toHaveText("3 updated, 1 failed", { timeout: 20_000 });
+	await expect(sentence(page)).toHaveText("3 updated, 1 failed", {
+		timeout: 20_000,
+	});
 	await page.getByTestId("retry").click();
-	await expect(sentence(page)).toHaveText(/^4 updated|^3 updated, 1 failed/, { timeout: 20_000 });
+	await expect(sentence(page)).toHaveText(/^4 updated|^3 updated, 1 failed/, {
+		timeout: 20_000,
+	});
 	await expect(sentence(page)).not.toHaveText(/^Retrying/, { timeout: 20_000 });
 	await page.getByTestId("tab-history").click();
 	const counts = page.getByTestId("history-counts");

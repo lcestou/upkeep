@@ -215,13 +215,18 @@
 	.sys {
 		background: var(--ground);
 	}
+	/* Stays under the column header while the group's rows scroll, as the app groups' headings do (AppList.svelte). */
 	.ghead {
+		position: sticky;
+		top: 34px;
+		z-index: 1;
 		display: flex;
 		align-items: baseline;
 		gap: var(--s2);
 		height: 44px;
 		padding: var(--s5) var(--pad-r) 0 20px;
 		scroll-margin-top: 34px;
+		background: var(--ground);
 	}
 	.ghead h2 {
 		margin: 0;
@@ -372,6 +377,7 @@
 			min-height: 44px;
 			padding: var(--s3) var(--s4) var(--s1);
 			scroll-margin-top: 60px;
+			top: 60px;
 		}
 		.fold {
 			align-items: center;

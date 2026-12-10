@@ -28,10 +28,14 @@ test("Kind shows on every row, By hand included, and Own updater does not echo A
 	await expect(page.getByTestId("row-wrangler").locator(".kind")).toHaveText("Own updater");
 });
 
-test("a held app with a security fix waiting says so in its reason line, without the chip", async ({ page }) => {
+test("a held app with a security fix waiting says so in Status, keeping the chip, with no reason line", async ({
+	page,
+}) => {
 	await load(page, "fixture=problems");
-	await expect(page.getByTestId("sentence-fd")).toHaveText("Held with a security fix waiting");
-	await expect(page.getByTestId("row-fd").getByTestId("chip-security")).toHaveCount(0);
+	await expect(page.getByTestId("status-fd")).toHaveText("Security fix waiting");
+	await expect(page.getByTestId("status-fd")).toBeVisible();
+	await expect(page.getByTestId("row-fd").getByTestId("chip-security")).toHaveCount(1);
+	await expect(page.getByTestId("sentence-fd")).toHaveCount(0);
 });
 
 test("an empty list shows no check time, no Check again and no Install", async ({ page }) => {
