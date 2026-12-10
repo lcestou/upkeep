@@ -1018,7 +1018,8 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 
 	let checkedAt: string | null = iso(Date.now() - 2 * 60_000);
 	const history: Array<HistoryRow> = opts.noHistory ? [] : pastHistory();
-	const logs = new Map<string, Array<LogLine>>();
+	// The past run's file, so a pane opened before any run here shows that run's lines, as after a restart.
+	const logs = new Map<string, Array<LogLine>>(opts.noHistory ? [] : [["run-3", pastLog()]]);
 	let attempts = 0;
 	// A built row whose put-back failed: as the engine's recover() refuses Install until it is restored by hand.
 	let kept = false;
@@ -2931,6 +2932,15 @@ const row = (
 	ms,
 	stages: {},
 });
+
+/** Claude Code's lines in run-3's file, as the engine reads them back: HH:MM:SS times, one key each. */
+function pastLog(): Array<LogLine> {
+	return [
+		{ at: "08:12:03", key: "claude", text: "Updating Claude Code from 2.4.10 to 2.4.12" },
+		{ at: "08:12:03", key: "claude", text: "$ claude update" },
+		{ at: "08:12:24", key: "claude", text: "The update command exited 0." },
+	];
+}
 
 /** The canned runs the History view shows before the person does anything. */
 function pastHistory(): Array<HistoryRow> {

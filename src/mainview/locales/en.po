@@ -3901,3 +3901,12 @@ msgstr "Upkeep can find the apps already on this computer, or add one by name, r
 #: src/mainview/lib/engine-text.ts
 msgid "{0}: a json: latest is only for kinds appimage, archive and file"
 msgstr "{0}: a json: latest is only for kinds appimage, archive and file"
+
+#: src/mainview/lib/copy.ts
+msgid "Copy log"
+msgstr "Copy log"
+
+#. 0: when
+#: src/mainview/lib/copy.ts
+msgid "From the last run, {0}."
+msgstr "From the last run, {0}."

@@ -3901,3 +3901,12 @@ msgstr "Upkeep kann die Apps finden, die schon auf diesem Computer sind, oder ei
 #: src/mainview/lib/engine-text.ts
 msgid "{0}: a json: latest is only for kinds appimage, archive and file"
 msgstr "{0}: ein json:-latest gibt es nur für kind appimage, archive und file"
+
+#: src/mainview/lib/copy.ts
+msgid "Copy log"
+msgstr "Protokoll kopieren"
+
+#. 0: when
+#: src/mainview/lib/copy.ts
+msgid "From the last run, {0}."
+msgstr "Vom letzten Durchlauf, {0}."

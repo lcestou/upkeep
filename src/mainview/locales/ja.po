@@ -3874,3 +3874,12 @@ msgstr "Upkeep はこのコンピューターにすでにあるアプリを見�
 #: src/mainview/lib/engine-text.ts
 msgid "{0}: a json: latest is only for kinds appimage, archive and file"
 msgstr "{0}：json: の latest は kind appimage、archive、file 専用です"
+
+#: src/mainview/lib/copy.ts
+msgid "Copy log"
+msgstr "ログをコピー"
+
+#. 0: when
+#: src/mainview/lib/copy.ts
+msgid "From the last run, {0}."
+msgstr "前回の実行（{0}）のログです。"

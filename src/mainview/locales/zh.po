@@ -3874,3 +3874,12 @@ msgstr "Upkeep 可以找到这台电脑上已有的应用，也可以按名称�
 #: src/mainview/lib/engine-text.ts
 msgid "{0}: a json: latest is only for kinds appimage, archive and file"
 msgstr "{0}：json: 类型的 latest 仅用于 kind appimage、archive 和 file"
+
+#: src/mainview/lib/copy.ts
+msgid "Copy log"
+msgstr "复制日志"
+
+#. 0: when
+#: src/mainview/lib/copy.ts
+msgid "From the last run, {0}."
+msgstr "来自上次运行（{0}）。"

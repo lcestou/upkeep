@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- An app's pane has **Copy log** beside its log: it copies every line the pane holds, headed by the app's name, kind, versions, status and failure reason, ready to paste to a person or an agent. A pane opened before the app ran in this window shows and copies the app's last run, read from that run's log file.
 - A new person's empty list leads with **Scan this computer**, which opens Add app with the scan already run and the sure finds ticked; **Add app** sits beside it for a name, repo or link.
 - A copy of Upkeep that a distribution package installed (a `managed-by` file in its app folder names the package manager) never updates or uninstalls itself, and Settings says the package manager does both. docs/updating-upkeep.md says how a package marks itself.
 - The catalogue has Visual Studio Code, from Microsoft's own update feed. A `json:` latest now works for archives and single files as well as AppImages, and reads feeds that name their fields `productVersion` and `url`; a `sha256hash` in the answer holds the download to that hash.

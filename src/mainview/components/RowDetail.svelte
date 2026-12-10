@@ -19,6 +19,7 @@
 		releasedLabel,
 		removeAsk,
 		removedNote,
+		pastRunLog,
 		RESTART,
 		restartAsk,
 		restartedNote,
@@ -42,7 +43,8 @@
 		BROWSER,
 	} from "../lib/copy";
 	import { clockTime, formatBytes, relativeTime } from "../lib/format";
-	import type { Model } from "../lib/model.svelte";
+	import { logReport } from "../lib/log-report";
+	import type { Model, ShownLine } from "../lib/model.svelte";
 	import { parseNotes } from '../lib/notes';
 	import { language } from "../lib/language.svelte";
 import type { Inline } from '../lib/notes';
@@ -56,7 +58,8 @@ import type { Inline } from '../lib/notes';
 
 	let { app, model, onclose }: { app: AppState; model: Model; onclose: () => void } = $props();
 
-	let copied = $state(false);
+	// Which copy button says Copied: the By hand command or the log.
+	let copied = $state<"run" | "log" | null>(null);
 	let restoreNote = $state<string | null>(null);
 	let busy = $state(false);
 	let resultEl = $state<HTMLElement | null>(null);
@@ -64,6 +67,32 @@ import type { Inline } from '../lib/notes';
 	const inRun = $derived(model.run.phase === "installing");
 	const pending = $derived(app.latest !== null && app.latest !== app.installed && !app.versionless);
 	const lines = $derived(model.log.filter((l) => l.key === app.key));
+
+	// A window started after the app's last run has none of its lines, so the pane reads that run's log file. Read once
+	// per app: a finished run's file does not change, and lines arriving in this window take its place at once.
+	let past = $state.raw<{ key: string; at: string; lines: Array<ShownLine> } | null>(null);
+
+	$effect(() => {
+		const key = app.key;
+
+		if (lines.length === 0 && past?.key !== key) {
+			void loadPast(key);
+		}
+	});
+
+	/** The app's lines from the newest run in history that had it; none when no run had it or its file was pruned. */
+	async function loadPast(key: string) {
+		const row = (await model.send("history", { limit: 200 }))?.find((r) => r.key === key);
+		const all = row ? ((await model.send("runLog", { runId: row.runId })) ?? []) : [];
+
+		// The pane may show another app by now.
+		if (app.key === key) {
+			past = { key, at: row?.at ?? "", lines: all.filter((l) => l.key === key).map((l, i) => Object.assign(l, { id: -1 - i })) };
+		}
+	}
+
+	const fromPast = $derived(lines.length === 0 && past?.key === app.key && past.lines.length > 0);
+	const shown = $derived(fromPast && past ? past.lines : lines);
 	let logEl = $state<HTMLElement | null>(null);
 
 	// Lines that arrive keep the log on its newest one, unless the reader scrolled up to read an older one.
@@ -83,7 +112,7 @@ import type { Inline } from '../lib/notes';
 	});
 
 	$effect(() => {
-		void lines.length;
+		void shown.length;
 		const el = logEl;
 
 		if (el && pinned) {
@@ -320,16 +349,20 @@ import type { Inline } from '../lib/notes';
 		document.querySelector<HTMLElement>('[data-testid="inspector-close"]')?.focus();
 	}
 
-	/** Copies text through the main process and shows "copied" for two seconds; nothing shows when the copy was refused. */
-	async function copyCommand(text: string) {
+	/** Copies text through the main process and shows "copied" on that button for two seconds; nothing shows when refused. */
+	async function copyText(text: string, what: "run" | "log") {
 		const res = await model.send("copy", { text });
 
 		if (!res?.ok) {
 			return;
 		}
 
-		copied = true;
-		setTimeout(() => (copied = false), 2000);
+		copied = what;
+		setTimeout(() => {
+			if (copied === what) {
+				copied = null;
+			}
+		}, 2000);
 	}
 
 	let askingRestart = $state(false);
@@ -546,8 +579,8 @@ import type { Inline } from '../lib/notes';
 			<span class="label">{TEXT.runItYourself}</span>
 			<div class="command-row">
 				<code class="mono">{app.run}</code>
-				<button type="button" class="btn small" data-testid="copy-{app.key}" onclick={() => app.run && copyCommand(app.run)}
-					>{copied ? TEXT.copied : TEXT.copy}</button
+				<button type="button" class="btn small" data-testid="copy-{app.key}" onclick={() => app.run && copyText(app.run, "run")}
+					>{copied === "run" ? TEXT.copied : TEXT.copy}</button
 				>
 			</div>
 		</div>
@@ -885,14 +918,27 @@ import type { Inline } from '../lib/notes';
 	</dl>
 
 	<div class="block">
-		<h3>{TEXT.logTitle}</h3>
-		{#if lines.length === 0}
+		<div class="log-head">
+			<h3>{TEXT.logTitle}</h3>
+			{#if shown.length > 0}
+				<!-- Every line this pane has, with what the app is, to paste to a person or an agent. -->
+				<button
+					type="button"
+					class="btn small"
+					data-testid="copy-log-{app.key}"
+					onclick={() => copyText(logReport(app, shown, model.version), "log")}
+					>{copied === "log" ? TEXT.copied : TEXT.copyLog}</button
+				>
+			{/if}
+		</div>
+		{#if shown.length === 0}
 			<p class="none">{TEXT.noLog}</p>
 		{:else}
+			{#if fromPast && past?.at}<p class="none" data-testid="past-log">{pastRunLog(relativeTime(past.at))}</p>{/if}
 			<!-- A box of its own height that scrolls, so arriving lines never move the pane around it. A scroll box is a tab stop. -->
 			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 			<ol class="lines mono" data-testid="pane-log" tabindex="0" aria-label={TEXT.logTitle} bind:this={logEl}>
-				{#each lines.slice(-200) as line (line.id)}
+				{#each shown.slice(-200) as line (line.id)}
 					<li><time>{clockTime(line.at)}</time> {line.text}</li>
 				{/each}
 			</ol>
@@ -1243,6 +1289,12 @@ import type { Inline } from '../lib/notes';
 	}
 	.block {
 		display: grid;
+		gap: var(--s2);
+	}
+	.log-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
 		gap: var(--s2);
 	}
 	.commits h4 {
