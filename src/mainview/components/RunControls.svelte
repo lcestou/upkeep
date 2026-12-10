@@ -1,9 +1,10 @@
 <script lang="ts">
-	import { TEXT, installLabel, retryLabel, retryOneLabel, stoppingLabel, stoppingNowLabel } from "../lib/copy";
+	import { TEXT, installLabel, retryLabel, stoppingLabel, stoppingNowLabel } from "../lib/copy";
 	import type { Model } from "../lib/model.svelte";
 	import { ms } from "../lib/motion";
 	import type { Attachment } from "svelte/attachments";
 	import { fly } from "svelte/transition";
+	import RestartAll from "./RestartAll.svelte";
 
 	let { model }: { model: Model } = $props();
 
@@ -25,16 +26,16 @@
 						: null,
 	);
 
-	// One failed app is named on the footer Retry, in the rows' tag caps; its pane then offers no Retry of its own, so one
-	// failure has one Retry. Two or more: the footer retries them all and each pane keeps a Retry for its app.
-	const failedName = $derived(
-		model.failedKeys.length === 1 ? (model.apps.find((a) => a.key === model.failedKeys[0])?.name ?? null) : null,
+	// Every failed app's pane has its own Retry. With the only failure's pane open that one is the Retry on screen, so the
+	// footer drops its own; otherwise the footer retries them all and counts them, naming none.
+	const footerRetry = $derived(
+		model.failedKeys.length > 0 && !(model.failedKeys.length === 1 && model.openKey === model.failedKeys[0]),
 	);
 
 	let root = $state<HTMLElement | null>(null);
 	let first = true;
 
-	/** When the buttons swap (Install for Stop, Stop for Done), focus follows instead of falling to the page. Skips the first mount, and only acts when focus was lost or left the group. */
+	/** When the buttons swap (Install for Stop, Stop for Done), focus follows to the set's primary instead of falling to the page. Skips the first mount, and only acts when focus was lost or left the group. */
 	const handoff: Attachment<HTMLElement> = (node) => {
 		if (first) {
 			first = false;
@@ -49,7 +50,9 @@
 			return;
 		}
 
-		const target = [...node.querySelectorAll<HTMLButtonElement>("button")].find((b) => !b.disabled);
+		// The set's primary (Install, Done) when it has one, so Enter does the expected thing; else its first live button.
+		const live = [...node.querySelectorAll<HTMLButtonElement>("button")].filter((b) => !b.disabled);
+		const target = live.find((b) => b.classList.contains("primary")) ?? live[0];
 
 		if (target) {
 			target.focus();
@@ -85,12 +88,9 @@
 					>
 				{/if}
 			{:else if phase === "summary"}
-				{#if model.failedKeys.length > 0}
+				{#if footerRetry}
 					<button type="button" class="btn" data-testid="retry" disabled={model.starting} onclick={() => model.retry()}
-						>{#if failedName}{@const label = retryOneLabel(failedName)}{@const at = label.indexOf(failedName)}<span
-								>{at < 0 ? label : label.slice(0, at)}{#if at >= 0}<span class="tag-name">{failedName}</span
-									>{label.slice(at + failedName.length)}{/if}</span
-							>{:else}{retryLabel(model.failedKeys.length)}{/if}</button
+						>{retryLabel(model.failedKeys.length)}</button
 					>
 				{/if}
 				{#if model.notStarted > 0}
@@ -103,6 +103,8 @@
 						onclick={() => model.install()}>{installLabel(model.tickedApps.length)}</button
 					>
 				{/if}
+				<!-- Updated apps still running their old copy: restarting them is what finishes the run, short of Done. -->
+				<RestartAll apps={model.restarts} {model} footer />
 				<button type="button" class="btn" class:primary={model.notStarted === 0} data-testid="done" onclick={() => model.dismiss()}
 					>{TEXT.done}</button
 				>
@@ -129,11 +131,6 @@
 </div>
 
 <style>
-	/* The failed app's name in the rows' tag caps, at the button's size. */
-	.btn .tag-name {
-		font-size: inherit;
-		line-height: inherit;
-	}
 	.controls {
 		display: grid;
 		justify-items: end;
@@ -144,5 +141,11 @@
 		display: flex;
 		align-items: center;
 		gap: var(--s2);
+	}
+	/* A phone's row of buttons wraps, so a question that opens among them takes a line of its own. */
+	@media (max-width: 759px) {
+		.set {
+			flex-wrap: wrap;
+		}
 	}
 </style>

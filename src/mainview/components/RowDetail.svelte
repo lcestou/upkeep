@@ -169,9 +169,8 @@ import type { Inline } from '../lib/notes';
 	const quiet = $derived(quietOf(app, lastLine, now));
 	const failed = $derived(app.status === "failed" || app.status === "rolled_back");
 
-	// One retry per failure: when this app is the run's only failure the footer's Retry names it, so the pane drops its
-	// own; with two or more failed the footer retries them all and each pane keeps a Retry for its app alone.
-	const footerRetries = $derived(model.run.phase === "summary" && model.failedKeys.length === 1 && model.failedKeys[0] === app.key);
+	// The pane where its next step is said; the footer drops its Retry while this is the only failure's pane (RunControls).
+	const waitsRestart = $derived(app.restartToApply === true && (app.status === "done" || app.status === "fresh"));
 	const from = $derived(model.run.results.find((r) => r.key === app.key)?.from ?? null);
 	const chip = CHIP.running;
 
@@ -503,13 +502,15 @@ import type { Inline } from '../lib/notes';
 		<div class="name-line">
 			<Glyph name={care.glyph} color={glyphColor(app.status)} />
 			<h2 class="tag-name" id="pane-name-{app.key}">{app.name}</h2>
-			<span class="pane-status s-{app.status}" data-testid="pane-status">{status}</span>
+			<span class="pane-status s-{app.status}" class:waits={waitsRestart} data-testid="pane-status">{status}</span>
 			<!-- Docked: a close cross. As a sheet under 900 px: Back to list, first in the header. -->
 			<button type="button" class="close btn small" data-testid="inspector-close" onclick={onclose}>
 				<svg class="x" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8" /></svg>
 				<svg class="back" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" /></svg>
 				<span class="backtext">{TEXT.backToList}</span>
 			</button>
+			<!-- As a sheet, Back to list takes a line of its own, so the glyph, name and status share the next one. -->
+			<span class="break" aria-hidden="true"></span>
 		</div>
 	</header>
 	<div class="head">
@@ -606,23 +607,32 @@ import type { Inline } from '../lib/notes';
 			</div>
 		{/if}
 		{#if failed}
-			<p class="sentence note" data-testid="fail-next">{TEXT.failNext}</p>
-			{#if !footerRetries || shown.length > 0}<div class="failed-actions">
-				{#if !footerRetries}
-					<button
-						type="button"
-						class="btn"
-						data-testid="retry-one"
-						disabled={inRun}
-						title={inRun ? ADD.waitRun : undefined}
-						onclick={retryOne}>{TEXT.retry}</button
-					>
-				{/if}
+			<!-- The bug report words open the same page as Settings, About; a catalog that words them otherwise gets them after. -->
+			{@const next = TEXT.failNext}
+			{@const link = TEXT.failReport}
+			{@const at = next.indexOf(link)}
+			<p class="sentence note" data-testid="fail-next">
+				{at < 0 ? `${next} ` : next.slice(0, at)}<button
+					type="button"
+					class="linkish report"
+					data-testid="fail-report"
+					onclick={() => model.send("open", { what: "bug" })}>{link}</button
+				>{at < 0 ? "" : next.slice(at + link.length)}
+			</p>
+			<div class="failed-actions">
+				<button
+					type="button"
+					class="btn"
+					data-testid="retry-one"
+					disabled={inRun}
+					title={inRun ? ADD.waitRun : undefined}
+					onclick={retryOne}>{TEXT.retry}</button
+				>
 				{#if shown.length > 0}
 					<!-- The cause is in the log at the pane's foot; this brings it into view and gives it focus. -->
 					<button type="button" class="btn" data-testid="see-log-{app.key}" onclick={seeLog}>{TEXT.seeLog}</button>
 				{/if}
-			</div>{/if}
+			</div>
 		{/if}
 	</div>
 
@@ -905,7 +915,9 @@ import type { Inline } from '../lib/notes';
 	<div class="block">
 		<h3>{TEXT.restorePoints}</h3>
 		{#if app.restorePoints.length === 0}
-			<p class="none" data-testid="no-restore">{(!app.canRestore && NO_RESTORE[app.kind]) || TEXT.none}</p>
+			<p class="none" data-testid="no-restore">
+				{app.canRestore ? TEXT.noRestoreYet : (NO_RESTORE[app.kind] ?? TEXT.noCopyKept)}
+			</p>
 		{:else}
 			<ul class="points">
 				{#each app.restorePoints as point (point.version)}
@@ -1086,25 +1098,24 @@ import type { Inline } from '../lib/notes';
 		padding: 0 6px;
 	}
 	.back,
-	.backtext {
+	.backtext,
+	.break {
 		display: none;
 	}
 	@media (max-width: 899px) {
 		.close {
 			order: -1;
-			margin-right: var(--s2);
 			padding: 0 var(--s3) 0 var(--s2);
 		}
-		/* Back to list takes the line's start, so the status drops to its own line, indented with the versions under it. */
+		/* Back to list sits on a line of its own; the glyph, name and status share the one under it. */
 		.name-line {
 			flex-wrap: wrap;
+			row-gap: var(--s3);
 		}
-		.name-line .pane-status {
-			order: 1;
+		.break {
+			display: block;
+			order: -1;
 			flex-basis: 100%;
-			max-width: none;
-			text-align: left;
-			padding-left: 24px;
 		}
 		.x {
 			display: none;
@@ -1194,8 +1205,10 @@ import type { Inline } from '../lib/notes';
 		margin: 0;
 		padding-left: 1.2em;
 	}
+	/* A note's own heading (Bugfixes, Minor Changes): body size and muted, a step under the pane's What changed. */
 	.notes .nh {
-		font-weight: 640;
+		font-weight: 560;
+		color: var(--text-2);
 		margin-top: var(--s1);
 	}
 	/* One skipped release's heading: its version, then when it came out. */
@@ -1312,6 +1325,10 @@ import type { Inline } from '../lib/notes';
 		color: var(--water);
 		overflow-wrap: anywhere;
 	}
+	/* The bug report words inside the failure's next step: a link in the sentence's colour, at its size. */
+	.report {
+		color: inherit;
+	}
 	.linkish {
 		padding: 0;
 		border: 0;
@@ -1329,14 +1346,6 @@ import type { Inline } from '../lib/notes';
 		stroke-width: 1.5;
 		stroke-linecap: round;
 		stroke-linejoin: round;
-	}
-	.sub,
-	.state,
-	.stem,
-	.sentence,
-	.also,
-	.head > div:last-child:has(.btn) {
-		padding-left: 24px;
 	}
 	.sub {
 		display: flex;
@@ -1381,6 +1390,10 @@ import type { Inline } from '../lib/notes';
 	.pane-status.s-fresh {
 		color: var(--leaf);
 	}
+	/* Updated but still running the old copy: not finished, so it reads as waiting on the person, not as success. */
+	.pane-status.waits {
+		color: var(--sun);
+	}
 	.pane-status.s-manual {
 		color: var(--bloom);
 	}
@@ -1398,9 +1411,6 @@ import type { Inline } from '../lib/notes';
 	/* Stop now's own sentences and the quiet line are plain notes, in the row's note colour: stopping is not a failure. */
 	.sentence.note {
 		color: var(--text-2);
-	}
-	.head > div:last-child:has(.btn) {
-		padding-left: 24px;
 	}
 	p {
 		margin: 0;

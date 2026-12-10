@@ -207,6 +207,10 @@ export const TEXT = {
 	get none() {
 		return "None";
 	},
+	/** The pane's restore points when the app can have one and none is kept yet. */
+	get noRestoreYet() {
+		return "No restore point yet.";
+	},
 	get noneYet() {
 		// @wc-include
 		return "none yet";
@@ -361,11 +365,19 @@ export const TEXT = {
 	},
 	/** The plain next step under a failure's reason; it fits every failure because the reason is the engine's. */
 	get failNext() {
-		return "Retry once. If it fails again, copy the log and ask for help.";
+		return "Retry once. If it fails again, copy the log and report a bug.";
+	},
+	/** The words in failNext that open the bug report page; a catalog that words them otherwise gets them after it. */
+	get failReport() {
+		return "report a bug";
 	},
 	/** A row's restart reminder: the row already names the app, the header and the pane say whose restart. */
 	get restartToFinish() {
 		return "Restart to finish";
+	},
+	/** The same reminder for an app Upkeep cannot restart: its table names no way, so the person does it. */
+	get reopenToFinish() {
+		return "Close and reopen to finish";
 	},
 	get log() {
 		return "Show log";
@@ -740,8 +752,13 @@ export const stoppingNowLabel = (name: string) => `Stopping ${name}…`;
 /** The Retry button when n apps failed; always reads "failed", even for a rolled-back app. */
 export const retryLabel = (n: number) => plural(n, ["Retry # failed", "Retry # failed"]);
 
-/** The footer Retry when one app failed: it names the app, so it reads as the same action as the pane's Retry, not a second one. */
-export const retryOneLabel = (name: string) => `Retry ${name}`;
+/** An updated app's restart reminder with its name: Restart when its table says how, else the person closes and reopens it. */
+export const finishLine = (app: { name: string; canRestart?: boolean }) =>
+	app.canRestart ? `Restart ${app.name} to finish` : `Close and reopen ${app.name} to finish`;
+
+/** The run footer's Restart for the updated apps whose running copy is old: names one app, counts several. */
+export const restartRunLabel = (names: Array<string>) =>
+	names.length === 1 ? `Restart ${names[0]}` : plural(names.length, ["Restart # apps", "Restart # apps"]);
 
 /** The rate-limit line in Settings. Counts requests, not apps. */
 export const rateText = (remaining: number, limit: number) =>
@@ -798,7 +815,7 @@ export const CHECKED = {
 		return "Download checked: matches the release's checksum file.";
 	},
 	get size() {
-		return "Download checked: size only.";
+		return "Download not verified: no checksum published. Its size matches.";
 	},
 	get none() {
 		return "Download not checked: the release lists no size or checksum.";
@@ -814,7 +831,7 @@ export const CHECKED_SHORT = {
 		return "Matches the checksum file";
 	},
 	get size() {
-		return "Checked by size only, no checksum";
+		return "Download not verified: no checksum published";
 	},
 	get none() {
 		return "Download not checked";
@@ -923,7 +940,7 @@ export function statusText(app: AppState): string {
 		case "ready":
 			return "Ready";
 		case "fresh":
-			return app.restartToApply ? `Restart ${app.name} to finish` : "Fresh";
+			return app.restartToApply ? finishLine(app) : "Fresh";
 		case "manual":
 			return "By hand";
 		case "held":
@@ -947,7 +964,7 @@ export function statusText(app: AppState): string {
 		case "working":
 			return workingText(app.stage, app.stagePct, app.size);
 		case "done":
-			return app.restartToApply ? `Restart ${app.name} to finish` : `Updated to ${app.installed ?? app.latest ?? ""}`;
+			return app.restartToApply ? finishLine(app) : `Updated to ${app.installed ?? app.latest ?? ""}`;
 		case "failed":
 			return "Failed";
 		case "rolled_back":

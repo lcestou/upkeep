@@ -88,7 +88,7 @@ function eventLine(e: EngineEvent): string | null {
 	}
 
 	if (e.type === "app" && ["queued", "working", "done", "failed", "rolled_back", "stopped"].includes(e.app.status)) {
-		// A waiting app whose file came early already has its log line ("Downloaded ahead of its turn").
+		// A waiting app whose file came early already has its log line ("Downloaded ahead of its turn.").
 		if (e.app.status === "working" || (e.app.status === "queued" && e.app.downloaded)) {
 			return null;
 		}

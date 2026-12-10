@@ -81,6 +81,12 @@ test("a kind with no restore point says why in the pane", async ({ page }) => {
 	await expect(page.getByTestId("no-restore")).toHaveText("Claude Code keeps no older plugin to go back to.");
 });
 
+test("an app that can have a restore point but has none yet says so, as the list does", async ({ page }) => {
+	await load(page, "fixture=problems", { wait: "sentence" });
+	await page.getByTestId("open-cursor").click();
+	await expect(page.getByTestId("no-restore")).toHaveText("No restore point yet.");
+});
+
 test("release notes are rendered: headings, lists and code, no markdown marks", async ({ page }) => {
 	await load(page);
 	await page.getByTestId("open-fd").click();

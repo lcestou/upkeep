@@ -27,7 +27,7 @@ test("during a run the When done choice offers every action logind allows, and l
 	await expect(page.getByTestId("when-countdown")).toHaveCount(0);
 	// The summary's own Done takes the note with it.
 	await expect(page.getByTestId("when-note-done")).toHaveCount(0);
-	await page.getByTestId("retry").click();
+	await page.getByTestId("retry-one").click();
 	// The next run starts at Nothing again.
 	await expect(page.getByTestId("when-done")).toHaveValue("nothing");
 	expect(await ops(page)).not.toContain("poweroff");
@@ -36,8 +36,8 @@ test("during a run the When done choice offers every action logind allows, and l
 test("a run where every app updated counts down, and Cancel stops it", async ({ page }) => {
 	await load(page, "fixture&speed=2");
 	await page.getByTestId("install").click();
-	await expect(page.getByTestId("retry")).toBeVisible({ timeout: 20_000 });
-	await page.getByTestId("retry").click();
+	await expect(page.getByTestId("retry-one")).toBeVisible({ timeout: 20_000 });
+	await page.getByTestId("retry-one").click();
 	await page.getByTestId("when-done").selectOption("suspend");
 	await expect(page.getByTestId("when-countdown")).toHaveText(/^Suspending in \d+ s$/, { timeout: 20_000 });
 	await expect(page.getByTestId("when-cancel")).toHaveText("Cancel");
@@ -52,8 +52,8 @@ test("a run where every app updated counts down, and Cancel stops it", async ({ 
 test("a shut-down counts down too, in its own words", async ({ page }) => {
 	await load(page, "fixture&speed=2");
 	await page.getByTestId("install").click();
-	await expect(page.getByTestId("retry")).toBeVisible({ timeout: 20_000 });
-	await page.getByTestId("retry").click();
+	await expect(page.getByTestId("retry-one")).toBeVisible({ timeout: 20_000 });
+	await page.getByTestId("retry-one").click();
 	await page.getByTestId("when-done").selectOption("poweroff");
 	await expect(page.getByTestId("when-countdown")).toHaveText(/^Shutting down in \d+ s$/, { timeout: 20_000 });
 	await page.getByTestId("when-cancel").click();
@@ -86,8 +86,8 @@ test("Stop now cancels a power action, and the summary's Done takes the note awa
 async function countDown(page: Page) {
 	await load(page, "fixture&speed=2");
 	await page.getByTestId("install").click();
-	await expect(page.getByTestId("retry")).toBeVisible({ timeout: 20_000 });
-	await page.getByTestId("retry").click();
+	await expect(page.getByTestId("retry-one")).toBeVisible({ timeout: 20_000 });
+	await page.getByTestId("retry-one").click();
 	await page.getByTestId("when-done").selectOption("suspend");
 	await expect(page.getByTestId("when-countdown")).toBeVisible({ timeout: 20_000 });
 }

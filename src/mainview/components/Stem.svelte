@@ -9,8 +9,11 @@
 	const active = $derived(live ? app.stages.findIndex((s) => s.id === app.stage) : -1);
 	const text = $derived(statusText(app));
 
-	// The row already names the app, so its restart reminder leaves the name out; the progress bar's value keeps it.
-	const said = $derived(app.status === "done" && app.restartToApply ? TEXT.restartToFinish : text);
+	// The row already names the app, so its restart reminder leaves the name out; the progress bar's value keeps it. An app
+	// Upkeep cannot restart is closed and reopened by the person.
+	const said = $derived(
+		app.status === "done" && app.restartToApply ? (app.canRestart ? TEXT.restartToFinish : TEXT.reopenToFinish) : text,
+	);
 
 	// The dots read as steps once one is counted: "Step 3 of 5" sits under the track's end while the app works.
 	const step = $derived(live && active >= 0 && app.stages.length > 1 ? stepOf(active + 1, app.stages.length) : null);
@@ -48,6 +51,7 @@
 	class="stem s-{app.status}"
 	class:live
 	class:complete={app.status === "done"}
+	class:waits={app.status === "done" && app.restartToApply === true}
 	data-testid="stem-{app.key}"
 	role={live ? "progressbar" : undefined}
 	aria-label={live ? app.name : undefined}
@@ -208,6 +212,10 @@
 	}
 	.complete .caption {
 		color: var(--leaf);
+	}
+	/* Updated, but the old copy still runs: the run is not finished for this app, so the caption waits in sun. */
+	.complete.waits .caption {
+		color: var(--sun);
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.sweep {

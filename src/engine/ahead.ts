@@ -175,7 +175,7 @@ export function createAhead(o: AheadOpts): Ahead {
 				fill();
 			});
 		// Logged once the download holds its signal: a Stop this line sets off aborts the download, not a placeholder.
-		o.log(item.key, `Downloading ${item.asset.name} ahead of its turn`);
+		o.log(item.key, `Downloading ${item.asset.name} ahead of its turn.`);
 	}
 
 	return {

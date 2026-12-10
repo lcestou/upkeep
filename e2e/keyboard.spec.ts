@@ -40,9 +40,9 @@ test("keyboard only, from first focus to the summary and back", async ({ page })
 	await expect(page.getByTestId("stop")).toBeFocused();
 	await expect(sentence(page)).toHaveText("3 updated, 1 failed", { timeout: 20_000 });
 	await expectFocusKept(page);
-	await expect(page.getByTestId("retry")).toBeFocused();
-	await page.keyboard.press("Tab");
+	// Focus lands on the summary's primary, Done; the failure's Retry is in its pane, which the run opened.
 	await expect(page.getByTestId("done")).toBeFocused();
+	await expect(page.getByTestId("retry-one")).toBeVisible();
 	await page.keyboard.press("Enter");
 	// Round three: the failed app is ready again after Done.
 	await expect(sentence(page)).toHaveText("1 update ready");

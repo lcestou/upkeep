@@ -1,11 +1,12 @@
 <script lang="ts">
 	import { say } from "../lib/engine-say";
 	import type { AppState } from "../../shared/types";
-	import { RESTART, restartAllLabel, restartAsk, restartedNote } from "../lib/copy";
+	import { RESTART, restartAllLabel, restartAsk, restartedNote, restartRunLabel } from "../lib/copy";
 	import type { Model } from "../lib/model.svelte";
 	import { tick } from "svelte";
 
-	let { apps, model }: { apps: Array<AppState>; model: Model } = $props();
+	// footer: the run summary's copy, at the footer's button size, its question on one line beside it.
+	let { apps, model, footer = false }: { apps: Array<AppState>; model: Model; footer?: boolean } = $props();
 
 	const can = $derived(apps.filter((a) => a.canRestart));
 	const closing = $derived(can.filter((a) => a.closes).map((a) => a.name));
@@ -58,10 +59,10 @@
 </script>
 
 {#if can.length > 0}
-	<div class="restart-all">
+	<div class="restart-all" class:footer>
 		{#if asking}
-			<div class="confirm" role="group" aria-labelledby="restart-all-ask">
-				<p id="restart-all-ask" data-testid="restart-all-ask">{restartAsk(closing)}</p>
+			<div class="confirm" role="group" aria-labelledby={footer ? "restart-run-ask" : "restart-all-ask"}>
+				<p id={footer ? "restart-run-ask" : "restart-all-ask"} data-testid="restart-all-ask">{restartAsk(closing)}</p>
 				<button type="button" class="btn small" data-testid="restart-all-confirm" onclick={restart}>{RESTART.yes}</button>
 				<button
 					type="button"
@@ -74,10 +75,11 @@
 		{:else}
 			<button
 				type="button"
-				class="btn small"
-				data-testid="restart-all"
+				class="btn"
+				class:small={!footer}
+				data-testid={footer ? "restart-run" : "restart-all"}
 				disabled={busy || model.run.phase === "installing"}
-				onclick={start}>{restartAllLabel(can.map((a) => a.name))}</button
+				onclick={start}>{(footer ? restartRunLabel : restartAllLabel)(can.map((a) => a.name))}</button
 			>
 		{/if}
 		{#if problem}<span class="problem" role="status" data-testid="restart-all-result">{say(problem)}</span>{/if}
@@ -91,6 +93,10 @@
 		align-items: center;
 		gap: var(--s2);
 		padding: var(--s2) var(--pad-r) var(--s2) 20px;
+	}
+	.footer {
+		padding: 0;
+		flex-wrap: nowrap;
 	}
 	.confirm {
 		display: flex;
@@ -106,6 +112,37 @@
 		margin: 0;
 		color: var(--text);
 		font-size: var(--fs-13);
+	}
+	.footer .confirm {
+		flex-wrap: nowrap;
+		padding: var(--s1) var(--s2);
+	}
+	.footer .confirm p {
+		flex-basis: auto;
+		max-width: 36ch;
+		font-size: var(--fs-12);
+	}
+	/* A phone's footer has no room beside the question: it takes a whole line of the footer, over its two buttons, and
+	   the Restart button fills its share of the row like its neighbours. */
+	@media (max-width: 759px) {
+		.footer {
+			flex: 1;
+		}
+		.footer > .btn {
+			flex: 1;
+		}
+		.footer:has(.confirm) {
+			order: -1;
+			flex-basis: 100%;
+		}
+		.footer .confirm {
+			flex: 1;
+			flex-wrap: wrap;
+		}
+		.footer .confirm p {
+			flex-basis: 100%;
+			max-width: none;
+		}
 	}
 	.problem {
 		font-size: var(--fs-13);

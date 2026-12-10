@@ -111,7 +111,7 @@ import {
 	versionText,
 	WIN,
 	workingText,
-	retryOneLabel,
+	restartRunLabel,
 	runPosition,
 } from "./copy";
 
@@ -185,7 +185,8 @@ test("status text", () => {
 	expect(statusText(app({ status: "working", stage: "backup" }))).toBe("Backing up");
 	expect(statusText(app({ status: "working", stage: "verify" }))).toBe("Verifying");
 	expect(statusText(app({ status: "done", installed: "10.5.2" }))).toBe("Updated to 10.5.2");
-	expect(statusText(app({ status: "done", restartToApply: true }))).toBe("Restart fd to finish");
+	expect(statusText(app({ status: "done", restartToApply: true }))).toBe("Close and reopen fd to finish");
+	expect(statusText(app({ status: "done", restartToApply: true, canRestart: true }))).toBe("Restart fd to finish");
 	expect(statusText(app({ status: "rolled_back", installed: "10.5.1" }))).toBe("Rolled back to 10.5.1");
 	expect(statusText(app({ status: "held", skipped: "10.5.2" }))).toBe("Skipping 10.5.2");
 	expect(statusText(app({ status: "held" }))).toBe("Held");
@@ -435,13 +436,13 @@ test("each way a download was checked has a pane sentence and a History line", (
 	expect(ways.map((w) => CHECKED[w])).toEqual([
 		"Download checked: SHA-256 matches the forge's record.",
 		"Download checked: matches the release's checksum file.",
-		"Download checked: size only.",
+		"Download not verified: no checksum published. Its size matches.",
 		"Download not checked: the release lists no size or checksum.",
 	]);
 	expect(ways.map((w) => CHECKED_SHORT[w])).toEqual([
 		"SHA-256 matches the forge",
 		"Matches the checksum file",
-		"Checked by size only, no checksum",
+		"Download not verified: no checksum published",
 		"Download not checked",
 	]);
 });
@@ -582,7 +583,8 @@ test("Go back's plan words say how each app comes back, and why one cannot", () 
 	]);
 });
 
-test("the run's phone line and a one-app Retry name the app", () => {
+test("the run's phone line names the app; the run's Restart names one app and counts several", () => {
 	expect(runPosition("Zen Browser", 1, 4)).toBe("Zen Browser, 1 of 4");
-	expect(retryOneLabel("Wrangler")).toBe("Retry Wrangler");
+	expect(restartRunLabel(["Zen Browser"])).toBe("Restart Zen Browser");
+	expect(restartRunLabel(["Zen Browser", "Cursor"])).toBe("Restart 2 apps");
 });

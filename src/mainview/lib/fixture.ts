@@ -1481,7 +1481,7 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 
 			// A file that came down ahead of its turn shows its download full and moves on.
 			if (id === "download" && early) {
-				log(runId, key, "Downloaded ahead of its turn");
+				log(runId, key, "Downloaded ahead of its turn.");
 				continue;
 			}
 
