@@ -52,6 +52,7 @@ import type { Model } from '../lib/model.svelte';
 	// During a run only the working row and a failure burn at full colour; the rest of the run steps back.
 	const back = $derived(inRun && (app.status === "queued" || app.status === "done"));
 	const chip = CHIP.running;
+
 	// A fresh row waiting on a restart sits under the "Restart to finish" heading and already shows its name.
 	const statusWord = $derived(
 		fresh ? (app.restartToApply ? TEXT.restartToFinish : "") : statusText({ ...app, status: shown }),
