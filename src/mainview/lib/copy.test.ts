@@ -243,7 +243,7 @@ test("short labels carry the value they are given", () => {
 	expect(restoreLabel("1.2.3")).toBe("Restore 1.2.3");
 	expect(skipLabel("1.2.3")).toBe("Skip 1.2.3");
 	expect(stopSkipLabel("1.2.3")).toBe("Stop skipping 1.2.3");
-	expect(releasedLabel("3 days ago")).toBe("Released 3 days ago");
+	expect(releasedLabel("Nov 12", "last month")).toBe("Released Nov 12, last month");
 	expect(checkedTitle("just now")).toBe("Checked just now");
 	expect(restoredText("1.2.3")).toBe("Restored 1.2.3.");
 	expect(stoppingLabel("fd")).toBe("Stopping after fd");

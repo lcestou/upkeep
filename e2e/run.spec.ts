@@ -46,18 +46,18 @@ test("a full run walks every stage to 3 updated, 1 failed and opens the pane on 
 	await expect(page.getByTestId("status-wrangler")).toHaveText("Failed");
 });
 
-test("one failure has one Retry, in its pane; it reruns only the failed app and keeps the first pass", async ({
+test("one failure's pane has its own Retry and the footer keeps its; Retry reruns only the failed app", async ({
 	page,
 }) => {
 	await load(page, "fixture&speed=4");
 	await page.getByTestId("install").click();
 	await expect(sentence(page)).toHaveText("3 updated, 1 failed", { timeout: 20_000 });
-	// The pane gives the plain next step, Retry beside See the log; the footer drops its own while this pane is open.
+	// The pane gives the plain next step, Retry beside See the log; the footer keeps its own, so it never jumps.
 	await expect(page.getByTestId("fail-next")).toHaveText(
 		"Retry once. If it fails again, copy the log and report a bug.",
 	);
 	await expect(page.getByTestId("fail-report")).toHaveText("report a bug");
-	await expect(page.getByTestId("retry")).toHaveCount(0);
+	await expect(page.getByTestId("retry")).toHaveText("Retry 1 failed");
 	await page.getByTestId("retry-one").click();
 	await expect(sentence(page)).toHaveText("Retrying wrangler, 1 of 1");
 	await expect(page.getByTestId("status-fd")).toHaveCount(0);

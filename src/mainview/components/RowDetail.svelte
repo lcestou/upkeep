@@ -42,7 +42,7 @@
 		stopSkipLabel,
 		BROWSER,
 	} from "../lib/copy";
-	import { clockTime, formatBytes, relativeTime } from "../lib/format";
+	import { clockTime, formatBytes, relativeTime, shortDate } from "../lib/format";
 	import { logReport } from "../lib/log-report";
 	import type { Model, ShownLine } from "../lib/model.svelte";
 	import { parseNotes } from '../lib/notes';
@@ -66,6 +66,10 @@ import type { Inline } from '../lib/notes';
 	let resultEl = $state<HTMLElement | null>(null);
 
 	const inRun = $derived(model.run.phase === "installing");
+
+	// Why Check this app waits: the engine refuses a check during a run or another check.
+	const checkBusy = $derived(model.run.phase === "checking" ? TEXT.whyChecking : inRun ? ADD.waitRun : null);
+
 	const pending = $derived(app.latest !== null && app.latest !== app.installed && !app.versionless);
 	const lines = $derived(model.log.filter((l) => l.key === app.key));
 
@@ -169,7 +173,7 @@ import type { Inline } from '../lib/notes';
 	const quiet = $derived(quietOf(app, lastLine, now));
 	const failed = $derived(app.status === "failed" || app.status === "rolled_back");
 
-	// The pane where its next step is said; the footer drops its Retry while this is the only failure's pane (RunControls).
+	// The pane where its next step is said; the footer keeps its Retry beside this pane's own (RunControls).
 	const waitsRestart = $derived(app.restartToApply === true && (app.status === "done" || app.status === "fresh"));
 	const from = $derived(model.run.results.find((r) => r.key === app.key)?.from ?? null);
 	const chip = CHIP.running;
@@ -670,6 +674,17 @@ import type { Inline } from '../lib/notes';
 					>{copied === "run" ? TEXT.copied : TEXT.copy}</button
 				>
 			</div>
+			<p class="sentence note" data-testid="seen-at-next-check">{TEXT.seenAtNextCheck}</p>
+			<div>
+				<button
+					type="button"
+					class="btn small"
+					data-testid="check-one-{app.key}"
+					disabled={checkBusy !== null}
+					title={checkBusy ?? undefined}
+					onclick={() => model.send("check", { keys: [app.key] })}>{TEXT.checkThisApp}</button
+				>
+			</div>
 		</div>
 	{/if}
 
@@ -876,7 +891,7 @@ import type { Inline } from '../lib/notes';
 					{#each spanned as r (r.tag)}
 						<h4 class="nv" data-testid="notes-version-{r.version}">
 							<span class="mono">{r.version}</span>
-							{#if r.publishedAt}<span class="released">{releasedLabel(relativeTime(r.publishedAt))}</span>{/if}
+							{#if r.publishedAt}<span class="released">{releasedLabel(shortDate(r.publishedAt), relativeTime(r.publishedAt))}</span>{/if}
 						</h4>
 						{#if r.notes}{@render body(parseNotes(r.notes))}{:else}<p class="none">{TEXT.noNotes}</p>{/if}
 					{/each}
@@ -884,7 +899,7 @@ import type { Inline } from '../lib/notes';
 					{#if span.more}<p class="released" data-testid="notes-more">{TEXT.olderNotListed}</p>{/if}
 				</div>
 			{:else}
-				{#if app.publishedAt}<span class="released">{releasedLabel(relativeTime(app.publishedAt))}</span>{/if}
+				{#if app.publishedAt}<span class="released">{releasedLabel(shortDate(app.publishedAt), relativeTime(app.publishedAt))}</span>{/if}
 				{#if notes.length > 0}
 					<div class="notes" data-testid="notes">{@render body(notes)}</div>
 				{:else}

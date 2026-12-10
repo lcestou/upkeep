@@ -81,4 +81,6 @@ test("History says how each download was checked, under its row", async ({ page 
 	}
 
 	await expect(lines).toHaveCount(4);
+	// The two that were not verified against a checksum are risk notes, with the warning glyph; the verified two are not.
+	await expect(lines.filter({ has: page.locator("svg") })).toHaveCount(2);
 });

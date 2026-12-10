@@ -217,3 +217,17 @@ test("the pane says the status once and tells the three ways to put an update of
 	await expect(page.getByTestId("pause-hint")).toHaveText("No updates for the days you pick, then they come again.");
 	await expect(page.getByTestId("hold-fd")).toHaveAccessibleDescription("No updates until you release the hold.");
 });
+
+test("a by-hand app's pane says when Upkeep sees the new version and checks only that app", async ({ page }) => {
+	await load(page, "fixture&speed=0.05");
+	await page.getByTestId("open-strata").click();
+	await expect(page.getByTestId("seen-at-next-check")).toHaveText("Upkeep sees the new version at its next check.");
+	const check = page.getByTestId("check-one-strata");
+	await expect(check).toHaveText("Check this app");
+	await check.click();
+	// Only this app checks; the rest of the list stays as it was, and the button waits out the check.
+	await expect(check).toBeDisabled();
+	await expect(check).toHaveAttribute("title", "Wait for the check to finish.");
+	await expect(page.getByTestId("status-fd")).toHaveText("Ready");
+	await expect(check).toBeEnabled({ timeout: 10_000 });
+});

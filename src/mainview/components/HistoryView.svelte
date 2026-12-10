@@ -126,7 +126,13 @@
 							{#if row.detail || row.checked || (row.result === "updated" && pending.has(`${row.runId}:${row.key}`))}
 								<span class="notes">
 									{#if row.detail}<span class="detail" class:note={isStopNote(row.detail)}>{say(row.detail)}</span>{/if}
-									{#if row.checked}<span class="checked" data-testid="history-checked">{CHECKED_SHORT[row.checked]}</span>{/if}
+									{#if row.checked}
+										<!-- No checksum to check against is a risk, said as a note in the problem tone, not grey body text. -->
+										{@const risk = row.checked === "size" || row.checked === "none"}
+										<span class="checked" class:risk data-testid="history-checked"
+											>{#if risk}<Glyph name="bang" color="var(--rust)" />{/if}<span>{CHECKED_SHORT[row.checked]}</span></span
+										>
+									{/if}
 									{#if row.result === "updated" && pending.has(`${row.runId}:${row.key}`)}<span
 											class="pending"
 											data-testid="restart-pending">{RUN_TEXT.restartPending}</span
@@ -191,6 +197,17 @@
 	.checked {
 		font-size: var(--fs-12);
 		color: var(--text-3);
+	}
+	/* The glyph stays beside the first line when a phone wraps the note. */
+	.checked.risk {
+		display: inline-flex;
+		align-items: flex-start;
+		gap: var(--s1);
+		color: var(--rust);
+	}
+	.checked.risk :global(.glyph) {
+		flex: none;
+		margin-top: 1px;
 	}
 	.counts {
 		margin-left: var(--s2);
@@ -335,27 +352,32 @@
 			padding: var(--s4) var(--s4) var(--s6);
 		}
 		li {
-			grid-template-columns: 16px minmax(0, 1fr) auto;
+			grid-template-columns: 16px minmax(0, max-content) minmax(0, 1fr) auto;
 			row-gap: var(--s1);
 			padding: var(--s2) var(--s3) var(--s2) 18px;
 		}
+		.name {
+			grid-row: 1;
+			grid-column: 2 / 4;
+		}
+		/* Version, then result, on one line under the name and left-aligned with it. */
 		.vers {
 			grid-row: 2;
 			grid-column: 2;
-			width: min(232px, 100%);
+			grid-template-columns: minmax(0, max-content) 20px minmax(0, max-content);
 		}
 		.result {
 			grid-row: 2;
 			grid-column: 3;
-			justify-self: end;
+			justify-self: start;
 		}
 		.dur {
 			grid-row: 1;
-			grid-column: 3;
+			grid-column: 4;
 		}
 		.notes {
 			grid-row: 3;
-			grid-column: 2 / 4;
+			grid-column: 2 / 5;
 		}
 	}
 </style>
