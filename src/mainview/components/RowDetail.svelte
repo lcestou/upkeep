@@ -69,26 +69,49 @@ import type { Inline } from '../lib/notes';
 	const lines = $derived(model.log.filter((l) => l.key === app.key));
 
 	// A window started after the app's last run has none of its lines, so the pane reads that run's log file. Read once
-	// per app: a finished run's file does not change, and lines arriving in this window take its place at once.
+	// per app: a finished run's file does not change, and lines arriving in this window take its place at once. It is
+	// dropped then, so it is read again if the window's cap later pushes those lines out.
 	let past = $state.raw<{ key: string; at: string; lines: Array<ShownLine> } | null>(null);
+
+	// A boolean, so other apps' lines arriving do not restart the read.
+	const noLines = $derived(lines.length === 0);
 
 	$effect(() => {
 		const key = app.key;
 
-		if (lines.length === 0 && past?.key !== key) {
-			void loadPast(key);
+		if (!noLines) {
+			past = null;
+
+			return;
 		}
+
+		if (past?.key === key) {
+			return;
+		}
+
+		// The pane may close or show another app before the answer comes.
+		let live = true;
+
+		void loadPast(key).then((read) => {
+			past = live ? read : past;
+
+			return read;
+		});
+
+		return () => {
+			live = false;
+		};
 	});
 
-	/** The app's lines from the newest run in history that had it; none when no run had it or its file was pruned. */
-	async function loadPast(key: string) {
-		const row = (await model.send("history", { limit: 200 }))?.find((r) => r.key === key);
+	/**
+	 * The app's lines from the newest run in history that had it; none when no run had it or its file was pruned. The
+	 * engine keeps 50 run logs, so 1000 history rows reach past the oldest file still there.
+	 */
+	async function loadPast(key: string): Promise<{ key: string; at: string; lines: Array<ShownLine> }> {
+		const row = (await model.send("history", { limit: 1000 }))?.find((r) => r.key === key);
 		const all = row ? ((await model.send("runLog", { runId: row.runId })) ?? []) : [];
 
-		// The pane may show another app by now.
-		if (app.key === key) {
-			past = { key, at: row?.at ?? "", lines: all.filter((l) => l.key === key).map((l, i) => Object.assign(l, { id: -1 - i })) };
-		}
+		return { key, at: row?.at ?? "", lines: all.filter((l) => l.key === key).map((l, i) => Object.assign(l, { id: -1 - i })) };
 	}
 
 	const fromPast = $derived(lines.length === 0 && past?.key === app.key && past.lines.length > 0);

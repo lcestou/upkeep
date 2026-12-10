@@ -424,7 +424,7 @@ export const MESSAGES = {
 		`${v0}: latest must start with npm:, pypi:, github:, npm-tags:, json:, crates:, text:, links: or zsync:`,
 	/** manifest.ts. {0} app key */
 	liftJsonKinds: (v0: Value) =>
-		`${v0}: a json: latest names a download for kinds appimage, archive and file, and a version field (json:<url>#<field>) for other kinds`,
+		`${v0}: a json: latest names a download for kinds appimage, archive and file, and a version field (json:<url>#<field>) for kinds command, manual and source`,
 	/** manifest.ts. {0} app key */
 	liftRepoForm: (v0: Value) =>
 		`${v0}: repo must be owner/name on GitHub, or host/owner/name such as gitlab.com/group/name or codeberg.org/owner/name`,

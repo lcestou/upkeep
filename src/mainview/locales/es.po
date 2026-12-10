@@ -3935,5 +3935,5 @@ msgstr "De la última tanda, {0}."
 
 #. 0: v0
 #: src/mainview/lib/engine-text.ts
-msgid "{0}: a json: latest names a download for kinds appimage, archive and file, and a version field (json:<url>#<field>) for other kinds"
-msgstr "{0}: un latest json: indica una descarga para kind appimage, archive y file, y un campo de versión (json:<url>#<field>) para los demás kinds"
+msgid "{0}: a json: latest names a download for kinds appimage, archive and file, and a version field (json:<url>#<field>) for kinds command, manual and source"
+msgstr "{0}: un latest json: indica una descarga para kind appimage, archive y file, y un campo de versión (json:<url>#<field>) para kind command, manual y source"

@@ -3908,5 +3908,5 @@ msgstr "Vom letzten Durchlauf, {0}."
 
 #. 0: v0
 #: src/mainview/lib/engine-text.ts
-msgid "{0}: a json: latest names a download for kinds appimage, archive and file, and a version field (json:<url>#<field>) for other kinds"
-msgstr "{0}: ein json:-latest nennt für kind appimage, archive und file einen Download, für andere kinds ein Versionsfeld (json:<url>#<field>)"
+msgid "{0}: a json: latest names a download for kinds appimage, archive and file, and a version field (json:<url>#<field>) for kinds command, manual and source"
+msgstr "{0}: ein json:-latest nennt für kind appimage, archive und file einen Download, für kind command, manual und source ein Versionsfeld (json:<url>#<field>)"

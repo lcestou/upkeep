@@ -36,4 +36,9 @@ describe("logReport", () => {
 		expect(text).toContain("Installed: none\nLatest: unknown\nStatus: failed\nInstalled at: /opt/x\n");
 		expect(text).not.toContain("Detail:");
 	});
+
+	test("a line holding a fence gets a longer one around the log, so it cannot close the block early", () => {
+		const text = logReport(app, [{ at: "09:00:00", text: "printed ```js and ````" }], "1");
+		expect(text).toContain("\n`````\n09:00:00 printed ```js and ````\n`````\n");
+	});
 });

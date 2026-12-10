@@ -45,6 +45,14 @@ for (const locale of ["en-US", "de-DE"]) {
 					expect(await firstRunAndManaged(page, "click")).toEqual([]);
 				});
 
+				test("an app's pane showing its last run's log, with Copy log", async ({ page }) => {
+					await load(page);
+					await page.getByTestId("group-fresh-toggle").click();
+					await page.getByTestId("open-claude").click();
+					await page.getByTestId("past-log").waitFor();
+					expect(await scan(page, "pane last run's log")).toEqual([]);
+				});
+
 				test("Stop now's screens: quiet row, pane, footer, summary, History", async ({ page }) => {
 					const found: Array<string> = [];
 					await load(page, "fixture&speed=2&quiet=cut");
@@ -124,6 +132,12 @@ for (const locale of ["en-US", "de-DE"]) {
 				await page.getByTestId("inspector").waitFor();
 				found.push(...(await scan(page, "detail sheet")));
 				await page.getByTestId("inspector-close").tap();
+				await page.getByTestId("group-fresh-toggle").tap();
+				await page.getByTestId("open-claude").tap();
+				await page.getByTestId("past-log").waitFor();
+				found.push(...(await scan(page, "detail sheet, last run's log")));
+				await page.getByTestId("inspector-close").tap();
+				await page.getByTestId("group-fresh-toggle").tap();
 				await page.getByTestId("log-toggle").tap();
 				found.push(...(await scan(page, "log open")));
 				await page.getByTestId("log-toggle").tap();

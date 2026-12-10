@@ -244,18 +244,20 @@ test("an AppImage needs repo, or a latest that carries its download", () => {
 			// A field gives only a version: right for an app that updates itself, never for one Upkeep downloads.
 			'[apps.tool]\nname = "Tool"\nkind = "command"\nlatest = "json:https://api.test/v#skills"\ncheck = ["t", "-v"]\nupdate = ["t", "up"]\n' +
 			'[apps.img]\nname = "Img"\nkind = "appimage"\nlatest = "json:https://api.test/i#version"\nasset = "x"\ndest = "~/i.AppImage"\n' +
+			'[apps.deb2]\nname = "Deb2"\nkind = "deb"\nlatest = "json:https://api.test/d#version"\nasset = "x"\ndest = "/usr/bin/d"\nsudo = true\n' +
 			'[apps.odd]\nname = "Odd"\nkind = "command"\nlatest = "json:https://api.test/v#a b"\ncheck = ["t", "-v"]\nupdate = ["t", "up"]\n',
 	);
 	const { apps, errors } = loadManifest(file);
 
 	const kinds =
-		"a json: latest names a download for kinds appimage, archive and file, and a version field (json:<url>#<field>) for other kinds";
+		"a json: latest names a download for kinds appimage, archive and file, and a version field (json:<url>#<field>) for kinds command, manual and source";
 
 	expect(errors).toEqual([
 		"none: repo or latest is required for kind appimage",
 		`src: ${kinds}`,
 		`pkg: ${kinds}`,
 		`img: ${kinds}`,
+		`deb2: ${kinds}`,
 		`odd: ${kinds}`,
 	]);
 	expect(apps.map((a) => a.key)).toEqual(["cursor", "code", "tool"]);

@@ -3935,5 +3935,5 @@ msgstr "Dall'ultima sessione, {0}."
 
 #. 0: v0
 #: src/mainview/lib/engine-text.ts
-msgid "{0}: a json: latest names a download for kinds appimage, archive and file, and a version field (json:<url>#<field>) for other kinds"
-msgstr "{0}: un latest json: indica un download per kind appimage, archive e file, e un campo versione (json:<url>#<field>) per gli altri kind"
+msgid "{0}: a json: latest names a download for kinds appimage, archive and file, and a version field (json:<url>#<field>) for kinds command, manual and source"
+msgstr "{0}: un latest json: indica un download per kind appimage, archive e file, e un campo versione (json:<url>#<field>) per kind command, manual e source"
