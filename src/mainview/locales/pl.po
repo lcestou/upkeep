@@ -28,10 +28,6 @@ msgid "Source build"
 msgstr "Ze źródeł"
 
 #: src/mainview/lib/copy.ts
-msgid "Updates itself"
-msgstr "Samoaktualizacja"
-
-#: src/mainview/lib/copy.ts
 msgid "Plugins"
 msgstr "Wtyczki"
 
@@ -211,7 +207,6 @@ msgid "No release notes."
 msgstr "Brak informacji o wydaniu."
 
 #: src/mainview/lib/copy.ts
-#: src/mainview/lib/copy.ts
 msgid "Installed at"
 msgstr "Ścieżka instalacji"
 
@@ -239,10 +234,6 @@ msgstr "Otwórz stronę wydania"
 #: src/mainview/lib/copy.ts
 msgid "Install automatically"
 msgstr "Instaluj automatycznie"
-
-#: src/mainview/lib/copy.ts
-msgid "Run it yourself:"
-msgstr "Uruchom samodzielnie:"
 
 #: src/mainview/lib/copy.ts
 msgid "Copy"
@@ -320,10 +311,6 @@ msgstr "Zaktualizowano"
 #: src/mainview/lib/copy.ts
 msgid "Failed"
 msgstr "Niepowodzenie"
-
-#: src/mainview/lib/copy.ts
-msgid "Rolled back"
-msgstr "Wycofano"
 
 #: src/mainview/lib/copy.ts
 msgid "Restored"
@@ -444,14 +431,6 @@ msgstr[2] "# zaznaczonych"
 msgstr[3] "# zaznaczonych"
 
 #: src/mainview/lib/copy.ts
-msgid "Built in a fresh clone, so there is no restore point."
-msgstr "Budowana w świeżym klonie, więc nie ma punktu przywracania."
-
-#: src/mainview/lib/copy.ts
-msgid "It updates itself, and its table has no restore command."
-msgstr "Aktualizuje się sama, a jej tabela nie ma polecenia przywracania."
-
-#: src/mainview/lib/copy.ts
 msgid "Claude Code keeps no older plugin to go back to."
 msgstr "Claude Code nie trzyma starszej wtyczki, do której można wrócić."
 
@@ -551,10 +530,6 @@ msgstr "Pomijanie {0}"
 #: src/mainview/lib/copy.ts
 msgid "Held"
 msgstr "Wstrzymano"
-
-#: src/mainview/lib/copy.ts
-msgid "Queued"
-msgstr "W kolejce"
 
 #. 0: app.installed ?? app.latest ?? ""
 #: src/mainview/lib/copy.ts
@@ -812,6 +787,7 @@ msgstr "Uruchom ponownie teraz"
 msgid "Restart"
 msgstr "Uruchom ponownie"
 
+#: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
 msgid "Not now"
@@ -2045,6 +2021,7 @@ msgstr "Zainstaluj teraz"
 
 #: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
+#: src/mainview/lib/copy.ts
 msgid "Waiting"
 msgstr "Czeka"
 
@@ -2199,10 +2176,6 @@ msgstr "Wstecz"
 #: src/mainview/lib/copy.ts
 msgid "Cleaned"
 msgstr "Wyczyszczono"
-
-#: src/mainview/lib/copy.ts
-msgid "Safe to clear"
-msgstr "Bezpieczne do usunięcia"
 
 #: src/mainview/lib/copy.ts
 msgid "Your call"
@@ -2688,14 +2661,6 @@ msgstr "{0}: probe = false dotyczy tylko aplikacji instalowanej z pliku wydania"
 msgid "{0} is already there and is not this app's program (a script, or another tool with the same name). Adding would replace it; remove or rename it first."
 msgstr "{0} już istnieje i nie jest programem tej aplikacji (to skrypt albo inne narzędzie o tej samej nazwie). Dodanie by go zastąpiło; najpierw go usuń lub zmień mu nazwę."
 
-#: src/mainview/lib/copy.ts
-msgid "Pause"
-msgstr "Wstrzymaj"
-
-#: src/mainview/lib/copy.ts
-msgid "Follow new lines"
-msgstr "Śledź nowe wiersze"
-
 #: src/mainview/lib/engine-text.ts
 msgid "From Upkeep's catalogue online: a table added after this version of Upkeep came out."
 msgstr "Z katalogu Upkeep online: wpis dodany po tej wersji Upkeep."
@@ -2744,10 +2709,6 @@ msgstr "{0}: latest typu zsync: jest tylko dla kind appimage, z adresem https"
 #: src/mainview/lib/engine-text.ts
 msgid "Could not unpack the {0} restore point: {1}"
 msgstr "Nie udało się rozpakować punktu przywracania {0}: {1}"
-
-#: src/mainview/lib/copy.ts
-msgid "Downloaded, waits its turn"
-msgstr "Pobrano, czeka na swoją kolej"
 
 #: src/mainview/lib/copy.ts
 msgid "Stopped by you"
@@ -2867,10 +2828,6 @@ msgstr "SHA-256 zgadza się z platformą"
 #: src/mainview/lib/copy.ts
 msgid "Matches the checksum file"
 msgstr "Zgadza się z plikiem sum kontrolnych"
-
-#: src/mainview/lib/copy.ts
-msgid "Size checked only"
-msgstr "Sprawdzono tylko rozmiar"
 
 #: src/mainview/lib/copy.ts
 msgid "Download not checked"
@@ -3531,16 +3488,8 @@ msgid "Open the sign-in link from Upkeep's Settings, under Browser access, on th
 msgstr "Otwórz link logowania z Ustawień Upkeep, w sekcji Dostęp z przeglądarki, na komputerze, na którym działa Upkeep. Link loguje tę przeglądarkę."
 
 #: src/mainview/lib/copy.ts
-msgid "This link is not the current one. Someone pressed New link, or browser access was turned off and on again. Copy the link Settings shows now."
-msgstr "To nie jest aktualny link. Ktoś nacisnął Nowy link albo dostęp z przeglądarki został wyłączony i włączony ponownie. Skopiuj link, który teraz pokazują Ustawienia."
-
-#: src/mainview/lib/copy.ts
 msgid "Too many wrong links in a row. Upkeep takes no sign-ins for 10 minutes. Browsers already signed in keep working."
 msgstr "Zbyt wiele błędnych linków z rzędu. Upkeep przez 10 minut nie przyjmuje logowań. Przeglądarki już zalogowane działają dalej."
-
-#: src/mainview/lib/copy.ts
-msgid "This browser was signed out: a new sign-in link was made, or browser access was turned off. Open the current link from Upkeep's Settings."
-msgstr "Ta przeglądarka została wylogowana: utworzono nowy link logowania albo wyłączono dostęp z przeglądarki. Otwórz aktualny link z Ustawień Upkeep."
 
 #: src/mainview/lib/copy.ts
 msgid "Upkeep does not accept sign-ins at this address. Use the link from Settings, or add this address in Settings, Browser access, Address through a proxy."
@@ -3809,10 +3758,6 @@ msgid "Read the newest {0} of {1} releases."
 msgstr "Przeczytano {0} najnowszych z {1} wydań."
 
 #: src/mainview/lib/copy.ts
-msgid "Go back to before this run…"
-msgstr "Wróć do stanu sprzed tego przebiegu…"
-
-#: src/mainview/lib/copy.ts
 msgid "Working out what to put back…"
 msgstr "Ustalanie, co przywrócić…"
 
@@ -3972,3 +3917,114 @@ msgstr "Uruchom"
 #: src/mainview/lib/copy.ts
 msgid "See the log"
 msgstr "Zobacz dziennik"
+
+#: src/mainview/lib/copy.ts
+msgid "Own updater"
+msgstr "Własny aktualizator"
+
+#: src/mainview/lib/copy.ts
+msgid "Held with a security fix waiting"
+msgstr "Wstrzymana, choć czeka poprawka bezpieczeństwa"
+
+#: src/mainview/lib/copy.ts
+msgid "Run it yourself"
+msgstr "Uruchom samodzielnie"
+
+#: src/mainview/lib/copy.ts
+msgid "This version only. A newer one is still offered."
+msgstr "Tylko ta wersja. Nowsza nadal będzie proponowana."
+
+#: src/mainview/lib/copy.ts
+msgid "No updates until you release the hold."
+msgstr "Brak aktualizacji, dopóki nie zdejmiesz wstrzymania."
+
+#: src/mainview/lib/copy.ts
+msgid "No updates for the days you pick, then they come again."
+msgstr "Brak aktualizacji przez wybrane dni, potem wrócą."
+
+#: src/mainview/lib/copy.ts
+msgid "Pause scrolling"
+msgstr "Zatrzymaj przewijanie"
+
+#: src/mainview/lib/copy.ts
+msgid "Resume scrolling"
+msgstr "Wznów przewijanie"
+
+#: src/mainview/lib/copy.ts
+msgid "Put back"
+msgstr "Przywrócono"
+
+#. 0: name
+#: src/mainview/lib/copy.ts
+msgid "Retry {0}"
+msgstr "Ponów {0}"
+
+#: src/mainview/lib/copy.ts
+msgid "Checked by size only, no checksum"
+msgstr "Sprawdzono tylko rozmiar, bez sumy kontrolnej"
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep builds this app fresh each time, so it keeps no copy to go back to."
+msgstr "Upkeep za każdym razem buduje tę aplikację od nowa, więc nie zostaje kopia do powrotu."
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep cannot keep a copy of an app that updates itself."
+msgstr "Upkeep nie może zachować kopii aplikacji, która aktualizuje się sama."
+
+#: src/mainview/lib/copy.ts
+msgid "Waiting, downloaded"
+msgstr "Czeka, pobrano"
+
+#. 0: name; 1: index; 2: total
+#: src/mainview/lib/copy.ts
+msgid "{0}, {1} of {2}"
+msgstr "{0}, {1} z {2}"
+
+#: src/mainview/lib/copy.ts
+msgid "Install to"
+msgstr "Zainstaluj w"
+
+#: src/mainview/lib/copy.ts
+msgid "Why?"
+msgstr "Dlaczego?"
+
+#. 0: file; 1: folder
+#: src/mainview/lib/copy.ts
+msgid "Installs {0} to {1}."
+msgstr "Instaluje {0} w {1}."
+
+#: src/mainview/lib/copy.ts
+msgid "This link no longer works"
+msgstr "Ten link już nie działa"
+
+#: src/mainview/lib/copy.ts
+msgid "Sign-ins are paused"
+msgstr "Logowanie jest wstrzymane"
+
+#: src/mainview/lib/copy.ts
+msgid "This browser was signed out"
+msgstr "Ta przeglądarka została wylogowana"
+
+#: src/mainview/lib/copy.ts
+msgid "This address is not set up"
+msgstr "Ten adres nie jest skonfigurowany"
+
+#: src/mainview/lib/copy.ts
+msgid "Try now"
+msgstr "Spróbuj teraz"
+
+#: src/mainview/lib/copy.ts
+msgid "Open Upkeep on the PC, go to Settings, Browser access, and copy the new link."
+msgstr "Otwórz Upkeep na komputerze, przejdź do Ustawienia, Dostęp z przeglądarki, i skopiuj nowy link."
+
+#: src/mainview/lib/copy.ts
+msgid "A new sign-in link was made, or browser access was turned off. Open Upkeep on the PC, go to Settings, Browser access, and copy the new link."
+msgstr "Utworzono nowy link logowania albo wyłączono dostęp z przeglądarki. Otwórz Upkeep na komputerze, przejdź do Ustawienia, Dostęp z przeglądarki, i skopiuj nowy link."
+
+#: src/mainview/lib/copy.ts
+msgid "Caches and leftovers"
+msgstr "Pamięć podręczna i resztki"
+
+#: src/mainview/lib/copy.ts
+msgid "Go back to before this run"
+msgstr "Wróć do stanu sprzed tego przebiegu"

@@ -28,10 +28,6 @@ msgid "Source build"
 msgstr "源码构建"
 
 #: src/mainview/lib/copy.ts
-msgid "Updates itself"
-msgstr "自行更新"
-
-#: src/mainview/lib/copy.ts
 msgid "Plugins"
 msgstr "插件"
 
@@ -211,7 +207,6 @@ msgid "No release notes."
 msgstr "没有发布说明。"
 
 #: src/mainview/lib/copy.ts
-#: src/mainview/lib/copy.ts
 msgid "Installed at"
 msgstr "安装位置"
 
@@ -239,10 +234,6 @@ msgstr "打开发布页面"
 #: src/mainview/lib/copy.ts
 msgid "Install automatically"
 msgstr "自动安装"
-
-#: src/mainview/lib/copy.ts
-msgid "Run it yourself:"
-msgstr "请自行运行："
 
 #: src/mainview/lib/copy.ts
 msgid "Copy"
@@ -320,10 +311,6 @@ msgstr "已更新"
 #: src/mainview/lib/copy.ts
 msgid "Failed"
 msgstr "失败"
-
-#: src/mainview/lib/copy.ts
-msgid "Rolled back"
-msgstr "已回滚"
 
 #: src/mainview/lib/copy.ts
 msgid "Restored"
@@ -432,14 +419,6 @@ msgid_plural "# selected"
 msgstr[0] "已选 # 个"
 
 #: src/mainview/lib/copy.ts
-msgid "Built in a fresh clone, so there is no restore point."
-msgstr "在全新克隆中构建，因此没有还原点。"
-
-#: src/mainview/lib/copy.ts
-msgid "It updates itself, and its table has no restore command."
-msgstr "它会自行更新，且其配置表中没有还原命令。"
-
-#: src/mainview/lib/copy.ts
 msgid "Claude Code keeps no older plugin to go back to."
 msgstr "Claude Code 不保留可回退的旧版插件。"
 
@@ -527,10 +506,6 @@ msgstr "已跳过 {0}"
 #: src/mainview/lib/copy.ts
 msgid "Held"
 msgstr "已暂缓"
-
-#: src/mainview/lib/copy.ts
-msgid "Queued"
-msgstr "排队中"
 
 #. 0: app.installed ?? app.latest ?? ""
 #: src/mainview/lib/copy.ts
@@ -764,6 +739,7 @@ msgstr "立即重启"
 msgid "Restart"
 msgstr "重启"
 
+#: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
 msgid "Not now"
@@ -1991,6 +1967,7 @@ msgstr "立即安装"
 
 #: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
+#: src/mainview/lib/copy.ts
 msgid "Waiting"
 msgstr "等待中"
 
@@ -2145,10 +2122,6 @@ msgstr "返回"
 #: src/mainview/lib/copy.ts
 msgid "Cleaned"
 msgstr "已清理"
-
-#: src/mainview/lib/copy.ts
-msgid "Safe to clear"
-msgstr "可放心清理"
 
 #: src/mainview/lib/copy.ts
 msgid "Your call"
@@ -2628,14 +2601,6 @@ msgstr "{0}：probe = false 仅适用于从发布文件安装的应用"
 msgid "{0} is already there and is not this app's program (a script, or another tool with the same name). Adding would replace it; remove or rename it first."
 msgstr "{0} 已存在，但不是此应用的程序（是脚本，或同名的其他工具）。添加会替换它；请先删除或重命名它。"
 
-#: src/mainview/lib/copy.ts
-msgid "Pause"
-msgstr "暂停"
-
-#: src/mainview/lib/copy.ts
-msgid "Follow new lines"
-msgstr "跟随新行"
-
 #: src/mainview/lib/engine-text.ts
 msgid "From Upkeep's catalogue online: a table added after this version of Upkeep came out."
 msgstr "来自 Upkeep 的在线目录：在此版本的 Upkeep 发布之后添加的条目。"
@@ -2681,10 +2646,6 @@ msgstr "{0}：zsync: 类型的 latest 仅用于 kind appimage，且需要 https 
 #: src/mainview/lib/engine-text.ts
 msgid "Could not unpack the {0} restore point: {1}"
 msgstr "无法解包还原点 {0}：{1}"
-
-#: src/mainview/lib/copy.ts
-msgid "Downloaded, waits its turn"
-msgstr "已下载，等待轮到它"
 
 #: src/mainview/lib/copy.ts
 msgid "Stopped by you"
@@ -2804,10 +2765,6 @@ msgstr "SHA-256 与发布平台一致"
 #: src/mainview/lib/copy.ts
 msgid "Matches the checksum file"
 msgstr "与校验和文件一致"
-
-#: src/mainview/lib/copy.ts
-msgid "Size checked only"
-msgstr "仅校验了大小"
 
 #: src/mainview/lib/copy.ts
 msgid "Download not checked"
@@ -3456,16 +3413,8 @@ msgid "Open the sign-in link from Upkeep's Settings, under Browser access, on th
 msgstr "在运行 Upkeep 的电脑上，打开 Upkeep 设置中“浏览器访问”下的登录链接。该链接会让此浏览器登录。"
 
 #: src/mainview/lib/copy.ts
-msgid "This link is not the current one. Someone pressed New link, or browser access was turned off and on again. Copy the link Settings shows now."
-msgstr "这个链接不是当前的链接。有人点了“新链接”，或者浏览器访问被关闭后又重新打开。请复制设置中现在显示的链接。"
-
-#: src/mainview/lib/copy.ts
 msgid "Too many wrong links in a row. Upkeep takes no sign-ins for 10 minutes. Browsers already signed in keep working."
 msgstr "连续错误的链接太多。Upkeep 在 10 分钟内不接受登录。已经登录的浏览器可以继续使用。"
-
-#: src/mainview/lib/copy.ts
-msgid "This browser was signed out: a new sign-in link was made, or browser access was turned off. Open the current link from Upkeep's Settings."
-msgstr "此浏览器已退出登录：生成了新的登录链接，或者浏览器访问已关闭。请从 Upkeep 的设置中打开当前链接。"
 
 #: src/mainview/lib/copy.ts
 msgid "Upkeep does not accept sign-ins at this address. Use the link from Settings, or add this address in Settings, Browser access, Address through a proxy."
@@ -3731,10 +3680,6 @@ msgid "Read the newest {0} of {1} releases."
 msgstr "已阅读 {1} 个版本中最新的 {0} 个。"
 
 #: src/mainview/lib/copy.ts
-msgid "Go back to before this run…"
-msgstr "回到此次运行之前…"
-
-#: src/mainview/lib/copy.ts
 msgid "Working out what to put back…"
 msgstr "正在确定要还原的内容…"
 
@@ -3891,3 +3836,114 @@ msgstr "运行"
 #: src/mainview/lib/copy.ts
 msgid "See the log"
 msgstr "查看日志"
+
+#: src/mainview/lib/copy.ts
+msgid "Own updater"
+msgstr "自带更新程序"
+
+#: src/mainview/lib/copy.ts
+msgid "Held with a security fix waiting"
+msgstr "已暂缓，但有安全修复在等待"
+
+#: src/mainview/lib/copy.ts
+msgid "Run it yourself"
+msgstr "请自行运行"
+
+#: src/mainview/lib/copy.ts
+msgid "This version only. A newer one is still offered."
+msgstr "仅此版本。更新的版本仍会提示。"
+
+#: src/mainview/lib/copy.ts
+msgid "No updates until you release the hold."
+msgstr "在你解除暂缓之前不更新。"
+
+#: src/mainview/lib/copy.ts
+msgid "No updates for the days you pick, then they come again."
+msgstr "在你选定的天数内不更新，之后恢复。"
+
+#: src/mainview/lib/copy.ts
+msgid "Pause scrolling"
+msgstr "停止滚动"
+
+#: src/mainview/lib/copy.ts
+msgid "Resume scrolling"
+msgstr "继续滚动"
+
+#: src/mainview/lib/copy.ts
+msgid "Put back"
+msgstr "已放回"
+
+#. 0: name
+#: src/mainview/lib/copy.ts
+msgid "Retry {0}"
+msgstr "重试 {0}"
+
+#: src/mainview/lib/copy.ts
+msgid "Checked by size only, no checksum"
+msgstr "仅按大小校验，无校验和"
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep builds this app fresh each time, so it keeps no copy to go back to."
+msgstr "Upkeep 每次都从头构建此应用，因此没有可退回的副本。"
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep cannot keep a copy of an app that updates itself."
+msgstr "对于自行更新的应用，Upkeep 无法保留副本。"
+
+#: src/mainview/lib/copy.ts
+msgid "Waiting, downloaded"
+msgstr "等待中，已下载"
+
+#. 0: name; 1: index; 2: total
+#: src/mainview/lib/copy.ts
+msgid "{0}, {1} of {2}"
+msgstr "{0}，第 {1} 个，共 {2} 个"
+
+#: src/mainview/lib/copy.ts
+msgid "Install to"
+msgstr "安装到"
+
+#: src/mainview/lib/copy.ts
+msgid "Why?"
+msgstr "为什么？"
+
+#. 0: file; 1: folder
+#: src/mainview/lib/copy.ts
+msgid "Installs {0} to {1}."
+msgstr "将 {0} 安装到 {1}。"
+
+#: src/mainview/lib/copy.ts
+msgid "This link no longer works"
+msgstr "此链接已失效"
+
+#: src/mainview/lib/copy.ts
+msgid "Sign-ins are paused"
+msgstr "登录已暂停"
+
+#: src/mainview/lib/copy.ts
+msgid "This browser was signed out"
+msgstr "此浏览器已退出登录"
+
+#: src/mainview/lib/copy.ts
+msgid "This address is not set up"
+msgstr "此地址尚未设置"
+
+#: src/mainview/lib/copy.ts
+msgid "Try now"
+msgstr "立即重试"
+
+#: src/mainview/lib/copy.ts
+msgid "Open Upkeep on the PC, go to Settings, Browser access, and copy the new link."
+msgstr "在电脑上打开 Upkeep，进入设置 › 浏览器访问，复制新链接。"
+
+#: src/mainview/lib/copy.ts
+msgid "A new sign-in link was made, or browser access was turned off. Open Upkeep on the PC, go to Settings, Browser access, and copy the new link."
+msgstr "已生成新的登录链接，或已关闭浏览器访问。在电脑上打开 Upkeep，进入设置 › 浏览器访问，复制新链接。"
+
+#: src/mainview/lib/copy.ts
+msgid "Caches and leftovers"
+msgstr "缓存与残留"
+
+#: src/mainview/lib/copy.ts
+msgid "Go back to before this run"
+msgstr "回到此次运行之前"

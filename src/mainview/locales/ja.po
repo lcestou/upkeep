@@ -28,10 +28,6 @@ msgid "Source build"
 msgstr "ソースビルド"
 
 #: src/mainview/lib/copy.ts
-msgid "Updates itself"
-msgstr "自己更新"
-
-#: src/mainview/lib/copy.ts
 msgid "Plugins"
 msgstr "プラグイン"
 
@@ -211,7 +207,6 @@ msgid "No release notes."
 msgstr "リリースノートはありません。"
 
 #: src/mainview/lib/copy.ts
-#: src/mainview/lib/copy.ts
 msgid "Installed at"
 msgstr "インストール先"
 
@@ -239,10 +234,6 @@ msgstr "リリースページを開く"
 #: src/mainview/lib/copy.ts
 msgid "Install automatically"
 msgstr "自動でインストール"
-
-#: src/mainview/lib/copy.ts
-msgid "Run it yourself:"
-msgstr "ご自身で実行してください："
 
 #: src/mainview/lib/copy.ts
 msgid "Copy"
@@ -320,10 +311,6 @@ msgstr "更新済み"
 #: src/mainview/lib/copy.ts
 msgid "Failed"
 msgstr "失敗"
-
-#: src/mainview/lib/copy.ts
-msgid "Rolled back"
-msgstr "ロールバック済み"
 
 #: src/mainview/lib/copy.ts
 msgid "Restored"
@@ -432,14 +419,6 @@ msgid_plural "# selected"
 msgstr[0] "# 件選択"
 
 #: src/mainview/lib/copy.ts
-msgid "Built in a fresh clone, so there is no restore point."
-msgstr "新しいクローンでビルドするため、復元ポイントはありません。"
-
-#: src/mainview/lib/copy.ts
-msgid "It updates itself, and its table has no restore command."
-msgstr "自己更新するアプリで、テーブルに復元コマンドがありません。"
-
-#: src/mainview/lib/copy.ts
 msgid "Claude Code keeps no older plugin to go back to."
 msgstr "Claude Code は戻すための古いプラグインを保持しません。"
 
@@ -527,10 +506,6 @@ msgstr "{0} をスキップ中"
 #: src/mainview/lib/copy.ts
 msgid "Held"
 msgstr "保留中"
-
-#: src/mainview/lib/copy.ts
-msgid "Queued"
-msgstr "待機中"
 
 #. 0: app.installed ?? app.latest ?? ""
 #: src/mainview/lib/copy.ts
@@ -764,6 +739,7 @@ msgstr "今すぐ再起動"
 msgid "Restart"
 msgstr "再起動"
 
+#: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
 msgid "Not now"
@@ -1991,6 +1967,7 @@ msgstr "今すぐインストール"
 
 #: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
+#: src/mainview/lib/copy.ts
 msgid "Waiting"
 msgstr "待機中"
 
@@ -2145,10 +2122,6 @@ msgstr "戻る"
 #: src/mainview/lib/copy.ts
 msgid "Cleaned"
 msgstr "片付け済み"
-
-#: src/mainview/lib/copy.ts
-msgid "Safe to clear"
-msgstr "安全に消せるもの"
 
 #: src/mainview/lib/copy.ts
 msgid "Your call"
@@ -2628,14 +2601,6 @@ msgstr "{0}: probe = false はリリースファイルからインストール�
 msgid "{0} is already there and is not this app's program (a script, or another tool with the same name). Adding would replace it; remove or rename it first."
 msgstr "{0} は既に存在し、このアプリのプログラムではありません（スクリプト、または同じ名前の別のツール）。追加すると置き換えられるため、先に削除するか名前を変えてください。"
 
-#: src/mainview/lib/copy.ts
-msgid "Pause"
-msgstr "一時停止"
-
-#: src/mainview/lib/copy.ts
-msgid "Follow new lines"
-msgstr "新しい行を追う"
-
 #: src/mainview/lib/engine-text.ts
 msgid "From Upkeep's catalogue online: a table added after this version of Upkeep came out."
 msgstr "Upkeep のオンラインカタログから: この Upkeep のバージョンの後に追加された項目です。"
@@ -2681,10 +2646,6 @@ msgstr "{0}：zsync: の latest は kind appimage 専用で、https のアドレ
 #: src/mainview/lib/engine-text.ts
 msgid "Could not unpack the {0} restore point: {1}"
 msgstr "復元ポイント {0} を展開できませんでした：{1}"
-
-#: src/mainview/lib/copy.ts
-msgid "Downloaded, waits its turn"
-msgstr "ダウンロード済み、順番待ち"
 
 #: src/mainview/lib/copy.ts
 msgid "Stopped by you"
@@ -2804,10 +2765,6 @@ msgstr "SHA-256 が配布元と一致"
 #: src/mainview/lib/copy.ts
 msgid "Matches the checksum file"
 msgstr "チェックサムファイルと一致"
-
-#: src/mainview/lib/copy.ts
-msgid "Size checked only"
-msgstr "サイズのみ確認"
 
 #: src/mainview/lib/copy.ts
 msgid "Download not checked"
@@ -3456,16 +3413,8 @@ msgid "Open the sign-in link from Upkeep's Settings, under Browser access, on th
 msgstr "Upkeep が動いている PC で、Upkeep の設定の「ブラウザーからのアクセス」にあるサインインリンクを開いてください。このリンクでこのブラウザーがサインインします。"
 
 #: src/mainview/lib/copy.ts
-msgid "This link is not the current one. Someone pressed New link, or browser access was turned off and on again. Copy the link Settings shows now."
-msgstr "このリンクは現在のものではありません。誰かが「新しいリンク」を押したか、ブラウザーからのアクセスがいったんオフにされてから再びオンにされました。設定にいま表示されているリンクをコピーしてください。"
-
-#: src/mainview/lib/copy.ts
 msgid "Too many wrong links in a row. Upkeep takes no sign-ins for 10 minutes. Browsers already signed in keep working."
 msgstr "間違ったリンクが続けて多すぎました。Upkeep は 10 分間サインインを受け付けません。すでにサインインしているブラウザーはそのまま使えます。"
-
-#: src/mainview/lib/copy.ts
-msgid "This browser was signed out: a new sign-in link was made, or browser access was turned off. Open the current link from Upkeep's Settings."
-msgstr "このブラウザーはサインアウトされました。新しいサインインリンクが作られたか、ブラウザーからのアクセスがオフにされました。Upkeep の設定から現在のリンクを開いてください。"
 
 #: src/mainview/lib/copy.ts
 msgid "Upkeep does not accept sign-ins at this address. Use the link from Settings, or add this address in Settings, Browser access, Address through a proxy."
@@ -3731,10 +3680,6 @@ msgid "Read the newest {0} of {1} releases."
 msgstr "{1} 件のリリースのうち新しい {0} 件を読みました。"
 
 #: src/mainview/lib/copy.ts
-msgid "Go back to before this run…"
-msgstr "この実行の前に戻す…"
-
-#: src/mainview/lib/copy.ts
 msgid "Working out what to put back…"
 msgstr "戻す内容を確認中…"
 
@@ -3891,3 +3836,114 @@ msgstr "実行"
 #: src/mainview/lib/copy.ts
 msgid "See the log"
 msgstr "ログを見る"
+
+#: src/mainview/lib/copy.ts
+msgid "Own updater"
+msgstr "独自の更新ツール"
+
+#: src/mainview/lib/copy.ts
+msgid "Held with a security fix waiting"
+msgstr "セキュリティ修正が待っている状態で保留中"
+
+#: src/mainview/lib/copy.ts
+msgid "Run it yourself"
+msgstr "自分で実行"
+
+#: src/mainview/lib/copy.ts
+msgid "This version only. A newer one is still offered."
+msgstr "このバージョンだけ。新しいものは引き続き表示されます。"
+
+#: src/mainview/lib/copy.ts
+msgid "No updates until you release the hold."
+msgstr "保留を解除するまで更新しません。"
+
+#: src/mainview/lib/copy.ts
+msgid "No updates for the days you pick, then they come again."
+msgstr "選んだ日数のあいだ更新せず、その後また表示されます。"
+
+#: src/mainview/lib/copy.ts
+msgid "Pause scrolling"
+msgstr "スクロールを止める"
+
+#: src/mainview/lib/copy.ts
+msgid "Resume scrolling"
+msgstr "スクロールを再開"
+
+#: src/mainview/lib/copy.ts
+msgid "Put back"
+msgstr "元に戻しました"
+
+#. 0: name
+#: src/mainview/lib/copy.ts
+msgid "Retry {0}"
+msgstr "{0} を再試行"
+
+#: src/mainview/lib/copy.ts
+msgid "Checked by size only, no checksum"
+msgstr "サイズのみで確認、チェックサムなし"
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep builds this app fresh each time, so it keeps no copy to go back to."
+msgstr "Upkeep はこのアプリを毎回ゼロからビルドするため、戻れるコピーは残りません。"
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep cannot keep a copy of an app that updates itself."
+msgstr "自分で更新するアプリのコピーは Upkeep には保存できません。"
+
+#: src/mainview/lib/copy.ts
+msgid "Waiting, downloaded"
+msgstr "待機中（ダウンロード済み）"
+
+#. 0: name; 1: index; 2: total
+#: src/mainview/lib/copy.ts
+msgid "{0}, {1} of {2}"
+msgstr "{0}（{2} 件中 {1} 件目）"
+
+#: src/mainview/lib/copy.ts
+msgid "Install to"
+msgstr "インストール先"
+
+#: src/mainview/lib/copy.ts
+msgid "Why?"
+msgstr "理由"
+
+#. 0: file; 1: folder
+#: src/mainview/lib/copy.ts
+msgid "Installs {0} to {1}."
+msgstr "{0} を {1} にインストールします。"
+
+#: src/mainview/lib/copy.ts
+msgid "This link no longer works"
+msgstr "このリンクはもう使えません"
+
+#: src/mainview/lib/copy.ts
+msgid "Sign-ins are paused"
+msgstr "サインインは一時停止中です"
+
+#: src/mainview/lib/copy.ts
+msgid "This browser was signed out"
+msgstr "このブラウザーはサインアウトされました"
+
+#: src/mainview/lib/copy.ts
+msgid "This address is not set up"
+msgstr "このアドレスは設定されていません"
+
+#: src/mainview/lib/copy.ts
+msgid "Try now"
+msgstr "今すぐ試す"
+
+#: src/mainview/lib/copy.ts
+msgid "Open Upkeep on the PC, go to Settings, Browser access, and copy the new link."
+msgstr "PC で Upkeep を開き、設定の「ブラウザーからのアクセス」で新しいリンクをコピーしてください。"
+
+#: src/mainview/lib/copy.ts
+msgid "A new sign-in link was made, or browser access was turned off. Open Upkeep on the PC, go to Settings, Browser access, and copy the new link."
+msgstr "新しいサインインリンクが作られたか、ブラウザーからのアクセスがオフになりました。PC で Upkeep を開き、設定の「ブラウザーからのアクセス」で新しいリンクをコピーしてください。"
+
+#: src/mainview/lib/copy.ts
+msgid "Caches and leftovers"
+msgstr "キャッシュと残り物"
+
+#: src/mainview/lib/copy.ts
+msgid "Go back to before this run"
+msgstr "この実行の前に戻す"

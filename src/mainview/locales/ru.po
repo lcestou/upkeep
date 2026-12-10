@@ -28,10 +28,6 @@ msgid "Source build"
 msgstr "Сборка из исходников"
 
 #: src/mainview/lib/copy.ts
-msgid "Updates itself"
-msgstr "Обновляется само"
-
-#: src/mainview/lib/copy.ts
 msgid "Plugins"
 msgstr "Плагины"
 
@@ -211,7 +207,6 @@ msgid "No release notes."
 msgstr "Нет заметок о выпуске."
 
 #: src/mainview/lib/copy.ts
-#: src/mainview/lib/copy.ts
 msgid "Installed at"
 msgstr "Путь установки"
 
@@ -239,10 +234,6 @@ msgstr "Открыть страницу выпуска"
 #: src/mainview/lib/copy.ts
 msgid "Install automatically"
 msgstr "Устанавливать автоматически"
-
-#: src/mainview/lib/copy.ts
-msgid "Run it yourself:"
-msgstr "Запустите сами:"
 
 #: src/mainview/lib/copy.ts
 msgid "Copy"
@@ -320,10 +311,6 @@ msgstr "Обновлено"
 #: src/mainview/lib/copy.ts
 msgid "Failed"
 msgstr "Ошибка"
-
-#: src/mainview/lib/copy.ts
-msgid "Rolled back"
-msgstr "Откачено"
 
 #: src/mainview/lib/copy.ts
 msgid "Restored"
@@ -444,14 +431,6 @@ msgstr[2] "выбрано: #"
 msgstr[3] "выбрано: #"
 
 #: src/mainview/lib/copy.ts
-msgid "Built in a fresh clone, so there is no restore point."
-msgstr "Собирается в чистом клоне, поэтому точки восстановления нет."
-
-#: src/mainview/lib/copy.ts
-msgid "It updates itself, and its table has no restore command."
-msgstr "Обновляется само, а в его таблице нет команды восстановления."
-
-#: src/mainview/lib/copy.ts
 msgid "Claude Code keeps no older plugin to go back to."
 msgstr "Claude Code не хранит старую версию плагина для возврата."
 
@@ -551,10 +530,6 @@ msgstr "Пропуск {0}"
 #: src/mainview/lib/copy.ts
 msgid "Held"
 msgstr "Приостановлено"
-
-#: src/mainview/lib/copy.ts
-msgid "Queued"
-msgstr "В очереди"
 
 #. 0: app.installed ?? app.latest ?? ""
 #: src/mainview/lib/copy.ts
@@ -812,6 +787,7 @@ msgstr "Перезапустить сейчас"
 msgid "Restart"
 msgstr "Перезапустить"
 
+#: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
 msgid "Not now"
@@ -2045,6 +2021,7 @@ msgstr "Установить сейчас"
 
 #: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
+#: src/mainview/lib/copy.ts
 msgid "Waiting"
 msgstr "Ожидает"
 
@@ -2199,10 +2176,6 @@ msgstr "Назад"
 #: src/mainview/lib/copy.ts
 msgid "Cleaned"
 msgstr "Очищено"
-
-#: src/mainview/lib/copy.ts
-msgid "Safe to clear"
-msgstr "Можно смело удалить"
 
 #: src/mainview/lib/copy.ts
 msgid "Your call"
@@ -2688,14 +2661,6 @@ msgstr "{0}: probe = false подходит только для приложен
 msgid "{0} is already there and is not this app's program (a script, or another tool with the same name). Adding would replace it; remove or rename it first."
 msgstr "{0} уже существует, и это не программа этого приложения (скрипт или другой инструмент с тем же именем). Добавление заменит его; сначала удалите или переименуйте его."
 
-#: src/mainview/lib/copy.ts
-msgid "Pause"
-msgstr "Пауза"
-
-#: src/mainview/lib/copy.ts
-msgid "Follow new lines"
-msgstr "Следить за новыми строками"
-
 #: src/mainview/lib/engine-text.ts
 msgid "From Upkeep's catalogue online: a table added after this version of Upkeep came out."
 msgstr "Из каталога Upkeep в сети: запись, добавленная после этой версии Upkeep."
@@ -2744,10 +2709,6 @@ msgstr "{0}: latest вида zsync: только для kind appimage, с адр
 #: src/mainview/lib/engine-text.ts
 msgid "Could not unpack the {0} restore point: {1}"
 msgstr "Не удалось распаковать точку восстановления {0}: {1}"
-
-#: src/mainview/lib/copy.ts
-msgid "Downloaded, waits its turn"
-msgstr "Скачано, ждёт своей очереди"
 
 #: src/mainview/lib/copy.ts
 msgid "Stopped by you"
@@ -2867,10 +2828,6 @@ msgstr "SHA-256 совпадает с площадкой"
 #: src/mainview/lib/copy.ts
 msgid "Matches the checksum file"
 msgstr "Совпадает с файлом контрольных сумм"
-
-#: src/mainview/lib/copy.ts
-msgid "Size checked only"
-msgstr "Проверен только размер"
 
 #: src/mainview/lib/copy.ts
 msgid "Download not checked"
@@ -3531,16 +3488,8 @@ msgid "Open the sign-in link from Upkeep's Settings, under Browser access, on th
 msgstr "Откройте ссылку для входа из настроек Upkeep, раздел «Доступ из браузера», на компьютере, где работает Upkeep. Эта ссылка выполняет вход в этом браузере."
 
 #: src/mainview/lib/copy.ts
-msgid "This link is not the current one. Someone pressed New link, or browser access was turned off and on again. Copy the link Settings shows now."
-msgstr "Это не текущая ссылка. Кто-то нажал «Новая ссылка», или доступ из браузера выключили и снова включили. Скопируйте ссылку, которую сейчас показывают настройки."
-
-#: src/mainview/lib/copy.ts
 msgid "Too many wrong links in a row. Upkeep takes no sign-ins for 10 minutes. Browsers already signed in keep working."
 msgstr "Слишком много неверных ссылок подряд. Upkeep не принимает входы 10 минут. Браузеры, которые уже вошли, продолжают работать."
-
-#: src/mainview/lib/copy.ts
-msgid "This browser was signed out: a new sign-in link was made, or browser access was turned off. Open the current link from Upkeep's Settings."
-msgstr "В этом браузере выполнен выход: создана новая ссылка для входа или доступ из браузера выключен. Откройте текущую ссылку из настроек Upkeep."
 
 #: src/mainview/lib/copy.ts
 msgid "Upkeep does not accept sign-ins at this address. Use the link from Settings, or add this address in Settings, Browser access, Address through a proxy."
@@ -3809,10 +3758,6 @@ msgid "Read the newest {0} of {1} releases."
 msgstr "Прочитаны {0} новейших из {1} выпусков."
 
 #: src/mainview/lib/copy.ts
-msgid "Go back to before this run…"
-msgstr "Вернуть состояние до этого запуска…"
-
-#: src/mainview/lib/copy.ts
 msgid "Working out what to put back…"
 msgstr "Выясняю, что вернуть…"
 
@@ -3972,3 +3917,114 @@ msgstr "Запустите"
 #: src/mainview/lib/copy.ts
 msgid "See the log"
 msgstr "Открыть журнал"
+
+#: src/mainview/lib/copy.ts
+msgid "Own updater"
+msgstr "Свой механизм обновления"
+
+#: src/mainview/lib/copy.ts
+msgid "Held with a security fix waiting"
+msgstr "Отложено, хотя ждёт исправление безопасности"
+
+#: src/mainview/lib/copy.ts
+msgid "Run it yourself"
+msgstr "Запустите сами"
+
+#: src/mainview/lib/copy.ts
+msgid "This version only. A newer one is still offered."
+msgstr "Только эта версия. Более новая будет предложена."
+
+#: src/mainview/lib/copy.ts
+msgid "No updates until you release the hold."
+msgstr "Никаких обновлений, пока вы не снимете паузу."
+
+#: src/mainview/lib/copy.ts
+msgid "No updates for the days you pick, then they come again."
+msgstr "Никаких обновлений на выбранные дни, потом снова."
+
+#: src/mainview/lib/copy.ts
+msgid "Pause scrolling"
+msgstr "Остановить прокрутку"
+
+#: src/mainview/lib/copy.ts
+msgid "Resume scrolling"
+msgstr "Продолжить прокрутку"
+
+#: src/mainview/lib/copy.ts
+msgid "Put back"
+msgstr "Возвращено"
+
+#. 0: name
+#: src/mainview/lib/copy.ts
+msgid "Retry {0}"
+msgstr "Повторить {0}"
+
+#: src/mainview/lib/copy.ts
+msgid "Checked by size only, no checksum"
+msgstr "Проверено только по размеру, без контрольной суммы"
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep builds this app fresh each time, so it keeps no copy to go back to."
+msgstr "Upkeep каждый раз собирает это приложение заново, поэтому копии для возврата нет."
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep cannot keep a copy of an app that updates itself."
+msgstr "Upkeep не может хранить копию приложения, которое обновляется само."
+
+#: src/mainview/lib/copy.ts
+msgid "Waiting, downloaded"
+msgstr "Ожидает, скачано"
+
+#. 0: name; 1: index; 2: total
+#: src/mainview/lib/copy.ts
+msgid "{0}, {1} of {2}"
+msgstr "{0}, {1} из {2}"
+
+#: src/mainview/lib/copy.ts
+msgid "Install to"
+msgstr "Куда установить"
+
+#: src/mainview/lib/copy.ts
+msgid "Why?"
+msgstr "Почему?"
+
+#. 0: file; 1: folder
+#: src/mainview/lib/copy.ts
+msgid "Installs {0} to {1}."
+msgstr "Устанавливает {0} в {1}."
+
+#: src/mainview/lib/copy.ts
+msgid "This link no longer works"
+msgstr "Эта ссылка больше не работает"
+
+#: src/mainview/lib/copy.ts
+msgid "Sign-ins are paused"
+msgstr "Вход приостановлен"
+
+#: src/mainview/lib/copy.ts
+msgid "This browser was signed out"
+msgstr "Этот браузер вышел из системы"
+
+#: src/mainview/lib/copy.ts
+msgid "This address is not set up"
+msgstr "Этот адрес не настроен"
+
+#: src/mainview/lib/copy.ts
+msgid "Try now"
+msgstr "Попробовать сейчас"
+
+#: src/mainview/lib/copy.ts
+msgid "Open Upkeep on the PC, go to Settings, Browser access, and copy the new link."
+msgstr "Откройте Upkeep на ПК, перейдите в Настройки, Доступ из браузера, и скопируйте новую ссылку."
+
+#: src/mainview/lib/copy.ts
+msgid "A new sign-in link was made, or browser access was turned off. Open Upkeep on the PC, go to Settings, Browser access, and copy the new link."
+msgstr "Создана новая ссылка для входа, или доступ из браузера отключён. Откройте Upkeep на ПК, перейдите в Настройки, Доступ из браузера, и скопируйте новую ссылку."
+
+#: src/mainview/lib/copy.ts
+msgid "Caches and leftovers"
+msgstr "Кэши и остатки"
+
+#: src/mainview/lib/copy.ts
+msgid "Go back to before this run"
+msgstr "Вернуть состояние до этого запуска"
