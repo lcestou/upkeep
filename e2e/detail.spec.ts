@@ -75,7 +75,7 @@ test("a running app's settings are not swapped under it: the restore asks to clo
 test("a kind with no restore point says why in the pane", async ({ page }) => {
 	await load(page);
 	await page.getByTestId("open-wrangler").click();
-	await expect(page.getByTestId("no-restore")).toHaveText("It updates itself, and its table has no restore command.");
+	await expect(page.getByTestId("no-restore")).toHaveText("Upkeep cannot keep a copy of an app that updates itself.");
 	await page.getByTestId("group-fresh-toggle").click();
 	await page.getByTestId("open-claude-plugins").click();
 	await expect(page.getByTestId("no-restore")).toHaveText("Claude Code keeps no older plugin to go back to.");
@@ -93,7 +93,7 @@ test("release notes are rendered: headings, lists and code, no markdown marks", 
 test("the By hand row copies its command", async ({ page }) => {
 	await load(page);
 	await page.getByTestId("open-strata").click();
-	await expect(page.getByTestId("detail-strata")).toContainText("Run it yourself:");
+	await expect(page.getByTestId("detail-strata")).toContainText("Run it yourself");
 	await page.getByTestId("copy-strata").click();
 	await expect(page.getByTestId("copy-strata")).toHaveText("Copied");
 	// A second copy restarts the two seconds: the first copy's timer does not clear it early.
@@ -181,7 +181,9 @@ test("a source app without a restore point says it is built in a fresh clone", a
 	await load(page);
 	await page.getByTestId("group-fresh-toggle").click();
 	await page.getByTestId("open-tmux").click();
-	await expect(page.getByTestId("no-restore")).toHaveText("Built in a fresh clone, so there is no restore point.");
+	await expect(page.getByTestId("no-restore")).toHaveText(
+		"Upkeep builds this app fresh each time, so it keeps no copy to go back to.",
+	);
 });
 
 test("an app's pane says what else keeps it up to date, as the Add card did", async ({ page }) => {
@@ -192,4 +194,20 @@ test("an app's pane says what else keeps it up to date, as the Add card did", as
 	);
 	await page.getByTestId("open-fd").click();
 	await expect(page.getByTestId("detail-also")).toHaveCount(0);
+});
+
+test("the pane says the status once and tells the three ways to put an update off apart", async ({ page }) => {
+	await load(page);
+	await page.getByTestId("open-strata").click();
+	await expect(page.getByTestId("pane-status")).toHaveText("By hand");
+	await expect(page.getByTestId("pane-sub")).toHaveCount(0);
+	await expect(page.getByTestId("run-yourself-heading")).toHaveText("Run it yourself");
+	await page.getByTestId("open-fd").click();
+	await expect(page.getByTestId("pane-sub")).toHaveText("sharkdp/fd Binary");
+	const notNow = page.getByTestId("not-now-fd");
+	await expect(notNow.getByRole("heading")).toHaveText("Not now");
+	await expect(page.getByTestId("skip-hint")).toHaveText("This version only. A newer one is still offered.");
+	await expect(page.getByTestId("hold-hint")).toHaveText("No updates until you release the hold.");
+	await expect(page.getByTestId("pause-hint")).toHaveText("No updates for the days you pick, then they come again.");
+	await expect(page.getByTestId("hold-fd")).toHaveAccessibleDescription("No updates until you release the hold.");
 });

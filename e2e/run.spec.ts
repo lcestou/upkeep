@@ -27,6 +27,15 @@ test("a full run walks every stage to 3 updated, 1 failed and opens the pane on 
 	await expect(page.getByTestId("inspector")).toBeVisible();
 	await expect(page.getByTestId("detail-wrangler")).toBeVisible();
 	await expect(page.getByTestId("pane-detail")).toHaveText("Still at 4.157.0 after the update.");
+
+	// The pane's version pair stays neutral; only its status says Failed in the fail colour.
+	const colour = (sel: string) =>
+		page
+			.getByTestId("detail-wrangler")
+			.locator(sel)
+			.evaluate((el) => getComputedStyle(el).color);
+
+	expect(await colour(".latest")).not.toBe(await colour("[data-testid=pane-status]"));
 	// A failed version is not struck through (hard to read in red); the fail colour and "Failed" carry it.
 	await expect(page.getByTestId("row-wrangler").locator(".latest")).toHaveCSS("text-decoration-line", "none");
 	await expect(page.getByTestId("status-wrangler")).toHaveText("Failed");
