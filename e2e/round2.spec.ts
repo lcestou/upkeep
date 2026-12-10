@@ -127,6 +127,7 @@ test("a re-check keeps the Install count and says why it waits", async ({ page }
 
 	await expect(install).toBeDisabled();
 	await expect(install).toHaveAttribute("title", "Wait for the check to finish.");
+	await expect(page.getByTestId("footer-checking")).toHaveText("Wait for the check to finish.");
 });
 
 test("headings clear the sticky column header after an automatic scroll", async ({ page }) => {

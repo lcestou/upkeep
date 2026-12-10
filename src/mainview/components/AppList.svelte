@@ -474,10 +474,8 @@
 		--gap: 10px;
 		--pad-r: 16px;
 	}
-	/* On a wide window the ledger stops at 1280 px and sits in the middle, so versions stay near names. */
+	/* The ledger spans the list at every width, so its left inset matches the header's and the footer's. */
 	.ledger {
-		max-width: 1280px;
-		margin: 0 auto;
 		padding-bottom: 44px;
 	}
 	.heads {
@@ -499,6 +497,17 @@
 		letter-spacing: 0.02em;
 		color: var(--text-3);
 		white-space: nowrap;
+	}
+	/* Rows scrolled under the sticky header fade into it, as the bottom edge fades its cut row. */
+	.list:global([data-more-top]) .heads::after {
+		content: "";
+		position: absolute;
+		left: 0;
+		right: 0;
+		top: 100%;
+		height: 10px;
+		pointer-events: none;
+		background: linear-gradient(var(--ground), transparent);
 	}
 	.h-tick {
 		grid-column: tick;

@@ -52,23 +52,17 @@ const lines = new Set<HTMLElement>();
 const over = (node: HTMLElement) => node.scrollWidth > node.clientWidth + 0.5;
 
 /**
- * Fits many name lines in one go: all class removals, then all width reads, then all writes, twice. Fitting row by
+ * Fits many name lines in one go: all class removals, then all width reads, then all writes. Fitting row by
  * row instead read layout after each write, one forced layout per row. A line no longer in the page is skipped.
  */
 function fitLines(nodes: Iterable<HTMLElement>): void {
 	const shown = [...nodes].filter((node) => lines.has(node));
 
 	for (const node of shown) {
-		node.classList.remove("no-repo", "compact");
+		node.classList.remove("compact");
 	}
 
-	const wide = shown.filter(over);
-
-	for (const node of wide) {
-		node.classList.add("no-repo");
-	}
-
-	for (const node of wide.filter(over)) {
+	for (const node of shown.filter(over)) {
 		node.classList.add("compact");
 	}
 }
@@ -96,7 +90,7 @@ function lineOf(target: Node): HTMLElement | null {
 	return null;
 }
 
-/** A row's name line: hide the repo when the line overflows, then shrink chips to their glyphs. */
+/** A row's name line: shrink its chips to their glyphs when the line overflows, In use excepted. */
 export const fitLine: Attachment<HTMLElement> = (node) => {
 	sized ??= new ResizeObserver((entries) => fitLines(entries.map((e) => e.target).filter(isHtmlElement)));
 	worded ??= new MutationObserver((records) => {

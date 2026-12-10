@@ -229,13 +229,13 @@ No network fonts: both ship in the bundle (`src/mainview/main.ts`). Body text ge
 
 Sources: `App.svelte`, `HeaderBar.svelte`, `FooterBar.svelte`, `AppList.svelte`, `app.css`, `src/bun/window-size.ts`.
 
-The window opens at 980 by 720 and is designed down to 760 by 520, its minimum. The shell is a three-row grid: header 56 px, the view, footer 64 px. Header and footer content is capped at 1280 px and centred; the bar colours span the window. Spacing is a 4 px step, `--s1` to `--s6`.
+The window opens at 980 by 720 and is designed down to 760 by 520, its minimum. The shell is a three-row grid: header 56 px, the view, footer 64 px. Header, list and footer have no width cap: all three keep one left inset at every width, pane open or not. Spacing is a 4 px step, `--s1` to `--s6`.
 
 The header holds, left to right: the window buttons when Upkeep draws its own frame, the 20 px mark, the state sentence with its one-line note ("Checked 2 minutes ago · 3 more by hand"), then the Updates, History, Settings tabs and Check again. Padding is 20 px left and 16 px right, and the content clears the window buttons by 16 px (a 118 px clearance from the window edge). The sentence sits on the tabs' centre within 1 px in every state, idle, checking, running and summary (`e2e/round3.spec.ts`); a zero-width lead-in keeps the note line's baseline when no note shows, so the title never hops.
 
 The sentence gives way first; the tabs and Check again keep their size. Only the sentence's own text takes an ellipsis, and during a run only the app's name in it may be cut: "Installing " and ", 1 of 4" stay whole, and the full sentence is its title. Notes sit 6 px apart and never shrink: each fits whole or wraps out of sight, and the note line's whole text is its title. Below 860 px the by-hand count leaves first and Check again drops its word, keeping its icon and its accessible name. At 760 px the check time stays whole on the title's line.
 
-The footer holds the selection ("4 selected · 112 MB" with Select all and Select none) or, during a run, the run bar at left, and Show log plus the run controls at right, 24 px apart.
+The footer holds the selection ("4 selected · 112 MB" with Select all and Select none) or, during a run, the run bar at left, and Show log plus the run controls at right, 24 px apart. During a check "Wait for the check to finish." stands beside the disabled Install. An empty list shows no check time, no Check again and no Install: its own Scan this computer and Add app lead.
 
 ### The narrow layout
 
@@ -244,14 +244,14 @@ Sources: `app.css` and the `@media (max-width: 759px)` block at the end of each 
 - Type steps up one notch through the tokens: `--fs-11` to `--fs-19` become 13, 14, 15, 16, 17 and 20 px, so body text is 15 px. Fields are 16 px at least, or iOS zooms in on focus.
 - Every button, tab, select and tick is a 44 px target. A tick keeps its 20 px drawn box inside a clear 12 px border, with a negative margin so the target overlaps its neighbours instead of pushing them apart.
 - The header wraps to two rows: the mark, the state sentence with its note under it, and Check again; then the tabs at full width, sharing it equally.
-- A ledger row is a card: the tick in a 44 px column, the name and its chips on the first line, the versions and the status word on the second. Kind, size, restore point and the repo leave the row for the pane. The column head keeps Select all, the filter and Add app. System rows follow the same card, and a long version wraps instead of being cut.
+- A ledger row is a card: the tick in a 44 px column, the name and its chips on the first line, the versions and the status word on the second. Kind, size and restore point leave the row for the pane. The versions start at the name's left edge on every row, and a long status balances its lines instead of leaving one word alone. The column head keeps Select all, the filter and Add app. System rows follow the same card, and a long version wraps instead of being cut.
 - The footer wraps: the selection count or the run bar on top, then Show log with a full-width Install, Stop or Done. During a run Show log and When done share a row and Stop takes the next. Its bottom padding clears `env(safe-area-inset-bottom)`; the page sets `viewport-fit=cover`. Select all and none leave the footer; the head's tick does both.
 - History rows stack the name and versions over the result, the time at the right. Settings keeps a switch beside its words and puts a choice, a field or a segmented control under its label at full width. Cleanup puts its chips under the name and wraps a long path whole.
 - `e2e/phone.spec.ts` checks every view at 390 and 360 px in both engines: no sideways scroll, every target 44 px square, body text 14 px at least, the pane at full width, Install in view.
 
 ### The ledger
 
-The list is a size container named `list`, so the columns follow the list's own width, not the window's. The ledger is capped at 1280 px and centred. Column gap is 10 px, right padding 16 px. One definition in `.ledger-cols` drives rows, the row button and the column heads, so they cannot disagree:
+The list is a size container named `list`, so the columns follow the list's own width, not the window's. The ledger spans the list at every width. Column gap is 10 px, right padding 16 px. One definition in `.ledger-cols` drives rows, the row button and the column heads, so they cannot disagree:
 
 | List width     | Columns after the 32 px tick column                                                        |
 | -------------- | ------------------------------------------------------------------------------------------ |
@@ -260,7 +260,7 @@ The list is a size container named `list`, so the columns follow the list's own 
 | 640 to 899     | mark 20, name the rest, version 168, restore 96, status 212 (kind and size hidden)         |
 | under 640      | mark 20, name the rest, version 150, status 168 (restore hidden too)                       |
 
-The sticky column header is 34 px on the ground, with the filter field spanning mark to kind and Add app at the end of the status column. Group headings are 44 px (40 px for the first), 20 px from the left. Groups appear in this order when they have members: the current run, Ready to install, By hand, Needs a look, Held back, Checking, Restart to finish, Fresh (`GROUP_ORDER` in `lib/model.svelte.ts`), then System when its setting is on. Fresh and System start folded; the fold lasts for the session, and an active filter opens both. The column header and the title bar set `user-select: none`, so a double-click there selects nothing.
+The sticky column header is 34 px on the ground, with a 10 px fade under it once rows scroll beneath (the bottom edge has the same), with the filter field spanning mark to kind and Add app at the end of the status column. Group headings are 44 px (40 px for the first), 20 px from the left. Groups appear in this order when they have members: the current run, Ready to install, By hand, Needs a look, Held back, Checking, Restart to finish, Fresh (`GROUP_ORDER` in `lib/model.svelte.ts`), then System when its setting is on. Fresh and System start folded; the fold lasts for the session, and an active filter opens both. The column header and the title bar set `user-select: none`, so a double-click there selects nothing.
 
 ### The garden
 
@@ -338,26 +338,26 @@ The signature component, `AppRow.svelte`. A grid on the ledger columns, 44 px hi
 2. The tick column: a checkbox on ready rows, the queue place number in sun on queued rows, empty otherwise.
 3. One button covering every cell after the tick, so the whole row opens the pane.
 4. Mark: the state glyph, 16 px.
-5. Name: the tag name, then chips (In use, Root, Auto), then the repo in italic, on one 18 px line. When space runs out the repo goes first, then each chip shrinks to its glyph, then the name ellipsises. Nothing wraps.
-6. Kind, version pair, size, restore point, status. The restore point is a leaf tick and the version; an app that can keep one but has none yet reads "none yet" in 12 px `text-3`; a kind that cannot keep one stays blank (the pane says why).
+5. Name: the tag name, then chips (In use, Root, Auto, Security fix), on one 18 px line. The repo lives in the pane only, so every row's line reads the same. When space runs out each chip shrinks to its glyph, then the name ellipsises; In use keeps its words, since its dot means nothing alone. Nothing wraps.
+6. Kind, version pair, size, restore point, status. Kind is blank on a by-hand app under the By hand heading; a command kind reads "Own updater", so it never echoes the Auto chip. "checks itself when run" stays inside the Version column, two lines at most. The restore point is a leaf tick and the version; an app that can keep one but has none yet reads "none yet" in 12 px `text-3`; a kind that cannot keep one stays blank (the pane says why).
 
 Every row has the same set of cells in every state. A row with a reason sentence is 56 px and sets the reason under the name, inside the name column; Kind and Version stay in place and visible. The reason clamps to two lines. A ready row carries a reason when its last try failed (`lastTryFailed`: "Last try failed." and then the reason). A row being checked again keeps its last versions and its tick, disabled, until the answer arrives. Failed and rolled-back rows keep 44 px and one line. Fresh rows are 36 px on a transparent ground, band at 0.3 opacity, glyph and name in quieter tones, no size and no status word unless a restart is due. Rows outside the run during a run use the Dim Step Rule; queued and done rows in the run step back to band 0.4 and `text-3` captions.
 
 | State       | Band          | Glyph                                                              | Status cell                                                                        |
 | ----------- | ------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
 | checking    | `line`        | pulsing dot in `dot`                                               | "Checking", 440 weight, `text-3`; versions show a breathing skeleton               |
-| ready       | `sun`         | the mark (pixel sprout below 1.5 dppx)                             | "Ready" in sun                                                                     |
+| ready       | `sun`         | the mark (pixel sprout below 1.5 dppx)                             | empty to the eye; "Ready" for screen readers only (the heading says it)            |
 | queued      | `sun`         | hourglass                                                          | "Queued" in sun, or "Downloaded, waits its turn" once its file came down early; place number in the tick column |
 | working     | `water`       | three rising dashes, as the tray's working picture, never the leaf | the stem with "Downloading 12.1 of 30 MB", "Backing up", "Installing", "Verifying" |
 | done        | `leaf`        | leaf                                                               | the full stem, "Updated to 10.5.2" or "Restart Zen Browser to finish"              |
 | fresh       | `leaf` at 0.3 | leaf in `text-3`                                                   | empty, or "Restart Zen Browser to finish"                                          |
-| manual      | `bloom`       | hand                                                               | "Run" in `bloom`, then the command in mono, fitted to the cell                                    |
-| held        | `frost`       | pause                                                              | "Held" or "Skipping 1.24.1b"                                                       |
-| problem     | `rust`        | warning triangle                                                   | "Needs a look" in rust, reason sentence under the name                             |
+| manual      | `bloom`       | hand                                                               | "Run" in `bloom`, then the command in mono, fitted to the cell; without a command, "By hand" for screen readers only |
+| held        | `frost`       | pause                                                              | "Skipping 1.24.1b", "Paused until …", "Offered from …"; plain "Held" for screen readers only. With a security fix waiting, the reason line "Held with a security fix waiting" in rust and no chip |
+| problem     | `rust`        | warning triangle                                                   | "Needs a look" for screen readers only; the reason sentence under the name says it |
 | failed      | `fail`        | cross                                                              | "Failed" in fail, new version in fail (not struck: a struck red number is hard to read)                                           |
 | rolled_back | `fail`        | cross                                                              | "Rolled back to 3.29.9" in fail                                                    |
 
-A fresh app with a sign since its update (crashes, a failing unit or health address) sits in Needs a look and is drawn as a problem row: rust band, warning triangle, "Needs a look", with the sign in its chip. The header counts the whole group, and such an app keeps the list on screen instead of the all-fresh view.
+A fresh app with a sign since its update (crashes, a failing unit or health address) sits in Needs a look and is drawn as a problem row: rust band, warning triangle, with the sign ("Crashed since update") as its reason line under the name, never shrunk to a glyph. The header counts the whole group, and such an app keeps the list on screen instead of the all-fresh view.
 
 The version pair is a three-track grid (installed, 20 px arrow, latest) so every row shares one axis. With nothing installed the installed slot stays empty and the cell reads "→ 15.2.0"; screen readers hear "Not installed. 15.2.0 is the latest." instead. Otherwise they hear "to" between the two.
 
