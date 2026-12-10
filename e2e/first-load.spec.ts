@@ -102,4 +102,11 @@ test("Scan this computer on the empty list opens Add app with the scan already r
 	await page.getByTestId("empty-scan").click();
 	await expect(page.getByTestId("scan-tick-btop")).toBeChecked();
 	await expect(page.getByTestId("add-input")).toBeVisible();
+	// The pane holds the one Scan and the one yellow button; the empty list keeps only its sentence.
+	await expect(page.getByTestId("empty-scan")).toHaveCount(0);
+	await expect(page.getByTestId("empty-line")).toBeVisible();
+	await expect(page.getByTestId("scan-name-obsidian")).toHaveText("Obsidian");
+	await expect(page.getByTestId("scan-add")).toBeInViewport();
+	await page.getByTestId("inspector-close").click();
+	await expect(page.getByTestId("empty-scan")).toBeVisible();
 });

@@ -449,8 +449,11 @@
 		font-size: var(--fs-12);
 		color: var(--text-2);
 	}
+	/* At least 16 px from a long label, which ellipsises first. */
 	.psize {
+		flex: none;
 		margin-left: auto;
+		padding-left: var(--s4);
 		font-size: var(--fs-12);
 		color: var(--text-2);
 	}
@@ -566,6 +569,7 @@
 		gap: var(--s3);
 		margin-top: var(--s5);
 		padding: var(--s3) 0;
+		border-top: 1px solid var(--line-soft);
 		background: var(--ground);
 	}
 	.why {

@@ -15,6 +15,11 @@ test("find by repo and add: the row lands ticked in Ready to install and the pan
 	await expect(page.getByTestId("add-input")).toHaveAttribute("readonly", "");
 	const card = page.getByTestId("suggestion-ripgrep");
 	await expect(card).toBeVisible({ timeout: 5000 });
+	await expect(card.getByTestId("sug-lead")).toHaveText("Installs rg to ~/.local/bin.");
+	await expect(card.getByTestId("sug-why")).toBeHidden();
+	await expect(page.getByTestId("add-input")).toHaveJSProperty("scrollLeft", 0);
+	await card.getByTestId("sug-why-toggle").click();
+	await expect(card.getByTestId("sug-why")).toBeVisible();
 	await expect(card.getByTestId("sug-why")).toContainText("It installs rg.");
 	await expect(card.getByTestId("sug-why")).toContainText("comes from the system's packages");
 	await expect(card.getByTestId("sug-dest")).toHaveValue("~/.local/bin/rg");

@@ -1,4 +1,5 @@
 // The fixture's half of Add app: canned suggestions shaped like the engine's discover.ts answers.
+import { MESSAGES } from "../../shared/messages";
 import type { AppSpec, Suggestion } from "../../shared/types";
 
 const SYSTEM_RG =
@@ -153,7 +154,7 @@ function glow(): Suggestion {
 		alternatives: [],
 		source: "catalogue",
 		confidence: "sure",
-		why: "From Upkeep's catalogue of tested apps.",
+		why: MESSAGES.catalogueWhy(),
 	};
 }
 
@@ -190,7 +191,7 @@ export function suggestFor(input: string, asset: string | undefined, has: (key: 
 	}
 
 	if (text === "example/mac-only") {
-		return { suggestions: [], problem: "No asset of example/mac-only's latest release runs on this machine." };
+		return { suggestions: [], problem: MESSAGES.noAssetForMachine("example/mac-only") };
 	}
 
 	if (/^burntsushi\/ripgrep/i.test(text)) {
@@ -255,7 +256,7 @@ export function suggestFor(input: string, asset: string | undefined, has: (key: 
 					alternatives: [],
 					source: "catalogue",
 					confidence: "sure",
-					why: "From Upkeep's catalogue of tested apps.",
+					why: MESSAGES.catalogueWhy(),
 				} satisfies Suggestion,
 			],
 		};

@@ -2,7 +2,7 @@
 	import { say } from "../lib/engine-say";
 	import Glyph from "./Glyph.svelte";
 	import type { AppSpec, Suggestion } from "../../shared/types";
-	import { ADD, KIND_LABEL, TEXT, aboutManifest } from "../lib/copy";
+	import { ADD, KIND_LABEL, TEXT, aboutManifest, installsTo } from "../lib/copy";
 
 	let {
 		suggestion,
@@ -36,6 +36,16 @@
 
 	// A table with commands of its own (a self-updating tool, a source build) says what it will run before it is added.
 	const runs = $derived(s.spec.update?.join(" ") ?? s.spec.build?.join(" && ") ?? null);
+
+	/**
+	 * The card's lead line, from the install path as it stands in the field: "Installs rg to ~/.local/bin." Null when
+	 * the path has no folder part (a package kind with no dest), and the engine's account then shows on its own.
+	 */
+	const lead = $derived.by(() => {
+		const cut = dest.trim().lastIndexOf("/");
+
+		return cut > 0 ? installsTo(dest.trim().slice(cut + 1), dest.trim().slice(0, cut)) : null;
+	});
 
 	/** Hands the engine the spec with the owner's edits; an emptied name or dest falls back to the suggested one. */
 	function add() {
@@ -76,7 +86,7 @@
 			{/if}
 		</div>
 	{/if}
-	<label class="fact">
+	<label class="fact stacked">
 		<span class="dt">{ADD.installedAt}</span>
 		<input class="mono value input" type="text" bind:value={dest} data-testid="sug-dest" disabled={busy} />
 	</label>
@@ -88,12 +98,23 @@
 		<span class="latest">{s.latest ?? ""}</span>
 	</div>
 
-	{#if s.why}
+	{#snippet why()}
 		<p class="why" data-testid="sug-why">
 			{#if guess}<svg class="q" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"
 					><path d="M5.75 6a2.25 2.25 0 1 1 3.4 1.95c-.7.4-1.15.9-1.15 1.7v.35M8 12.25v.01" /></svg
 				>{/if}{say(s.why)}
 		</p>
+	{/snippet}
+	<!-- One plain line first; the engine's full account (paths, PATH order) waits behind Why?. A guess opens it: the
+	     name search is the thing to check. -->
+	{#if lead}<p class="lead" data-testid="sug-lead">{lead}</p>{/if}
+	{#if s.why && lead}
+		<details class="more" open={guess}>
+			<summary data-testid="sug-why-toggle">{ADD.whyMore}</summary>
+			{@render why()}
+		</details>
+	{:else if s.why}
+		{@render why()}
 	{/if}
 
 	{#each s.also ?? [] as line, i (i)}
@@ -175,7 +196,7 @@
 		gap: var(--s1);
 	}
 	.stacked select,
-	.stacked .value {
+	.stacked span.value {
 		font-size: 0.65625rem;
 		font-stretch: 75%;
 		letter-spacing: -0.02em;
@@ -234,6 +255,24 @@
 	.runs code {
 		font-family: var(--mono);
 		color: var(--text);
+	}
+	.lead {
+		margin: 0;
+		font-size: var(--fs-13);
+		color: var(--text);
+		overflow-wrap: anywhere;
+	}
+	.more summary {
+		width: fit-content;
+		font-size: var(--fs-12);
+		color: var(--text-2);
+		cursor: pointer;
+	}
+	.more summary:hover {
+		color: var(--text);
+	}
+	.more .why {
+		margin-top: var(--s1);
 	}
 	.why {
 		margin: 0;

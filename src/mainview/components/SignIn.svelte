@@ -19,6 +19,17 @@ import type { SigninReason } from '../lib/signin';
 
 	const lockup = LOCKUP_SVG.replace("<svg ", '<svg aria-hidden="true" focusable="false" ');
 
+	const title = $derived(
+		{
+			"no-link": SIGNIN.title,
+			"wrong-link": SIGNIN.wrongLinkTitle,
+			wait: SIGNIN.waitTitle,
+			"signed-out": SIGNIN.signedOutTitle,
+			"unknown-address": SIGNIN.unknownAddressTitle,
+			lost: SIGNIN.lostTitle,
+		}[reason],
+	);
+
 	const text = $derived(
 		{
 			"no-link": SIGNIN.noLink,
@@ -59,9 +70,13 @@ import type { SigninReason } from '../lib/signin';
 	<!-- The horizontal lockup for the dark ground carries the mark and the word. Trusted constant markup. -->
 	<span class="lockup" role="img" aria-label={WIN.word}>{@html lockup}</span>
 	<h1 data-testid="signin-title" tabindex="-1" aria-describedby="signin-text" {@attach takeFocus}>
-		{reason === "lost" ? SIGNIN.lostTitle : SIGNIN.title}
+		{title}
 	</h1>
 	<p id="signin-text" data-testid="signin-{reason}">{text}</p>
+	<!-- The only page with something to do here: the others need the PC. -->
+	{#if reason === "lost"}<div>
+			<button type="button" class="btn primary" data-testid="signin-try" onclick={() => location.reload()}>{SIGNIN.tryNow}</button>
+		</div>{/if}
 </main>
 
 <style>

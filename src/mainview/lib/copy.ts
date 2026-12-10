@@ -1008,7 +1008,11 @@ export const ADD = {
 		return "Asset";
 	},
 	get installedAt() {
-		return "Installed at";
+		return "Install to";
+	},
+	/** The disclosure over the engine's full account of how a found app was matched. */
+	get whyMore() {
+		return "Why?";
 	},
 	get notInstalled() {
 		return "Not installed";
@@ -1056,6 +1060,9 @@ export const addedMany = (n: number) => plural(n, ["Added # app.", "Added # apps
 
 /** Heading over scan results. */
 export const foundApps = (n: number) => plural(n, ["Found # app not in the list", "Found # apps not in the list"]);
+
+/** A found app's one-line summary: the file it installs and the folder it goes in. */
+export const installsTo = (file: string, folder: string) => `Installs ${file} to ${folder}.`;
 
 /** Button text for adding the ticked scan results. */
 export const addApps = (n: number) => plural(n, ["Add # app", "Add # apps"]);
@@ -1310,17 +1317,33 @@ export const SIGNIN = {
 	get lostTitle() {
 		return "Upkeep is not answering";
 	},
+	get wrongLinkTitle() {
+		return "This link no longer works";
+	},
+	get waitTitle() {
+		return "Sign-ins are paused";
+	},
+	get signedOutTitle() {
+		return "This browser was signed out";
+	},
+	get unknownAddressTitle() {
+		return "This address is not set up";
+	},
+	/** The lost page's one action: ask Upkeep now instead of waiting for the next try. */
+	get tryNow() {
+		return "Try now";
+	},
 	get noLink() {
 		return "Open the sign-in link from Upkeep's Settings, under Browser access, on the PC where Upkeep runs. The link signs this browser in.";
 	},
 	get wrongLink() {
-		return "This link is not the current one. Someone pressed New link, or browser access was turned off and on again. Copy the link Settings shows now.";
+		return "Open Upkeep on the PC, go to Settings, Browser access, and copy the new link.";
 	},
 	get wait() {
 		return "Too many wrong links in a row. Upkeep takes no sign-ins for 10 minutes. Browsers already signed in keep working.";
 	},
 	get signedOut() {
-		return "This browser was signed out: a new sign-in link was made, or browser access was turned off. Open the current link from Upkeep's Settings.";
+		return "A new sign-in link was made, or browser access was turned off. Open Upkeep on the PC, go to Settings, Browser access, and copy the new link.";
 	},
 	get unknownAddress() {
 		return "Upkeep does not accept sign-ins at this address. Use the link from Settings, or add this address in Settings, Browser access, Address through a proxy.";
@@ -1804,7 +1827,7 @@ export const CLEAN = {
 	},
 	group: {
 		get safe() {
-			return "Safe to clear";
+			return "Caches and leftovers";
 		},
 		get choice() {
 			return "Your call";

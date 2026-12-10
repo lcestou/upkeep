@@ -146,7 +146,7 @@ const SEEDS: Array<Seed> = [
 		installed: null,
 		latest: "1.0.2",
 		status: "problem",
-		detail: "Could not read the version from the AppImage's metainfo.",
+		detail: MESSAGES.versionProbeFailedWithDetail(MESSAGES.metaNoVersion("usr/share/metainfo/lrcget.metainfo.xml")),
 		dest: "~/.local/bin/lrcget",
 	},
 	{
@@ -724,7 +724,7 @@ const BUILT_ENDS = {
 
 /** The rows whose scripted end keeps the in-flight marker, as a put-back that failed does; Install waits on them. */
 const KEPT_MARKER = new Set(["btop"]);
-const REASON_UNRECOVERED = "An update was interrupted and could not be put back. Restore it from its row first.";
+const REASON_UNRECOVERED = MESSAGES.reasonUnrecovered();
 
 /** The scripted end for a built row's key, or undefined for a row whose run succeeds. */
 const builtEnd = (key: string): BuiltEnd | undefined => Object.entries(BUILT_ENDS).find(([k]) => k === key)?.[1];
@@ -782,7 +782,7 @@ function seedsFor(variant: FixtureVariant): Array<AppState> {
 				return {
 					...a,
 					status: "problem",
-					detail: "BorgBackup will not start (~/.local/bin/borg).",
+					detail: MESSAGES.willNotStart("BorgBackup", "~/.local/bin/borg"),
 				};
 			}
 
@@ -790,7 +790,7 @@ function seedsFor(variant: FixtureVariant): Array<AppState> {
 				return {
 					...a,
 					status: "problem",
-					detail: "Could not look: GitHub API rate limit exceeded. Try again after 10:12.",
+					detail: MESSAGES.rateLimitSearch(),
 				};
 			}
 
@@ -1689,13 +1689,13 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 	/** The engine's addToRun: ready apps go after the apps waiting. */
 	function joinRun(order: Array<string>, keys: Array<string>, now: boolean): Requests["install"]["response"] {
 		if (run.stopping) {
-			return { started: false, reason: "The run stops after the current app, so nothing more can join it." };
+			return { started: false, reason: MESSAGES.reasonStopping() };
 		}
 
 		const add = keys.filter((k) => !order.includes(k) && takesRow(get(k), now));
 
 		if (add.length === 0) {
-			return { started: false, reason: "Nothing to install." };
+			return { started: false, reason: MESSAGES.reasonNothing() };
 		}
 
 		order.push(...add);
@@ -1871,7 +1871,7 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 		},
 		install: ({ keys, now = false }) => {
 			if (run.phase === "checking") {
-				return { started: false, reason: "A check is running." };
+				return { started: false, reason: MESSAGES.reasonChecking() };
 			}
 
 			// A System install holds the run lock, as in the engine.
@@ -1880,7 +1880,7 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 			}
 
 			if (run.phase === "installing") {
-				return running ? joinRun(running, keys, now) : { started: false, reason: "A run is already in progress." };
+				return running ? joinRun(running, keys, now) : { started: false, reason: MESSAGES.reasonBusy() };
 			}
 
 			if (kept) {
@@ -1894,7 +1894,7 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 			});
 
 			if (ok.length === 0) {
-				return { started: false, reason: "Nothing to install." };
+				return { started: false, reason: MESSAGES.reasonNothing() };
 			}
 
 			// A retry from the summary keeps the first pass: done rows stay done and their results stay counted.
@@ -1980,7 +1980,7 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 			const app = get(key);
 
 			if (!app || run.phase === "installing") {
-				return { ok: false, detail: "A run is in progress." };
+				return { ok: false, detail: MESSAGES.reasonBusy() };
 			}
 
 			put({ ...app, restartToApply: false });
@@ -1992,7 +1992,7 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 			const app = get(key);
 
 			if (!app || run.phase === "installing") {
-				return { ok: false, detail: "Restore is not possible during a run." };
+				return { ok: false, detail: MESSAGES.reasonBusy() };
 			}
 
 			// The kept marker is put back by restoring its own app; every other restore waits, as Install does.
@@ -2543,11 +2543,11 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 		},
 		removeApp: ({ key }) => {
 			if (run.phase === "installing") {
-				return { ok: false, detail: "Wait for the run to finish." };
+				return { ok: false, detail: MESSAGES.reasonBusy() };
 			}
 
 			if (!get(key)) {
-				return { ok: false, detail: `No app ${key} in the list.` };
+				return { ok: false, detail: MESSAGES.noAppInList(key) };
 			}
 
 			apps = apps.filter((a) => a.key !== key);

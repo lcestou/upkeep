@@ -8,22 +8,22 @@ const PAGES: Array<[string, string, string]> = [
 	],
 	[
 		"wrong-link",
-		"Sign in to Upkeep",
-		"This link is not the current one. Someone pressed New link, or browser access was turned off and on again. Copy the link Settings shows now.",
+		"This link no longer works",
+		"Open Upkeep on the PC, go to Settings, Browser access, and copy the new link.",
 	],
 	[
 		"wait",
-		"Sign in to Upkeep",
+		"Sign-ins are paused",
 		"Too many wrong links in a row. Upkeep takes no sign-ins for 10 minutes. Browsers already signed in keep working.",
 	],
 	[
 		"signed-out",
-		"Sign in to Upkeep",
-		"This browser was signed out: a new sign-in link was made, or browser access was turned off. Open the current link from Upkeep's Settings.",
+		"This browser was signed out",
+		"A new sign-in link was made, or browser access was turned off. Open Upkeep on the PC, go to Settings, Browser access, and copy the new link.",
 	],
 	[
 		"unknown-address",
-		"Sign in to Upkeep",
+		"This address is not set up",
 		"Upkeep does not accept sign-ins at this address. Use the link from Settings, or add this address in Settings, Browser access, Address through a proxy.",
 	],
 	[
@@ -51,4 +51,13 @@ test("the sign-in page takes focus on its heading, which carries the page's sent
 	await expect(title).toHaveAccessibleDescription(
 		"Upkeep may have quit or restarted, or the PC may be asleep. This page tries again every few seconds and opens Upkeep when it answers.",
 	);
+});
+
+test("only the not-answering page offers an action, Try now, which asks Upkeep again", async ({ page }) => {
+	await page.goto("/?signin=wrong-link");
+	await expect(page.getByTestId("signin-try")).toHaveCount(0);
+	await page.goto("/?signin=lost");
+	await expect(page.getByTestId("signin-try")).toHaveText("Try now");
+	await Promise.all([page.waitForEvent("load"), page.getByTestId("signin-try").click()]);
+	await expect(page.getByTestId("signin-title")).toHaveText("Upkeep is not answering");
 });
