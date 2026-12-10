@@ -223,9 +223,9 @@ export const TEXT = {
 	get sizeUnknown() {
 		return "Download size not known";
 	},
-	/** The reason line of a held row whose waiting update fixes a security hole. */
+	/** The Status of a held row whose waiting update fixes a security hole. */
 	get heldSecurity() {
-		return "Held with a security fix waiting";
+		return "Security fix waiting";
 	},
 	get versionless() {
 		// @wc-include
@@ -1863,7 +1863,10 @@ export const CHECK_EVERY = [
 			return "Only when I ask";
 		},
 	},
-] as const satisfies ReadonlyArray<{ v: Settings["checkEvery"]; label: string }>;
+] as const satisfies ReadonlyArray<{
+	v: Settings["checkEvery"];
+	label: string;
+}>;
 
 /** The waits Settings offers before a new release is offered, in days. */
 export const WAIT_DAYS = [

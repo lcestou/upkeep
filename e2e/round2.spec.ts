@@ -79,7 +79,9 @@ test("a stopped run leaves the rest ticked and unlocked, with Install as the pri
 	await load(page, "fixture&speed=1");
 	await page.getByTestId("install").click();
 	await page.getByTestId("stop").click();
-	await expect(sentence(page)).toHaveText("1 updated, 3 not started", { timeout: 10_000 });
+	await expect(sentence(page)).toHaveText("1 updated, 3 not started", {
+		timeout: 10_000,
+	});
 	await expect(page.getByTestId("tick-fd")).toBeEnabled();
 	await expect(page.getByTestId("tick-fd")).toBeChecked();
 	await expect(page.getByTestId("install")).toHaveClass(/primary/);
@@ -102,7 +104,9 @@ test("Select all, Select none and the header tick act on what the filter shows",
 test("a failed row keeps its height, and Retry does not shift the list", async ({ page }) => {
 	await load(page, "fixture&speed=4");
 	await page.getByTestId("install").click();
-	await expect(sentence(page)).toHaveText("3 updated, 1 failed", { timeout: 20_000 });
+	await expect(sentence(page)).toHaveText("3 updated, 1 failed", {
+		timeout: 20_000,
+	});
 	expect((await page.getByTestId("row-wrangler").boundingBox())?.height).toBe(44);
 	const first = page.locator(".row").first();
 	const before = await first.boundingBox();
@@ -267,16 +271,17 @@ test("the subline's dot has the same gap on both sides", async ({ page }) => {
 	const gaps = await page.evaluate(() => {
 		const box = (id: string) => document.querySelector(`[data-testid="${id}"]`)?.getBoundingClientRect();
 		const range = document.createRange();
-		const checked = document.querySelector('[data-testid="checked"]');
+		const byHand = document.querySelector('[data-testid="by-hand-line"]');
 
-		if (!checked) {
+		if (!byHand) {
 			return null;
 		}
 
-		range.selectNodeContents(checked);
+		// The by-hand count leads, then the dot, then when it was checked.
+		range.selectNodeContents(byHand);
 		const a = range.getBoundingClientRect();
 		const sep = box("subline-sep");
-		const next = box("by-hand-line");
+		const next = box("checked");
 
 		return sep && next ? [sep.left - a.right, next.left - sep.right] : null;
 	});

@@ -17,7 +17,9 @@
 	let { model }: { model: Model } = $props();
 
 	/** One drawn line of the list: a group's header, or an app's row (`key` set). */
-	type Item = { id: string; group: GroupId; key?: string };
+	// `action` is a group's own control line under its heading (Restart all): its own item, so the heading above it
+	// stays one height and sticks alone.
+	type Item = { id: string; group: GroupId; key?: string; action?: true };
 
 	// Fresh starts folded; the choice lasts for the session. A filter opens it while it is active.
 	const FRESH_KEY = "upkeep.freshOpen";
@@ -75,6 +77,10 @@
 
 		for (const group of model.groups) {
 			out.push({ id: `g:${group.id}`, group: group.id });
+
+			if (group.id === "restart") {
+				out.push({ id: `a:${group.id}`, group: group.id, action: true });
+			}
 
 			if (group.id === "fresh" && !freshShown) {
 				continue;
@@ -422,8 +428,10 @@
 			{#each items as item (item.id)}
 				{@const app = item.key ? appByKey.get(item.key) : undefined}
 				{@const group = groupById.get(item.group)}
-				<div class="item" class:head={!item.key} animate:flip={{ duration: ms(320) }}>
-					{#if app}
+				<div class="item" class:head={!item.key && !item.action} class:action={item.action} animate:flip={{ duration: ms(320) }}>
+					{#if item.action && group}
+						<RestartAll apps={group.apps} {model} />
+					{:else if app}
 						<AppRow {app} {model} tabbable={app.key === tabKey} />
 					{:else if group}
 						<div class="ghead" class:first={group.id === model.groups[0]?.id}>
@@ -448,7 +456,6 @@
 								<span class="count mono" data-testid="count-{group.id}">{group.apps.length}</span>
 							{/if}
 						</div>
-						{#if group.id === "restart"}<RestartAll apps={group.apps} {model} />{/if}
 					{/if}
 				</div>
 			{/each}
@@ -486,7 +493,8 @@
 		overscroll-behavior: contain;
 		/* No scroll snap: it pulled a row the keyboard had just brought into view back under the edge.
 		   The bottom cover keeps the last visible row whole or absent instead. */
-		scroll-padding-top: 34px;
+		/* The column header and a group heading stuck under it. */
+		scroll-padding-top: 78px;
 		--gap: 10px;
 		--pad-r: 16px;
 	}
@@ -536,11 +544,18 @@
 		justify-self: end;
 		cursor: pointer;
 	}
-	/* During a run or a check the box is off: dimmed past the row ticks' 0.55, so it never reads as live. */
+	/* During a run or a check, or with nothing to tick, the box is off: filled and edged in the shell's raised tone, as
+	   the footer's disabled Install, so it never reads as live. */
 	.h-tick:has(input:disabled) {
 		cursor: default;
 	}
-	.h-tick input:disabled {
+	.h-tick input:disabled:not(:checked, :indeterminate) {
+		opacity: 1;
+		background-color: var(--shell-hi);
+		border-color: var(--shell-hi);
+		box-shadow: none;
+	}
+	.h-tick input:disabled:is(:checked, :indeterminate) {
 		opacity: 0.3;
 	}
 	.filter {
@@ -619,6 +634,13 @@
 			display: none;
 		}
 	}
+	/* A group's heading stays under the column header while its rows scroll, so a row always shows its group; the next
+	   heading slides over it (opaque, later in the page). */
+	.item.head {
+		position: sticky;
+		top: 34px;
+		z-index: 1;
+	}
 	.ghead {
 		display: flex;
 		align-items: baseline;
@@ -672,7 +694,8 @@
 	.chev.open {
 		transform: rotate(90deg);
 	}
-	.item.head + .item :global(.row) {
+	.item.head + .item :global(.row),
+	.item.action + .item :global(.row) {
 		box-shadow:
 			inset 0 1px 0 var(--line-soft),
 			inset 0 -1px 0 var(--line-soft);
@@ -770,7 +793,14 @@
 	   row is a card that labels itself. A window dragged under 760 px gets it too (app.css). */
 	@media (max-width: 759px) {
 		.list {
-			scroll-padding-top: 60px;
+			scroll-padding-top: 120px;
+		}
+		.item.head {
+			top: 60px;
+		}
+		/* The phone's box draws its 44 px target as a clear border: only the 20 px square inside takes the fill. */
+		.h-tick input:disabled:not(:checked, :indeterminate) {
+			border-color: transparent;
 		}
 		.heads {
 			display: flex;
