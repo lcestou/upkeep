@@ -97,7 +97,7 @@
 					{#if run.rows.some((r) => r.retry)}<span class="tag" data-testid="history-retry">{RUN_TEXT.retry}</span>{/if}</h2>
 					{#if changedApp(run.rows)}<button
 							type="button"
-							class="btn small quiet go-back"
+							class="btn small go-back"
 							aria-expanded={planFor === run.id}
 							data-testid="history-go-back"
 							onclick={() => (planFor = planFor === run.id ? null : run.id)}>{GO_BACK.open}</button
@@ -269,15 +269,14 @@
 		text-decoration-color: var(--fail);
 		color: var(--text-3);
 	}
-	/* Go back is a quiet link-style action in every run header: findable, never louder than the runs it is about. */
+	/* Go back is a small outlined button in every run header, quiet in text-2 like Restore: a rollback, so it reads as
+	   an action and opens its plan before anything happens, never louder than the runs it is about. */
 	.go-back {
-		text-decoration: underline;
-		text-decoration-color: var(--text-3);
-		text-underline-offset: 3px;
+		color: var(--text-2);
 	}
 	.go-back:hover:not(:disabled),
 	.go-back[aria-expanded="true"] {
-		text-decoration-color: currentColor;
+		color: var(--text);
 	}
 	.detail {
 		font-size: var(--fs-12);

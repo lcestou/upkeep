@@ -432,13 +432,9 @@ test("History lists past runs under the live run's line", async ({ page }) => {
 test("a retry run's History sentence starts with Retry:", async ({ page }) => {
 	await load(page, "fixture&speed=4");
 	await page.getByTestId("install").click();
-	await expect(sentence(page)).toHaveText("3 updated, 1 failed", {
-		timeout: 20_000,
-	});
-	await page.getByTestId("retry").click();
-	await expect(sentence(page)).toHaveText(/^4 updated|^3 updated, 1 failed/, {
-		timeout: 20_000,
-	});
+	await expect(sentence(page)).toHaveText("3 updated, 1 failed", { timeout: 20_000 });
+	await page.getByTestId("retry-one").click();
+	await expect(sentence(page)).toHaveText(/^4 updated|^3 updated, 1 failed/, { timeout: 20_000 });
 	await expect(sentence(page)).not.toHaveText(/^Retrying/, { timeout: 20_000 });
 	await page.getByTestId("tab-history").click();
 	const counts = page.getByTestId("history-counts");

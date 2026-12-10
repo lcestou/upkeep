@@ -46,19 +46,19 @@ test("a full run walks every stage to 3 updated, 1 failed and opens the pane on 
 	await expect(page.getByTestId("status-wrangler")).toHaveText("Failed");
 });
 
-test("one failure has one Retry, in the footer; it reruns only the failed app and keeps the first pass", async ({
+test("one failure has one Retry, in its pane; it reruns only the failed app and keeps the first pass", async ({
 	page,
 }) => {
 	await load(page, "fixture&speed=4");
 	await page.getByTestId("install").click();
 	await expect(sentence(page)).toHaveText("3 updated, 1 failed", { timeout: 20_000 });
-	// The pane gives the plain next step and the log; the footer's Retry, with the name in tag caps, is the one retry.
-	await expect(page.getByTestId("retry-one")).toHaveCount(0);
+	// The pane gives the plain next step, Retry beside See the log; the footer drops its own while this pane is open.
 	await expect(page.getByTestId("fail-next")).toHaveText(
-		"Retry once. If it fails again, copy the log and ask for help.",
+		"Retry once. If it fails again, copy the log and report a bug.",
 	);
-	await expect(page.getByTestId("retry").locator(".tag-name")).toHaveText("wrangler");
-	await page.getByTestId("retry").click();
+	await expect(page.getByTestId("fail-report")).toHaveText("report a bug");
+	await expect(page.getByTestId("retry")).toHaveCount(0);
+	await page.getByTestId("retry-one").click();
 	await expect(sentence(page)).toHaveText("Retrying wrangler, 1 of 1");
 	await expect(page.getByTestId("status-fd")).toHaveCount(0);
 	await expectFocusKept(page);
@@ -67,12 +67,14 @@ test("one failure has one Retry, in the footer; it reruns only the failed app an
 	await expect(page.getByTestId("count-run")).toHaveText("4");
 });
 
-test("footer Retry names the one failed app, reruns only the failed app, Done returns to the list", async ({
+test("with the pane closed the footer Retry counts the failures, reruns only them, Done returns to the list", async ({
 	page,
 }) => {
 	await load(page, "fixture&speed=4");
 	await page.getByTestId("install").click();
-	await expect(page.getByTestId("retry")).toHaveText("Retry wrangler", { timeout: 20_000 });
+	await expect(page.getByTestId("retry-one")).toBeVisible({ timeout: 20_000 });
+	await page.getByTestId("inspector-close").click();
+	await expect(page.getByTestId("retry")).toHaveText("Retry 1 failed");
 	await page.getByTestId("retry").click();
 	await expect(sentence(page)).toHaveText("4 updated", { timeout: 10_000 });
 	await page.getByTestId("done").click();
@@ -80,6 +82,26 @@ test("footer Retry names the one failed app, reruns only the failed app, Done re
 	await expect(sentence(page)).toHaveText("3 need a look");
 	await expect(page.getByTestId("group-run")).toHaveCount(0);
 	await expectFocusKept(page);
+});
+
+test("a finished run offers Restart for the updated app still running its old copy, asking first", async ({ page }) => {
+	await load(page, "fixture&speed=4");
+	await page.getByTestId("install").click();
+	const restart = page.getByTestId("restart-run");
+	await expect(restart).toHaveText("Restart Zen Browser", { timeout: 20_000 });
+	// Waiting on the person, so not in success green.
+	const caption = page.getByTestId("stem-zen").locator(".caption");
+	await expect(caption).toHaveText("Restart to finish");
+	expect(await caption.evaluate((el) => getComputedStyle(el).color)).not.toBe(
+		await page
+			.getByTestId("stem-fd")
+			.locator(".caption")
+			.evaluate((el) => getComputedStyle(el).color),
+	);
+	await restart.click();
+	await expect(page.getByTestId("restart-all-ask")).toBeVisible();
+	await page.getByTestId("restart-all-cancel").click();
+	await expect(restart).toBeVisible();
 });
 
 test("a clean run does not open the pane", async ({ page }) => {

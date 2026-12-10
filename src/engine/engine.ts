@@ -1735,7 +1735,7 @@ export function createEngine(deps: EngineDeps): Engine {
 		}
 
 		a.downloaded = true;
-		say(key, "Downloaded ahead of its turn");
+		say(key, "Downloaded ahead of its turn.");
 		emitApp(a);
 	}
 

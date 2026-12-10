@@ -111,7 +111,7 @@ test("a failed row keeps its height, and Retry does not shift the list", async (
 	const first = page.locator(".row").first();
 	const before = await first.boundingBox();
 	const scroll = await page.getByTestId("app-list").evaluate((el) => el.scrollTop);
-	await page.getByTestId("retry").click();
+	await page.getByTestId("retry-one").click();
 	await expect(sentence(page)).toHaveText(/^Retrying wrangler/);
 	expect((await first.boundingBox())?.y).toBe(before?.y);
 	expect(await page.getByTestId("app-list").evaluate((el) => el.scrollTop)).toBe(scroll);

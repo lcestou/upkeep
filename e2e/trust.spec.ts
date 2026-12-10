@@ -57,7 +57,9 @@ test("an app updated from a release that lists only a size says so in its pane",
 	await load(page, "fixture=problems", { wait: "sentence" });
 	await page.getByTestId("group-fresh-toggle").click();
 	await page.getByTestId("open-bat").click();
-	await expect(page.getByTestId("detail-bat").getByTestId("pane-checked")).toHaveText("Download checked: size only.");
+	await expect(page.getByTestId("detail-bat").getByTestId("pane-checked")).toHaveText(
+		"Download not verified: no checksum published. Its size matches.",
+	);
 });
 
 test("History says how each download was checked, under its row", async ({ page }) => {
@@ -73,7 +75,7 @@ test("History says how each download was checked, under its row", async ({ page 
 		"SHA-256 matches the forge",
 		"Matches the checksum file",
 		"Download not checked",
-		"Checked by size only, no checksum",
+		"Download not verified: no checksum published",
 	]) {
 		await expect(lines.filter({ hasText: new RegExp(`^${text}$`) })).toHaveCount(1);
 	}

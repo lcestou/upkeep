@@ -7,7 +7,6 @@
 <button
 	type="button"
 	class="btn small quiet log-toggle"
-	class:on={open}
 	aria-expanded={open}
 	aria-controls="log-drawer"
 	data-testid="log-toggle"
@@ -26,8 +25,11 @@
 		stroke-width: 1.5;
 		stroke-linecap: round;
 	}
+	/* Start-aligned in its cell: the button's own centring would float the shorter word away from the icon. */
 	.words {
 		display: inline-grid;
+		justify-items: start;
+		text-align: start;
 	}
 	.words > span,
 	.words::after {
@@ -36,9 +38,5 @@
 	.words::after {
 		content: attr(data-other);
 		visibility: hidden;
-	}
-	.on {
-		color: var(--text);
-		background: oklch(0.955 0.012 110 / 0.08);
 	}
 </style>
