@@ -58,7 +58,7 @@ export function fixtureCleanupItems(devCaches: boolean): Array<CleanupItem> {
 				note: "newer-copy",
 			},
 		]),
-		item("apt-cache", "safe", [{ id: "all", label: "/var/cache/apt/archives", bytes: 574 * MB, ticked: true }], {
+		item("apt-cache", "safe", [{ id: "all", label: "/var/cache/apt/archives", bytes: 574 * MB, ticked: false }], {
 			root: true,
 			undo: "redownload",
 		}),

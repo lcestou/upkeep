@@ -106,6 +106,9 @@ test("items read their size, what they are and their badges; a show-only row has
 
 test("the review sheet names the total before anything runs", async ({ page }) => {
 	await openCleanup(page);
+	// A safe item that needs administrator starts unticked: the person chooses to give it root.
+	await expect(page.getByTestId("cleanup-tick-apt-cache")).not.toBeChecked();
+	await page.getByTestId("cleanup-tick-apt-cache").check();
 	await expect(page.getByTestId("cleanup-review")).toHaveText("Review 2.4 GB");
 	await page.getByTestId("cleanup-review").click();
 	await expect(page.getByTestId("cleanup-review-title")).toHaveText("Delete these?");
@@ -159,7 +162,6 @@ test("removing packages needs the word typed before Delete works", async ({ page
 test("a confirmed cleanup shows each item's result and what it freed, and History lists it", async ({ page }) => {
 	await openCleanup(page);
 	await page.getByTestId("cleanup-tick-flatpak-gl").uncheck();
-	await page.getByTestId("cleanup-tick-apt-cache").uncheck();
 	await page.getByTestId("cleanup-review").click();
 	await page.getByTestId("cleanup-confirm").click();
 	await expect(page.getByTestId("cleanup-state-thumbnails")).toHaveText(/^(Cleaning|Waiting|Cleaned)$/);
