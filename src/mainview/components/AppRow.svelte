@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { say } from "../lib/engine-say";
 	import type { AppState } from "../../shared/types";
-	import { CHIP, KIND_LABEL, TEXT, WATCH, quietLine, statusText } from "../lib/copy";
+	import { CHIP, KIND_LABEL, NOT_APPLICABLE, NO_RESTORE, TEXT, WATCH, quietLine, statusText } from "../lib/copy";
 	import { fitLine, fitWords } from "../lib/fit";
 	import { formatBytes } from "../lib/format";
 	import { IN_RUN } from '../lib/model.svelte';
@@ -45,7 +45,7 @@ import type { Model } from '../lib/model.svelte';
 	const was = $derived(app.status === "checking" ? model.prior[app.key] : undefined);
 	const look = $derived(was ? { ...app, status: was } : app);
 
-	// An app that can keep a restore point but has none yet says so; one that cannot stays blank.
+	// An app that can keep a restore point but has none yet says so; one that cannot shows a dash whose title says why.
 	const canRestore = $derived(app.canRestore);
 	const noVersions = $derived(app.installed === null && app.latest === null && !app.versionless);
 
@@ -54,18 +54,23 @@ import type { Model } from '../lib/model.svelte';
 	const chip = CHIP.running;
 	const statusWord = $derived(fresh && !app.restartToApply ? "" : statusText({ ...app, status: shown }));
 
-	// The bare group word (Ready, Needs a look, Held, By hand) only repeats the heading above the row: it stays for a
-	// screen reader and leaves the cell for what is this row's own (Skipping, Paused until, Restart, a run state).
+	// The bare group word (Ready, Needs a look, Held, By hand, Checking) only repeats the heading above the row (and
+	// Checking its shimmer): it stays for a screen reader and leaves the cell for what is this row's own (Skipping,
+	// Paused until, Restart, a run state).
 	const plainWord = $derived(
-		shown === "ready" ||
+		shown === "checking" ||
+			shown === "ready" ||
 			shown === "problem" ||
 			shown === "manual" ||
 			(shown === "held" && !app.paused && !app.skipped && !app.settles),
 	);
 
-	// Kind names how the app installs; "By hand" under the By hand heading says nothing new, so it stays blank, also
-	// while the row is checked again under that heading.
-	const kindWord = $derived(app.kind === "manual" && (was ?? shown) === "manual" ? "" : KIND_LABEL[app.kind]);
+	// Kind names how the app installs, in every state and group, so the column never changes meaning row to row.
+	const kindWord = $derived(KIND_LABEL[app.kind]);
+
+	// An empty size cell says why in its title: a fresh app has nothing to download, else its source gave no size.
+	const size = $derived(fresh ? null : (app.size ?? null));
+	const sizeWhy = $derived(fresh ? TEXT.nothingToDownload : TEXT.sizeUnknown);
 
 	// The quiet line's clock ticks only while the row works; the newest log line is read only then too.
 	let now = $state(Date.now());
@@ -113,8 +118,9 @@ import type { Model } from '../lib/model.svelte';
 >
 	<span class="band" aria-hidden="true"></span>
 	<span class="cell tick">
-		{#if app.status === "queued" && place > 0}
-			<span class="place mono" data-testid="place-{app.key}">{place}</span>
+		<!-- The row being installed keeps its number too, so the gutter counts 1, 2, 3 down the run. -->
+		{#if (app.status === "queued" || app.status === "working") && place > 0}
+			<span class="place mono" class:now={app.status === "working"} data-testid="place-{app.key}">{place}</span>
 		{:else if look.status === "ready"}
 			<!-- The label widens the hit area past the 16 px box to 28 px; Space on the row ticks it from the keyboard. -->
 			<label class="tickhit">
@@ -177,9 +183,13 @@ import type { Model } from '../lib/model.svelte';
 			{#if workLine}<span class="sentence" title={workLine} data-testid="{app.waiting ? 'wait' : 'quiet'}-{app.key}">{workLine}</span
 				>{/if}
 		</span>
-		<span class="cell kind" title={kindWord || undefined}>{kindWord}</span>
+		<span class="cell kind" title={kindWord}><span class="kind-in">{kindWord}</span></span>
 		<span class="cell ver"><Versions app={look} {from} /></span>
-		<span class="cell size mono">{!fresh && typeof app.size === "number" ? formatBytes(app.size) : ""}</span>
+		<span class="cell size mono">
+			{#if size !== null}{formatBytes(size)}{:else}<span class="na" aria-hidden="true" title={sizeWhy} data-testid="size-na-{app.key}"
+					>{NOT_APPLICABLE}</span
+				><span class="sr-only">{sizeWhy}</span>{/if}
+		</span>
 		<span class="cell restore">
 			{#key restore}
 				<span class="restore-in" in:fade={{ duration: ms(240) }}>
@@ -190,7 +200,10 @@ import type { Model } from '../lib/model.svelte';
 					{:else if canRestore}
 						<span class="none-yet" data-testid="none-yet-{app.key}">{TEXT.noneYet}</span>
 					{:else}
-						<span class="sr-only">{TEXT.none}</span>
+						<!-- Not "none yet": this kind cannot keep a point, and the title says why. -->
+						<span class="na" aria-hidden="true" title={NO_RESTORE[app.kind] ?? TEXT.noCopyKept} data-testid="restore-na-{app.key}"
+							>{NOT_APPLICABLE}</span
+						><span class="sr-only">{TEXT.none}</span>
 					{/if}
 				</span>
 			{/key}
@@ -282,9 +295,10 @@ import type { Model } from '../lib/model.svelte';
 		right: var(--pad-r);
 		bottom: 8px;
 	}
+	/* Opaque on the list's ground, so the garden behind the list never shows through a row. */
 	.row.fresh {
 		height: 36px;
-		background: transparent;
+		background: var(--ground);
 	}
 	.row:hover {
 		background: var(--raised);
@@ -292,13 +306,17 @@ import type { Model } from '../lib/model.svelte';
 	.row.open {
 		background: var(--raised);
 	}
-	/* 72 percent, and the faintest text steps up a tone so it still measures 4.5:1 once dimmed. */
+	/* 72 percent on the row's contents, and the faintest text steps up a tone so it still measures 4.5:1 once dimmed.
+	   The ground stays opaque (the dimmed surface mixed in), so the garden behind the list never shows through. */
 	.row.dim {
-		opacity: 0.72;
+		background: color-mix(in oklch, var(--surface) 72%, var(--ground));
 		--text-3: var(--text-2);
 		--rust: oklch(0.8 0.12 44);
 		--bloom: oklch(0.82 0.13 352);
 		--frost: oklch(0.84 0.03 250);
+	}
+	.row.dim > * {
+		opacity: 0.72;
 	}
 	.band {
 		position: absolute;
@@ -352,6 +370,9 @@ import type { Model } from '../lib/model.svelte';
 		font-size: var(--fs-11);
 		color: var(--sun);
 	}
+	.place.now {
+		color: var(--water);
+	}
 	.hit {
 		position: relative;
 		grid-column: 2 / -1;
@@ -395,11 +416,18 @@ import type { Model } from '../lib/model.svelte';
 	}
 	.kind {
 		grid-column: kind;
-		/* A kind longer than its column, as some languages write it, is cut; the title has it whole. */
 		min-width: 0;
+	}
+	/* A kind longer than its column, as some languages write it ("Eigener Updater"), wraps to a second line before it
+	   is cut; the title has it whole. */
+	.kind-in {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
 		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+		overflow-wrap: break-word;
+		line-height: 15px;
 	}
 	.ver {
 		grid-column: ver;
@@ -545,7 +573,11 @@ import type { Model } from '../lib/model.svelte';
 	.kind {
 		font-size: var(--fs-12);
 		color: var(--text-3);
-		white-space: nowrap;
+	}
+	/* A cell that does not apply to the row: a faint dash, with the reason in its title. */
+	.na {
+		color: var(--text-3);
+		cursor: help;
 	}
 	.size {
 		text-align: right;
@@ -670,7 +702,9 @@ import type { Model } from '../lib/model.svelte';
 		}
 		.hit {
 			grid-column: rest;
-			grid-template-columns: [mark] 20px [ver] auto [status] minmax(0, 1fr) [end];
+			/* The version cell grows to 9rem, so the status starts at the same x on every row; only a version longer
+			   than that pushes its own row's status right. */
+			grid-template-columns: [mark] 20px [ver] minmax(auto, 9rem) [status] minmax(0, 1fr) [end];
 			column-gap: var(--s2);
 			row-gap: var(--s1);
 			align-content: center;
@@ -707,14 +741,13 @@ import type { Model } from '../lib/model.svelte';
 		.status {
 			grid-row: 2;
 			grid-column: status;
-			align-items: flex-end;
+			align-items: flex-start;
 		}
-		/* A long status ("Waiting, downloaded") wraps inside its cell; unwrapped and right-aligned it ran left over
-		   the version. */
+		/* A long status ("Waiting, downloaded") wraps inside its cell, left-aligned like every row's status. */
 		.status-text {
 			max-width: 100%;
 			white-space: normal;
-			text-align: end;
+			text-align: start;
 			text-wrap: balance;
 			line-height: 1.3;
 		}

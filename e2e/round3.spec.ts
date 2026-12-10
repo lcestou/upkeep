@@ -250,7 +250,9 @@ test("a row with nothing installed reads an arrow and the latest, and History sa
 	await page.keyboard.press("Enter");
 	await page.getByTestId("suggestion-ripgrep").getByTestId("sug-add").click();
 	const ver = page.getByTestId("row-ripgrep").locator(".cell.ver");
-	await expect(ver.locator(".installed")).toHaveText("");
+	// The empty installed slot holds a dash, so the arrow column holds; the screen reader hears the sentence.
+	await expect(ver.locator(".installed")).toHaveText("—");
+	await expect(ver.locator(".installed")).toHaveAttribute("aria-hidden", "true");
 	await expect(ver.locator(".arrow")).toHaveCount(1);
 	await expect(ver.locator(".latest")).toHaveText("15.2.0");
 	await expect(ver.locator(".sr-only")).toHaveText("Not installed. 15.2.0 is the latest.");
@@ -304,20 +306,24 @@ test("after Done a failed app is back in Ready to install with its last try's re
 	expect(group).toMatch(/^Ready to install/);
 });
 
-// 14. A restore point not made yet says so; a kind that cannot have one stays blank.
+// 14. A restore point not made yet says so; a kind that cannot have one shows a dash whose title says why.
 test("an app that can have a restore point but has none reads none yet", async ({ page }) => {
 	await load(page);
 	await page.getByTestId("group-fresh-toggle").click();
 	await expect(page.getByTestId("none-yet-zoxide")).toHaveText("none yet");
 	await expect(page.getByTestId("none-yet-claude-plugins")).toHaveCount(0);
 	await expect(page.getByTestId("none-yet-wrangler")).toHaveCount(0);
-	await expect(page.getByTestId("row-wrangler").locator(".restore")).toHaveText("None");
+	const na = page.getByTestId("restore-na-wrangler");
+	await expect(na).toHaveText("—");
+	await expect(na).toHaveAttribute("title", "Upkeep cannot keep a copy of an app that updates itself.");
+	await expect(page.getByTestId("row-wrangler").locator(".restore .sr-only")).toHaveText("None");
 	await expect(page.getByTestId("row-wrangler").locator(".restore .sr-only")).toHaveCount(1);
 });
 
 // 15. In use keeps its name when only its dot shows.
 test("a narrowed In use chip keeps its dot, its title and its words for assistive tech", async ({ page }) => {
-	await page.setViewportSize({ width: 920, height: 720 });
+	// The name column takes the free width now, so a narrower window with the pane open is needed to squeeze the chips.
+	await page.setViewportSize({ width: 900, height: 720 });
 	await load(page);
 	await page.getByTestId("open-fd").click();
 	await expect(page.getByTestId("row-zen").locator(".line")).toHaveClass(/compact/);

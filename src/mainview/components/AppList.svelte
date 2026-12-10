@@ -381,9 +381,11 @@
 					{#if model.inBrowser}
 						<span class="add-elsewhere" data-testid="add-elsewhere">{BROWSER.addElsewhere}</span>
 					{:else}
-					<button type="button" class="btn small quiet add" data-testid="add-app" onclick={() => model.openAdd()}>
+					<!-- On a narrow list the words hide (still its accessible name) and the plus stays, so a long label
+						("App hinzufügen") never crowds the Status heading. -->
+					<button type="button" class="btn small quiet add" data-testid="add-app" title={ADD.button} onclick={() => model.openAdd()}>
 						<svg class="plus" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>
-						{ADD.button}
+						<span class="add-word">{ADD.button}</span>
 					</button>
 					{/if}
 				</div>
@@ -521,6 +523,13 @@
 		justify-self: end;
 		cursor: pointer;
 	}
+	/* During a run or a check the box is off: dimmed past the row ticks' 0.55, so it never reads as live. */
+	.h-tick:has(input:disabled) {
+		cursor: default;
+	}
+	.h-tick input:disabled {
+		opacity: 0.3;
+	}
 	.filter {
 		grid-column: mark / kind;
 		height: 26px;
@@ -576,6 +585,18 @@
 		.h-size {
 			display: none;
 		}
+		.add-word {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
+		}
+		.add {
+			width: 26px;
+			padding: 0;
+		}
 		.filter {
 			grid-column: mark / ver;
 		}
@@ -593,6 +614,8 @@
 		padding: var(--s5) var(--pad-r) 0 20px;
 		/* An automatic scroll never leaves a heading under the sticky column header. */
 		scroll-margin-top: 34px;
+		/* Opaque, as the rows are, so the garden shows only below the last row. */
+		background: var(--ground);
 	}
 	.ghead.first {
 		height: 40px;
