@@ -1463,6 +1463,16 @@ export const SIGNIN = {
 	get tryNow() {
 		return "Try now";
 	},
+	/** The field on a page a new link fixes: a phone pastes the link instead of retyping the address. */
+	get pasteLabel() {
+		return "Paste the new link";
+	},
+	get open() {
+		return "Open";
+	},
+	get pasteRefused() {
+		return "This is not a sign-in link for this Upkeep. Copy the link from Upkeep's Settings, under Browser access.";
+	},
 	get noLink() {
 		return "Open the sign-in link from Upkeep's Settings, under Browser access, on the PC where Upkeep runs. The link signs this browser in.";
 	},

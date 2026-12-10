@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A browser's sign-in page that a new link fixes has a **Paste the new link** field with **Open**, so a phone can finish without retyping the address. It opens only a sign-in link to the same Upkeep.
+- Cleanup's **Review** sits in the footer where Install sits on Updates, and **Cannot be undone** shows in the warning colour. Settings' address and token fields fill their row, a short menu is as wide as its choices, and the GitHub requests left this hour sit under the GitHub token.
+- A scanned file whose source is unknown says only that, beside its **Paste its repo** button.
 - An app Upkeep does not download (a `command`, `manual` or `source` table) can read its latest version from one field of a vendor's JSON answer: `latest = "json:<url>#<field>"`. Use it when the app's own updater reads that answer, so Upkeep never offers a version the updater will not install (Impeccable's npm `latest` tag pointed at a beta while its updater stayed on the stable release, and every update failed with "Still at 4.13.2").
 - An app's pane has **Copy log** beside its log: it copies every line the pane holds, headed by the app's name, kind, versions, status and failure reason, ready to paste to a person or an agent. A pane opened before the app ran in this window shows and copies the app's last run, read from that run's log file.
 - A new person's empty list leads with **Scan this computer**, which opens Add app with the scan already run and the sure finds ticked; **Add app** sits beside it for a name, repo or link.

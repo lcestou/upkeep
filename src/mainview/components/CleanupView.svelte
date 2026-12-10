@@ -15,6 +15,7 @@
 		typeLabel,
 	} from "../lib/copy";
 	import { say } from "../lib/engine-say";
+	import { lendAction } from "../lib/footer.svelte";
 	import { formatBytes, relativeTime } from "../lib/format";
 	import { rangeClicks } from "../lib/range";
 	import type { Model } from "../lib/model.svelte";
@@ -174,7 +175,24 @@
 	const listsParts = (it: CleanupItem) => it.parts.length > 1 || (it.parts[0] !== undefined && it.parts[0].id !== "all");
 </script>
 
-<div class="cleanup" data-testid="cleanup">
+<!-- Drawn by the footer; nothing to review while nothing can be ticked. -->
+{#snippet reviewAction()}
+	{#if items.some((it) => it.group !== "shown")}
+		<span class="review">
+			{#if picks.length === 0}<span class="why" data-testid="cleanup-why-review">{CLEAN.tickOne}</span>{/if}
+			<button
+				type="button"
+				class="btn primary"
+				data-testid="cleanup-review"
+				disabled={picks.length === 0 || cl?.phase !== "idle" || sheet !== null}
+				onclick={review}>{reviewLabel(formatBytes(total))}</button
+			>
+		</span>
+	{/if}
+{/snippet}
+
+<!-- Review is the view's one main action: it sits in the footer, where Install sits on Updates. -->
+<div class="cleanup" data-testid="cleanup" {@attach lendAction(reviewAction)}>
 	<div class="top">
 		<p class="intro" data-testid="cleanup-intro">{CLEAN.intro}</p>
 		<p class="measured" data-testid="cleanup-measured">
@@ -291,7 +309,7 @@
 							{/if}
 							<span class="name">{CLEAN.name[it.id]}</span>
 							{#if it.root}<span class="chip" data-testid="cleanup-root-{it.id}">{CLEAN.root}</span>{/if}
-							{#if g !== "shown"}<span class="chip" data-testid="cleanup-undo-{it.id}">{CLEAN.undo[it.undo]}</span>{/if}
+							{#if g !== "shown"}<span class="chip" class:final={it.undo === "none"} data-testid="cleanup-undo-{it.id}">{CLEAN.undo[it.undo]}</span>{/if}
 							<span class="mono size" data-testid="cleanup-size-{it.id}">{it.bytes === null ? "" : formatBytes(it.bytes)}</span>
 						</div>
 						<p class="what" data-testid="cleanup-what-{it.id}">{CLEAN.what[it.id]}</p>
@@ -324,18 +342,6 @@
 		{/if}
 	{/each}
 
-	{#if items.some((it) => it.group !== "shown")}
-		<div class="foot">
-			{#if picks.length === 0}<span class="why" data-testid="cleanup-why-review">{CLEAN.tickOne}</span>{/if}
-			<button
-				type="button"
-				class="btn primary"
-				data-testid="cleanup-review"
-				disabled={picks.length === 0 || cl?.phase !== "idle" || sheet !== null}
-				onclick={review}>{reviewLabel(formatBytes(total))}</button
-			>
-		</div>
-	{/if}
 </div>
 
 <style>
@@ -348,7 +354,6 @@
 	.block,
 	.group,
 	.sheet,
-	.foot,
 	.note,
 	.empty {
 		max-width: 560px;
@@ -560,32 +565,20 @@
 		font-size: var(--fs-13);
 		color: var(--text-2);
 	}
-	.foot {
-		position: sticky;
-		bottom: calc(-1 * var(--s6));
+	/* Drawn in the footer, but styled here with the snippet that owns it. */
+	.review {
 		display: flex;
 		align-items: center;
-		justify-content: flex-end;
 		gap: var(--s3);
-		margin-top: var(--s5);
-		padding: var(--s3) 0;
-		border-top: 1px solid var(--line-soft);
-		background: var(--ground);
-	}
-	/* A card cut by the bar fades into it, so it reads as more below. The fade is the bar's top margin tall, so at the
-	   end of the list it covers only that gap and the card keeps its bottom edge and corners. */
-	.foot::before {
-		content: "";
-		position: absolute;
-		inset-inline: 0;
-		bottom: 100%;
-		height: var(--s5);
-		background: linear-gradient(to bottom, transparent, var(--ground));
-		pointer-events: none;
 	}
 	.why {
 		font-size: var(--fs-12);
 		color: var(--text-2);
+	}
+	/* What cannot be undone reads apart from the harmless chips, in the warning colour. */
+	.chip.final {
+		border-color: var(--rust);
+		color: oklch(0.84 0.08 48);
 	}
 	/* Narrow (a phone's browser): a line's chips wrap under its name, sizes never break, and each tick's line is a
 	   44 px target. A window dragged under 760 px gets it too (app.css). */
@@ -616,6 +609,14 @@
 		}
 		.parts label {
 			min-height: 44px;
+		}
+		/* Full width within the thumb's reach, as Install is. */
+		.review {
+			flex: 1;
+		}
+		.review .btn {
+			flex: 1;
+			min-height: 48px;
 		}
 	}
 </style>

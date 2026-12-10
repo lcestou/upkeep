@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { TEXT } from "../lib/copy";
+	import { footer } from "../lib/footer.svelte";
 	import type { Model } from "../lib/model.svelte";
 	import { ms } from "../lib/motion";
 	import { fade } from "svelte/transition";
@@ -51,6 +52,8 @@
 		{#if ((model.apps.length > 0 && !model.allFresh) || model.systemCan.size > 0 || running) && model.view === "updates"}
 			<RunControls {model} />
 		{/if}
+		<!-- Another view's main action (Cleanup's Review), drawn where Install sits. -->
+		{#if model.view !== "updates" && footer.action}{@render footer.action()}{/if}
 	</div>
 	</div>
 </footer>
