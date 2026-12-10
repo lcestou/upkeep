@@ -22,5 +22,6 @@ test("with reduced motion every state is still reached", async ({ page }) => {
 	await page.getByTestId("retry").click();
 	await expect(sentence(page)).toHaveText("4 updated", { timeout: 10_000 });
 	await page.getByTestId("done").click();
-	await expect(sentence(page)).toHaveText("1 needs a look");
+	// LRCGET, BUN and FZF: the header counts the whole Needs a look group.
+	await expect(sentence(page)).toHaveText("3 need a look");
 });

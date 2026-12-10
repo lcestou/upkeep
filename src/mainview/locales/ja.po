@@ -3883,3 +3883,11 @@ msgstr "前回の実行（{0}）のログです。"
 #: src/mainview/lib/engine-text.ts
 msgid "{0}: a json: latest names a download for kinds appimage, archive and file, and a version field (json:<url>#<field>) for kinds command, manual and source"
 msgstr "{0}：json: の latest は kind appimage、archive、file ではダウンロードを、kind command、manual、source ではバージョンのフィールド（json:<url>#<field>）を指します"
+
+#: src/mainview/lib/copy.ts
+msgid "Run"
+msgstr "実行"
+
+#: src/mainview/lib/copy.ts
+msgid "See the log"
+msgstr "ログを見る"

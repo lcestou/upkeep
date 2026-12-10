@@ -312,6 +312,9 @@ export const TEXT = {
 	get runItYourself() {
 		return "Run it yourself:";
 	},
+	get runCommand() {
+		return "Run";
+	},
 	get copy() {
 		return "Copy";
 	},
@@ -320,6 +323,9 @@ export const TEXT = {
 	},
 	get copyLog() {
 		return "Copy log";
+	},
+	get seeLog() {
+		return "See the log";
 	},
 	get log() {
 		return "Show log";

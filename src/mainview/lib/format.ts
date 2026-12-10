@@ -148,3 +148,17 @@ export function clockTime(iso: string): string {
 		hourCycle: "h23",
 	});
 }
+
+/**
+ * text cut in the middle to at most max characters, keeping its start and its end ("157.…50-1"): two versions of
+ * a package differ at the end, which a cut at the end hides. Text that fits comes back unchanged.
+ */
+export function middle(text: string, max: number): string {
+	if (text.length <= max) {
+		return text;
+	}
+
+	const tail = Math.floor((max - 1) / 2);
+
+	return `${text.slice(0, max - 1 - tail)}…${text.slice(-tail)}`;
+}

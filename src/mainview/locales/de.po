@@ -3910,3 +3910,11 @@ msgstr "Vom letzten Durchlauf, {0}."
 #: src/mainview/lib/engine-text.ts
 msgid "{0}: a json: latest names a download for kinds appimage, archive and file, and a version field (json:<url>#<field>) for kinds command, manual and source"
 msgstr "{0}: ein json:-latest nennt für kind appimage, archive und file einen Download, für kind command, manual und source ein Versionsfeld (json:<url>#<field>)"
+
+#: src/mainview/lib/copy.ts
+msgid "Run"
+msgstr "Ausführen"
+
+#: src/mainview/lib/copy.ts
+msgid "See the log"
+msgstr "Zum Protokoll"

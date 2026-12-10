@@ -27,7 +27,9 @@ test("a full run walks every stage to 3 updated, 1 failed and opens the pane on 
 	await expect(page.getByTestId("inspector")).toBeVisible();
 	await expect(page.getByTestId("detail-wrangler")).toBeVisible();
 	await expect(page.getByTestId("pane-detail")).toHaveText("Still at 4.157.0 after the update.");
-	await expect(page.getByTestId("row-wrangler").locator(".latest")).toHaveCSS("text-decoration-line", "line-through");
+	// A failed version is not struck through (hard to read in red); the fail colour and "Failed" carry it.
+	await expect(page.getByTestId("row-wrangler").locator(".latest")).toHaveCSS("text-decoration-line", "none");
+	await expect(page.getByTestId("status-wrangler")).toHaveText("Failed");
 });
 
 test("the pane's Retry reruns only the failed app and keeps the first pass", async ({ page }) => {
@@ -50,7 +52,8 @@ test("footer Retry 1 failed reruns only the failed app, Done returns to the list
 	await page.getByTestId("retry").click();
 	await expect(sentence(page)).toHaveText("4 updated", { timeout: 10_000 });
 	await page.getByTestId("done").click();
-	await expect(sentence(page)).toHaveText("1 needs a look");
+	// LRCGET, BUN and FZF: the header counts the whole Needs a look group.
+	await expect(sentence(page)).toHaveText("3 need a look");
 	await expect(page.getByTestId("group-run")).toHaveCount(0);
 	await expectFocusKept(page);
 });

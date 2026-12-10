@@ -367,6 +367,12 @@ import type { Inline } from '../lib/notes';
 		(row ?? document.querySelector<HTMLElement>('[data-testid="filter"]'))?.focus();
 	}
 
+	/** Scrolls the log into view and focuses it, newest line shown, for a failure whose cause is in it. */
+	function seeLog() {
+		logEl?.scrollIntoView({ block: "nearest" });
+		logEl?.focus({ preventScroll: true });
+	}
+
 	/** Installs this app alone after a failure, keeping focus in the pane because the Retry button leaves with the failure. */
 	async function retryOne() {
 		await model.install([app.key]);
@@ -584,7 +590,7 @@ import type { Inline } from '../lib/notes';
 			</div>
 		{/if}
 		{#if failed}
-			<div>
+			<div class="failed-actions">
 				<button
 					type="button"
 					class="btn"
@@ -593,9 +599,38 @@ import type { Inline } from '../lib/notes';
 					title={inRun ? ADD.waitRun : undefined}
 					onclick={retryOne}>{TEXT.retry}</button
 				>
+				{#if shown.length > 0}
+					<!-- The cause is in the log at the pane's foot; this brings it into view and gives it focus. -->
+					<button type="button" class="btn" data-testid="see-log-{app.key}" onclick={seeLog}>{TEXT.seeLog}</button>
+				{/if}
 			</div>
 		{/if}
 	</header>
+
+	{#if app.security}
+		<div class="block">
+			<div class="breaking" data-testid="security">
+				<p class="nh"><Glyph name="bang" color="var(--rust)" /><span data-testid="security-heading">{TEXT.securityFix}</span></p>
+				{#if app.security.ids.length > 0}
+					<ul>
+						{#each app.security.ids as a (a.id)}
+							<li>
+								<button
+									type="button"
+									class="url linkish"
+									data-testid="security-id"
+									onclick={() => model.send("open", { what: "advisory", key: app.key, id: a.id })}>{a.id}</button
+								>
+							</li>
+						{/each}
+					</ul>
+					<p class="released" data-testid="security-hint">{TEXT.securityHint}</p>
+				{:else}
+					<p class="released" data-testid="security-notes">{TEXT.securityInNotes}</p>
+				{/if}
+			</div>
+		</div>
+	{/if}
 
 	{#if app.kind === "manual" && app.run}
 		<div class="block by-hand">
@@ -620,44 +655,6 @@ import type { Inline } from '../lib/notes';
 				onclick={() => model.run.phase === "idle" && model.install([app.key])}>{TEXT.runNow}</button
 			>
 		</div>
-	{/if}
-
-	<div class="block">
-		<h3>{TEXT.restorePoints}</h3>
-		{#if app.restorePoints.length === 0}
-			<p class="none" data-testid="no-restore">{(!app.canRestore && NO_RESTORE[app.kind]) || TEXT.none}</p>
-		{:else}
-			<ul class="points">
-				{#each app.restorePoints as point (point.version)}
-					<li>
-						<span class="mono">{point.version}</span>
-						<span class="when">{relativeTime(point.at)}</span>
-						{#if point.config}
-							<span class="tag" title={TEXT.withSettingsTitle} data-testid="point-config-{app.key}-{point.version}"
-								>{TEXT.withSettings}</span
-							>
-						{/if}
-						{#if app.canRestore && point.version !== app.installed}
-							<button
-								type="button"
-								class="btn small"
-								disabled={inRun || busy}
-								title={inRun ? ADD.waitRun : undefined}
-								data-testid="restore-{app.key}-{point.version}"
-								onclick={() => restore(point.version)}>{restoreLabel(point.version)}</button
-							>
-						{/if}
-					</li>
-				{/each}
-			</ul>
-		{/if}
-		<span class="result" role="status" tabindex="-1" bind:this={resultEl} data-testid="restore-result"
-			>{say(restoreNote)}</span
-		>
-	</div>
-
-	{#if app.prerelease !== undefined}
-		<OtherVersions {app} {model} />
 	{/if}
 
 	{#if app.kind !== "manual"}
@@ -776,54 +773,6 @@ import type { Inline } from '../lib/notes';
 		</div>
 	{/if}
 
-	<div class="remove">
-		{#if asking}
-			<div class="confirm" role="group" aria-labelledby="remove-ask-{app.key}">
-				<p id="remove-ask-{app.key}" data-testid="remove-ask">{removeAsk(app.name)}</p>
-				<div class="confirm-buttons">
-					<button type="button" class="btn small danger" data-testid="remove-confirm" onkeydown={escKeep} onclick={remove}>{ADD.removeYes}</button>
-					<button type="button" class="btn small" data-testid="remove-cancel" bind:this={keepBtn} onkeydown={escKeep} onclick={keep}
-						>{ADD.keep}</button
-					>
-				</div>
-			</div>
-		{:else}
-			<button
-				type="button"
-				class="btn small quiet"
-				data-testid="remove-app"
-				bind:this={removeBtn}
-				aria-disabled={inRun}
-				title={inRun ? ADD.waitRun : undefined}
-				onclick={() => !inRun && ask()}>{ADD.remove}</button
-			>
-		{/if}
-	</div>
-
-	{#if app.security}
-		<div class="block">
-			<div class="breaking" data-testid="security">
-				<p class="nh"><Glyph name="bang" color="var(--rust)" /><span data-testid="security-heading">{TEXT.securityFix}</span></p>
-				{#if app.security.ids.length > 0}
-					<ul>
-						{#each app.security.ids as a (a.id)}
-							<li>
-								<button
-									type="button"
-									class="url linkish"
-									data-testid="security-id"
-									onclick={() => model.send("open", { what: "advisory", key: app.key, id: a.id })}>{a.id}</button
-								>
-							</li>
-						{/each}
-					</ul>
-					<p class="released" data-testid="security-hint">{TEXT.securityHint}</p>
-				{:else}
-					<p class="released" data-testid="security-notes">{TEXT.securityInNotes}</p>
-				{/if}
-			</div>
-		</div>
-	{/if}
 	{#if pending || app.notes}
 		<div class="block">
 			<h3>{TEXT.whatChanged}</h3>
@@ -920,6 +869,44 @@ import type { Inline } from '../lib/notes';
 		</section>
 	{/if}
 
+	<div class="block">
+		<h3>{TEXT.restorePoints}</h3>
+		{#if app.restorePoints.length === 0}
+			<p class="none" data-testid="no-restore">{(!app.canRestore && NO_RESTORE[app.kind]) || TEXT.none}</p>
+		{:else}
+			<ul class="points">
+				{#each app.restorePoints as point (point.version)}
+					<li>
+						<span class="mono">{point.version}</span>
+						<span class="when">{relativeTime(point.at)}</span>
+						{#if point.config}
+							<span class="tag" title={TEXT.withSettingsTitle} data-testid="point-config-{app.key}-{point.version}"
+								>{TEXT.withSettings}</span
+							>
+						{/if}
+						{#if app.canRestore && point.version !== app.installed}
+							<button
+								type="button"
+								class="btn small"
+								disabled={inRun || busy}
+								title={inRun ? ADD.waitRun : undefined}
+								data-testid="restore-{app.key}-{point.version}"
+								onclick={() => restore(point.version)}>{restoreLabel(point.version)}</button
+							>
+						{/if}
+					</li>
+				{/each}
+			</ul>
+		{/if}
+		<span class="result" role="status" tabindex="-1" bind:this={resultEl} data-testid="restore-result"
+			>{say(restoreNote)}</span
+		>
+	</div>
+
+	{#if app.prerelease !== undefined}
+		<OtherVersions {app} {model} />
+	{/if}
+
 	{#if app.note}<p class="note">{app.note}</p>{/if}
 	{#each app.also ?? [] as line, i (i)}
 		<p class="also" data-testid="detail-also"><Glyph name="bang" color="var(--rust)" />{say(line)}</p>
@@ -965,6 +952,30 @@ import type { Inline } from '../lib/notes';
 					<li><time>{clockTime(line.at)}</time> {line.text}</li>
 				{/each}
 			</ol>
+		{/if}
+	</div>
+
+	<div class="remove">
+		{#if asking}
+			<div class="confirm" role="group" aria-labelledby="remove-ask-{app.key}">
+				<p id="remove-ask-{app.key}" data-testid="remove-ask">{removeAsk(app.name)}</p>
+				<div class="confirm-buttons">
+					<button type="button" class="btn small danger" data-testid="remove-confirm" onkeydown={escKeep} onclick={remove}>{ADD.removeYes}</button>
+					<button type="button" class="btn small" data-testid="remove-cancel" bind:this={keepBtn} onkeydown={escKeep} onclick={keep}
+						>{ADD.keep}</button
+					>
+				</div>
+			</div>
+		{:else}
+			<button
+				type="button"
+				class="btn small"
+				data-testid="remove-app"
+				bind:this={removeBtn}
+				aria-disabled={inRun}
+				title={inRun ? ADD.waitRun : undefined}
+				onclick={() => !inRun && ask()}>{ADD.remove}</button
+			>
 		{/if}
 	</div>
 </section>
@@ -1056,8 +1067,16 @@ import type { Inline } from '../lib/notes';
 		color: var(--leaf);
 		font-size: var(--fs-12);
 	}
+	.failed-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s2);
+	}
+	/* Last in the pane, under a hairline: the one action that takes the app off the list. */
 	.remove {
 		display: flex;
+		padding-top: var(--s3);
+		border-top: 1px solid var(--line-soft);
 	}
 	.confirm {
 		display: grid;

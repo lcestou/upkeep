@@ -16,9 +16,13 @@ import type { Model } from '../lib/model.svelte';
 
 	let { app, model, tabbable }: { app: AppState; model: Model; tabbable: boolean } = $props();
 
-	const care = $derived(CARE[app.status]);
+	// A fresh app with a sign since its update sits in Needs a look, so it reads as one: rust band, warning glyph and
+	// "Needs a look", with the sign's chip saying why.
+	const watched = $derived(app.status === "fresh" && app.watch !== undefined);
+	const shown = $derived(watched ? "problem" : app.status);
+	const care = $derived(CARE[shown]);
 	const open = $derived(model.openKey === app.key);
-	const fresh = $derived(app.status === "fresh");
+	const fresh = $derived(app.status === "fresh" && !watched);
 	const inRun = $derived(model.run.phase === "installing");
 	const place = $derived(model.queue.findIndex((a) => a.key === app.key) + 1);
 	const from = $derived(model.run.results.find((r) => r.key === app.key)?.from ?? null);
@@ -41,7 +45,7 @@ import type { Model } from '../lib/model.svelte';
 	// During a run only the working row and a failure burn at full colour; the rest of the run steps back.
 	const back = $derived(inRun && (app.status === "queued" || app.status === "done"));
 	const chip = CHIP.running;
-	const statusWord = $derived(fresh && !app.restartToApply ? "" : statusText(app));
+	const statusWord = $derived(fresh && !app.restartToApply ? "" : statusText({ ...app, status: shown }));
 
 	// The quiet line's clock ticks only while the row works; the newest log line is read only then too.
 	let now = $state(Date.now());
@@ -71,7 +75,7 @@ import type { Model } from '../lib/model.svelte';
 </script>
 
 <div
-	class="row ledger-cols s-{app.status}"
+	class="row ledger-cols s-{shown}"
 	class:fresh
 	class:said={sentence !== null || workLine !== null}
 	class:quiet={quiet !== null && !app.waiting && !model.run.stoppingNow}
@@ -116,7 +120,7 @@ import type { Model } from '../lib/model.svelte';
 		data-testid="open-{app.key}"
 		onclick={() => model.select(app.key)}
 	>
-		<span class="cell mark"><Glyph name={care.glyph} color={glyphColor(app.status)} /></span>
+		<span class="cell mark"><Glyph name={care.glyph} color={glyphColor(shown)} /></span>
 		<span class="cell name">
 			<!-- One line: the repo gives way first, then each chip shrinks to its glyph; nothing wraps or is cut. -->
 			<span class="line" {@attach fitLine}>
@@ -174,9 +178,13 @@ import type { Model } from '../lib/model.svelte';
 			{#if stemmed}
 				<Stem {app} />
 			{:else if app.status === "manual" && app.run}
-				<span class="sr-only">{app.run}</span>
-				<span class="command mono" aria-hidden="true" title={app.run} data-testid="status-{app.key}" {@attach fitWords(runText)}
-				></span>
+				<!-- "Run" makes the cell an instruction like every other status, with the command still readable at a glance. -->
+				<span class="run-line">
+					<span class="run-label">{TEXT.runCommand}</span>
+					<span class="sr-only">{app.run}</span>
+					<span class="command mono" aria-hidden="true" title={app.run} data-testid="status-{app.key}" {@attach fitWords(runText)}
+					></span>
+				</span>
 			{:else}
 				<span class="status-text" data-testid="status-{app.key}">{statusWord}</span>
 			{/if}
@@ -567,8 +575,22 @@ import type { Model } from '../lib/model.svelte';
 		stroke-linecap: round;
 		stroke-linejoin: round;
 	}
+	.run-line {
+		display: flex;
+		align-items: baseline;
+		gap: 6px;
+		min-width: 0;
+	}
+	.run-label {
+		flex: none;
+		font-size: var(--fs-12);
+		font-weight: 540;
+		color: var(--bloom);
+	}
 	.command {
 		display: block;
+		flex: 1 1 auto;
+		min-width: 0;
 		font-size: var(--fs-12);
 		color: var(--text);
 		white-space: nowrap;
@@ -681,6 +703,14 @@ import type { Model } from '../lib/model.svelte';
 			grid-row: 2;
 			grid-column: status;
 			align-items: flex-end;
+		}
+		/* A long status ("Downloaded, waits its turn") wraps inside its cell; unwrapped and right-aligned it ran
+		   left over the version. */
+		.status-text {
+			max-width: 100%;
+			white-space: normal;
+			text-align: end;
+			line-height: 1.3;
 		}
 		.chip-use {
 			height: 22px;

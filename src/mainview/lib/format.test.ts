@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { clockTime, formatBytes, formatDuration, formatRunTime, plural, relativeTime } from "./format";
+import { clockTime, formatBytes, formatDuration, formatRunTime, middle, plural, relativeTime } from "./format";
 
 describe("formatBytes", () => {
 	test.each([
@@ -71,5 +71,14 @@ describe("run and clock times", () => {
 	test("an unreadable date comes back unchanged from both", () => {
 		expect(formatRunTime("soon")).toBe("soon");
 		expect(clockTime("soon")).toBe("soon");
+	});
+});
+
+describe("middle", () => {
+	test("keeps the start and the end of a long version, and leaves a short one alone", () => {
+		expect(middle("157.0.8103.50-1", 9)).toBe("157.…50-1");
+		expect(middle("157.0.8103.50-1", 9)).toHaveLength(9);
+		expect(middle("1.0.168", 9)).toBe("1.0.168");
+		expect(middle("123456789", 9)).toBe("123456789");
 	});
 });

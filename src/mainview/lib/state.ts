@@ -28,11 +28,12 @@ export function isQuiet(app: Pick<AppState, "status">): boolean {
 	return app.status === "fresh" || app.status === "checking";
 }
 
-/** True when the title is crossed out: a failure, or a hold the person set by skipping a version. A plain hold is not struck. */
+/**
+ * True when the newest version is crossed out: only a version the person chose to skip. A failure is not struck, as a
+ * struck red number is hard to read; it shows in the fail colour with "Failed" beside it. A plain hold is not struck.
+ */
 export function isStruck(app: Pick<AppState, "status" | "skipped">): boolean {
-	return (
-		app.status === "failed" || app.status === "rolled_back" || (app.status === "held" && app.skipped !== undefined)
-	);
+	return app.status === "held" && app.skipped !== undefined;
 }
 
 /** The app's progress through its own stages, 0 to 1, weighting each stage by its measured share. */

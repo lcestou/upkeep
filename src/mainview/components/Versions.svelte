@@ -87,7 +87,6 @@
 	}
 	.latest.lost {
 		color: var(--fail);
-		text-decoration-color: var(--fail);
 	}
 	.versionless {
 		grid-column: 1 / -1;

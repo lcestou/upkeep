@@ -1,7 +1,17 @@
 import { expect, load, sentence, test } from "./helpers";
 
-test("?fixture=empty shows Everything is fresh", async ({ page }) => {
+test("?fixture=empty: nothing to install, and the two apps with a sign since their update keep the list up", async ({
+	page,
+}) => {
 	await load(page, "fixture=empty", { wait: "sentence" });
+	await expect(sentence(page)).toHaveText("2 need a look");
+	await expect(page.getByTestId("all-fresh")).toHaveCount(0);
+	await expect(page.getByTestId("status-bun")).toHaveText("Needs a look");
+	await expect(page.getByTestId("status-fzf")).toHaveText("Needs a look");
+});
+
+test("?fixture=calm shows Everything is fresh", async ({ page }) => {
+	await load(page, "fixture=calm", { wait: "sentence" });
 	await expect(sentence(page)).toHaveText("Everything is fresh");
 	// The block does not repeat the header: no sentence, no Checked line, no second Check again.
 	const block = page.getByTestId("all-fresh");
@@ -25,9 +35,10 @@ test("?fixture=checking shows Checking 20 of 32", async ({ page }) => {
 	await expect(page.getByTestId("install")).toBeDisabled();
 });
 
-test("?fixture=problems shows 3 need a look", async ({ page }) => {
+test("?fixture=problems: the header and the Needs a look group give one count", async ({ page }) => {
 	await load(page, "fixture=problems");
-	await expect(sentence(page)).toHaveText("3 need a look");
+	await expect(sentence(page)).toHaveText("5 need a look");
+	await expect(page.getByTestId("count-problem")).toHaveText("5");
 	await expect(page.getByTestId("group-held")).toBeVisible();
 });
 

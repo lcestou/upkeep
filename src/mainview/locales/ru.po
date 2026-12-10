@@ -3964,3 +3964,11 @@ msgstr "Последний проход, {0}."
 #: src/mainview/lib/engine-text.ts
 msgid "{0}: a json: latest names a download for kinds appimage, archive and file, and a version field (json:<url>#<field>) for kinds command, manual and source"
 msgstr "{0}: latest вида json: указывает загрузку для kind appimage, archive и file и поле версии (json:<url>#<field>) для kind command, manual и source"
+
+#: src/mainview/lib/copy.ts
+msgid "Run"
+msgstr "Запустите"
+
+#: src/mainview/lib/copy.ts
+msgid "See the log"
+msgstr "Открыть журнал"

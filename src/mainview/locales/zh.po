@@ -3883,3 +3883,11 @@ msgstr "来自上次运行（{0}）。"
 #: src/mainview/lib/engine-text.ts
 msgid "{0}: a json: latest names a download for kinds appimage, archive and file, and a version field (json:<url>#<field>) for kinds command, manual and source"
 msgstr "{0}：json: 类型的 latest 对 kind appimage、archive 和 file 指向下载文件，对 kind command、manual 和 source 指向版本字段（json:<url>#<field>）"
+
+#: src/mainview/lib/copy.ts
+msgid "Run"
+msgstr "运行"
+
+#: src/mainview/lib/copy.ts
+msgid "See the log"
+msgstr "查看日志"

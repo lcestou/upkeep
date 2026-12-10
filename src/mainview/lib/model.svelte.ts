@@ -288,11 +288,14 @@ export class Model {
 	/** True from a confirmed System install until it ends, when the ticked apps start: the two share one run lock. */
 	#appsAfterSystem = false;
 	ready: Array<AppState> = $derived(this.apps.filter((a) => a.status === "ready"));
-	/** Nothing to decide: no run, nothing ready, by hand or needing a look, and no check under way. */
+	/**
+	 * Nothing to decide: no run, nothing ready, by hand or needing a look, and no check under way. A fresh app with a
+	 * sign since its update needs a look, so it keeps the list on screen instead of "All apps are up to date".
+	 */
 	allFresh: boolean = $derived(
 		this.run.phase === "idle" &&
 			this.apps.length > 0 &&
-			this.apps.every((a) => a.status === "fresh" || a.status === "held"),
+			this.apps.every((a) => a.status === "held" || (a.status === "fresh" && a.watch === undefined)),
 	);
 	/** Ticked apps that can go into a run; during a re-check, the ones that were ready before it began still count. */
 	tickedApps: Array<AppState> = $derived(
@@ -318,7 +321,8 @@ export class Model {
 
 		return sizes.length === 0 ? null : sizes.reduce((s, n) => s + n, 0);
 	});
-	problems: number = $derived(this.apps.filter((a) => a.status === "problem").length);
+	// Every app in Needs a look, so the header and that group never give two counts.
+	problems: number = $derived(this.apps.filter((a) => groupOf(a) === "problem").length);
 	/** The app the run is installing now; null between apps and outside a run. */
 	get current(): AppState | null {
 		return this.apps.find((a) => a.key === this.run.currentKey) ?? null;

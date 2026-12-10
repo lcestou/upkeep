@@ -373,13 +373,15 @@ for (const width of [980, 760]) {
 		await expect(page.getByTestId("sys-row-apt:openjdk-21").getByTestId("sys-new")).toHaveText(
 			"21.0.13.0.3+1-1~24.04.1",
 		);
-		// The kernel note starts after the new version with a gap, or sits under it.
+		// The kernel note sits under the name, inside the name column, as an app row's reason does.
 		const kernel = page.getByTestId("sys-row-apt:linux-generic");
-		const n = await kernel.getByTestId("sys-new").boundingBox();
+		const name = await kernel.getByTestId("sys-name").boundingBox();
 		const note = await kernel.getByTestId("sys-note").boundingBox();
-		const after = (note?.x ?? 0) >= (n?.x ?? 0) + (n?.width ?? 0) + 8;
-		const under = (note?.y ?? 0) >= (n?.y ?? 0) + (n?.height ?? 0) - 0.5;
-		expect(after || under).toBe(true);
+		const nameCell = await kernel.locator(".cell.name").boundingBox();
+		expect((note?.y ?? 0) >= (name?.y ?? 0) + (name?.height ?? 0) - 0.5).toBe(true);
+		expect((note?.x ?? 0) + (note?.width ?? 0)).toBeLessThanOrEqual((nameCell?.x ?? 0) + (nameCell?.width ?? 0) + 0.5);
+		// A long installed version is cut in its middle, keeping the end where two package versions differ.
+		await expect(page.getByTestId("sys-row-apt:google-chrome-stable").getByTestId("sys-old")).toHaveText(/^\S+…\S+$/);
 	});
 }
 

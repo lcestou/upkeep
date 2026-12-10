@@ -141,6 +141,9 @@
 			? res.suggestions.map((s) => Object.assign({}, s, { path, spec: Object.assign({}, s.spec, { dest: path }) }))
 			: res.suggestions;
 		failures = {};
+		// A card is taller than the room under the field: bring its Add button clear of the pane's bottom fade.
+		await tick();
+		document.querySelector<HTMLElement>('[data-testid="add-pane"] [data-testid="sug-add"]')?.scrollIntoView({ block: "center" });
 	}
 
 	/** Opens the system file chooser and runs a Find on the chosen path; a cancelled chooser leaves the field alone. */
