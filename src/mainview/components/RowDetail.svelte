@@ -106,7 +106,8 @@ import type { Inline } from '../lib/notes';
 
 	/**
 	 * The app's lines from the newest run in history that had it; none when no run had it or its file was pruned. The
-	 * engine keeps 50 run logs, so 1000 history rows reach past the oldest file still there.
+	 * engine keeps 50 log files, check logs among them, so 1000 history rows reach back past nearly any run whose file is
+	 * still there.
 	 */
 	async function loadPast(key: string): Promise<{ key: string; at: string; lines: Array<ShownLine> }> {
 		const row = (await model.send("history", { limit: 1000 }))?.find((r) => r.key === key);

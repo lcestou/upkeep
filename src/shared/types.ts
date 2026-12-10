@@ -56,10 +56,10 @@ export type AppSpec = {
 	/** command: argv that prints the installed version. */
 	check?: Array<string>;
 	/**
-	 * command: where the latest version comes from: "npm:<pkg>", "npm-tags:<pkg>", "pypi:<pkg>", "crates:<crate>",
-	 * "github:<owner>/<repo>", "json:<url>#<field>" (that field of the answer) or "text:<url>" (the answer's first line).
-	 * An appimage, archive or file may take "json:<url>" with no field, the answer naming its download. A release kind may take
-	 * "links:<https page>", whose links matching asset are its downloads; an appimage may take "zsync:<https address>",
+	 * command, manual or source: where the latest version comes from: "npm:<pkg>", "npm-tags:<pkg>", "pypi:<pkg>",
+	 * "crates:<crate>", "github:<owner>/<repo>", "json:<url>#<field>" (that field of the answer) or "text:<url>" (the
+	 * answer's first line). An appimage, archive or file may take "json:<url>" with no field, the answer naming its
+	 * download. A release kind may take "links:<https page>", whose links matching asset are its downloads; an appimage may take "zsync:<https address>",
 	 * whose .zsync header names its download.
 	 */
 	latest?: string;
