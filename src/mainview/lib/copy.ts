@@ -359,6 +359,14 @@ export const TEXT = {
 	get seeLog() {
 		return "See the log";
 	},
+	/** The plain next step under a failure's reason; it fits every failure because the reason is the engine's. */
+	get failNext() {
+		return "Retry once. If it fails again, copy the log and ask for help.";
+	},
+	/** A row's restart reminder: the row already names the app, the header and the pane say whose restart. */
+	get restartToFinish() {
+		return "Restart to finish";
+	},
 	get log() {
 		return "Show log";
 	},
@@ -999,7 +1007,7 @@ export function failedPart(results: ReadonlyArray<{ result: RunResult["result"] 
  */
 export const aboutManifest = (failure: string | null | undefined) => Boolean(failure?.includes("apps.toml"));
 
-/** "3 updated, 1 failed": the summary sentence, also the heading count of a run in History. */
+/** "3 updated, 1 failed": the run summary sentence in the header, where an app put back counts as failed. */
 export function resultCounts(results: ReadonlyArray<{ result: RunResult["result"] }>): string {
 	const ok = results.filter((r) => r.result === "updated").length;
 	const failed = results.filter((r) => r.result === "failed" || r.result === "rolled_back").length;
@@ -1008,9 +1016,29 @@ export function resultCounts(results: ReadonlyArray<{ result: RunResult["result"
 	return failed === 0 ? updated : `${updated}, ${failedCount(failed)}`;
 }
 
+/** "3 updated, 1 put back, 1 failed": a History run's counts. An app put back safely on its old version is counted
+ * apart from a failure, as its History row says Put back; the live run header still counts both as failed. */
+export function historyCounts(results: ReadonlyArray<{ result: RunResult["result"] }>): string {
+	const count = (r: RunResult["result"]) => results.filter((x) => x.result === r).length;
+	const parts = [plural(count("updated"), ["# updated", "# updated"])];
+
+	if (count("rolled_back") > 0) {
+		parts.push(plural(count("rolled_back"), ["# put back", "# put back"]));
+	}
+
+	if (count("failed") > 0) {
+		parts.push(failedCount(count("failed")));
+	}
+
+	return parts.join(", ");
+}
+
+/** "Step 3 of 5": where the working stage sits on a row's step track; index counts from 1. */
+export const stepOf = (index: number, total: number) => `Step ${index} of ${total}`;
+
 /** A History run's sentence; a retry says so first. */
 export const runSentence = (rows: ReadonlyArray<{ result: RunResult["result"]; retry?: boolean }>) =>
-	`${rows.some((r) => r.retry) ? "Retry: " : ""}${resultCounts(rows)}`;
+	`${rows.some((r) => r.retry) ? "Retry: " : ""}${historyCounts(rows)}`;
 
 /** The line shown when saving apps.toml fails. The reason comes from the engine, so it has no final stop. */
 export const tomlWriteFailed = (reason: string) => `Could not write apps.toml: ${reason}. Nothing was changed.`;

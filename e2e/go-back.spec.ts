@@ -135,3 +135,19 @@ test("a check that changes nothing does not ask for the plan again", async ({ pa
 	await page.waitForTimeout(300);
 	expect(await plans()).toBe(1);
 });
+
+test("a run header counts an app put back apart from failures, and every version arrow sits in one column", async ({
+	page,
+}) => {
+	await load(page, "fixture&speed=4");
+	await page.getByTestId("tab-history").click();
+	await expect(page.getByTestId("history-counts").nth(2)).toHaveText("2 updated, 1 put back");
+
+	const xs = await page
+		.getByTestId("history-vers")
+		.locator(".arrow")
+		.evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().x)));
+
+	expect(xs.length).toBeGreaterThan(3);
+	expect(new Set(xs).size).toBe(1);
+});

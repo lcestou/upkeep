@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { AppState } from "../../shared/types";
-	import { STAGE_NAME, statusText } from "../lib/copy";
+	import { STAGE_NAME, TEXT, statusText, stepOf } from "../lib/copy";
 	import { progressOf } from "../lib/state";
 
 	let { app, caption = true }: { app: AppState; caption?: boolean } = $props();
@@ -8,6 +8,12 @@
 	const live = $derived(app.status === "working");
 	const active = $derived(live ? app.stages.findIndex((s) => s.id === app.stage) : -1);
 	const text = $derived(statusText(app));
+
+	// The row already names the app, so its restart reminder leaves the name out; the progress bar's value keeps it.
+	const said = $derived(app.status === "done" && app.restartToApply ? TEXT.restartToFinish : text);
+
+	// The dots read as steps once one is counted: "Step 3 of 5" sits under the track's end while the app works.
+	const step = $derived(live && active >= 0 && app.stages.length > 1 ? stepOf(active + 1, app.stages.length) : null);
 
 	/** Where stage i stands: a finished app shows every stage done; outside a live run all are pending. */
 	function phase(i: number): "done" | "active" | "pending" {
@@ -48,7 +54,7 @@
 	aria-valuemin={live ? 0 : undefined}
 	aria-valuemax={live ? 100 : undefined}
 	aria-valuenow={live ? Math.round(progressOf(app) * 100) : undefined}
-	aria-valuetext={live ? text : undefined}
+	aria-valuetext={live ? (step ? `${text}, ${step}` : text) : undefined}
 >
 	<div class="track">
 		{#each app.stages as s, i (s.id)}
@@ -70,7 +76,9 @@
 		{/each}
 	</div>
 	{#if caption}
-		<span class="caption" aria-hidden={live ? "true" : undefined}>{text}</span>
+		<span class="caption" aria-hidden={live ? "true" : undefined}
+			><span class="said">{said}</span>{#if step}<span class="step" data-testid="stem-step-{app.key}">{step}</span>{/if}</span
+		>
 	{/if}
 </div>
 
@@ -103,6 +111,13 @@
 		overflow: hidden;
 		border-radius: 1px;
 		background: var(--line);
+	}
+	/* The working stage's rail runs into its node, in a faint blue under the live fill, so the blue reads as one
+	   segment ending at its dot instead of a dash floating before it. */
+	.active .rail {
+		margin-right: 0;
+		border-radius: 1px 0 0 1px;
+		background: color-mix(in oklch, var(--water) 30%, var(--line));
 	}
 	.fill {
 		display: block;
@@ -163,13 +178,25 @@
 		opacity: 1;
 	}
 	.caption {
+		display: flex;
+		gap: var(--s2);
 		font-size: var(--fs-12);
 		line-height: 14px;
 		color: var(--text-2);
 		font-variant-numeric: tabular-nums;
 		white-space: nowrap;
+	}
+	.said {
+		min-width: 0;
 		overflow: hidden;
 		text-overflow: ellipsis;
+	}
+	/* The count is quieter than the stage word and never cut: it is what makes the dots read as steps. */
+	.step {
+		flex: none;
+		margin-left: auto;
+		font-weight: 440;
+		color: var(--text-3);
 	}
 	.s-ready .caption,
 	.s-queued .caption {

@@ -15,6 +15,7 @@
 - Settings gives each setting one plain line, with the longer account under **More**. The GitHub token and notice address fields show an example, every menu in the window has the same caret, and **Uninstall Upkeep** is an outlined button in the warning colour.
 - Cleanup leaves an item that needs administrator unticked until you tick it, and a list cut off by the bottom bar fades into it instead of slicing a row.
 - A new person's empty list sits in the middle of the window with a short list of what Upkeep keeps current, and says "Pick the apps to add on the right." while Add app is open.
+- An app's pane keeps its name, status and close at the top while it scrolls, and Ready no longer shows in yellow. A failure says what to do next, and a single failure has one Retry, in the footer, with the app's name as the rows show it. A working row counts its steps ("Step 3 of 5"), and a row waiting on a restart says "Restart to finish". History lines its version arrows up in one column, counts apps put back apart from failures, and shows Go back to before this run as a quiet link. The log drawer fades the rows above its edge, and on a phone Install keeps its width when the log opens.
 - The catalogue has Visual Studio Code, from Microsoft's own update feed. A `json:` latest now works for archives and single files as well as AppImages, and reads feeds that name their fields `productVersion` and `url`; a `sha256hash` in the answer holds the download to that hash.
 
 ## 0.1.10, 2026-12-08
