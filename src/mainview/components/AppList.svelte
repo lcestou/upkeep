@@ -317,7 +317,8 @@
 				<section class="morning" data-testid="empty-list">
 					<span class="morning-mark"><Mark size={32} /></span>
 					<p data-testid="empty-line">{emptyLine()}</p>
-					<div class="morning-actions">
+					<!-- With the Add pane open its own Scan and Add buttons take over: one place to act, one yellow button. -->
+					{#if !model.adding}<div class="morning-actions">
 						{#if model.inBrowser}
 							<span class="add-elsewhere" data-testid="add-elsewhere">{BROWSER.addElsewhere}</span>
 						{:else}
@@ -329,7 +330,7 @@
 							{ADD.button}
 						</button>
 						{/if}
-					</div>
+					</div>{/if}
 				</section>
 			{:else if model.allFresh}
 				<!-- The header already says Everything is fresh, when it was checked, and Check again. -->

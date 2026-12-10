@@ -504,9 +504,14 @@ test("the sign-in page's words, and where a browser updates Upkeep", () => {
 	expect(SIGNIN.title).toBe("Sign in to Upkeep");
 	expect(SIGNIN.lostTitle).toBe("Upkeep is not answering");
 	expect(SIGNIN.noLink).toContain("Open the sign-in link");
-	expect(SIGNIN.wrongLink).toContain("not the current one");
+	expect(SIGNIN.wrongLinkTitle).toBe("This link no longer works");
+	expect(SIGNIN.wrongLink).toContain("copy the new link");
+	expect(SIGNIN.waitTitle).toBe("Sign-ins are paused");
 	expect(SIGNIN.wait).toContain("10 minutes");
-	expect(SIGNIN.signedOut).toContain("signed out");
+	expect(SIGNIN.signedOutTitle).toBe("This browser was signed out");
+	expect(SIGNIN.signedOut).toContain("copy the new link");
+	expect(SIGNIN.unknownAddressTitle).toBe("This address is not set up");
+	expect(SIGNIN.tryNow).toBe("Try now");
 	expect(SIGNIN.unknownAddress).toContain("Address through a proxy");
 	expect(SIGNIN.lost).toContain("tries again");
 	expect(SELF.elsewhere).toBe("Update Upkeep from its window on the PC.");

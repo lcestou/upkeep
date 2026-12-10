@@ -984,8 +984,11 @@
 	</div>
 	<h2 class="group" data-testid="settings-group-system">{TEXT.groupSystem}</h2>
 	<div class="sheet">
-		<label class="row stack">
-			<span class="text">{SYS.setting}</span>
+		<label class="row">
+			<span class="text">
+				<span>{SYS.setting}</span>
+				<span class="hint" data-testid="setting-system-help">{SYS.settingHelp}</span>
+			</span>
 			<input
 				type="checkbox"
 				checked={model.extras?.settings.system === "show"}
@@ -993,14 +996,16 @@
 				data-testid="setting-system"
 				onchange={(e) => model.setExtras({ system: e.currentTarget.checked ? "show" : "off" })}
 			/>
-			<span class="help" data-testid="setting-system-help">{SYS.settingHelp}</span>
 		</label>
 		{#if model.extras?.settings.system === "show"}
 			{#if model.inBrowser}
 				<p class="row help" data-testid="system-install-elsewhere">{BROWSER.systemInstallElsewhere}</p>
 			{:else}
-			<label class="row stack">
-				<span class="text">{SYS.installSetting}</span>
+			<label class="row">
+				<span class="text">
+					<span>{SYS.installSetting}</span>
+					<span class="hint" data-testid="setting-system-install-help">{SYS.installSettingHelp}</span>
+				</span>
 				<input
 					type="checkbox"
 					checked={model.extras.settings.systemInstall === true}
@@ -1008,11 +1013,15 @@
 					data-testid="setting-system-install"
 					onchange={(e) => model.setExtras({ systemInstall: e.currentTarget.checked })}
 				/>
-				<span class="help" data-testid="setting-system-install-help">{SYS.installSettingHelp}</span>
 			</label>
 			{#if model.extras.settings.systemInstall && model.extras.system.snapshotSetup}
-				<label class="row stack">
-					<span class="text">{SYS.snapshotSetting}</span>
+				<label class="row">
+					<span class="text">
+						<span>{SYS.snapshotSetting}</span>
+						<span class="hint" data-testid="setting-system-snapshot-help">{model.extras.system.snapshotSetup.tool === "snapper"
+							? SYS.snapshotHintSnapper
+							: SYS.snapshotHintTimeshift}</span>
+					</span>
 					<input
 						type="checkbox"
 						checked={model.extras.settings.snapshotBeforeSystem === true}
@@ -1020,17 +1029,15 @@
 						data-testid="setting-system-snapshot"
 						onchange={(e) => model.setExtras({ snapshotBeforeSystem: e.currentTarget.checked })}
 					/>
-					<span class="help" data-testid="setting-system-snapshot-help"
-						>{model.extras.system.snapshotSetup.tool === "snapper"
-							? SYS.snapshotHintSnapper
-							: SYS.snapshotHintTimeshift}</span
-					>
 				</label>
 			{/if}
 			{/if}
 		{/if}
-		<label class="row stack">
-			<span class="text">{CLEAN.setting}</span>
+		<label class="row">
+			<span class="text">
+				<span>{CLEAN.setting}</span>
+				<span class="hint" data-testid="setting-cleanup-help">{CLEAN.settingHelp}</span>
+			</span>
 			<input
 				type="checkbox"
 				checked={model.extras?.settings.cleanup === true}
@@ -1038,18 +1045,19 @@
 				data-testid="setting-cleanup"
 				onchange={(e) => model.setExtras({ cleanup: e.currentTarget.checked })}
 			/>
-			<span class="help" data-testid="setting-cleanup-help">{CLEAN.settingHelp}</span>
 		</label>
 		{#if model.extras?.settings.cleanup}
-			<label class="row stack">
-				<span class="text">{CLEAN.devSetting}</span>
+			<label class="row">
+				<span class="text">
+					<span>{CLEAN.devSetting}</span>
+					<span class="hint" data-testid="setting-cleanup-dev-help">{CLEAN.devSettingHelp}</span>
+				</span>
 				<input
 					type="checkbox"
 					checked={model.extras.settings.devCaches === true}
 					data-testid="setting-cleanup-dev"
 					onchange={(e) => model.setExtras({ devCaches: e.currentTarget.checked })}
 				/>
-				<span class="help" data-testid="setting-cleanup-dev-help">{CLEAN.devSettingHelp}</span>
 			</label>
 		{/if}
 	</div>
@@ -1190,8 +1198,11 @@
 	{#if !model.inBrowser}
 	<h2 class="group" data-testid="settings-group-window">{WIN.group}</h2>
 	<div class="sheet">
-		<div class="row stack">
-			<span class="text" id="frame-label">{WIN.frame}</span>
+		<div class="row">
+			<span class="text">
+				<span id="frame-label">{WIN.frame}</span>
+				<span class="hint" data-testid="frame-help">{WIN.frameHelp}</span>
+			</span>
 			<div class="seg" role="radiogroup" aria-labelledby="frame-label" data-testid="setting-frame">
 				{#each frames as f (f.v)}
 					<button
@@ -1205,10 +1216,9 @@
 					>
 				{/each}
 			</div>
-			<p class="help">{WIN.frameHelp}</p>
 		</div>
 		{#if model.settings.frame === "own"}
-			<div class="row stack">
+			<div class="row">
 				<span class="text" id="buttons-label">{WIN.buttons}</span>
 				<div class="seg" role="radiogroup" aria-labelledby="buttons-label" data-testid="setting-buttons">
 					{#each sides as b (b.v)}
@@ -1224,8 +1234,11 @@
 					{/each}
 				</div>
 			</div>
-			<div class="row stack">
-				<span class="text" id="corners-label">{WIN.corners}</span>
+			<div class="row">
+				<span class="text">
+					<span id="corners-label">{WIN.corners}</span>
+					<span class="hint" data-testid="corners-help">{WIN.cornersHelp}</span>
+				</span>
 				<div class="seg" role="radiogroup" aria-labelledby="corners-label" data-testid="setting-corners">
 					{#each cornerChoices as c (c.v)}
 						<button
@@ -1239,7 +1252,6 @@
 						>
 					{/each}
 				</div>
-				<p class="help">{WIN.cornersHelp}</p>
 			</div>
 		{/if}
 		<label class="row">
@@ -1358,16 +1370,32 @@
 		font-size: var(--fs-12);
 		color: var(--text-2);
 	}
+	/* Drawn, not the desktop's: the same box, type and filled caret as the Language picker. The caret is two
+	   half-squares that meet in a downward triangle, in the text colour. */
 	select {
+		appearance: none;
+		-webkit-appearance: none;
 		height: 30px;
 		min-width: 64px;
-		padding: 0 var(--s2);
+		padding: 0 calc(var(--s2) * 2 + 8px) 0 var(--s2);
 		border-radius: var(--radius);
 		border: 1px solid var(--line);
-		background: var(--ground);
-		font-family: var(--mono);
-		font-size: var(--fs-12);
+		background-color: var(--ground);
+		background-image:
+			linear-gradient(to top right, transparent 50%, currentColor 50%),
+			linear-gradient(to bottom right, currentColor 50%, transparent 50%);
+		background-size: 4px 5px;
+		background-position:
+			right calc(var(--s2) + 4px) center,
+			right var(--s2) center;
+		background-repeat: no-repeat;
+		color: var(--text);
+		font-size: var(--fs-13);
 		cursor: pointer;
+	}
+	select:focus-visible {
+		outline: 2px solid var(--focus);
+		outline-offset: 2px;
 	}
 	.group {
 		max-width: 560px;
@@ -1381,9 +1409,11 @@
 	.group:first-child {
 		margin-top: 0;
 	}
+	/* A row with a field or buttons under its title: the title sits where a one-line row's would, at the text's own
+	   top padding, and the row closes with the sheet's bottom space. */
 	.stack {
 		flex-wrap: wrap;
-		padding: var(--s3) var(--s4);
+		padding: 0 var(--s4) var(--s3);
 		row-gap: var(--s2);
 	}
 	.buttons {
@@ -1454,7 +1484,10 @@
 		font-size: var(--fs-12);
 		color: var(--text-3);
 	}
+	/* Beside a title with its hint the group keeps its width: a choice never breaks over two lines. */
 	.seg {
+		flex: none;
+		white-space: nowrap;
 		display: inline-flex;
 		padding: 3px;
 		gap: 2px;
