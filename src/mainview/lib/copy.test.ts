@@ -61,6 +61,7 @@ import {
 	COLUMN,
 	commitsHeading,
 	failedPart,
+	historyCounts,
 	foundApps,
 	glLine,
 	GROUP_LABEL,
@@ -92,6 +93,7 @@ import {
 	selectionText,
 	skipLabel,
 	STAGE_NAME,
+	stepOf,
 	stateSentence,
 	settlesLine,
 	statusText,
@@ -275,10 +277,15 @@ test("the add pane says one app or many", () => {
 	expect(removedNote("fd")).toBe("Removed fd.");
 });
 
-test("a run's sentence counts failures and says when it was a retry", () => {
+test("a run's sentence counts failures apart from put back apps and says when it was a retry", () => {
 	expect(resultCounts([{ result: "updated" }, { result: "rolled_back" }, { result: "failed" }])).toBe(
 		"1 updated, 2 failed",
 	);
+	expect(historyCounts([{ result: "updated" }, { result: "rolled_back" }, { result: "failed" }])).toBe(
+		"1 updated, 1 put back, 1 failed",
+	);
+	expect(runSentence([{ result: "rolled_back" }])).toBe("0 updated, 1 put back");
+	expect(stepOf(3, 5)).toBe("Step 3 of 5");
 	expect(runSentence([{ result: "updated" }])).toBe("1 updated");
 	expect(runSentence([{ result: "failed", retry: true }])).toBe("Retry: 0 updated, 1 failed");
 });

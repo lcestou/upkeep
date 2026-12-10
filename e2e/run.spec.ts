@@ -13,7 +13,8 @@ test("a full run walks every stage to 3 updated, 1 failed and opens the pane on 
 		"Backing up",
 		"Installing",
 		"Verifying",
-		"Restart Zen Browser to finish",
+		// The row names the app already, so its restart reminder leaves the name out.
+		"Restart to finish",
 		"Updated to 10.5.2",
 		"Failed",
 	]) {
@@ -41,11 +42,19 @@ test("a full run walks every stage to 3 updated, 1 failed and opens the pane on 
 	await expect(page.getByTestId("status-wrangler")).toHaveText("Failed");
 });
 
-test("the pane's Retry reruns only the failed app and keeps the first pass", async ({ page }) => {
+test("one failure has one Retry, in the footer; it reruns only the failed app and keeps the first pass", async ({
+	page,
+}) => {
 	await load(page, "fixture&speed=4");
 	await page.getByTestId("install").click();
 	await expect(sentence(page)).toHaveText("3 updated, 1 failed", { timeout: 20_000 });
-	await page.getByTestId("retry-one").click();
+	// The pane gives the plain next step and the log; the footer's Retry, with the name in tag caps, is the one retry.
+	await expect(page.getByTestId("retry-one")).toHaveCount(0);
+	await expect(page.getByTestId("fail-next")).toHaveText(
+		"Retry once. If it fails again, copy the log and ask for help.",
+	);
+	await expect(page.getByTestId("retry").locator(".tag-name")).toHaveText("wrangler");
+	await page.getByTestId("retry").click();
 	await expect(sentence(page)).toHaveText("Retrying wrangler, 1 of 1");
 	await expect(page.getByTestId("status-fd")).toHaveCount(0);
 	await expectFocusKept(page);

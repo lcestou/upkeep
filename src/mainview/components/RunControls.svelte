@@ -25,7 +25,8 @@
 						: null,
 	);
 
-	// One failed app is named on the footer Retry, so it matches the Retry in that app's pane.
+	// One failed app is named on the footer Retry, in the rows' tag caps; its pane then offers no Retry of its own, so one
+	// failure has one Retry. Two or more: the footer retries them all and each pane keeps a Retry for its app.
 	const failedName = $derived(
 		model.failedKeys.length === 1 ? (model.apps.find((a) => a.key === model.failedKeys[0])?.name ?? null) : null,
 	);
@@ -86,7 +87,10 @@
 			{:else if phase === "summary"}
 				{#if model.failedKeys.length > 0}
 					<button type="button" class="btn" data-testid="retry" disabled={model.starting} onclick={() => model.retry()}
-						>{failedName ? retryOneLabel(failedName) : retryLabel(model.failedKeys.length)}</button
+						>{#if failedName}{@const label = retryOneLabel(failedName)}{@const at = label.indexOf(failedName)}<span
+								>{at < 0 ? label : label.slice(0, at)}{#if at >= 0}<span class="tag-name">{failedName}</span
+									>{label.slice(at + failedName.length)}{/if}</span
+							>{:else}{retryLabel(model.failedKeys.length)}{/if}</button
 					>
 				{/if}
 				{#if model.notStarted > 0}
@@ -125,6 +129,11 @@
 </div>
 
 <style>
+	/* The failed app's name in the rows' tag caps, at the button's size. */
+	.btn .tag-name {
+		font-size: inherit;
+		line-height: inherit;
+	}
 	.controls {
 		display: grid;
 		justify-items: end;

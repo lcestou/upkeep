@@ -136,6 +136,17 @@
 		box-shadow: var(--shadow-pop);
 		z-index: 4;
 	}
+	/* A fade over the rows just above the drawer's edge, so a row cut in half reads as going under the sheet. */
+	.drawer::before {
+		content: "";
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: 100%;
+		height: 28px;
+		background: linear-gradient(transparent, oklch(0.08 0.02 165 / 0.7));
+		pointer-events: none;
+	}
 	/* With no lines yet the drawer is only as tall as its title and one sentence, not a sheet over the list. */
 	.drawer.bare {
 		height: auto;

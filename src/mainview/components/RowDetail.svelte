@@ -168,6 +168,10 @@ import type { Inline } from '../lib/notes';
 	const lastLine = $derived(app.status === "working" ? model.log.findLast((l) => l.key === app.key)?.at : undefined);
 	const quiet = $derived(quietOf(app, lastLine, now));
 	const failed = $derived(app.status === "failed" || app.status === "rolled_back");
+
+	// One retry per failure: when this app is the run's only failure the footer's Retry names it, so the pane drops its
+	// own; with two or more failed the footer retries them all and each pane keeps a Retry for its app alone.
+	const footerRetries = $derived(model.run.phase === "summary" && model.failedKeys.length === 1 && model.failedKeys[0] === app.key);
 	const from = $derived(model.run.results.find((r) => r.key === app.key)?.from ?? null);
 	const chip = CHIP.running;
 
@@ -494,10 +498,12 @@ import type { Inline } from '../lib/notes';
 	{#if model.addedNote?.key === app.key}
 		<p class="added" role="status" data-testid="added-note">{model.addedNote.text}</p>
 	{/if}
-	<header class="head">
+	<!-- Glyph, name, status and close stay in sight while the pane scrolls: the pane is always about this one app. -->
+	<header class="top">
 		<div class="name-line">
 			<Glyph name={care.glyph} color={glyphColor(app.status)} />
 			<h2 class="tag-name" id="pane-name-{app.key}">{app.name}</h2>
+			<span class="pane-status s-{app.status}" data-testid="pane-status">{status}</span>
 			<!-- Docked: a close cross. As a sheet under 900 px: Back to list, first in the header. -->
 			<button type="button" class="close btn small" data-testid="inspector-close" onclick={onclose}>
 				<svg class="x" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8" /></svg>
@@ -505,6 +511,8 @@ import type { Inline } from '../lib/notes';
 				<span class="backtext">{TEXT.backToList}</span>
 			</button>
 		</div>
+	</header>
+	<div class="head">
 		{#if app.repo || kind || app.running || app.sudo || app.auto}<div class="sub" data-testid="pane-sub">
 			{#if app.repo}<span class="latin">{app.repo}</span>{/if}
 			{#if kind}<span class="kind">{kind}</span>{/if}
@@ -515,7 +523,6 @@ import type { Inline } from '../lib/notes';
 		</div>{/if}
 		<div class="state">
 			<Versions {app} {from} />
-			<span class="pane-status s-{app.status}" data-testid="pane-status">{status}</span>
 		</div>
 		{#if app.status === "working" || app.status === "done"}
 			<div class="stem"><Stem {app} caption={false} /></div>
@@ -599,22 +606,25 @@ import type { Inline } from '../lib/notes';
 			</div>
 		{/if}
 		{#if failed}
-			<div class="failed-actions">
-				<button
-					type="button"
-					class="btn"
-					data-testid="retry-one"
-					disabled={inRun}
-					title={inRun ? ADD.waitRun : undefined}
-					onclick={retryOne}>{TEXT.retry}</button
-				>
+			<p class="sentence note" data-testid="fail-next">{TEXT.failNext}</p>
+			{#if !footerRetries || shown.length > 0}<div class="failed-actions">
+				{#if !footerRetries}
+					<button
+						type="button"
+						class="btn"
+						data-testid="retry-one"
+						disabled={inRun}
+						title={inRun ? ADD.waitRun : undefined}
+						onclick={retryOne}>{TEXT.retry}</button
+					>
+				{/if}
 				{#if shown.length > 0}
 					<!-- The cause is in the log at the pane's foot; this brings it into view and gives it focus. -->
 					<button type="button" class="btn" data-testid="see-log-{app.key}" onclick={seeLog}>{TEXT.seeLog}</button>
 				{/if}
-			</div>
+			</div>{/if}
 		{/if}
-	</header>
+	</div>
 
 	{#if app.security}
 		<div class="block">
@@ -1023,11 +1033,28 @@ import type { Inline } from '../lib/notes';
 		gap: var(--s5);
 		padding: 0 var(--s5) var(--s6);
 	}
+	/* Sticky across the pane's full width, gutters included, on the pane's own ground so nothing shows through. The
+	   hairline and shade under it come once the pane scrolls; at rest the name reads straight into its versions. */
+	.top {
+		position: sticky;
+		top: 0;
+		/* Above the pane's top scroll shade, which would darken the name. */
+		z-index: 2;
+		margin: 0 calc(-1 * var(--s5)) calc(var(--s2) - var(--s5));
+		padding: var(--s4) var(--s5) var(--s2);
+		background: var(--surface);
+		transition: box-shadow 150ms ease-out;
+	}
+	:global(.scroll[data-more-top]) .top {
+		box-shadow:
+			0 1px 0 var(--line-soft),
+			0 10px 14px -10px oklch(0.08 0.02 165 / 0.6);
+	}
 	.head {
 		position: relative;
 		display: grid;
 		gap: var(--s2);
-		padding: var(--s4) 0;
+		padding: 0 0 var(--s4);
 		border-bottom: 1px solid var(--line-soft);
 	}
 	.name-line {
@@ -1035,6 +1062,14 @@ import type { Inline } from '../lib/notes';
 		align-items: center;
 		gap: var(--s2);
 		min-width: 0;
+	}
+	.name-line .pane-status {
+		flex: none;
+		max-width: 45%;
+		white-space: normal;
+		text-align: right;
+		font-size: var(--fs-14);
+		line-height: 1.25;
 	}
 	h2.tag-name {
 		flex: 1;
@@ -1059,6 +1094,17 @@ import type { Inline } from '../lib/notes';
 			order: -1;
 			margin-right: var(--s2);
 			padding: 0 var(--s3) 0 var(--s2);
+		}
+		/* Back to list takes the line's start, so the status drops to its own line, indented with the versions under it. */
+		.name-line {
+			flex-wrap: wrap;
+		}
+		.name-line .pane-status {
+			order: 1;
+			flex-basis: 100%;
+			max-width: none;
+			text-align: left;
+			padding-left: 24px;
 		}
 		.x {
 			display: none;
@@ -1324,7 +1370,7 @@ import type { Inline } from '../lib/notes';
 		color: var(--text-2);
 		white-space: nowrap;
 	}
-	.pane-status.s-ready,
+	/* Ready stays neutral: the one yellow on the screen is the Install button. */
 	.pane-status.s-queued {
 		color: var(--sun);
 	}
@@ -1503,7 +1549,7 @@ import type { Inline } from '../lib/notes';
 		padding: 0 var(--s2);
 		border-radius: var(--radius);
 		border: 1px solid var(--line);
-		background: transparent;
+		background-color: transparent;
 		font-size: var(--fs-12);
 		font-weight: 560;
 		cursor: pointer;
