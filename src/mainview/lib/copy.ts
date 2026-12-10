@@ -925,9 +925,6 @@ export const FIRST_RUN = {
 	get keepsSystem() {
 		return "Your system's own updates, when you turn them on";
 	},
-	get addingHint() {
-		return "Pick the apps to add on the right.";
-	},
 };
 
 /** The empty-filter message; the text is quoted exactly as typed after trimming by the caller. */

@@ -162,3 +162,16 @@ export function middle(text: string, max: number): string {
 
 	return `${text.slice(0, max - 1 - tail)}…${text.slice(-tail)}`;
 }
+
+/**
+ * text split for a cut in the middle that the layout makes: [start, end], where the end is at most about keep
+ * characters and begins at a "-", "." or "/" so the cut never lands inside a word ("…-580-159-03/x86_64/1.4").
+ * Text with no separator in its last keep characters keeps exactly the last keep; short text is all end.
+ */
+export function splitEnd(text: string, keep: number): [string, string] {
+	const from = Math.max(0, text.length - keep);
+	const at = text.slice(from).search(/[-./]/);
+	const cut = from === 0 ? 0 : from + Math.max(0, at);
+
+	return [text.slice(0, cut), text.slice(cut)];
+}

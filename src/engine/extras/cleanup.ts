@@ -2,6 +2,7 @@ import { lstat, readdir, realpath, rmdir, unlink } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, relative } from "node:path";
 import { MESSAGES } from "../../shared/messages";
 import type { CleanupId, CleanupItem, CleanupOutcome, CleanupPart, CleanupPick } from "../../shared/types";
+import { tilde } from "../paths";
 import type { Paths } from "../paths";
 import { nvidiaDriver } from "../preflight";
 import type { ProcessResult, Run } from "../run";
@@ -504,9 +505,14 @@ async function thumbnails(ctx: CleanupCtx): Promise<Found> {
 	}
 
 	return {
-		item: item("thumbnails", "safe", [{ id: "all", label: root, bytes: t.sig.bytes, ticked: true }], {
-			undo: "regrows",
-		}),
+		item: item(
+			"thumbnails",
+			"safe",
+			[{ id: "all", label: tilde(root, ctx.paths.home), bytes: t.sig.bytes, ticked: true }],
+			{
+				undo: "regrows",
+			},
+		),
 		targets: [[targetKey("thumbnails", "all"), t]],
 	};
 }
@@ -524,7 +530,7 @@ async function trash(ctx: CleanupCtx): Promise<Found> {
 	const t = await treeTarget(root, { dirs: [files, join(root, "info")] }, ctx.live);
 
 	return {
-		item: item("trash", "safe", [{ id: "all", label: root, bytes: t.sig.bytes, ticked: true }]),
+		item: item("trash", "safe", [{ id: "all", label: tilde(root, ctx.paths.home), bytes: t.sig.bytes, ticked: true }]),
 		targets: [[targetKey("trash", "all"), t]],
 	};
 }
@@ -565,7 +571,7 @@ async function leftovers(ctx: CleanupCtx): Promise<Found> {
 			// oxlint-disable-next-line no-await-in-loop -- as above
 			const t = await treeTarget(dir, { path }, ctx.live);
 			const newer = copy.mtimeMs > installed.mtimeMs;
-			const part: CleanupPart = { id: path, label: path, bytes: t.sig.bytes, ticked: !newer };
+			const part: CleanupPart = { id: path, label: tilde(path, ctx.paths.home), bytes: t.sig.bytes, ticked: !newer };
 
 			if (newer) {
 				part.note = "newer-copy";
@@ -756,7 +762,9 @@ async function devCache(ctx: CleanupCtx, id: keyof typeof DEV_CACHES): Promise<F
 	const first = await measureTree(dir, ctx.live);
 
 	return {
-		item: item(id, "choice", [{ id: "all", label: dir, bytes: first.bytes, ticked: false }], { undo: "redownload" }),
+		item: item(id, "choice", [{ id: "all", label: tilde(dir, ctx.paths.home), bytes: first.bytes, ticked: false }], {
+			undo: "redownload",
+		}),
 		targets: [[targetKey(id, "all"), commandTarget(ctx, tool.clear, measure, sigKey(first))]],
 	};
 }

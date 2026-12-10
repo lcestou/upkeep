@@ -322,10 +322,8 @@
 			{#if model.apps.length === 0 && model.run.phase === "idle"}
 				<section class="morning first-run" data-testid="empty-list">
 					<span class="morning-mark"><Mark size={32} /></span>
-					<!-- With Add app open the right side does the work; this side says only where to look. -->
-					{#if model.adding}
-						<p data-testid="empty-adding">{FIRST_RUN.addingHint}</p>
-					{:else}
+					<!-- With Add app open the pane takes the whole window (App.svelte), so this side has nothing to say. -->
+					{#if !model.adding}
 						<p data-testid="empty-line">{emptyLine()}</p>
 						<div class="keeps" data-testid="empty-keeps">
 							<p class="keeps-title" id="empty-keeps-title">{FIRST_RUN.keepsTitle}</p>
