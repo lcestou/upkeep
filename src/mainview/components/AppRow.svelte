@@ -29,9 +29,16 @@ import type { Model } from '../lib/model.svelte';
 	const restore = $derived(restoreText(app));
 	const stemmed = $derived(app.status === "working" || app.status === "done");
 
+	// A held row whose waiting update fixes a security hole says so in words, in place of the security chip.
+	const heldSecurity = $derived(app.status === "held" && app.security !== undefined);
+
 	// A ready row may carry why its last try ended; it reads like any reason line.
 	const sentence = $derived(
-		app.detail && ["problem", "failed", "rolled_back", "stopped", "done", "ready"].includes(app.status) ? say(app.detail) : null,
+		app.detail && ["problem", "failed", "rolled_back", "stopped", "done", "ready"].includes(app.status)
+			? say(app.detail)
+			: heldSecurity
+				? TEXT.heldSecurity
+				: null,
 	);
 
 	// While a row is re-checked it keeps what it showed before: its versions and its (disabled) tick.
@@ -46,6 +53,19 @@ import type { Model } from '../lib/model.svelte';
 	const back = $derived(inRun && (app.status === "queued" || app.status === "done"));
 	const chip = CHIP.running;
 	const statusWord = $derived(fresh && !app.restartToApply ? "" : statusText({ ...app, status: shown }));
+
+	// The bare group word (Ready, Needs a look, Held, By hand) only repeats the heading above the row: it stays for a
+	// screen reader and leaves the cell for what is this row's own (Skipping, Paused until, Restart, a run state).
+	const plainWord = $derived(
+		shown === "ready" ||
+			shown === "problem" ||
+			shown === "manual" ||
+			(shown === "held" && !app.paused && !app.skipped && !app.settles),
+	);
+
+	// Kind names how the app installs; "By hand" under the By hand heading says nothing new, so it stays blank, also
+	// while the row is checked again under that heading.
+	const kindWord = $derived(app.kind === "manual" && (was ?? shown) === "manual" ? "" : KIND_LABEL[app.kind]);
 
 	// The quiet line's clock ticks only while the row works; the newest log line is read only then too.
 	let now = $state(Date.now());
@@ -72,12 +92,17 @@ import type { Model } from '../lib/model.svelte';
 		// The row has room for the short form only; the pane carries the step's limit too.
 		app.status === "working" && app.waiting ? say(app.waiting) : quiet ? quietLine(quiet.m, null) : null,
 	);
+
+	// Why a row with a sign since its update needs a look, said as its reason line, never shrunk to a glyph; a row's
+	// own sentence or work line comes first.
+	const watchLine = $derived(app.watch && sentence === null && workLine === null ? WATCH.chip[app.watch.sign] : null);
 </script>
 
 <div
 	class="row ledger-cols s-{shown}"
 	class:fresh
-	class:said={sentence !== null || workLine !== null}
+	class:said={sentence !== null || workLine !== null || watchLine !== null}
+	class:held-sec={heldSecurity}
 	class:quiet={quiet !== null && !app.waiting && !model.run.stoppingNow}
 	class:wide={sentence !== null && noVersions}
 	class:open
@@ -122,16 +147,12 @@ import type { Model } from '../lib/model.svelte';
 	>
 		<span class="cell mark"><Glyph name={care.glyph} color={glyphColor(shown)} /></span>
 		<span class="cell name">
-			<!-- One line: the repo gives way first, then each chip shrinks to its glyph; nothing wraps or is cut. -->
+			<!-- One line: each chip shrinks to its glyph when the name needs the room; nothing wraps or is cut. The repo
+				lives in the pane only, so every row's line reads the same. -->
 			<span class="line" {@attach fitLine}>
 				<span class="tag-name" id="name-{app.key}">{app.name}</span>
-				{#if app.watch || app.running || (!fresh && (app.sudo || app.auto || app.security))}
+				{#if app.running || (!fresh && (app.sudo || app.auto || (app.security && !heldSecurity)))}
 					<span class="chips">
-						{#if app.watch}<span class="chip watch" title={WATCH.title} data-testid="chip-watch-{app.key}"
-								><svg class="cg" viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"
-									><path d="M6 2.5v4.25M6 9v.5" /></svg
-								><span class="ct">{WATCH.chip[app.watch.sign]}</span></span
-							>{/if}
 						{#if app.running}<span class="chip-use" title={chip.title} data-testid="chip-running"
 								><span class="dot" aria-hidden="true"></span><span class="ct">{chip.text}</span></span
 							>{/if}
@@ -140,7 +161,7 @@ import type { Model } from '../lib/model.svelte';
 									><path d="M3.5 5.5V4a2.5 2.5 0 0 1 5 0v1.5M2.75 5.5h6.5v4.25h-6.5Z" /></svg
 								><span class="ct">{CHIP.root.text}</span></span
 							>{/if}
-						{#if app.security && !fresh}<span class="chip sec" title={CHIP.security.title} data-testid="chip-security"
+						{#if app.security && !fresh && !heldSecurity}<span class="chip sec" title={CHIP.security.title} data-testid="chip-security"
 								><svg class="cg shield" viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"
 									><path d="M6 1.25 2.25 2.75v3c0 2.4 1.6 4.1 3.75 5 2.15-.9 3.75-2.6 3.75-5v-3Z" /></svg
 								><span class="ct">{CHIP.security.text}</span></span
@@ -150,13 +171,13 @@ import type { Model } from '../lib/model.svelte';
 							>{/if}
 					</span>
 				{/if}
-				{#if app.repo}<span class="latin">{app.repo}</span>{/if}
 			</span>
 			{#if sentence}<span class="sentence" title={sentence} data-testid="sentence-{app.key}">{sentence}</span>{/if}
+			{#if watchLine}<span class="sentence" title={WATCH.title} data-testid="chip-watch-{app.key}">{watchLine}</span>{/if}
 			{#if workLine}<span class="sentence" title={workLine} data-testid="{app.waiting ? 'wait' : 'quiet'}-{app.key}">{workLine}</span
 				>{/if}
 		</span>
-		<span class="cell kind" title={KIND_LABEL[app.kind]}>{KIND_LABEL[app.kind]}</span>
+		<span class="cell kind" title={kindWord || undefined}>{kindWord}</span>
 		<span class="cell ver"><Versions app={look} {from} /></span>
 		<span class="cell size mono">{!fresh && typeof app.size === "number" ? formatBytes(app.size) : ""}</span>
 		<span class="cell restore">
@@ -186,7 +207,7 @@ import type { Model } from '../lib/model.svelte';
 					></span>
 				</span>
 			{:else}
-				<span class="status-text" data-testid="status-{app.key}">{statusWord}</span>
+				<span class="status-text" class:sr-only={plainWord} data-testid="status-{app.key}">{statusWord}</span>
 			{/if}
 		</span>
 		<!-- Always present and absolutely placed, so opening a row never changes the button's set of grid items. -->
@@ -421,14 +442,12 @@ import type { Model } from '../lib/model.svelte';
 		align-items: center;
 		gap: var(--s1);
 	}
-	.line:global(.no-repo) .latin {
-		display: none;
-	}
 	.cg {
 		display: none;
 	}
-	/* A chip shows only its glyph on a narrow row, and keeps its words for assistive tech: a security fix, root, auto. */
-	.line:global(.compact) .ct {
+	/* A chip shows only its glyph on a narrow row, and keeps its words for assistive tech: a security fix, root, auto.
+	   In use is not a chip: its dot means nothing alone, so it keeps its words. */
+	.line:global(.compact) .chip .ct {
 		display: inline;
 		position: absolute;
 		width: 1px;
@@ -452,17 +471,6 @@ import type { Model } from '../lib/model.svelte';
 	.auto-tile::before {
 		content: "A";
 		font-weight: 700;
-	}
-	/* A sign since the update needs a look: rust, as Needs a look, on the chip's own outline. */
-	.chip.watch {
-		color: var(--rust);
-		border-color: color-mix(in oklch, var(--rust) 55%, transparent);
-	}
-	.chip.watch path {
-		fill: none;
-		stroke: currentColor;
-		stroke-width: 1.6;
-		stroke-linecap: round;
 	}
 	/* The breaking-change sign's colour: a fix worth reading about, not an alarm. */
 	.sec {
@@ -492,10 +500,6 @@ import type { Model } from '../lib/model.svelte';
 	.fresh .tag-name {
 		font-weight: 560;
 		color: var(--text-2);
-	}
-	.latin {
-		white-space: nowrap;
-		line-height: 18px;
 	}
 	.chip,
 	.chip-use {
@@ -530,7 +534,8 @@ import type { Model } from '../lib/model.svelte';
 		line-height: 15px;
 		color: var(--text-2);
 	}
-	.s-problem .sentence {
+	.s-problem .sentence,
+	.held-sec .sentence {
 		color: oklch(0.84 0.08 48);
 	}
 	.s-failed .sentence,
@@ -554,8 +559,9 @@ import type { Model } from '../lib/model.svelte';
 		font-size: var(--fs-12);
 		color: var(--text-3);
 	}
+	/* A block-level flex box: an inline one sat on the line's baseline and rode 3 px above the row's centre. */
 	.restore-in {
-		display: inline-flex;
+		display: flex;
 		align-items: center;
 		gap: 5px;
 		max-width: 100%;
@@ -675,8 +681,7 @@ import type { Model } from '../lib/model.svelte';
 		}
 		.kind,
 		.size,
-		.restore,
-		.latin {
+		.restore {
 			display: none;
 		}
 		.name {
@@ -704,12 +709,13 @@ import type { Model } from '../lib/model.svelte';
 			grid-column: status;
 			align-items: flex-end;
 		}
-		/* A long status ("Downloaded, waits its turn") wraps inside its cell; unwrapped and right-aligned it ran
-		   left over the version. */
+		/* A long status ("Waiting, downloaded") wraps inside its cell; unwrapped and right-aligned it ran left over
+		   the version. */
 		.status-text {
 			max-width: 100%;
 			white-space: normal;
 			text-align: end;
+			text-wrap: balance;
 			line-height: 1.3;
 		}
 		.chip-use {

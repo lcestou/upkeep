@@ -133,7 +133,7 @@ test("a name line re-fits when its words change in place, and many lines fit in 
 	});
 
 	expect(classes.before).toEqual(["", ""]);
-	expect(classes.after).toEqual(["no-repo compact", ""]);
+	expect(classes.after).toEqual(["compact", ""]);
 });
 
 test("a row the list's bottom edge cuts is covered, measured once a frame however fast the list scrolls", async ({

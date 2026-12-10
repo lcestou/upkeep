@@ -137,7 +137,7 @@
 			<span class="tools">
 				{#if mint && !model.inBrowser}<button
 						type="button"
-						class="btn small quiet tool"
+						class="btn small tool"
 						data-testid="open-update-manager"
 						onclick={() => model.send("openTool", { what: "update-manager" })}>{SYS.open}</button
 					>{/if}

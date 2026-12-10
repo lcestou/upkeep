@@ -23,7 +23,7 @@
 {#if app.status === "checking" && app.installed === null && app.latest === null}
 	<span class="versions"><span class="skeleton" aria-hidden="true"></span></span>
 {:else if app.versionless}
-	<span class="versions"><span class="versionless">{TEXT.versionless}</span></span>
+	<span class="versions"><span class="versionless" title={TEXT.versionless}>{TEXT.versionless}</span></span>
 {:else}
 	<span class="versions mono" class:pending>
 		{#if absent && after}<span class="sr-only">{notInstalledLine(after)}</span>{/if}
@@ -88,9 +88,18 @@
 	.latest.lost {
 		color: var(--fail);
 	}
+	/* Stays inside the Version column: wraps to two lines at most, never runs on into Status. */
 	.versionless {
 		grid-column: 1 / -1;
 		justify-self: center;
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		overflow: hidden;
+		max-width: 100%;
+		text-align: center;
+		line-height: 15px;
 		font-style: italic;
 		color: var(--text-3);
 		font-size: var(--fs-12);
@@ -108,6 +117,22 @@
 	@keyframes breathe {
 		50% {
 			opacity: 0.45;
+		}
+	}
+	/* On a phone the versions sit under the name, so every row starts them at the name's left edge. */
+	@media (max-width: 759px) {
+		.versions {
+			display: flex;
+			align-items: center;
+			gap: 4px;
+		}
+		.installed:empty {
+			display: none;
+		}
+		.versionless,
+		.skeleton {
+			justify-self: start;
+			text-align: start;
 		}
 	}
 </style>

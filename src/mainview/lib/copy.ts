@@ -37,7 +37,7 @@ export const KIND_LABEL = {
 		return "Source build";
 	},
 	get command() {
-		return "Updates itself";
+		return "Own updater";
 	},
 	get "claude-plugins"() {
 		return "Plugins";
@@ -207,6 +207,10 @@ export const TEXT = {
 	get noneYet() {
 		// @wc-include
 		return "none yet";
+	},
+	/** The reason line of a held row whose waiting update fixes a security hole. */
+	get heldSecurity() {
+		return "Held with a security fix waiting";
 	},
 	get versionless() {
 		// @wc-include

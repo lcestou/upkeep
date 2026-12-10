@@ -19,6 +19,10 @@
 	]);
 
 	const checking = $derived(model.run.phase === "checking");
+
+	// An empty list has nothing to check again: its own Scan and Add app lead. A check under way keeps the button.
+	const checkable = $derived(model.apps.length > 0 || model.systemShown.length > 0 || model.run.phase !== "idle");
+
 	const chrome = $derived(model.chrome);
 	const own = $derived(chrome?.own === true);
 
@@ -86,7 +90,7 @@
 					>
 				{/each}
 			</div>
-			<button
+			{#if checkable}<button
 				type="button"
 				class="btn small"
 				class:electrobun-webkit-app-region-no-drag={own}
@@ -100,7 +104,7 @@
 					><path d="M13 8a5 5 0 1 1-1.6-3.7M13 2.75V5.5h-2.75" /></svg
 				>
 				<span class="check-text">{TEXT.check}</span>
-			</button>
+			</button>{/if}
 		</div>
 	</div>
 	{#if checking}
@@ -118,8 +122,6 @@
 		height: 56px;
 		user-select: none;
 		-webkit-user-select: none;
-		/* Over 1280 px the content lines up with the capped ledger; the strip itself spans the window. */
-		--edge: max(0px, (100vw - 1280px) / 2);
 		/* Three 28 px buttons 6 px apart, 12 px from the edge, end at 108 px; the mark keeps 20 px clear of them. */
 		--clear: 118px;
 		background: var(--shell);
@@ -132,17 +134,15 @@
 		gap: var(--s4);
 		min-width: 0;
 		width: 100%;
-		max-width: 1280px;
 		height: 100%;
-		margin: 0 auto;
 		padding: 0 var(--s4) 0 var(--s5);
 	}
 	/* Window buttons sit at the window's edge; the content clears them by 16 px. */
 	.left .inner {
-		padding-left: max(var(--s5), calc(var(--clear) - var(--edge)));
+		padding-left: max(var(--s5), var(--clear));
 	}
 	.right .inner {
-		padding-right: max(var(--s4), calc(var(--clear) - var(--edge)));
+		padding-right: max(var(--s4), var(--clear));
 	}
 	.divider {
 		flex: none;

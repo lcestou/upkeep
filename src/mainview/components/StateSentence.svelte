@@ -16,7 +16,9 @@
 		return () => clearInterval(id);
 	});
 
-	const checked = $derived(model.checkedAt ? checkedTitle(relativeTime(model.checkedAt, now)) : null);
+	// With nothing on the list, when it was checked says nothing: the empty list's own words lead instead.
+	const listed = $derived(model.apps.length > 0 || model.systemShown.length > 0);
+	const checked = $derived(model.checkedAt && listed ? checkedTitle(relativeTime(model.checkedAt, now)) : null);
 
 	// "3 updated, 1 failed": the failed part carries the failure colour.
 	// "3 updated, 1 failed, 2 not started": only the failed part carries the failure colour.

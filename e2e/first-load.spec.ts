@@ -66,7 +66,7 @@ test("group names and the restore column", async ({ page }) => {
 		"title",
 		"In use now. The update applies when you restart it.",
 	);
-	await expect(page.getByTestId("row-wrangler").locator(".kind")).toHaveText("Updates itself");
+	await expect(page.getByTestId("row-wrangler").locator(".kind")).toHaveText("Own updater");
 	await expect(page.getByTestId("row-cursor").locator(".kind")).toHaveText("AppImage");
 });
 
@@ -84,7 +84,7 @@ test("Check again runs a check with a loading bar and ends Checked just now", as
 test("a new person's empty list says No apps yet and offers Scan first, then Add app, not Everything is fresh", async ({
 	page,
 }) => {
-	await load(page, "fixture=none");
+	await load(page, "fixture=none", { wait: "sentence" });
 	await expect(sentence(page)).toHaveText("No apps yet");
 	await expect(page.getByTestId("empty-line")).toHaveText(
 		"Upkeep can find the apps already on this computer, or add one by name, repo or link.",
@@ -98,7 +98,7 @@ test("a new person's empty list says No apps yet and offers Scan first, then Add
 test("Scan this computer on the empty list opens Add app with the scan already run, sure finds ticked", async ({
 	page,
 }) => {
-	await load(page, "fixture=none");
+	await load(page, "fixture=none", { wait: "sentence" });
 	await page.getByTestId("empty-scan").click();
 	await expect(page.getByTestId("scan-tick-btop")).toBeChecked();
 	await expect(page.getByTestId("add-input")).toBeVisible();
