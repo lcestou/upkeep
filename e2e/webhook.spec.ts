@@ -7,8 +7,12 @@ test("a notice address is refused when it is not one or is plain http to the int
 	await page.getByTestId("tab-settings").click();
 	await expect(page.getByTestId("setting-webhook-label")).toHaveText("Send a notice to a web address");
 	await expect(page.getByTestId("setting-webhook-hint")).toHaveText(
+		"Sends a short message to a web address, such as a phone notice app.",
+	);
+	await expect(page.getByTestId("setting-webhook-more-text")).toHaveText(
 		"Upkeep posts a short JSON message there, such as to an ntfy topic or a home server. The address may hold a token: it is kept on this computer, readable by you alone, and never exported.",
 	);
+	await expect(page.getByTestId("webhook-input")).toHaveAttribute("placeholder", "https://ntfy.sh/your-topic");
 	// The choices of when appear only once an address is kept.
 	await expect(page.getByTestId("setting-webhook-ready")).toHaveCount(0);
 	const input = page.getByTestId("webhook-input");

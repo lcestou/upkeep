@@ -134,6 +134,40 @@ textarea {
 	letter-spacing: inherit;
 }
 
+/*
+ * One drawn select everywhere (Settings, the pane's Pause for, Add app, When done): the box, the UI font and the same
+ * filled caret as the Language picker. The caret is two half-squares that meet in a downward triangle, in the text
+ * colour. A component sets its own height and type size; it sets background-color, never the background shorthand,
+ * which would wipe the caret, and keeps the right padding the caret sits in.
+ */
+select {
+	appearance: none;
+	-webkit-appearance: none;
+	padding: 0 calc(var(--s2) * 2 + 8px) 0 var(--s2);
+	border-radius: var(--radius);
+	border: 1px solid var(--line);
+	background-color: var(--ground);
+	background-image:
+		linear-gradient(to top right, transparent 50%, currentColor 50%),
+		linear-gradient(to bottom right, currentColor 50%, transparent 50%);
+	background-size: 4px 5px;
+	background-position:
+		right calc(var(--s2) + 4px) center,
+		right var(--s2) center;
+	background-repeat: no-repeat;
+	color: var(--text);
+	font-family: var(--sans);
+	cursor: pointer;
+}
+select:disabled {
+	cursor: not-allowed;
+	opacity: 0.5;
+}
+select option {
+	background: var(--ground);
+	color: var(--text);
+}
+
 /* Scrollbars in the palette, for WebKit and for engines that read scrollbar-color. */
 * {
 	scrollbar-color: var(--line) transparent;

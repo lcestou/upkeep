@@ -220,6 +220,8 @@ test("the fixed root argv: the review names apt's two commands verbatim, and cle
 	const ctx = ctxOf(run);
 	const m = await measure(ctx);
 	expect(itemOf(m.items, "apt-cache")).toMatchObject({ bytes: 3000, root: true, group: "safe" });
+	// Safe, but it needs administrator: it starts unticked, so the person chooses to give it root.
+	expect(itemOf(m.items, "apt-cache")?.parts.map((p) => p.ticked)).toEqual([false]);
 	expect(itemOf(m.items, "autoremove")).toMatchObject({
 		root: true,
 		typeToConfirm: true,

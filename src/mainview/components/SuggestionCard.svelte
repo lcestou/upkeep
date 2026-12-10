@@ -2,7 +2,7 @@
 	import { say } from "../lib/engine-say";
 	import Glyph from "./Glyph.svelte";
 	import type { AppSpec, Suggestion } from "../../shared/types";
-	import { ADD, KIND_LABEL, TEXT, aboutManifest, installsTo } from "../lib/copy";
+	import { ADD, KIND_LABEL, TEXT, aboutManifest } from "../lib/copy";
 
 	let {
 		suggestion,
@@ -36,16 +36,6 @@
 
 	// A table with commands of its own (a self-updating tool, a source build) says what it will run before it is added.
 	const runs = $derived(s.spec.update?.join(" ") ?? s.spec.build?.join(" && ") ?? null);
-
-	/**
-	 * The card's lead line, from the install path as it stands in the field: "Installs rg to ~/.local/bin." Null when
-	 * the path has no folder part (a package kind with no dest), and the engine's account then shows on its own.
-	 */
-	const lead = $derived.by(() => {
-		const cut = dest.trim().lastIndexOf("/");
-
-		return cut > 0 ? installsTo(dest.trim().slice(cut + 1), dest.trim().slice(0, cut)) : null;
-	});
 
 	/** Hands the engine the spec with the owner's edits; an emptied name or dest falls back to the suggested one. */
 	function add() {
@@ -92,7 +82,9 @@
 	</label>
 
 	<div class="versions mono">
-		<span class="installed">{s.installed ?? ADD.notInstalled}</span>
+		<span class="installed" class:version={s.installed !== null}
+			>{s.installed ?? ADD.notInstalled}</span
+		>
 		<svg class="arrow" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M1.5 6h8.25M7 3.25 9.75 6 7 8.75" /></svg>
 		<span class="sr-only">to</span>
 		<span class="latest">{s.latest ?? ""}</span>
@@ -105,16 +97,13 @@
 				>{/if}{say(s.why)}
 		</p>
 	{/snippet}
-	<!-- One plain line first; the engine's full account (paths, PATH order) waits behind Why?. A guess opens it: the
-	     name search is the thing to check. -->
-	{#if lead}<p class="lead" data-testid="sug-lead">{lead}</p>{/if}
-	{#if s.why && lead}
+	<!-- The Install to field already says where it goes; the engine's full account (paths, PATH order) waits behind
+	     Why?. A guess opens it: the name search is the thing to check. -->
+	{#if s.why}
 		<details class="more" open={guess}>
 			<summary data-testid="sug-why-toggle">{ADD.whyMore}</summary>
 			{@render why()}
 		</details>
-	{:else if s.why}
-		{@render why()}
 	{/if}
 
 	{#each s.also ?? [] as line, i (i)}
@@ -203,23 +192,27 @@
 		width: 100%;
 	}
 	.stacked select {
-		padding: 0 4px;
+		padding-left: 4px;
 	}
 	.value {
 		min-width: 0;
 		color: var(--text-2);
 		overflow-wrap: anywhere;
 	}
+	/* The select keeps the right padding its drawn caret (app.css) sits in. */
 	.input,
 	select {
 		height: 28px;
-		padding: 0 var(--s2);
+		padding-left: var(--s2);
 		border: 1px solid var(--line);
 		border-radius: var(--radius-sm);
-		background: var(--surface);
+		background-color: var(--surface);
 		color: var(--text);
 		font-size: var(--fs-12);
 		min-width: 0;
+	}
+	.input {
+		padding-right: var(--s2);
 	}
 	.versions {
 		display: grid;
@@ -235,7 +228,8 @@
 		font-family: var(--sans);
 		font-size: var(--fs-12);
 	}
-	.versions .installed:not(:empty) {
+	/* A version number takes the row's monospace; the words Not installed stay in the UI font. */
+	.versions .installed.version {
 		font-family: inherit;
 	}
 	.arrow {
@@ -255,12 +249,6 @@
 	.runs code {
 		font-family: var(--mono);
 		color: var(--text);
-	}
-	.lead {
-		margin: 0;
-		font-size: var(--fs-13);
-		color: var(--text);
-		overflow-wrap: anywhere;
 	}
 	.more summary {
 		width: fit-content;

@@ -147,15 +147,8 @@
 	/* The choice sits at the small buttons' height, with their border and type, as Pause for does. */
 	select {
 		height: 26px;
-		padding: 0 var(--s2);
-		border-radius: var(--radius);
-		border: 1px solid var(--line);
-		background: transparent;
+		background-color: transparent;
 		font-size: var(--fs-12);
 		font-weight: 560;
-		cursor: pointer;
-	}
-	select option {
-		background: var(--ground);
 	}
 </style>

@@ -89,6 +89,8 @@ test("a new person's empty list says No apps yet and offers Scan first, then Add
 	await expect(page.getByTestId("empty-line")).toHaveText(
 		"Upkeep can find the apps already on this computer, or add one by name, repo or link.",
 	);
+	await expect(page.getByTestId("empty-keeps")).toContainText("Upkeep keeps these current:");
+	await expect(page.getByTestId("empty-keeps").locator("li")).toHaveCount(3);
 	await expect(page.getByTestId("all-fresh")).toHaveCount(0);
 	await expect(page.getByTestId("empty-scan")).toHaveText("Scan this computer");
 	await page.getByTestId("add-app").click();
@@ -102,9 +104,10 @@ test("Scan this computer on the empty list opens Add app with the scan already r
 	await page.getByTestId("empty-scan").click();
 	await expect(page.getByTestId("scan-tick-btop")).toBeChecked();
 	await expect(page.getByTestId("add-input")).toBeVisible();
-	// The pane holds the one Scan and the one yellow button; the empty list keeps only its sentence.
+	// The pane holds the one Scan and the one yellow button; the empty list keeps one plain hint.
 	await expect(page.getByTestId("empty-scan")).toHaveCount(0);
-	await expect(page.getByTestId("empty-line")).toBeVisible();
+	await expect(page.getByTestId("empty-adding")).toHaveText("Pick the apps to add on the right.");
+	await expect(page.getByTestId("empty-line")).toHaveCount(0);
 	await expect(page.getByTestId("scan-name-obsidian")).toHaveText("Obsidian");
 	await expect(page.getByTestId("scan-add")).toBeInViewport();
 	await page.getByTestId("inspector-close").click();

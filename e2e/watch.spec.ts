@@ -40,7 +40,8 @@ test("Settings has Watch updated apps under Safety, on by default", async ({ pag
 	await load(page);
 	await page.getByTestId("tab-settings").click();
 	await expect(page.getByTestId("setting-watch-label")).toHaveText("Watch updated apps for 3 days");
-	await expect(page.getByTestId("setting-watch-hint")).toHaveText(
+	await expect(page.getByTestId("setting-watch-hint")).toHaveText("Flags an app that starts failing after an update.");
+	await expect(page.getByTestId("setting-watch-more-text")).toHaveText(
 		"Each check reads crash reports, service state and an app's health address, and flags an app that started failing after its update. It never changes an app.",
 	);
 	const box = page.getByTestId("setting-watch");

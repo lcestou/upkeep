@@ -468,17 +468,22 @@ async function driverVersions(ctx: CleanupCtx): Promise<Set<string>> {
 	return out;
 }
 
-/** An item built from its parts; bytes is their sum. */
+/**
+ * An item built from its parts; bytes is their sum. An item that runs as administrator starts with every part
+ * unticked, whatever its group: the person chooses to give it root, in the window, a browser tab or the command line.
+ */
 function item(
 	id: CleanupId,
 	group: CleanupItem["group"],
 	parts: Array<CleanupPart>,
 	rest: Partial<Omit<CleanupItem, "id" | "group" | "parts">> = {},
 ): CleanupItem {
+	const root = rest.root === true;
+
 	return {
 		id,
 		group,
-		parts,
+		parts: root ? parts.map((p) => ({ ...p, ticked: false })) : parts,
 		bytes: parts.reduce((a, p) => a + p.bytes, 0),
 		root: false,
 		undo: "none",

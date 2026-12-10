@@ -74,7 +74,8 @@ test("the upkeep command switch starts off, says where the command goes, and kee
 	await load(page);
 	await page.getByTestId("tab-settings").click();
 	await expect(page.getByTestId("setting-command-label")).toHaveText("Add the upkeep command");
-	await expect(page.getByTestId("setting-command-hint")).toHaveText(
+	await expect(page.getByTestId("setting-command-hint")).toHaveText("Lets you run upkeep in a terminal.");
+	await expect(page.getByTestId("setting-command-more-text")).toHaveText(
 		"Puts upkeep in ~/.local/bin for the terminal and scripts. A file already there that Upkeep did not write is left alone.",
 	);
 	const box = page.getByTestId("setting-command");
@@ -89,12 +90,20 @@ test("the wait-for-unmetered switch starts off, says what waits, and keeps its s
 	await load(page);
 	await page.getByTestId("tab-settings").click();
 	await expect(page.getByTestId("setting-wait-label")).toHaveText(
-		"Wait for an unmetered connection and mains power for automatic app updates",
+		"Hold automatic app updates on mobile data or battery",
 	);
 	await expect(page.getByTestId("setting-wait-hint")).toHaveText(
-		"Automatic app updates hold off on a metered connection or on battery. Checks still run, and Install always works. Upkeep's own update is not held.",
+		"Only automatic updates wait. Checks still run, and Install always works.",
+	);
+	await expect(page.getByTestId("setting-wait-more-text")).toHaveText(
+		"A metered connection is one the system marks as costly, such as a phone's hotspot. Upkeep's own update is not held.",
 	);
 	const box = page.getByTestId("setting-wait");
+	await expect(box).not.toBeChecked();
+	// More opens the full account under the line; inside the row's label it must not flip the switch.
+	await expect(page.getByTestId("setting-wait-more-text")).toBeHidden();
+	await page.getByTestId("setting-wait-more-toggle").click();
+	await expect(page.getByTestId("setting-wait-more-text")).toBeVisible();
 	await expect(box).not.toBeChecked();
 	await box.check();
 	await page.getByTestId("tab-updates").click();

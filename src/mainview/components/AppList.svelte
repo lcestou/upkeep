@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ADD, BROWSER, COLUMN, TEXT, allFreshLine, emptyLine, noMatch } from "../lib/copy";
+	import { ADD, BROWSER, COLUMN, FIRST_RUN, TEXT, allFreshLine, emptyLine, noMatch } from "../lib/copy";
 	import type { GroupId } from "../lib/copy";
 	import type { Model } from "../lib/model.svelte";
 	import { ms } from "../lib/motion";
@@ -314,9 +314,22 @@
 		<div class="ledger">
 			<SelfRow {model} />
 			{#if model.apps.length === 0 && model.run.phase === "idle"}
-				<section class="morning" data-testid="empty-list">
+				<section class="morning first-run" data-testid="empty-list">
 					<span class="morning-mark"><Mark size={32} /></span>
-					<p data-testid="empty-line">{emptyLine()}</p>
+					<!-- With Add app open the right side does the work; this side says only where to look. -->
+					{#if model.adding}
+						<p data-testid="empty-adding">{FIRST_RUN.addingHint}</p>
+					{:else}
+						<p data-testid="empty-line">{emptyLine()}</p>
+						<div class="keeps" data-testid="empty-keeps">
+							<p class="keeps-title" id="empty-keeps-title">{FIRST_RUN.keepsTitle}</p>
+							<ul aria-labelledby="empty-keeps-title">
+								<li>{FIRST_RUN.keepsReleases}</li>
+								<li>{FIRST_RUN.keepsFiles}</li>
+								<li>{FIRST_RUN.keepsSystem}</li>
+							</ul>
+						</div>
+					{/if}
 					<!-- With the Add pane open its own Scan and Add buttons take over: one place to act, one yellow button. -->
 					{#if !model.adding}<div class="morning-actions">
 						{#if model.inBrowser}
@@ -698,6 +711,37 @@
 	.morning p {
 		margin: 0 0 var(--s2);
 		color: var(--text-2);
+	}
+	/* The first run: the block sits in the middle of the empty list, not in its top corner. The ledger takes the
+	   list's height only while it holds this block. */
+	.ledger:has(> .first-run) {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+	.first-run {
+		flex: 1;
+		align-content: center;
+		justify-items: center;
+		max-width: 34rem;
+		margin-inline: auto;
+		text-align: center;
+	}
+	.keeps {
+		margin-bottom: var(--s3);
+		font-size: var(--fs-13);
+		color: var(--text-2);
+	}
+	.first-run .keeps-title {
+		margin: 0 0 var(--s1);
+		color: var(--text);
+	}
+	.keeps ul {
+		display: grid;
+		gap: 2px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
 	}
 	/* Narrow (a phone's browser): the head row is Select all, the filter and Add app; the column names go, since each
 	   row is a card that labels itself. A window dragged under 760 px gets it too (app.css). */

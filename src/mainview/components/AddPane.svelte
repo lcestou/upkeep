@@ -596,10 +596,12 @@
 		font-size: var(--fs-12);
 		color: var(--leaf);
 	}
+	/* The bottom padding is the room the footer's fade covers once the list is scrolled to its end, so the last row
+	   is never under it. */
 	ul {
 		list-style: none;
 		margin: 0;
-		padding: 0;
+		padding: 0 0 var(--s4);
 		border-top: 1px solid var(--line-soft);
 	}
 	li {
@@ -671,6 +673,16 @@
 		padding: var(--s3) 0;
 		border-top: 1px solid var(--line-soft);
 		background: var(--surface);
+	}
+	/* A row cut by the footer fades into it, so it reads as more below rather than a sliced line. */
+	.scanfoot::before {
+		content: "";
+		position: absolute;
+		inset-inline: 0;
+		bottom: 100%;
+		height: calc(var(--s4) + var(--s2));
+		background: linear-gradient(to bottom, transparent, var(--surface));
+		pointer-events: none;
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.spin {

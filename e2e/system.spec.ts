@@ -19,6 +19,9 @@ test("the System group is absent while the setting is off, and Settings shows an
 	await expect(page.getByTestId("group-system-section")).toHaveCount(0);
 	await page.getByTestId("tab-settings").click();
 	await expect(page.getByTestId("setting-system-help")).toHaveText(
+		"Shows the system's own updates, such as Flatpak apps and packages, in their own group.",
+	);
+	await expect(page.getByTestId("setting-system-more-text")).toHaveText(
 		"Lists your system's own pending updates: Flatpak apps and runtimes, Snaps, Cinnamon's applets, desklets, extensions and themes, and the packages your package manager would install (Update Manager on Linux Mint, else apt, dnf, pacman or zypper). Not counted in the tray number.",
 	);
 	await expect(page.getByTestId("settings-group-system")).toHaveText("System");
@@ -216,6 +219,9 @@ test("installing is a second switch, off by default and shown only while the lis
 	const install = page.getByTestId("setting-system-install");
 	await expect(install).not.toBeChecked();
 	await expect(page.getByTestId("setting-system-install-help")).toHaveText(
+		"Install them here instead of in the system's own updater.",
+	);
+	await expect(page.getByTestId("setting-system-install-more-text")).toHaveText(
 		"Tick rows in the System group and install them from there. Kernels and the NVIDIA driver stay with the system's own updater, because both need a restart. Packages and Snaps install through sudo, which must not ask for a password.",
 	);
 	await page.getByTestId("tab-updates").click();

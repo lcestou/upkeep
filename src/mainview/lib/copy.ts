@@ -425,11 +425,19 @@ export const TEXT = {
 	get upkeepCommandHint() {
 		return "Puts upkeep in ~/.local/bin for the terminal and scripts. A file already there that Upkeep did not write is left alone.";
 	},
+	/** The one plain line under the upkeep command; upkeepCommandHint is its More. */
+	get upkeepCommandShort() {
+		return "Lets you run upkeep in a terminal.";
+	},
 	get waitUnmetered() {
-		return "Wait for an unmetered connection and mains power for automatic app updates";
+		return "Hold automatic app updates on mobile data or battery";
 	},
 	get waitUnmeteredHint() {
-		return "Automatic app updates hold off on a metered connection or on battery. Checks still run, and Install always works. Upkeep's own update is not held.";
+		return "A metered connection is one the system marks as costly, such as a phone's hotspot. Upkeep's own update is not held.";
+	},
+	/** The one plain line under the hold switch; waitUnmeteredHint is its More. */
+	get waitUnmeteredShort() {
+		return "Only automatic updates wait. Checks still run, and Install always works.";
 	},
 	get keepBackups() {
 		return "Restore points to keep";
@@ -440,11 +448,23 @@ export const TEXT = {
 	get watchUpdatesHint() {
 		return "Each check reads crash reports, service state and an app's health address, and flags an app that started failing after its update. It never changes an app.";
 	},
+	/** The one plain line under Watch; watchUpdatesHint is its More. */
+	get watchUpdatesShort() {
+		return "Flags an app that starts failing after an update.";
+	},
 	get waitDays() {
 		return "Wait before offering a new release";
 	},
 	get waitDaysHint() {
-		return "A new release of an app often gets a quick fix in its first days. Counted from when it came out. Upkeep's own updates do not wait.";
+		return "Counted from when a release came out. Upkeep's own updates do not wait.";
+	},
+	/** The one plain line under Wait; waitDaysHint is its More. */
+	get waitDaysShort() {
+		return "New releases often get a quick fix in their first days.";
+	},
+	/** The small disclosure under a setting's line that shows its full account. */
+	get more() {
+		return "More";
 	},
 	/** Under the wait row, shown while there is a wait. */
 	get waitExceptSecurity() {
@@ -453,6 +473,10 @@ export const TEXT = {
 	get waitExceptSecurityHint() {
 		return "An update whose fix a security advisory lists, on GitHub or OSV.dev, is offered at once. One only its release notes mention still waits. It installs by itself only for an app set to Auto.";
 	},
+	/** The one plain line under the security exception; waitExceptSecurityHint is its More. */
+	get waitExceptSecurityShort() {
+		return "Security fixes are offered at once.";
+	},
 	get installNowAnyway() {
 		return "Install now anyway";
 	},
@@ -460,7 +484,15 @@ export const TEXT = {
 		return "GitHub token";
 	},
 	get githubTokenHint() {
-		return "Raises GitHub's limit from 60 to 5,000 requests an hour and reaches private repos. Used before gh's own sign-in. Kept on this computer, readable by you alone.";
+		return "GitHub allows 5,000 requests an hour with a token instead of 60. Used before gh's own sign-in. Kept on this computer, readable by you alone.";
+	},
+	/** The one plain line under GitHub token; githubTokenHint is its More. */
+	get githubTokenShort() {
+		return "Optional. Lets Upkeep check more often and read private repos.";
+	},
+	/** An example of a token's start in the empty GitHub token field. */
+	get githubTokenPlaceholder() {
+		return "ghp_...";
 	},
 	get saveToken() {
 		return "Save token";
@@ -485,6 +517,14 @@ export const TEXT = {
 	},
 	get webhookHint() {
 		return "Upkeep posts a short JSON message there, such as to an ntfy topic or a home server. The address may hold a token: it is kept on this computer, readable by you alone, and never exported.";
+	},
+	/** The one plain line under the notice address; webhookHint is its More. */
+	get webhookShort() {
+		return "Sends a short message to a web address, such as a phone notice app.";
+	},
+	/** An example address in the empty notice field. */
+	get webhookPlaceholder() {
+		return "https://ntfy.sh/your-topic";
 	},
 	get saveWebhook() {
 		return "Save address";
@@ -823,6 +863,25 @@ export const allFreshLine = (n: number) => plural(n, ["All # apps are up to date
 /** The list with no apps yet, as a new person first sees it. */
 export const emptyLine = () => "Upkeep can find the apps already on this computer, or add one by name, repo or link.";
 
+/** The first run's short list of what Upkeep keeps current, under its heading; and the hint while Add app is open. */
+export const FIRST_RUN = {
+	get keepsTitle() {
+		return "Upkeep keeps these current:";
+	},
+	get keepsReleases() {
+		return "Apps you got from GitHub, GitLab or Codeberg";
+	},
+	get keepsFiles() {
+		return "AppImages, .deb and .rpm files, and programs built from source";
+	},
+	get keepsSystem() {
+		return "Your system's own updates, when you turn them on";
+	},
+	get addingHint() {
+		return "Pick the apps to add on the right.";
+	},
+};
+
 /** The empty-filter message; the text is quoted exactly as typed after trimming by the caller. */
 export const noMatch = (text: string) => `No app matches "${text}".`;
 
@@ -1084,9 +1143,6 @@ export const addedMany = (n: number) => plural(n, ["Added # app.", "Added # apps
 /** Heading over scan results. */
 export const foundApps = (n: number) => plural(n, ["Found # app not in the list", "Found # apps not in the list"]);
 
-/** A found app's one-line summary: the file it installs and the folder it goes in. */
-export const installsTo = (file: string, folder: string) => `Installs ${file} to ${folder}.`;
-
 /** Button text for adding the ticked scan results. */
 export const addApps = (n: number) => plural(n, ["Add # app", "Add # apps"]);
 
@@ -1238,7 +1294,11 @@ export const BROWSER = {
 		return "Open Upkeep in a browser";
 	},
 	get hint() {
-		return "Lets a web browser on this PC or on another device show this window and do its update work, installs, restarts and administrator steps included. A browser needs the sign-in link below.";
+		return "A browser signed in this way shows this window and does its update work, installs, restarts and administrator steps included.";
+	},
+	/** The one plain line under Browser access; hint is its More. */
+	get short() {
+		return "Use Upkeep from a web browser on this PC or another device. Turn on to get a sign-in link.";
 	},
 	get listen() {
 		return "Reachable from";
@@ -1266,6 +1326,10 @@ export const BROWSER = {
 	},
 	get addressHelp() {
 		return "The address a reverse proxy, or a name on your network, serves Upkeep at. Upkeep then accepts sign-ins from it. The proxy has to pass WebSockets through, and a proxy on another machine needs Devices on my network.";
+	},
+	/** The one plain line under the proxy address; addressHelp is its More. */
+	get addressShort() {
+		return "Only needed when a proxy serves Upkeep at its own address.";
 	},
 	get addressProblem() {
 		return "Give a whole address with no path, like https://upkeep.example.com.";
@@ -1437,6 +1501,10 @@ export const SYS = {
 	get settingHelp() {
 		return "Lists your system's own pending updates: Flatpak apps and runtimes, Snaps, Cinnamon's applets, desklets, extensions and themes, and the packages your package manager would install (Update Manager on Linux Mint, else apt, dnf, pacman or zypper). Not counted in the tray number.";
 	},
+	/** The one plain line under Show system updates; settingHelp is its More. */
+	get settingShort() {
+		return "Shows the system's own updates, such as Flatpak apps and packages, in their own group.";
+	},
 	get group() {
 		return "System";
 	},
@@ -1475,6 +1543,10 @@ export const SYS = {
 	get snapshotHintSnapper() {
 		return "Uses Snapper: a pair of snapshots before and after system updates install. Snapper's own cleanup removes old ones.";
 	},
+	/** The one plain line under the snapshot switch; the tool's hint is its More. */
+	get snapshotShort() {
+		return "Takes a restore point of the system first.";
+	},
 	/** The line while the snapshot before a System install is being taken; it can take minutes. */
 	get snapshotTaking() {
 		return "Taking a snapshot";
@@ -1502,6 +1574,10 @@ export const SYS = {
 	},
 	get installSettingHelp() {
 		return "Tick rows in the System group and install them from there. Kernels and the NVIDIA driver stay with the system's own updater, because both need a restart. Packages and Snaps install through sudo, which must not ask for a password.";
+	},
+	/** The one plain line under Install system updates; installSettingHelp is its More. */
+	get installSettingShort() {
+		return "Install them here instead of in the system's own updater.";
 	},
 	get confirmIntro() {
 		return "Upkeep runs these commands, in this order:";
@@ -2099,7 +2175,11 @@ export const READER = {
 	},
 	/** Says what is sent and when, and that asking can load a model. */
 	get hint() {
-		return "Asks a model server you name which lines in an update's notes may break something. Only when you open an app. A server that loads models on demand will load one when asked.";
+		return "It asks only when you open an app. A server that loads models on demand will load one when asked.";
+	},
+	/** The one plain line under the notes reader switch; hint is its More. */
+	get short() {
+		return "Asks an AI model you run which lines in an update's notes may break something.";
 	},
 	get address() {
 		return "Server address";
