@@ -773,7 +773,7 @@ test("from a file: a name search hit is a guess, a miss keeps the path", async (
 	const miss = await suggest(odd, ctx().c);
 	expect(miss.suggestions[0]).toMatchObject({
 		path: odd,
-		problem: "Could not tell where oddtool comes from. Paste its repo or link to add it.",
+		problem: "Could not tell where oddtool comes from.",
 	});
 });
 
@@ -821,7 +821,7 @@ test("scan skips listed apps, symlinks, scripts and leftovers, and never runs wh
 	const { c, calls } = ctx(specs);
 	const r = await scan(c);
 	expect(r.suggestions.map((s) => [s.path, s.problem ?? null])).toEqual([
-		[join(bin, "oddtool"), "Could not tell where oddtool comes from. Paste its repo or link to add it."],
+		[join(bin, "oddtool"), "Could not tell where oddtool comes from."],
 		[join(bin, "zen.AppImage"), null],
 	]);
 	expect(r.suggestions.every((s) => s.installed === null && s.source === "scan")).toBe(true);

@@ -15,3 +15,20 @@ export function isSigninReason(v: Bridge | SigninReason): v is SigninReason {
 export function helloHeaders(signin: string | null, origin: string): Record<string, string> {
 	return signin ? { [SIGNIN_HEADER]: signin, [ORIGIN_HEADER]: origin } : { [ORIGIN_HEADER]: origin };
 }
+
+/**
+ * Where a pasted sign-in link should open, or null to refuse it. Only a link to this same Upkeep (the page's own
+ * origin) that carries a token is followed: a phone can then finish signing in without retyping the address, and a
+ * pasted address of some other site never becomes a navigation from Upkeep's page. Spaces a copy picked up are trimmed.
+ */
+export function pastedLink(pasted: string, origin: string): string | null {
+	let url: URL;
+
+	try {
+		url = new URL(pasted.trim());
+	} catch {
+		return null;
+	}
+
+	return url.origin === origin && url.searchParams.get("token") ? url.href : null;
+}

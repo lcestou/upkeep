@@ -678,6 +678,7 @@
 			{#if tokenHint && tokenFallback}<p class="help" role="status" data-testid="token-fallback">
 					{tokenFallback === "gh" ? TEXT.tokenFallbackGh : TEXT.tokenFallbackNone}
 				</p>{/if}
+			{#if model.rate}<p class="help" data-testid="rate">{rateText(model.rate.remaining, model.rate.limit)}</p>{/if}
 		</div>
 		<label class="row">
 			<span class="text">
@@ -1346,12 +1347,6 @@
 			{/if}
 		</div>
 	</div>
-
-	<div class="meta">
-		{#if model.rate}
-			<div data-testid="rate">{rateText(model.rate.remaining, model.rate.limit)}</div>
-		{/if}
-	</div>
 </div>
 
 <style>
@@ -1413,7 +1408,6 @@
 	/* The drawn box and caret come from app.css; Settings sets only its height and type size. */
 	select {
 		height: 30px;
-		min-width: 64px;
 		font-size: var(--fs-13);
 	}
 	.group {
@@ -1438,6 +1432,16 @@
 	.buttons {
 		display: inline-flex;
 		gap: var(--s2);
+	}
+	/* A field under a stacked row's title fills the row, its button at the end: an address or a token is long, and a
+	   short box cut the placeholder off. The field grows from zero so the button never leaves the row. */
+	.stack > .buttons:has(> input),
+	.stack > input.token {
+		flex: 1 0 100%;
+	}
+	.stack > .buttons > input {
+		flex: 1;
+		width: 0;
 	}
 	/* Under the field, wrapping: a model's full name can be long. */
 	.picks {
@@ -1640,16 +1644,6 @@
 	.problem {
 		color: var(--fail);
 	}
-	.meta {
-		max-width: 560px;
-		margin: var(--s4) auto 0;
-		display: grid;
-		gap: var(--s1);
-		padding: 0 var(--s4);
-		font-size: var(--fs-12);
-		color: var(--text-3);
-		font-variant-numeric: tabular-nums;
-	}
 	/* Narrow (a phone's browser): a switch stays beside its words; a choice, a field or a set of buttons goes under
 	   its label at full width. Every control is a 44 px target. A window dragged under 760 px gets it too (app.css). */
 	@media (max-width: 759px) {
@@ -1675,8 +1669,7 @@
 		.row > .buttons:has(> input) {
 			flex: 1 0 100%;
 		}
-		/* A field with its button beside it (an address and Test) takes the width the button leaves; from zero, since a
-		   field's own width (about 20 characters) would push the button past the row. */
+		/* A field with its button beside it in a one-line row takes the width the button leaves, from zero. */
 		.row > .buttons > input {
 			flex: 1;
 			width: 0;
