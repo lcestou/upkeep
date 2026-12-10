@@ -24,7 +24,7 @@
 	// "3 updated, 1 failed, 2 not started": only the failed part carries the failure colour.
 	const parts = $derived(model.run.phase === "summary" ? model.sentence.split(", ") : null);
 	const failed = $derived(model.run.phase === "summary" ? failedPart(model.run.results) : null);
-	const restart = $derived(model.restarts.map((a) => a.name));
+	const restart = $derived(model.restarts);
 	const manual = $derived(model.apps.filter((a) => a.status === "manual").length);
 
 	// Only the app's name may give way: "Installing", ", 1 of 4" and the like stay whole.

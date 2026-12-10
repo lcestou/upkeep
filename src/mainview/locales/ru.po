@@ -478,7 +478,7 @@ msgstr "после {0}"
 msgid "All {0} on GitHub ({1} not shown)"
 msgstr "Все {0} на GitHub (не показано: {1})"
 
-#. 0: names.join(", ")
+#. 0: names
 #: src/mainview/lib/copy.ts
 msgid "Restart {0} to finish."
 msgstr "Перезапустите {0}, чтобы завершить."
@@ -517,8 +517,6 @@ msgid "Ready"
 msgstr "Готово"
 
 #. 0: app.name
-#. 0: app.name
-#: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
 msgid "Restart {0} to finish"
 msgstr "Перезапустите {0}"
@@ -2000,11 +1998,6 @@ msgstr "Название, репозиторий, ссылка или файл"
 msgid "Type an app's name, paste a repo such as sharkdp/fd or a GitHub, GitLab or Codeberg link, or drop a file anywhere on this window."
 msgstr "Введите название приложения, вставьте репозиторий вроде sharkdp/fd или ссылку на GitHub, GitLab или Codeberg либо перетащите файл в любое место этого окна."
 
-#. 0: v0
-#: src/mainview/lib/engine-text.ts
-msgid "Could not tell where {0} comes from. Paste its repo or link to add it."
-msgstr "Не удалось определить, откуда взят {0}. Чтобы добавить его, вставьте его репозиторий или ссылку."
-
 #: src/mainview/lib/copy.ts
 msgid "Install system updates from Upkeep"
 msgstr "Устанавливать обновления системы из Upkeep"
@@ -2800,10 +2793,6 @@ msgstr "Загрузка проверена: SHA-256 совпадает с за�
 #: src/mainview/lib/copy.ts
 msgid "Download checked: matches the release's checksum file."
 msgstr "Загрузка проверена: совпадает с файлом контрольных сумм выпуска."
-
-#: src/mainview/lib/copy.ts
-msgid "Download checked: size only."
-msgstr "Загрузка проверена: только размер."
 
 #: src/mainview/lib/copy.ts
 msgid "Download not checked: the release lists no size or checksum."
@@ -3901,10 +3890,6 @@ msgid "Own updater"
 msgstr "Свой механизм обновления"
 
 #: src/mainview/lib/copy.ts
-msgid "Held with a security fix waiting"
-msgstr "Отложено, хотя ждёт исправление безопасности"
-
-#: src/mainview/lib/copy.ts
 msgid "Run it yourself"
 msgstr "Запустите сами"
 
@@ -3931,15 +3916,6 @@ msgstr "Продолжить прокрутку"
 #: src/mainview/lib/copy.ts
 msgid "Put back"
 msgstr "Возвращено"
-
-#. 0: name
-#: src/mainview/lib/copy.ts
-msgid "Retry {0}"
-msgstr "Повторить {0}"
-
-#: src/mainview/lib/copy.ts
-msgid "Checked by size only, no checksum"
-msgstr "Проверено только по размеру, без контрольной суммы"
 
 #: src/mainview/lib/copy.ts
 msgid "Upkeep builds this app fresh each time, so it keeps no copy to go back to."
@@ -4013,10 +3989,6 @@ msgstr "Нечего скачивать"
 #: src/mainview/lib/copy.ts
 msgid "Download size not known"
 msgstr "Размер загрузки неизвестен"
-
-#: src/mainview/lib/copy.ts
-msgid "Retry once. If it fails again, copy the log and ask for help."
-msgstr "Повторите один раз. Если снова не выйдет, скопируйте журнал и попросите помощи."
 
 #: src/mainview/lib/copy.ts
 msgid "Lets you run upkeep in a terminal."
@@ -4130,3 +4102,67 @@ msgstr "Спрашивает только при открытии приложе
 #: src/mainview/lib/copy.ts
 msgid "Asks an AI model you run which lines in an update's notes may break something."
 msgstr "Спрашивает запущенную вами модель ИИ, какие строки в заметках обновления могут что-то сломать."
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "Could not tell where {0} comes from."
+msgstr "Не удалось понять, откуда {0}."
+
+#: src/mainview/lib/copy.ts
+msgid "No restore point yet."
+msgstr "Точки восстановления пока нет."
+
+#: src/mainview/lib/copy.ts
+msgid "Security fix waiting"
+msgstr "Ждёт исправление безопасности"
+
+#: src/mainview/lib/copy.ts
+msgid "Retry once. If it fails again, copy the log and report a bug."
+msgstr "Повторите один раз. Если снова не выйдет, скопируйте журнал и сообщите об ошибке."
+
+#: src/mainview/lib/copy.ts
+msgid "Close and reopen to finish"
+msgstr "Закройте и откройте снова, чтобы завершить"
+
+#. 0: app.name
+#: src/mainview/lib/copy.ts
+msgid "Close and reopen {0} to finish"
+msgstr "Закройте и откройте {0} снова, чтобы завершить"
+
+#. 0: names[0]
+#: src/mainview/lib/copy.ts
+msgid "Restart {0}"
+msgstr "Перезапустить {0}"
+
+#: src/mainview/lib/copy.ts
+msgid "Restart # apps"
+msgid_plural "Restart # apps"
+msgstr[0] "Перезапустить # приложение"
+msgstr[1] "Перезапустить # приложения"
+msgstr[2] "Перезапустить # приложений"
+msgstr[3] "Перезапустить # приложений"
+
+#: src/mainview/lib/copy.ts
+msgid "Download not verified: no checksum published. Its size matches."
+msgstr "Загрузка не проверена: контрольная сумма не опубликована. Размер совпадает."
+
+#: src/mainview/lib/copy.ts
+msgid "Download not verified: no checksum published"
+msgstr "Загрузка не проверена: контрольная сумма не опубликована"
+
+#. 0: names
+#: src/mainview/lib/copy.ts
+msgid "Close and reopen {0} to finish."
+msgstr "Закройте и откройте {0} снова, чтобы завершить."
+
+#: src/mainview/lib/copy.ts
+msgid "Paste the new link"
+msgstr "Вставьте новую ссылку"
+
+#: src/mainview/lib/copy.ts
+msgid "Open"
+msgstr "Открыть"
+
+#: src/mainview/lib/copy.ts
+msgid "This is not a sign-in link for this Upkeep. Copy the link from Upkeep's Settings, under Browser access."
+msgstr "Это не ссылка для входа в этот Upkeep. Скопируйте ссылку в настройках Upkeep, в разделе «Доступ из браузера»."

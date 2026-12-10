@@ -259,7 +259,16 @@ test("list lines name what is left and quote the filter as typed", () => {
 	expect(commitsHeading(1, "abc123")).toBe("1 commit since abc123");
 	expect(commitsHeading(3, null)).toBe("3 commits since the installed build");
 	expect(moreCommits(30, 20)).toBe("All 30 on GitHub (10 not shown)");
-	expect(restartLine(["Zen", "Cursor"])).toBe("Restart Zen, Cursor to finish.");
+	expect(
+		restartLine([
+			{ name: "Zen", canRestart: true },
+			{ name: "Cursor", canRestart: true },
+		]),
+	).toBe("Restart Zen, Cursor to finish.");
+	// One Upkeep cannot restart: the plain step that is true for both.
+	expect(restartLine([{ name: "Zen", canRestart: true }, { name: "Cursor" }])).toBe(
+		"Close and reopen Zen, Cursor to finish.",
+	);
 	expect(byHandLine(3)).toBe("3 more by hand");
 	expect(allFreshLine(5)).toBe("All 5 apps are up to date.");
 	expect(noMatch("fd")).toBe('No app matches "fd".');

@@ -460,7 +460,7 @@ msgstr "（{0} 之后）"
 msgid "All {0} on GitHub ({1} not shown)"
 msgstr "GitHub 上共 {0} 个（{1} 个未显示）"
 
-#. 0: names.join(", ")
+#. 0: names
 #: src/mainview/lib/copy.ts
 msgid "Restart {0} to finish."
 msgstr "重启 {0} 以完成。"
@@ -493,8 +493,6 @@ msgid "Ready"
 msgstr "就绪"
 
 #. 0: app.name
-#. 0: app.name
-#: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
 msgid "Restart {0} to finish"
 msgstr "重启 {0} 以完成"
@@ -1946,11 +1944,6 @@ msgstr "应用名称、仓库、链接或文件"
 msgid "Type an app's name, paste a repo such as sharkdp/fd or a GitHub, GitLab or Codeberg link, or drop a file anywhere on this window."
 msgstr "输入应用名称，粘贴 sharkdp/fd 这样的仓库或 GitHub、GitLab、Codeberg 链接，或把文件拖放到此窗口的任意位置。"
 
-#. 0: v0
-#: src/mainview/lib/engine-text.ts
-msgid "Could not tell where {0} comes from. Paste its repo or link to add it."
-msgstr "无法判断 {0} 的来源。粘贴它的仓库或链接即可添加。"
-
 #: src/mainview/lib/copy.ts
 msgid "Install system updates from Upkeep"
 msgstr "从 Upkeep 安装系统更新"
@@ -2737,10 +2730,6 @@ msgstr "下载已校验：SHA-256 与发布平台的记录一致。"
 #: src/mainview/lib/copy.ts
 msgid "Download checked: matches the release's checksum file."
 msgstr "下载已校验：与发布中的校验和文件一致。"
-
-#: src/mainview/lib/copy.ts
-msgid "Download checked: size only."
-msgstr "下载已校验：仅大小。"
 
 #: src/mainview/lib/copy.ts
 msgid "Download not checked: the release lists no size or checksum."
@@ -3820,10 +3809,6 @@ msgid "Own updater"
 msgstr "自带更新程序"
 
 #: src/mainview/lib/copy.ts
-msgid "Held with a security fix waiting"
-msgstr "已暂缓，但有安全修复在等待"
-
-#: src/mainview/lib/copy.ts
 msgid "Run it yourself"
 msgstr "请自行运行"
 
@@ -3850,15 +3835,6 @@ msgstr "继续滚动"
 #: src/mainview/lib/copy.ts
 msgid "Put back"
 msgstr "已放回"
-
-#. 0: name
-#: src/mainview/lib/copy.ts
-msgid "Retry {0}"
-msgstr "重试 {0}"
-
-#: src/mainview/lib/copy.ts
-msgid "Checked by size only, no checksum"
-msgstr "仅按大小校验，无校验和"
 
 #: src/mainview/lib/copy.ts
 msgid "Upkeep builds this app fresh each time, so it keeps no copy to go back to."
@@ -3932,10 +3908,6 @@ msgstr "无需下载"
 #: src/mainview/lib/copy.ts
 msgid "Download size not known"
 msgstr "下载大小未知"
-
-#: src/mainview/lib/copy.ts
-msgid "Retry once. If it fails again, copy the log and ask for help."
-msgstr "重试一次。如果仍然失败，请复制日志并寻求帮助。"
 
 #: src/mainview/lib/copy.ts
 msgid "Lets you run upkeep in a terminal."
@@ -4046,3 +4018,64 @@ msgstr "只有在你打开应用时才会询问。按需加载模型的服务器
 #: src/mainview/lib/copy.ts
 msgid "Asks an AI model you run which lines in an update's notes may break something."
 msgstr "询问你运行的 AI 模型，更新说明中哪些内容可能会造成问题。"
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "Could not tell where {0} comes from."
+msgstr "无法判断 {0} 的来源。"
+
+#: src/mainview/lib/copy.ts
+msgid "No restore point yet."
+msgstr "暂无还原点。"
+
+#: src/mainview/lib/copy.ts
+msgid "Security fix waiting"
+msgstr "安全修复待安装"
+
+#: src/mainview/lib/copy.ts
+msgid "Retry once. If it fails again, copy the log and report a bug."
+msgstr "重试一次。如果仍然失败，请复制日志并报告问题。"
+
+#: src/mainview/lib/copy.ts
+msgid "Close and reopen to finish"
+msgstr "关闭后重新打开即可完成"
+
+#. 0: app.name
+#: src/mainview/lib/copy.ts
+msgid "Close and reopen {0} to finish"
+msgstr "关闭并重新打开 {0} 即可完成"
+
+#. 0: names[0]
+#: src/mainview/lib/copy.ts
+msgid "Restart {0}"
+msgstr "重启 {0}"
+
+#: src/mainview/lib/copy.ts
+msgid "Restart # apps"
+msgid_plural "Restart # apps"
+msgstr[0] "重启 # 个应用"
+
+#: src/mainview/lib/copy.ts
+msgid "Download not verified: no checksum published. Its size matches."
+msgstr "下载未经验证：未发布校验和。大小一致。"
+
+#: src/mainview/lib/copy.ts
+msgid "Download not verified: no checksum published"
+msgstr "下载未经验证：未发布校验和"
+
+#. 0: names
+#: src/mainview/lib/copy.ts
+msgid "Close and reopen {0} to finish."
+msgstr "关闭并重新打开 {0} 即可完成。"
+
+#: src/mainview/lib/copy.ts
+msgid "Paste the new link"
+msgstr "粘贴新链接"
+
+#: src/mainview/lib/copy.ts
+msgid "Open"
+msgstr "打开"
+
+#: src/mainview/lib/copy.ts
+msgid "This is not a sign-in link for this Upkeep. Copy the link from Upkeep's Settings, under Browser access."
+msgstr "这不是此 Upkeep 的登录链接。请在 Upkeep 的设置 › 浏览器访问中复制链接。"

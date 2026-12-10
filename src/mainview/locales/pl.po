@@ -478,7 +478,7 @@ msgstr "od {0}"
 msgid "All {0} on GitHub ({1} not shown)"
 msgstr "Wszystkie {0} na GitHubie (niepokazane: {1})"
 
-#. 0: names.join(", ")
+#. 0: names
 #: src/mainview/lib/copy.ts
 msgid "Restart {0} to finish."
 msgstr "Uruchom ponownie {0}, aby dokończyć."
@@ -517,8 +517,6 @@ msgid "Ready"
 msgstr "Gotowa"
 
 #. 0: app.name
-#. 0: app.name
-#: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
 msgid "Restart {0} to finish"
 msgstr "Uruchom ponownie {0}, aby dokończyć"
@@ -2000,11 +1998,6 @@ msgstr "Nazwa aplikacji, repozytorium, link lub plik"
 msgid "Type an app's name, paste a repo such as sharkdp/fd or a GitHub, GitLab or Codeberg link, or drop a file anywhere on this window."
 msgstr "Wpisz nazwę aplikacji, wklej repozytorium, np. sharkdp/fd, albo link z GitHuba, GitLaba lub Codeberga, lub upuść plik w dowolnym miejscu tego okna."
 
-#. 0: v0
-#: src/mainview/lib/engine-text.ts
-msgid "Could not tell where {0} comes from. Paste its repo or link to add it."
-msgstr "Nie wiadomo, skąd pochodzi {0}. Wklej jego repozytorium lub link, aby go dodać."
-
 #: src/mainview/lib/copy.ts
 msgid "Install system updates from Upkeep"
 msgstr "Instaluj aktualizacje systemu z Upkeep"
@@ -2800,10 +2793,6 @@ msgstr "Pobieranie sprawdzone: SHA-256 zgadza się z zapisem platformy."
 #: src/mainview/lib/copy.ts
 msgid "Download checked: matches the release's checksum file."
 msgstr "Pobieranie sprawdzone: zgadza się z plikiem sum kontrolnych wydania."
-
-#: src/mainview/lib/copy.ts
-msgid "Download checked: size only."
-msgstr "Pobieranie sprawdzone: tylko rozmiar."
 
 #: src/mainview/lib/copy.ts
 msgid "Download not checked: the release lists no size or checksum."
@@ -3901,10 +3890,6 @@ msgid "Own updater"
 msgstr "Własny aktualizator"
 
 #: src/mainview/lib/copy.ts
-msgid "Held with a security fix waiting"
-msgstr "Wstrzymana, choć czeka poprawka bezpieczeństwa"
-
-#: src/mainview/lib/copy.ts
 msgid "Run it yourself"
 msgstr "Uruchom samodzielnie"
 
@@ -3931,15 +3916,6 @@ msgstr "Wznów przewijanie"
 #: src/mainview/lib/copy.ts
 msgid "Put back"
 msgstr "Przywrócono"
-
-#. 0: name
-#: src/mainview/lib/copy.ts
-msgid "Retry {0}"
-msgstr "Ponów {0}"
-
-#: src/mainview/lib/copy.ts
-msgid "Checked by size only, no checksum"
-msgstr "Sprawdzono tylko rozmiar, bez sumy kontrolnej"
 
 #: src/mainview/lib/copy.ts
 msgid "Upkeep builds this app fresh each time, so it keeps no copy to go back to."
@@ -4013,10 +3989,6 @@ msgstr "Nic do pobrania"
 #: src/mainview/lib/copy.ts
 msgid "Download size not known"
 msgstr "Rozmiar pobierania nieznany"
-
-#: src/mainview/lib/copy.ts
-msgid "Retry once. If it fails again, copy the log and ask for help."
-msgstr "Ponów raz. Jeśli znów się nie uda, skopiuj dziennik i poproś o pomoc."
 
 #: src/mainview/lib/copy.ts
 msgid "Lets you run upkeep in a terminal."
@@ -4130,3 +4102,67 @@ msgstr "Pyta tylko, gdy otworzysz aplikację. Serwer ładujący modele na żąda
 #: src/mainview/lib/copy.ts
 msgid "Asks an AI model you run which lines in an update's notes may break something."
 msgstr "Pyta uruchamiany przez ciebie model AI, które linie w notatkach aktualizacji mogą coś zepsuć."
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "Could not tell where {0} comes from."
+msgstr "Nie udało się ustalić, skąd pochodzi {0}."
+
+#: src/mainview/lib/copy.ts
+msgid "No restore point yet."
+msgstr "Nie ma jeszcze punktu przywracania."
+
+#: src/mainview/lib/copy.ts
+msgid "Security fix waiting"
+msgstr "Czeka poprawka bezpieczeństwa"
+
+#: src/mainview/lib/copy.ts
+msgid "Retry once. If it fails again, copy the log and report a bug."
+msgstr "Ponów raz. Jeśli znów się nie uda, skopiuj dziennik i zgłoś błąd."
+
+#: src/mainview/lib/copy.ts
+msgid "Close and reopen to finish"
+msgstr "Zamknij i otwórz ponownie, aby dokończyć"
+
+#. 0: app.name
+#: src/mainview/lib/copy.ts
+msgid "Close and reopen {0} to finish"
+msgstr "Zamknij i otwórz ponownie {0}, aby dokończyć"
+
+#. 0: names[0]
+#: src/mainview/lib/copy.ts
+msgid "Restart {0}"
+msgstr "Uruchom ponownie {0}"
+
+#: src/mainview/lib/copy.ts
+msgid "Restart # apps"
+msgid_plural "Restart # apps"
+msgstr[0] "Uruchom ponownie # aplikację"
+msgstr[1] "Uruchom ponownie # aplikacje"
+msgstr[2] "Uruchom ponownie # aplikacji"
+msgstr[3] "Uruchom ponownie # aplikacji"
+
+#: src/mainview/lib/copy.ts
+msgid "Download not verified: no checksum published. Its size matches."
+msgstr "Pobieranie niezweryfikowane: nie opublikowano sumy kontrolnej. Rozmiar się zgadza."
+
+#: src/mainview/lib/copy.ts
+msgid "Download not verified: no checksum published"
+msgstr "Pobieranie niezweryfikowane: nie opublikowano sumy kontrolnej"
+
+#. 0: names
+#: src/mainview/lib/copy.ts
+msgid "Close and reopen {0} to finish."
+msgstr "Zamknij i otwórz ponownie {0}, aby dokończyć."
+
+#: src/mainview/lib/copy.ts
+msgid "Paste the new link"
+msgstr "Wklej nowy link"
+
+#: src/mainview/lib/copy.ts
+msgid "Open"
+msgstr "Otwórz"
+
+#: src/mainview/lib/copy.ts
+msgid "This is not a sign-in link for this Upkeep. Copy the link from Upkeep's Settings, under Browser access."
+msgstr "To nie jest link logowania do tego Upkeep. Skopiuj link z ustawień Upkeep, w sekcji Dostęp z przeglądarki."

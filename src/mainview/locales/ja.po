@@ -460,7 +460,7 @@ msgstr "（{0} 以降）"
 msgid "All {0} on GitHub ({1} not shown)"
 msgstr "GitHub に全 {0} 件（{1} 件は非表示）"
 
-#. 0: names.join(", ")
+#. 0: names
 #: src/mainview/lib/copy.ts
 msgid "Restart {0} to finish."
 msgstr "{0} を再起動して完了してください。"
@@ -493,8 +493,6 @@ msgid "Ready"
 msgstr "準備完了"
 
 #. 0: app.name
-#. 0: app.name
-#: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
 msgid "Restart {0} to finish"
 msgstr "{0} を再起動して完了"
@@ -1946,11 +1944,6 @@ msgstr "アプリ名、リポジトリ、リンク、ファイル"
 msgid "Type an app's name, paste a repo such as sharkdp/fd or a GitHub, GitLab or Codeberg link, or drop a file anywhere on this window."
 msgstr "アプリ名を入力するか、sharkdp/fd のようなリポジトリや GitHub・GitLab・Codeberg のリンクを貼り付けるか、このウィンドウのどこかにファイルをドロップしてください。"
 
-#. 0: v0
-#: src/mainview/lib/engine-text.ts
-msgid "Could not tell where {0} comes from. Paste its repo or link to add it."
-msgstr "{0} の入手元がわかりませんでした。追加するにはリポジトリかリンクを貼り付けてください。"
-
 #: src/mainview/lib/copy.ts
 msgid "Install system updates from Upkeep"
 msgstr "Upkeep からシステムの更新をインストール"
@@ -2737,10 +2730,6 @@ msgstr "ダウンロード確認済み: SHA-256 が配布元の記録と一致�
 #: src/mainview/lib/copy.ts
 msgid "Download checked: matches the release's checksum file."
 msgstr "ダウンロード確認済み: リリースのチェックサムファイルと一致します。"
-
-#: src/mainview/lib/copy.ts
-msgid "Download checked: size only."
-msgstr "ダウンロード確認済み: サイズのみ。"
 
 #: src/mainview/lib/copy.ts
 msgid "Download not checked: the release lists no size or checksum."
@@ -3820,10 +3809,6 @@ msgid "Own updater"
 msgstr "独自の更新ツール"
 
 #: src/mainview/lib/copy.ts
-msgid "Held with a security fix waiting"
-msgstr "セキュリティ修正が待っている状態で保留中"
-
-#: src/mainview/lib/copy.ts
 msgid "Run it yourself"
 msgstr "自分で実行"
 
@@ -3850,15 +3835,6 @@ msgstr "スクロールを再開"
 #: src/mainview/lib/copy.ts
 msgid "Put back"
 msgstr "元に戻しました"
-
-#. 0: name
-#: src/mainview/lib/copy.ts
-msgid "Retry {0}"
-msgstr "{0} を再試行"
-
-#: src/mainview/lib/copy.ts
-msgid "Checked by size only, no checksum"
-msgstr "サイズのみで確認、チェックサムなし"
 
 #: src/mainview/lib/copy.ts
 msgid "Upkeep builds this app fresh each time, so it keeps no copy to go back to."
@@ -3932,10 +3908,6 @@ msgstr "ダウンロードするものはありません"
 #: src/mainview/lib/copy.ts
 msgid "Download size not known"
 msgstr "ダウンロードサイズ不明"
-
-#: src/mainview/lib/copy.ts
-msgid "Retry once. If it fails again, copy the log and ask for help."
-msgstr "一度だけ再試行してください。また失敗したら、ログをコピーして助けを求めてください。"
 
 #: src/mainview/lib/copy.ts
 msgid "Lets you run upkeep in a terminal."
@@ -4046,3 +4018,64 @@ msgstr "アプリを開いたときだけ問い合わせます。モデルを必
 #: src/mainview/lib/copy.ts
 msgid "Asks an AI model you run which lines in an update's notes may break something."
 msgstr "あなたが動かしている AI モデルに、更新ノートのどの行が問題を起こしそうかを尋ねます。"
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "Could not tell where {0} comes from."
+msgstr "{0} の入手元がわかりませんでした。"
+
+#: src/mainview/lib/copy.ts
+msgid "No restore point yet."
+msgstr "復元ポイントはまだありません。"
+
+#: src/mainview/lib/copy.ts
+msgid "Security fix waiting"
+msgstr "セキュリティ修正が待機中"
+
+#: src/mainview/lib/copy.ts
+msgid "Retry once. If it fails again, copy the log and report a bug."
+msgstr "一度再試行してください。また失敗したら、ログをコピーして不具合を報告してください。"
+
+#: src/mainview/lib/copy.ts
+msgid "Close and reopen to finish"
+msgstr "閉じて開き直すと完了します"
+
+#. 0: app.name
+#: src/mainview/lib/copy.ts
+msgid "Close and reopen {0} to finish"
+msgstr "{0} を閉じて開き直すと完了します"
+
+#. 0: names[0]
+#: src/mainview/lib/copy.ts
+msgid "Restart {0}"
+msgstr "{0} を再起動"
+
+#: src/mainview/lib/copy.ts
+msgid "Restart # apps"
+msgid_plural "Restart # apps"
+msgstr[0] "# 個のアプリを再起動"
+
+#: src/mainview/lib/copy.ts
+msgid "Download not verified: no checksum published. Its size matches."
+msgstr "ダウンロード未検証: チェックサムが公開されていません。サイズは一致しています。"
+
+#: src/mainview/lib/copy.ts
+msgid "Download not verified: no checksum published"
+msgstr "ダウンロード未検証: チェックサムが公開されていません"
+
+#. 0: names
+#: src/mainview/lib/copy.ts
+msgid "Close and reopen {0} to finish."
+msgstr "{0} を閉じて開き直すと完了します。"
+
+#: src/mainview/lib/copy.ts
+msgid "Paste the new link"
+msgstr "新しいリンクを貼り付け"
+
+#: src/mainview/lib/copy.ts
+msgid "Open"
+msgstr "開く"
+
+#: src/mainview/lib/copy.ts
+msgid "This is not a sign-in link for this Upkeep. Copy the link from Upkeep's Settings, under Browser access."
+msgstr "これはこの Upkeep のサインインリンクではありません。Upkeep の設定の「ブラウザーからのアクセス」からリンクをコピーしてください。"

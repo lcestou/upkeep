@@ -59,7 +59,9 @@ import type { Model } from '../lib/model.svelte';
 	const statusWord = $derived(
 		fresh
 			? app.restartToApply
-				? TEXT.restartToFinish
+				? app.canRestart
+					? TEXT.restartToFinish
+					: TEXT.reopenToFinish
 				: app.versionless
 					? TEXT.versionless
 					: ""

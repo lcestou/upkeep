@@ -880,7 +880,15 @@ const sinceCommit = (from: string) => `since ${from}`;
 export const moreCommits = (n: number, shown: number) => `All ${n} on GitHub (${n - shown} not shown)`;
 
 /** The restart sentence over the list; names are joined with commas and never trimmed. */
-export const restartLine = (names: Array<string>) => `Restart ${names.join(", ")} to finish.`;
+/**
+ * The header's line for apps still running their old copy. "Restart" only when Upkeep can restart every one of them;
+ * otherwise "Close and reopen", which is true for any app, as the footer's Restart covers the ones it can.
+ */
+export const restartLine = (apps: Array<{ name: string; canRestart?: boolean }>) => {
+	const names = apps.map((a) => a.name).join(", ");
+
+	return apps.every((a) => a.canRestart) ? `Restart ${names} to finish.` : `Close and reopen ${names} to finish.`;
+};
 
 /** How many apps are updated by hand; the number is not pluralised. */
 export const byHandLine = (n: number) => plural(n, ["# more by hand", "# more by hand"]);
