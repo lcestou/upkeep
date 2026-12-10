@@ -52,9 +52,12 @@ import type { Model } from '../lib/model.svelte';
 	// During a run only the working row and a failure burn at full colour; the rest of the run steps back.
 	const back = $derived(inRun && (app.status === "queued" || app.status === "done"));
 	const chip = CHIP.running;
-	const statusWord = $derived(fresh && !app.restartToApply ? "" : statusText({ ...app, status: shown }));
+	// A fresh row waiting on a restart sits under the "Restart to finish" heading and already shows its name.
+	const statusWord = $derived(
+		fresh ? (app.restartToApply ? TEXT.restartToFinish : "") : statusText({ ...app, status: shown }),
+	);
 
-	// The bare group word (Ready, Needs a look, Held, By hand, Checking) only repeats the heading above the row (and
+	// The bare group word (Ready, Needs a look, Held, By hand, Checking, Restart to finish) only repeats the heading above the row (and
 	// Checking its shimmer): it stays for a screen reader and leaves the cell for what is this row's own (Skipping,
 	// Paused until, Restart, a run state).
 	const plainWord = $derived(
@@ -62,6 +65,7 @@ import type { Model } from '../lib/model.svelte';
 			shown === "ready" ||
 			shown === "problem" ||
 			shown === "manual" ||
+			(fresh && app.restartToApply === true) ||
 			(shown === "held" && !app.paused && !app.skipped && !app.settles),
 	);
 

@@ -67,7 +67,9 @@ test("restart reminders outlive Done, in their own group, in the header and in H
 	await expect(sentence(page)).toHaveText("3 updated", { timeout: 20_000 });
 	await page.getByTestId("done").click();
 	await expect(page.getByTestId("group-restart")).toHaveText("Restart to finish");
-	await expect(page.getByTestId("status-zen")).toHaveText("Restart Zen Browser to finish");
+	// The heading says it; the row keeps the words for a screen reader only.
+	await expect(page.getByTestId("status-zen")).toHaveText("Restart to finish");
+	await expect(page.getByTestId("status-zen")).toHaveClass(/sr-only/);
 	await expect(page.getByTestId("restart-line")).toHaveText("Restart Zen Browser to finish.");
 	await page.getByTestId("tab-history").click();
 	await expect(page.getByTestId("restart-pending")).toHaveText("Restart pending");

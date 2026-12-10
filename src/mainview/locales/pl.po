@@ -73,6 +73,7 @@ msgid "This run"
 msgstr "Ten przebieg"
 
 #: src/mainview/lib/copy.ts
+#: src/mainview/lib/copy.ts
 msgid "Restart to finish"
 msgstr "Uruchom ponownie, aby dokończyć"
 
@@ -572,6 +573,7 @@ msgstr "Pobieranie {0}"
 msgid "Downloading {0}%"
 msgstr "Pobieranie {0}%"
 
+#: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
 msgid "# updated"
 msgid_plural "# updated"
@@ -2846,10 +2848,6 @@ msgid "GitHub token"
 msgstr "Token GitHub"
 
 #: src/mainview/lib/copy.ts
-msgid "Raises GitHub's limit from 60 to 5,000 requests an hour and reaches private repos. Used before gh's own sign-in. Kept on this computer, readable by you alone."
-msgstr "Podnosi limit GitHuba z 60 do 5000 zapytań na godzinę i sięga do prywatnych repozytoriów. Używany przed logowaniem gh. Zostaje na tym komputerze, czytelny tylko dla ciebie."
-
-#: src/mainview/lib/copy.ts
 msgid "Save token"
 msgstr "Zapisz token"
 
@@ -2895,10 +2893,6 @@ msgstr "3 dni"
 #: src/mainview/lib/copy.ts
 msgid "7 days"
 msgstr "7 dni"
-
-#: src/mainview/lib/copy.ts
-msgid "A new release of an app often gets a quick fix in its first days. Counted from when it came out. Upkeep's own updates do not wait."
-msgstr "Nowe wydanie aplikacji często dostaje szybką poprawkę w pierwszych dniach. Liczone od jego publikacji. Aktualizacje samego Upkeep nie czekają."
 
 #: src/mainview/lib/copy.ts
 msgid "GitHub refused this token. It may have expired or been revoked."
@@ -3043,14 +3037,6 @@ msgstr "Żaden plik nie czeka na import. Naciśnij Importuj i wybierz go ponowni
 #: src/mainview/lib/copy.ts
 msgid "It shortens the wait before a new release is offered:"
 msgstr "Skraca czas oczekiwania przed zaproponowaniem nowego wydania:"
-
-#: src/mainview/lib/copy.ts
-msgid "Wait for an unmetered connection and mains power for automatic app updates"
-msgstr "Czekaj z automatycznymi aktualizacjami aplikacji na połączenie bez limitu i zasilanie sieciowe"
-
-#: src/mainview/lib/copy.ts
-msgid "Automatic app updates hold off on a metered connection or on battery. Checks still run, and Install always works. Upkeep's own update is not held."
-msgstr "Automatyczne aktualizacje aplikacji czekają przy połączeniu taryfowym lub na baterii. Sprawdzanie działa dalej, a „Zainstaluj” działa zawsze. Aktualizacja samego Upkeep nie czeka."
 
 #: src/mainview/lib/copy.ts
 msgid "It turns off these settings, which are on on this computer:"
@@ -3512,10 +3498,6 @@ msgid "Open Upkeep in a browser"
 msgstr "Otwieraj Upkeep w przeglądarce"
 
 #: src/mainview/lib/copy.ts
-msgid "Lets a web browser on this PC or on another device show this window and do its update work, installs, restarts and administrator steps included. A browser needs the sign-in link below."
-msgstr "Pozwala przeglądarce na tym komputerze lub innym urządzeniu pokazywać to okno i wykonywać jego pracę przy aktualizacjach, łącznie z instalacjami, ponownymi uruchomieniami i krokami administratora. Przeglądarka potrzebuje linku logowania poniżej."
-
-#: src/mainview/lib/copy.ts
 msgid "Reachable from"
 msgstr "Dostępne z"
 
@@ -3658,10 +3640,6 @@ msgstr "Aktualizacja, której poprawkę wymienia komunikat bezpieczeństwa na Gi
 #: src/mainview/lib/copy.ts
 msgid "Read release notes with a model"
 msgstr "Czytaj informacje o wydaniu modelem"
-
-#: src/mainview/lib/copy.ts
-msgid "Asks a model server you name which lines in an update's notes may break something. Only when you open an app. A server that loads models on demand will load one when asked."
-msgstr "Pyta wskazany przez ciebie serwer modeli, które wiersze w informacjach o aktualizacji mogą coś zepsuć. Tylko gdy otwierasz aplikację. Serwer, który wczytuje modele na żądanie, wczyta jeden, gdy zostanie zapytany."
 
 #: src/mainview/lib/copy.ts
 msgid "Server address"
@@ -3988,11 +3966,6 @@ msgstr "Zainstaluj w"
 msgid "Why?"
 msgstr "Dlaczego?"
 
-#. 0: file; 1: folder
-#: src/mainview/lib/copy.ts
-msgid "Installs {0} to {1}."
-msgstr "Instaluje {0} w {1}."
-
 #: src/mainview/lib/copy.ts
 msgid "This link no longer works"
 msgstr "Ten link już nie działa"
@@ -4028,3 +4001,132 @@ msgstr "Pamięć podręczna i resztki"
 #: src/mainview/lib/copy.ts
 msgid "Go back to before this run"
 msgstr "Wróć do stanu sprzed tego przebiegu"
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep keeps no copy of this app to go back to."
+msgstr "Upkeep nie zachowuje kopii tej aplikacji do powrotu."
+
+#: src/mainview/lib/copy.ts
+msgid "Nothing to download"
+msgstr "Nic do pobrania"
+
+#: src/mainview/lib/copy.ts
+msgid "Download size not known"
+msgstr "Rozmiar pobierania nieznany"
+
+#: src/mainview/lib/copy.ts
+msgid "Retry once. If it fails again, copy the log and ask for help."
+msgstr "Ponów raz. Jeśli znów się nie uda, skopiuj dziennik i poproś o pomoc."
+
+#: src/mainview/lib/copy.ts
+msgid "Lets you run upkeep in a terminal."
+msgstr "Pozwala używać upkeep w terminalu."
+
+#: src/mainview/lib/copy.ts
+msgid "Hold automatic app updates on mobile data or battery"
+msgstr "Wstrzymuj automatyczne aktualizacje na danych komórkowych lub baterii"
+
+#: src/mainview/lib/copy.ts
+msgid "A metered connection is one the system marks as costly, such as a phone's hotspot. Upkeep's own update is not held."
+msgstr "Połączenie taryfowe to takie, które system oznacza jako kosztowne, np. hotspot telefonu. Własna aktualizacja Upkeep nie jest wstrzymywana."
+
+#: src/mainview/lib/copy.ts
+msgid "Only automatic updates wait. Checks still run, and Install always works."
+msgstr "Czekają tylko automatyczne aktualizacje. Sprawdzanie trwa, a Instaluj zawsze działa."
+
+#: src/mainview/lib/copy.ts
+msgid "Flags an app that starts failing after an update."
+msgstr "Oznacza aplikację, która po aktualizacji zaczyna zawodzić."
+
+#: src/mainview/lib/copy.ts
+msgid "Counted from when a release came out. Upkeep's own updates do not wait."
+msgstr "Liczone od wydania wersji. Własne aktualizacje Upkeep nie czekają."
+
+#: src/mainview/lib/copy.ts
+msgid "New releases often get a quick fix in their first days."
+msgstr "Nowe wydania często dostają szybką poprawkę w pierwszych dniach."
+
+#: src/mainview/lib/copy.ts
+msgid "More"
+msgstr "Więcej"
+
+#: src/mainview/lib/copy.ts
+msgid "Security fixes are offered at once."
+msgstr "Poprawki bezpieczeństwa są proponowane od razu."
+
+#: src/mainview/lib/copy.ts
+msgid "GitHub allows 5,000 requests an hour with a token instead of 60. Used before gh's own sign-in. Kept on this computer, readable by you alone."
+msgstr "Z tokenem GitHub pozwala na 5000 zapytań na godzinę zamiast 60. Używany przed logowaniem gh. Trzymany na tym komputerze, czytelny tylko dla ciebie."
+
+#: src/mainview/lib/copy.ts
+msgid "Optional. Lets Upkeep check more often and read private repos."
+msgstr "Opcjonalne. Pozwala Upkeep sprawdzać częściej i czytać prywatne repozytoria."
+
+#: src/mainview/lib/copy.ts
+msgid "Sends a short message to a web address, such as a phone notice app."
+msgstr "Wysyła krótką wiadomość na adres internetowy, np. do aplikacji powiadomień w telefonie."
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep keeps these current:"
+msgstr "Upkeep utrzymuje aktualne:"
+
+#: src/mainview/lib/copy.ts
+msgid "Apps you got from GitHub, GitLab or Codeberg"
+msgstr "Aplikacje z GitHub, GitLab lub Codeberg"
+
+#: src/mainview/lib/copy.ts
+msgid "AppImages, .deb and .rpm files, and programs built from source"
+msgstr "AppImage, pliki .deb i .rpm oraz programy budowane ze źródeł"
+
+#: src/mainview/lib/copy.ts
+msgid "Your system's own updates, when you turn them on"
+msgstr "Aktualizacje samego systemu, gdy je włączysz"
+
+#: src/mainview/lib/copy.ts
+msgid "Pick the apps to add on the right."
+msgstr "Wybierz po prawej aplikacje do dodania."
+
+#: src/mainview/lib/copy.ts
+msgid "# put back"
+msgid_plural "# put back"
+msgstr[0] "# przywrócona"
+msgstr[1] "# przywrócone"
+msgstr[2] "# przywróconych"
+msgstr[3] "# przywróconych"
+
+#. 0: index; 1: total
+#: src/mainview/lib/copy.ts
+msgid "Step {0} of {1}"
+msgstr "Krok {0} z {1}"
+
+#: src/mainview/lib/copy.ts
+msgid "A browser signed in this way shows this window and does its update work, installs, restarts and administrator steps included."
+msgstr "Przeglądarka zalogowana w ten sposób widzi to okno i wykonuje pracę aktualizacji, łącznie z instalacjami, restartami i krokami administratora."
+
+#: src/mainview/lib/copy.ts
+msgid "Use Upkeep from a web browser on this PC or another device. Turn on to get a sign-in link."
+msgstr "Używaj Upkeep z przeglądarki na tym komputerze lub innym urządzeniu. Włącz, aby dostać link logowania."
+
+#: src/mainview/lib/copy.ts
+msgid "Only needed when a proxy serves Upkeep at its own address."
+msgstr "Potrzebne tylko, gdy proxy udostępnia Upkeep pod własnym adresem."
+
+#: src/mainview/lib/copy.ts
+msgid "Shows the system's own updates, such as Flatpak apps and packages, in their own group."
+msgstr "Pokazuje aktualizacje samego systemu, np. aplikacje Flatpak i pakiety, we własnej grupie."
+
+#: src/mainview/lib/copy.ts
+msgid "Takes a restore point of the system first."
+msgstr "Najpierw tworzy punkt przywracania systemu."
+
+#: src/mainview/lib/copy.ts
+msgid "Install them here instead of in the system's own updater."
+msgstr "Instaluj je tutaj zamiast w aktualizatorze systemu."
+
+#: src/mainview/lib/copy.ts
+msgid "It asks only when you open an app. A server that loads models on demand will load one when asked."
+msgstr "Pyta tylko, gdy otworzysz aplikację. Serwer ładujący modele na żądanie wtedy jakiś załaduje."
+
+#: src/mainview/lib/copy.ts
+msgid "Asks an AI model you run which lines in an update's notes may break something."
+msgstr "Pyta uruchamiany przez ciebie model AI, które linie w notatkach aktualizacji mogą coś zepsuć."

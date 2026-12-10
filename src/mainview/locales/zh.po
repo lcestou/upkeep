@@ -73,6 +73,7 @@ msgid "This run"
 msgstr "本次运行"
 
 #: src/mainview/lib/copy.ts
+#: src/mainview/lib/copy.ts
 msgid "Restart to finish"
 msgstr "重启以完成"
 
@@ -548,6 +549,7 @@ msgstr "正在下载 {0}"
 msgid "Downloading {0}%"
 msgstr "正在下载 {0}%"
 
+#: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
 msgid "# updated"
 msgid_plural "# updated"
@@ -2783,10 +2785,6 @@ msgid "GitHub token"
 msgstr "GitHub 令牌"
 
 #: src/mainview/lib/copy.ts
-msgid "Raises GitHub's limit from 60 to 5,000 requests an hour and reaches private repos. Used before gh's own sign-in. Kept on this computer, readable by you alone."
-msgstr "把 GitHub 的上限从每小时 60 次提高到 5,000 次，并可访问私有仓库。优先于 gh 自己的登录使用。只保存在这台电脑上，仅你可读。"
-
-#: src/mainview/lib/copy.ts
 msgid "Save token"
 msgstr "保存令牌"
 
@@ -2832,10 +2830,6 @@ msgstr "3 天"
 #: src/mainview/lib/copy.ts
 msgid "7 days"
 msgstr "7 天"
-
-#: src/mainview/lib/copy.ts
-msgid "A new release of an app often gets a quick fix in its first days. Counted from when it came out. Upkeep's own updates do not wait."
-msgstr "应用的新版本常在头几天内收到快速修复。从发布时起算。Upkeep 自身的更新不等待。"
 
 #: src/mainview/lib/copy.ts
 msgid "GitHub refused this token. It may have expired or been revoked."
@@ -2974,14 +2968,6 @@ msgstr "没有等待导入的文件。请按“导入”并重新选择。"
 #: src/mainview/lib/copy.ts
 msgid "It shortens the wait before a new release is offered:"
 msgstr "它会缩短提供新版本前的等待期："
-
-#: src/mainview/lib/copy.ts
-msgid "Wait for an unmetered connection and mains power for automatic app updates"
-msgstr "应用自动更新等待非计量连接和交流电源"
-
-#: src/mainview/lib/copy.ts
-msgid "Automatic app updates hold off on a metered connection or on battery. Checks still run, and Install always works. Upkeep's own update is not held."
-msgstr "在计量连接或电池供电时，应用的自动更新会等待。检查照常进行，“安装”始终可用。Upkeep 自身的更新不会等待。"
 
 #: src/mainview/lib/copy.ts
 msgid "It turns off these settings, which are on on this computer:"
@@ -3437,10 +3423,6 @@ msgid "Open Upkeep in a browser"
 msgstr "在浏览器中打开 Upkeep"
 
 #: src/mainview/lib/copy.ts
-msgid "Lets a web browser on this PC or on another device show this window and do its update work, installs, restarts and administrator steps included. A browser needs the sign-in link below."
-msgstr "让此电脑或其他设备上的网页浏览器显示此窗口并完成其更新工作，包括安装、重启和管理员步骤。浏览器需要下方的登录链接。"
-
-#: src/mainview/lib/copy.ts
 msgid "Reachable from"
 msgstr "可访问范围"
 
@@ -3583,10 +3565,6 @@ msgstr "修复已列入 GitHub 或 OSV.dev 安全公告的更新会立即提供�
 #: src/mainview/lib/copy.ts
 msgid "Read release notes with a model"
 msgstr "用模型阅读发行说明"
-
-#: src/mainview/lib/copy.ts
-msgid "Asks a model server you name which lines in an update's notes may break something. Only when you open an app. A server that loads models on demand will load one when asked."
-msgstr "向你指定的模型服务器询问更新说明中哪些行可能会造成问题。仅在你打开某个应用时进行。按需加载模型的服务器在被询问时会加载一个模型。"
 
 #: src/mainview/lib/copy.ts
 msgid "Server address"
@@ -3907,11 +3885,6 @@ msgstr "安装到"
 msgid "Why?"
 msgstr "为什么？"
 
-#. 0: file; 1: folder
-#: src/mainview/lib/copy.ts
-msgid "Installs {0} to {1}."
-msgstr "将 {0} 安装到 {1}。"
-
 #: src/mainview/lib/copy.ts
 msgid "This link no longer works"
 msgstr "此链接已失效"
@@ -3947,3 +3920,129 @@ msgstr "缓存与残留"
 #: src/mainview/lib/copy.ts
 msgid "Go back to before this run"
 msgstr "回到此次运行之前"
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep keeps no copy of this app to go back to."
+msgstr "Upkeep 不保留此应用的副本以供退回。"
+
+#: src/mainview/lib/copy.ts
+msgid "Nothing to download"
+msgstr "无需下载"
+
+#: src/mainview/lib/copy.ts
+msgid "Download size not known"
+msgstr "下载大小未知"
+
+#: src/mainview/lib/copy.ts
+msgid "Retry once. If it fails again, copy the log and ask for help."
+msgstr "重试一次。如果仍然失败，请复制日志并寻求帮助。"
+
+#: src/mainview/lib/copy.ts
+msgid "Lets you run upkeep in a terminal."
+msgstr "让你在终端中使用 upkeep。"
+
+#: src/mainview/lib/copy.ts
+msgid "Hold automatic app updates on mobile data or battery"
+msgstr "使用移动数据或电池时暂缓应用的自动更新"
+
+#: src/mainview/lib/copy.ts
+msgid "A metered connection is one the system marks as costly, such as a phone's hotspot. Upkeep's own update is not held."
+msgstr "按流量计费的连接是指系统标记为收费的连接，例如手机热点。Upkeep 自身的更新不会暂缓。"
+
+#: src/mainview/lib/copy.ts
+msgid "Only automatic updates wait. Checks still run, and Install always works."
+msgstr "只有自动更新会等待。检查照常进行，安装始终可用。"
+
+#: src/mainview/lib/copy.ts
+msgid "Flags an app that starts failing after an update."
+msgstr "标记更新后开始出问题的应用。"
+
+#: src/mainview/lib/copy.ts
+msgid "Counted from when a release came out. Upkeep's own updates do not wait."
+msgstr "从版本发布时算起。Upkeep 自身的更新不等待。"
+
+#: src/mainview/lib/copy.ts
+msgid "New releases often get a quick fix in their first days."
+msgstr "新版本发布后的头几天常会有快速修复。"
+
+#: src/mainview/lib/copy.ts
+msgid "More"
+msgstr "更多"
+
+#: src/mainview/lib/copy.ts
+msgid "Security fixes are offered at once."
+msgstr "安全修复会立即提示。"
+
+#: src/mainview/lib/copy.ts
+msgid "GitHub allows 5,000 requests an hour with a token instead of 60. Used before gh's own sign-in. Kept on this computer, readable by you alone."
+msgstr "有令牌时，GitHub 每小时允许 5000 次请求而不是 60 次。在 gh 的登录之前使用。保存在这台电脑上，只有你能读取。"
+
+#: src/mainview/lib/copy.ts
+msgid "Optional. Lets Upkeep check more often and read private repos."
+msgstr "可选。让 Upkeep 更频繁地检查并读取私有仓库。"
+
+#: src/mainview/lib/copy.ts
+msgid "Sends a short message to a web address, such as a phone notice app."
+msgstr "向一个网址发送简短消息，例如手机上的通知应用。"
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep keeps these current:"
+msgstr "Upkeep 让这些保持最新："
+
+#: src/mainview/lib/copy.ts
+msgid "Apps you got from GitHub, GitLab or Codeberg"
+msgstr "来自 GitHub、GitLab 或 Codeberg 的应用"
+
+#: src/mainview/lib/copy.ts
+msgid "AppImages, .deb and .rpm files, and programs built from source"
+msgstr "AppImage、.deb 和 .rpm 文件，以及从源码构建的程序"
+
+#: src/mainview/lib/copy.ts
+msgid "Your system's own updates, when you turn them on"
+msgstr "系统自身的更新（在你开启后）"
+
+#: src/mainview/lib/copy.ts
+msgid "Pick the apps to add on the right."
+msgstr "在右侧选择要添加的应用。"
+
+#: src/mainview/lib/copy.ts
+msgid "# put back"
+msgid_plural "# put back"
+msgstr[0] "# 个已放回"
+
+#. 0: index; 1: total
+#: src/mainview/lib/copy.ts
+msgid "Step {0} of {1}"
+msgstr "第 {0} 步，共 {1} 步"
+
+#: src/mainview/lib/copy.ts
+msgid "A browser signed in this way shows this window and does its update work, installs, restarts and administrator steps included."
+msgstr "以此方式登录的浏览器能看到此窗口并执行更新工作，包括安装、重启和管理员步骤。"
+
+#: src/mainview/lib/copy.ts
+msgid "Use Upkeep from a web browser on this PC or another device. Turn on to get a sign-in link."
+msgstr "在这台电脑或其他设备的浏览器中使用 Upkeep。开启后即可获得登录链接。"
+
+#: src/mainview/lib/copy.ts
+msgid "Only needed when a proxy serves Upkeep at its own address."
+msgstr "仅当代理以自己的地址提供 Upkeep 时才需要。"
+
+#: src/mainview/lib/copy.ts
+msgid "Shows the system's own updates, such as Flatpak apps and packages, in their own group."
+msgstr "在单独的分组中显示系统自身的更新，例如 Flatpak 应用和软件包。"
+
+#: src/mainview/lib/copy.ts
+msgid "Takes a restore point of the system first."
+msgstr "先为系统创建一个还原点。"
+
+#: src/mainview/lib/copy.ts
+msgid "Install them here instead of in the system's own updater."
+msgstr "在这里安装，而不是在系统自己的更新程序中。"
+
+#: src/mainview/lib/copy.ts
+msgid "It asks only when you open an app. A server that loads models on demand will load one when asked."
+msgstr "只有在你打开应用时才会询问。按需加载模型的服务器届时会加载一个。"
+
+#: src/mainview/lib/copy.ts
+msgid "Asks an AI model you run which lines in an update's notes may break something."
+msgstr "询问你运行的 AI 模型，更新说明中哪些内容可能会造成问题。"
