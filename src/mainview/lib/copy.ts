@@ -16,6 +16,9 @@ import type {
 import { formatBytes, isToday, plural, shortDate, shortTime } from "./format";
 import { language } from "./language.svelte";
 
+/** The mark in a list cell that does not apply to the row; its title says why. A mark, not words, so it is not translated. */
+export const NOT_APPLICABLE = "—";
+
 export const KIND_LABEL = {
 	get appimage() {
 		// @wc-ignore
@@ -207,6 +210,18 @@ export const TEXT = {
 	get noneYet() {
 		// @wc-include
 		return "none yet";
+	},
+	/** Why a row's restore point cell is empty, when its kind has no reason of its own (NO_RESTORE). */
+	get noCopyKept() {
+		return "Upkeep keeps no copy of this app to go back to.";
+	},
+	/** Why a row's size cell is empty: the app is fresh, so there is nothing to download. */
+	get nothingToDownload() {
+		return "Nothing to download";
+	},
+	/** Why a row's size cell is empty while an update waits: the source does not say how big it is. */
+	get sizeUnknown() {
+		return "Download size not known";
 	},
 	/** The reason line of a held row whose waiting update fixes a security hole. */
 	get heldSecurity() {

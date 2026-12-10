@@ -1,13 +1,13 @@
 <script lang="ts">
 	import type { AppState } from "../../shared/types";
-	import { TEXT, notInstalledLine } from "../lib/copy";
-	import { isQuiet, isStruck } from "../lib/state";
+	import { NOT_APPLICABLE, TEXT, notInstalledLine } from "../lib/copy";
+	import { isQuiet } from "../lib/state";
 
 	let {
 		app,
 		from = null,
 	}: {
-		app: Pick<AppState, "status" | "installed" | "latest" | "versionless" | "skipped">;
+		app: Pick<AppState, "status" | "installed" | "latest" | "versionless">;
 		from?: string | null;
 	} = $props();
 
@@ -16,7 +16,8 @@
 	const after = $derived(done ? app.installed : app.latest);
 	const pending = $derived(!isQuiet(app) && after !== null && after !== before);
 
-	// One axis for every row: with nothing installed the installed slot stays empty, then the arrow.
+	// One axis for every row: with nothing installed (or a version the probe could not read) the installed slot holds a
+	// dash, then the arrow, so the arrow column holds.
 	const absent = $derived(pending && before === null);
 </script>
 
@@ -27,11 +28,11 @@
 {:else}
 	<span class="versions mono" class:pending>
 		{#if absent && after}<span class="sr-only">{notInstalledLine(after)}</span>{/if}
-		<span class="installed" title={before ?? undefined} aria-hidden={absent ? "true" : undefined}>{before ?? ""}</span>
+		<span class="installed" title={before ?? undefined} aria-hidden={absent ? "true" : undefined}>{#if absent}<span class="na">{NOT_APPLICABLE}</span>{:else}{before ?? ""}{/if}</span>
 		{#if pending}
 			<svg class="arrow" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M1.5 6h8.25M7 3.25 9.75 6 7 8.75" /></svg>
 			{#if !absent}<span class="sr-only">to</span>{/if}
-			<span aria-hidden={absent ? "true" : undefined} class="latest" class:done class:struck={isStruck(app)} class:lost={app.status === "failed" || app.status === "rolled_back"} title={after ?? undefined}>{after}</span>
+			<span aria-hidden={absent ? "true" : undefined} class="latest" class:done title={after ?? undefined}>{after}</span>
 		{/if}
 	</span>
 {/if}
@@ -79,14 +80,9 @@
 		font-variation-settings: "wght" 720;
 		color: var(--leaf);
 	}
-	.latest.struck {
+	/* A failed or skipped target stays neutral: the glyph, band and status words carry it, never the version. */
+	.na {
 		color: var(--text-3);
-		text-decoration: line-through;
-		text-decoration-color: var(--frost);
-		text-decoration-thickness: 1.5px;
-	}
-	.latest.lost {
-		color: var(--fail);
 	}
 	/* Stays inside the Version column: wraps to two lines at most, never runs on into Status. */
 	.versionless {
@@ -128,6 +124,11 @@
 		}
 		.installed:empty {
 			display: none;
+		}
+		/* Whole, never cut: the row's version cell grows past its 9rem for a long pair instead (AppRow.svelte). */
+		.installed,
+		.latest {
+			flex: none;
 		}
 		.versionless,
 		.skeleton {

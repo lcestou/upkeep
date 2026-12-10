@@ -1,10 +1,10 @@
 import { expect, load, sentence, test } from "./helpers";
 
-test("one version axis: with nothing installed the installed slot is empty before the arrow", async ({ page }) => {
+test("one version axis: with nothing installed the installed slot holds a dash before the arrow", async ({ page }) => {
 	await load(page, "fixture=problems", { wait: "sentence" });
 	const lrc = page.getByTestId("row-lrcget");
-	// Round three: "→ latest" with no left side, not "?".
-	await expect(lrc.locator(".installed")).toHaveText("");
+	// Round four: "— → latest", a dash holding the arrow column, never "?".
+	await expect(lrc.locator(".installed")).toHaveText("—");
 	await expect(lrc.locator(".arrow")).toHaveCount(1);
 	await expect(page.getByTestId("row-borg").locator(".arrow")).toHaveCount(0);
 });

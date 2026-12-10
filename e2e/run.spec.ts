@@ -36,8 +36,12 @@ test("a full run walks every stage to 3 updated, 1 failed and opens the pane on 
 			.evaluate((el) => getComputedStyle(el).color);
 
 	expect(await colour(".latest")).not.toBe(await colour("[data-testid=pane-status]"));
-	// A failed version is not struck through (hard to read in red); the fail colour and "Failed" carry it.
-	await expect(page.getByTestId("row-wrangler").locator(".latest")).toHaveCSS("text-decoration-line", "none");
+	// A failed version stays neutral in the row too: not struck, not red; the glyph, band and "Failed" carry it.
+	const latest = page.getByTestId("row-wrangler").locator(".latest");
+	await expect(latest).toHaveCSS("text-decoration-line", "none");
+	expect(await latest.evaluate((el) => getComputedStyle(el).color)).not.toBe(
+		await page.getByTestId("status-wrangler").evaluate((el) => getComputedStyle(el).color),
+	);
 	await expect(page.getByTestId("status-wrangler")).toHaveText("Failed");
 });
 
@@ -99,7 +103,12 @@ test("queued rows show their place and the rows outside the run step back", asyn
 	await page.getByTestId("install").click();
 	await expect(page.getByTestId("place-cursor")).toHaveText("4");
 	await expect(page.getByTestId("place-wrangler")).toHaveText("3");
-	await expect(page.getByTestId("row-strata")).toHaveCSS("opacity", "0.72");
+	// The row being installed keeps its number too.
+	await expect(page.getByTestId("place-zen")).toHaveText("1");
+	// Its contents step back; the row's ground stays opaque, so the garden never shows through.
+	await expect(page.getByTestId("row-strata")).toHaveCSS("opacity", "1");
+	await expect(page.getByTestId("row-strata").locator(".hit")).toHaveCSS("opacity", "0.72");
+	await expect(page.getByTestId("tick-all")).toBeDisabled();
 	await expect(page.getByTestId("group-run")).toHaveText("Installing");
 });
 

@@ -111,6 +111,13 @@
 		display: flex;
 		gap: var(--s2);
 	}
+	/* One outlined style for both: a disabled one keeps its border and dims only its label, so Select all and Select
+	   none never read as two kinds of button. */
+	.links .btn:disabled {
+		opacity: 1;
+		border-color: var(--line);
+		color: var(--text-3);
+	}
 	/* Out of sight and out of the flow, yet still measured; hidden this way they take no focus and no clicks. */
 	.links.tight {
 		position: absolute;

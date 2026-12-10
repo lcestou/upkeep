@@ -22,11 +22,9 @@ test("a sign since the update is the row's reason line, never a bare glyph", asy
 	await expect(line).toHaveClass(/sentence/);
 });
 
-test("By hand rows leave Kind blank under the By hand heading, and Own updater does not echo Auto", async ({
-	page,
-}) => {
+test("Kind shows on every row, By hand included, and Own updater does not echo Auto", async ({ page }) => {
 	await load(page);
-	await expect(page.getByTestId("row-comfyui").locator(".kind")).toHaveText("");
+	await expect(page.getByTestId("row-comfyui").locator(".kind")).toHaveText("By hand");
 	await expect(page.getByTestId("row-wrangler").locator(".kind")).toHaveText("Own updater");
 });
 

@@ -211,6 +211,10 @@
 {/if}
 
 <style>
+	/* Opaque on the list's ground, as the app rows are, so the garden shows only below the last row. */
+	.sys {
+		background: var(--ground);
+	}
 	.ghead {
 		display: flex;
 		align-items: baseline;
