@@ -30,6 +30,11 @@ export type AppSpec = {
 	/** The installed file the version probe runs. */
 	dest?: string;
 	/**
+	 * A PNG or SVG file (`~/` allowed), or an icon name looked up in the hicolor theme, shown beside the app's name.
+	 * Without it Upkeep finds the app's own icon: an AppImage's, or its menu entry's.
+	 */
+	icon?: string;
+	/**
 	 * archive: paths inside the archive; each installs into dest's directory under its base name. A * in the base name
 	 * stands for a version (ipatool-*-linux-amd64), and that bin installs under dest's name; one such bin per table.
 	 */
