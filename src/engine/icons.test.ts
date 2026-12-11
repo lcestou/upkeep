@@ -234,6 +234,21 @@ test("an AppImage whose extraction gives nothing is not cached as having no icon
 	expect(await ask(spec("slow", { kind: "appimage" }), dest)).toBe(pngUrl(png(14)));
 });
 
+test("an AppImage whose icon extraction ran out of time is not cached as having no icon", async () => {
+	const dest = image(join(p.home, "Apps/late.AppImage"), {
+		"late.desktop": "[Desktop Entry]\nExec=AppRun\nIcon=late\n",
+		"late.png": png(15),
+	});
+
+	const slow = recordingRun(t.paths, (argv, opts) =>
+		argv[2] === "*.desktop" ? runner().run(argv, opts) : { code: 0, stdout: "", stderr: "", timedOut: true },
+	);
+
+	expect(await ask(spec("late", { kind: "appimage" }), dest, slow.run)).toBeNull();
+	expect(existsSync(join(p.cache, "icons", "late.json"))).toBe(false);
+	expect(await ask(spec("late", { kind: "appimage" }), dest)).toBe(pngUrl(png(15)));
+});
+
 test("a file that is not a type-2 AppImage is never run, and two asks at once share one lookup", async () => {
 	const plain = installed(join(p.home, "bin/plain"));
 	const r = runner();

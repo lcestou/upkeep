@@ -593,6 +593,8 @@ export function createEngine(deps: EngineDeps): Engine {
 		apps.delete(key);
 		checked.delete(key);
 		targets.delete(key);
+		// Every way an app leaves (Remove, an import, a hand edit) drops its cached icon, so a key added back starts fresh.
+		forgetIcon(key, paths);
 		emit({ type: "removed", key });
 	}
 
@@ -3156,7 +3158,6 @@ export function createEngine(deps: EngineDeps): Engine {
 				await removeMenu(menu, { paths, run: deps.run });
 			}
 
-			forgetIcon(key, paths);
 			loadSpecs();
 
 			// The load drops it, unless an error elsewhere in the file keeps every row.

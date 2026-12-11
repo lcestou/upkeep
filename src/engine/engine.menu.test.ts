@@ -5,6 +5,7 @@ import { MESSAGES } from "../shared/messages";
 import { createEngine, REASON_BUSY } from "./engine";
 import type { EngineDeps } from "./engine";
 import type { FetchLike } from "./github";
+import { cutTable } from "./manifest";
 import { appsDir } from "./menu";
 import { loadState } from "./store";
 import { recordingRun, script, tempHome } from "./testkit";
@@ -162,6 +163,19 @@ test("a row's iconKey follows the installed version, an unknown key has no icon,
 	expect(row(engine, "img")?.iconKey).toBe("|~/Applications/img.AppImage|1.1.0");
 	engine.dismissSummary();
 	expect(await engine.removeApp("img")).toEqual({ ok: true });
+	expect(existsSync(cache)).toBe(false);
+});
+
+test("an app cut from apps.toml by hand drops its cached icon at the next load", async () => {
+	const engine = createEngine(deps());
+	await engine.check();
+	const cache = join(t.paths.cache, "icons", "tool.json");
+	await engine.appIcon("tool");
+	expect(existsSync(cache)).toBe(true);
+	const file = join(t.paths.config, "apps.toml");
+	writeFileSync(file, cutTable(readFileSync(file, "utf8"), "tool") ?? "");
+	await engine.check();
+	expect(row(engine, "tool")).toBeUndefined();
 	expect(existsSync(cache)).toBe(false);
 });
 

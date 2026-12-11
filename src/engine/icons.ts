@@ -343,7 +343,8 @@ function load(file: string): string | null {
  * For a type-2 AppImage, the icon inside it, extracted with the image's runtime into a temp folder under the cache
  * (menu's sweep clears one a crash leaves). Anything else gets null with nothing run: appImageParts checks the type
  * first. AppRun never runs. An AppImage that yields no menu entry at all (every one carries one at its top) counts as a
- * failed extraction and gets undefined, so the answer is not cached; one that is truly broken is extracted on each ask.
+ * failed extraction and gets undefined, so the answer is not cached, as does one whose icon extraction ran out of time;
+ * one that is truly broken is extracted on each ask. The window asks again at its next start or when the app changes.
  */
 async function imageIcon(dest: string, deps: IconDeps): Promise<string | null | undefined> {
 	const cache = deps.paths.cache;
@@ -358,7 +359,11 @@ async function imageIcon(dest: string, deps: IconDeps): Promise<string | null | 
 			return isAppImage(head(dest, 16)) ? undefined : null;
 		}
 
-		return parts.icon ? load(parts.icon) : null;
+		if (!parts.icon) {
+			return parts.timedOut ? undefined : null;
+		}
+
+		return load(parts.icon);
 	} finally {
 		rmSync(tmp, { recursive: true, force: true });
 	}

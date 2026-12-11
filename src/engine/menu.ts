@@ -277,11 +277,12 @@ function insideFile(root: string, p: string): string | null {
 export type MenuCtx = { paths: Paths; run: Run };
 
 /**
- * Extracts one pattern of the AppImage into root/squashfs-root. A failed extraction leaves nothing, which the caller
- * reads as the file missing.
+ * Extracts one pattern of the AppImage into root/squashfs-root and says whether it ran out of time. A failed
+ * extraction leaves nothing, which the caller reads as the file missing; only a timeout is told apart, since a pattern
+ * that matches nothing may exit non-zero on some runtimes.
  */
-async function extract(dest: string, pattern: string, root: string, run: Run): Promise<void> {
-	await run([dest, "--appimage-extract", pattern], { cwd: root, timeoutMs: 60_000 });
+async function extract(dest: string, pattern: string, root: string, run: Run): Promise<boolean> {
+	return (await run([dest, "--appimage-extract", pattern], { cwd: root, timeoutMs: 60_000 })).timedOut;
 }
 
 /**
@@ -311,13 +312,14 @@ async function pull(dest: string, tmp: string, name: string, run: Run): Promise<
  * The image's own top-level .desktop text and the icon file it names, pulled into tmp (which the caller owns and
  * deletes). Null when dest is not a type-2 AppImage or holds no entry that reads. The icon is Icon= at the top level as
  * .png or .svg, else .DirIcon, which the format requires; it is not checked for type or size, the caller does that.
- * It reads no NoDisplay or Hidden: a caller that cares checks the text.
+ * timedOut says an icon extraction ran out of time, so a missing icon may be there after all. It reads no NoDisplay
+ * or Hidden: a caller that cares checks the text.
  */
 export async function appImageParts(
 	dest: string,
 	tmp: string,
 	run: Run,
-): Promise<{ text: string; icon: string | null } | null> {
+): Promise<{ text: string; icon: string | null; timedOut: boolean } | null> {
 	// Only the type-2 runtime answers --appimage-extract; anything else would start the app itself.
 	if (!isAppImage(head(dest, 16))) {
 		return null;
@@ -344,19 +346,20 @@ export async function appImageParts(
 	const text = readFileSync(desktop, "utf8");
 	const name = mainValue(text, "Icon");
 	let icon: string | null = null;
+	let timedOut = false;
 
 	if (name && !name.includes("/")) {
-		await extract(dest, `${name}.*`, tmp, run);
+		timedOut = await extract(dest, `${name}.*`, tmp, run);
 		const hit = readdirSync(root).find((n) => n === `${name}.png` || n === `${name}.svg`);
 		icon = hit ? await pull(dest, tmp, hit, run) : null;
 	}
 
 	if (!icon) {
-		await extract(dest, ".DirIcon", tmp, run);
+		timedOut = (await extract(dest, ".DirIcon", tmp, run)) || timedOut;
 		icon = await pull(dest, tmp, ".DirIcon", run);
 	}
 
-	return { text, icon };
+	return { text, icon, timedOut };
 }
 
 /** Temp folders a crash or kill left, older than an hour, so a write under way in another call is never touched. */
