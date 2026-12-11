@@ -188,10 +188,6 @@ msgid "None"
 msgstr "なし"
 
 #: src/mainview/lib/copy.ts
-msgid "none yet"
-msgstr "まだなし"
-
-#: src/mainview/lib/copy.ts
 msgid "checks itself when run"
 msgstr "実行時に自分で確認"
 
@@ -359,11 +355,6 @@ msgstr "{0} をスキップ"
 #: src/mainview/lib/copy.ts
 msgid "Stop skipping {0}"
 msgstr "{0} のスキップを解除"
-
-#. 0: relative
-#: src/mainview/lib/copy.ts
-msgid "Released {0}"
-msgstr "リリース：{0}"
 
 #. 0: relative
 #: src/mainview/lib/copy.ts
@@ -3974,10 +3965,6 @@ msgid "Your system's own updates, when you turn them on"
 msgstr "オンにした場合はシステム自体の更新"
 
 #: src/mainview/lib/copy.ts
-msgid "Pick the apps to add on the right."
-msgstr "右側で追加するアプリを選んでください。"
-
-#: src/mainview/lib/copy.ts
 msgid "# put back"
 msgid_plural "# put back"
 msgstr[0] "# 件を元に戻しました"
@@ -4029,10 +4016,6 @@ msgid "No restore point yet."
 msgstr "復元ポイントはまだありません。"
 
 #: src/mainview/lib/copy.ts
-msgid "Security fix waiting"
-msgstr "セキュリティ修正が待機中"
-
-#: src/mainview/lib/copy.ts
 msgid "Retry once. If it fails again, copy the log and report a bug."
 msgstr "一度再試行してください。また失敗したら、ログをコピーして不具合を報告してください。"
 
@@ -4079,3 +4062,29 @@ msgstr "開く"
 #: src/mainview/lib/copy.ts
 msgid "This is not a sign-in link for this Upkeep. Copy the link from Upkeep's Settings, under Browser access."
 msgstr "これはこの Upkeep のサインインリンクではありません。Upkeep の設定の「ブラウザーからのアクセス」からリンクをコピーしてください。"
+
+#: src/mainview/lib/copy.ts
+msgid "Held by you"
+msgstr "あなたが保留中"
+
+#: src/mainview/lib/copy.ts
+msgid "Held by Upkeep"
+msgstr "Upkeep が保留中"
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep sees the new version at its next check."
+msgstr "Upkeep は次の確認で新しいバージョンを検出します。"
+
+#: src/mainview/lib/copy.ts
+msgid "Check this app"
+msgstr "このアプリを確認"
+
+#. 0: date; 1: relative
+#: src/mainview/lib/copy.ts
+msgid "Released {0}, {1}"
+msgstr "{0} 公開（{1}）"
+
+#. 0: version
+#: src/mainview/lib/copy.ts
+msgid "Can restore {0}"
+msgstr "{0} に復元できます"

@@ -188,10 +188,6 @@ msgid "None"
 msgstr "Нет"
 
 #: src/mainview/lib/copy.ts
-msgid "none yet"
-msgstr "пока нет"
-
-#: src/mainview/lib/copy.ts
 msgid "checks itself when run"
 msgstr "проверяет себя при запуске"
 
@@ -359,11 +355,6 @@ msgstr "Пропустить {0}"
 #: src/mainview/lib/copy.ts
 msgid "Stop skipping {0}"
 msgstr "Не пропускать {0}"
-
-#. 0: relative
-#: src/mainview/lib/copy.ts
-msgid "Released {0}"
-msgstr "Выпущено {0}"
 
 #. 0: relative
 #: src/mainview/lib/copy.ts
@@ -4055,10 +4046,6 @@ msgid "Your system's own updates, when you turn them on"
 msgstr "Обновления самой системы, если вы их включите"
 
 #: src/mainview/lib/copy.ts
-msgid "Pick the apps to add on the right."
-msgstr "Выберите справа приложения для добавления."
-
-#: src/mainview/lib/copy.ts
 msgid "# put back"
 msgid_plural "# put back"
 msgstr[0] "# возвращено"
@@ -4113,10 +4100,6 @@ msgid "No restore point yet."
 msgstr "Точки восстановления пока нет."
 
 #: src/mainview/lib/copy.ts
-msgid "Security fix waiting"
-msgstr "Ждёт исправление безопасности"
-
-#: src/mainview/lib/copy.ts
 msgid "Retry once. If it fails again, copy the log and report a bug."
 msgstr "Повторите один раз. Если снова не выйдет, скопируйте журнал и сообщите об ошибке."
 
@@ -4166,3 +4149,29 @@ msgstr "Открыть"
 #: src/mainview/lib/copy.ts
 msgid "This is not a sign-in link for this Upkeep. Copy the link from Upkeep's Settings, under Browser access."
 msgstr "Это не ссылка для входа в этот Upkeep. Скопируйте ссылку в настройках Upkeep, в разделе «Доступ из браузера»."
+
+#: src/mainview/lib/copy.ts
+msgid "Held by you"
+msgstr "Отложено вами"
+
+#: src/mainview/lib/copy.ts
+msgid "Held by Upkeep"
+msgstr "Отложено Upkeep"
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep sees the new version at its next check."
+msgstr "Upkeep увидит новую версию при следующей проверке."
+
+#: src/mainview/lib/copy.ts
+msgid "Check this app"
+msgstr "Проверить это приложение"
+
+#. 0: date; 1: relative
+#: src/mainview/lib/copy.ts
+msgid "Released {0}, {1}"
+msgstr "Выпущено {0}, {1}"
+
+#. 0: version
+#: src/mainview/lib/copy.ts
+msgid "Can restore {0}"
+msgstr "Можно вернуть {0}"

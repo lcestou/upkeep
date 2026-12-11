@@ -188,10 +188,6 @@ msgid "None"
 msgstr "无"
 
 #: src/mainview/lib/copy.ts
-msgid "none yet"
-msgstr "暂无"
-
-#: src/mainview/lib/copy.ts
 msgid "checks itself when run"
 msgstr "运行时自行检查"
 
@@ -359,11 +355,6 @@ msgstr "跳过 {0}"
 #: src/mainview/lib/copy.ts
 msgid "Stop skipping {0}"
 msgstr "不再跳过 {0}"
-
-#. 0: relative
-#: src/mainview/lib/copy.ts
-msgid "Released {0}"
-msgstr "{0}发布"
 
 #. 0: relative
 #: src/mainview/lib/copy.ts
@@ -3974,10 +3965,6 @@ msgid "Your system's own updates, when you turn them on"
 msgstr "系统自身的更新（在你开启后）"
 
 #: src/mainview/lib/copy.ts
-msgid "Pick the apps to add on the right."
-msgstr "在右侧选择要添加的应用。"
-
-#: src/mainview/lib/copy.ts
 msgid "# put back"
 msgid_plural "# put back"
 msgstr[0] "# 个已放回"
@@ -4029,10 +4016,6 @@ msgid "No restore point yet."
 msgstr "暂无还原点。"
 
 #: src/mainview/lib/copy.ts
-msgid "Security fix waiting"
-msgstr "安全修复待安装"
-
-#: src/mainview/lib/copy.ts
 msgid "Retry once. If it fails again, copy the log and report a bug."
 msgstr "重试一次。如果仍然失败，请复制日志并报告问题。"
 
@@ -4079,3 +4062,29 @@ msgstr "打开"
 #: src/mainview/lib/copy.ts
 msgid "This is not a sign-in link for this Upkeep. Copy the link from Upkeep's Settings, under Browser access."
 msgstr "这不是此 Upkeep 的登录链接。请在 Upkeep 的设置 › 浏览器访问中复制链接。"
+
+#: src/mainview/lib/copy.ts
+msgid "Held by you"
+msgstr "由你暂缓"
+
+#: src/mainview/lib/copy.ts
+msgid "Held by Upkeep"
+msgstr "由 Upkeep 暂缓"
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep sees the new version at its next check."
+msgstr "Upkeep 会在下次检查时发现新版本。"
+
+#: src/mainview/lib/copy.ts
+msgid "Check this app"
+msgstr "检查此应用"
+
+#. 0: date; 1: relative
+#: src/mainview/lib/copy.ts
+msgid "Released {0}, {1}"
+msgstr "发布于 {0}，{1}"
+
+#. 0: version
+#: src/mainview/lib/copy.ts
+msgid "Can restore {0}"
+msgstr "可还原到 {0}"

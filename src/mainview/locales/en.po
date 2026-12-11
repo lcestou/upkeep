@@ -188,10 +188,6 @@ msgid "None"
 msgstr "None"
 
 #: src/mainview/lib/copy.ts
-msgid "none yet"
-msgstr "none yet"
-
-#: src/mainview/lib/copy.ts
 msgid "checks itself when run"
 msgstr "checks itself when run"
 
@@ -359,11 +355,6 @@ msgstr "Skip {0}"
 #: src/mainview/lib/copy.ts
 msgid "Stop skipping {0}"
 msgstr "Stop skipping {0}"
-
-#. 0: relative
-#: src/mainview/lib/copy.ts
-msgid "Released {0}"
-msgstr "Released {0}"
 
 #. 0: relative
 #: src/mainview/lib/copy.ts
@@ -4001,10 +3992,6 @@ msgid "Your system's own updates, when you turn them on"
 msgstr "Your system's own updates, when you turn them on"
 
 #: src/mainview/lib/copy.ts
-msgid "Pick the apps to add on the right."
-msgstr "Pick the apps to add on the right."
-
-#: src/mainview/lib/copy.ts
 msgid "# put back"
 msgid_plural "# put back"
 msgstr[0] "# put back"
@@ -4057,10 +4044,6 @@ msgid "No restore point yet."
 msgstr "No restore point yet."
 
 #: src/mainview/lib/copy.ts
-msgid "Security fix waiting"
-msgstr "Security fix waiting"
-
-#: src/mainview/lib/copy.ts
 msgid "Retry once. If it fails again, copy the log and report a bug."
 msgstr "Retry once. If it fails again, copy the log and report a bug."
 
@@ -4108,3 +4091,29 @@ msgstr "Open"
 #: src/mainview/lib/copy.ts
 msgid "This is not a sign-in link for this Upkeep. Copy the link from Upkeep's Settings, under Browser access."
 msgstr "This is not a sign-in link for this Upkeep. Copy the link from Upkeep's Settings, under Browser access."
+
+#: src/mainview/lib/copy.ts
+msgid "Held by you"
+msgstr "Held by you"
+
+#: src/mainview/lib/copy.ts
+msgid "Held by Upkeep"
+msgstr "Held by Upkeep"
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep sees the new version at its next check."
+msgstr "Upkeep sees the new version at its next check."
+
+#: src/mainview/lib/copy.ts
+msgid "Check this app"
+msgstr "Check this app"
+
+#. 0: date; 1: relative
+#: src/mainview/lib/copy.ts
+msgid "Released {0}, {1}"
+msgstr "Released {0}, {1}"
+
+#. 0: version
+#: src/mainview/lib/copy.ts
+msgid "Can restore {0}"
+msgstr "Can restore {0}"

@@ -188,10 +188,6 @@ msgid "None"
 msgstr "Ninguno"
 
 #: src/mainview/lib/copy.ts
-msgid "none yet"
-msgstr "ninguno aún"
-
-#: src/mainview/lib/copy.ts
 msgid "checks itself when run"
 msgstr "se comprueba al ejecutarse"
 
@@ -359,11 +355,6 @@ msgstr "Omitir {0}"
 #: src/mainview/lib/copy.ts
 msgid "Stop skipping {0}"
 msgstr "Dejar de omitir {0}"
-
-#. 0: relative
-#: src/mainview/lib/copy.ts
-msgid "Released {0}"
-msgstr "Publicada {0}"
 
 #. 0: relative
 #: src/mainview/lib/copy.ts
@@ -4028,10 +4019,6 @@ msgid "Your system's own updates, when you turn them on"
 msgstr "Las actualizaciones del propio sistema, si las activas"
 
 #: src/mainview/lib/copy.ts
-msgid "Pick the apps to add on the right."
-msgstr "Elige a la derecha las apps que quieres añadir."
-
-#: src/mainview/lib/copy.ts
 msgid "# put back"
 msgid_plural "# put back"
 msgstr[0] "# restaurada"
@@ -4085,10 +4072,6 @@ msgid "No restore point yet."
 msgstr "Aún no hay punto de restauración."
 
 #: src/mainview/lib/copy.ts
-msgid "Security fix waiting"
-msgstr "Arreglo de seguridad pendiente"
-
-#: src/mainview/lib/copy.ts
 msgid "Retry once. If it fails again, copy the log and report a bug."
 msgstr "Reintenta una vez. Si vuelve a fallar, copia el registro e informa del error."
 
@@ -4137,3 +4120,29 @@ msgstr "Abrir"
 #: src/mainview/lib/copy.ts
 msgid "This is not a sign-in link for this Upkeep. Copy the link from Upkeep's Settings, under Browser access."
 msgstr "Este no es un enlace de inicio de sesión de este Upkeep. Copia el enlace de los Ajustes de Upkeep, en Acceso desde el navegador."
+
+#: src/mainview/lib/copy.ts
+msgid "Held by you"
+msgstr "En pausa por ti"
+
+#: src/mainview/lib/copy.ts
+msgid "Held by Upkeep"
+msgstr "En pausa por Upkeep"
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep sees the new version at its next check."
+msgstr "Upkeep verá la versión nueva en su próxima comprobación."
+
+#: src/mainview/lib/copy.ts
+msgid "Check this app"
+msgstr "Comprobar esta app"
+
+#. 0: date; 1: relative
+#: src/mainview/lib/copy.ts
+msgid "Released {0}, {1}"
+msgstr "Publicada el {0}, {1}"
+
+#. 0: version
+#: src/mainview/lib/copy.ts
+msgid "Can restore {0}"
+msgstr "Se puede restaurar {0}"
