@@ -717,8 +717,9 @@ import type { Model } from '../lib/model.svelte';
 			height: auto;
 			min-height: 36px;
 		}
+		/* 3 px keeps a two-line reason row at exactly its 56 px; only longer text grows the row. */
 		.hit {
-			padding-block: 6px;
+			padding-block: 3px;
 		}
 		/* "Run" in a long language takes the line: the command goes under it instead of shrinking to a few letters. */
 		.run-line {
