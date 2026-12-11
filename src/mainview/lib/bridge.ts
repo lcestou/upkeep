@@ -55,6 +55,7 @@ const LONG: ReadonlySet<string> = new Set([
 	"addApps",
 	"appIcon",
 ]);
+
 const SHORT_MS = 15_000;
 const LONG_MS = 300_000;
 
