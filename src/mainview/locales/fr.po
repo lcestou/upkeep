@@ -371,13 +371,6 @@ msgstr "Version {0} restaurée."
 msgid "Stopping after {0}"
 msgstr "Arrêt après {0}"
 
-#: src/mainview/lib/copy.ts
-msgid "Retry # failed"
-msgid_plural "Retry # failed"
-msgstr[0] "Réessayer # échec"
-msgstr[1] "Réessayer # échecs"
-msgstr[2] "Réessayer # échecs"
-
 #. 0: remaining; 1: limit
 #: src/mainview/lib/copy.ts
 msgid "GitHub requests left this hour: {0} of {1}"
@@ -4158,3 +4151,10 @@ msgstr "Les mises à jour sont de nouveau proposées dès maintenant."
 #: src/mainview/lib/copy.ts
 msgid "Put back {0}"
 msgstr "Remise en place sur {0}"
+
+#: src/mainview/lib/copy.ts
+msgid "Retry # app"
+msgid_plural "Retry # apps"
+msgstr[0] "Réessayer # app"
+msgstr[1] "Réessayer # apps"
+msgstr[2] "Réessayer # apps"

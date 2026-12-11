@@ -585,11 +585,11 @@ import type { Model } from '../lib/model.svelte';
 		line-height: 15px;
 		color: var(--text-2);
 	}
-	.s-problem .sentence {
+	.s-problem .sentence,
+	.s-rolled_back .sentence {
 		color: oklch(0.84 0.08 48);
 	}
-	.s-failed .sentence,
-	.s-rolled_back .sentence {
+	.s-failed .sentence {
 		color: oklch(0.84 0.09 25);
 	}
 	.kind {
@@ -677,11 +677,12 @@ import type { Model } from '../lib/model.svelte';
 	.s-manual .status-text {
 		color: var(--bloom);
 	}
-	.s-problem .status-text {
+	/* Put back on its old version: nothing broke, but the update did not land, so it reads as needing a look. */
+	.s-problem .status-text,
+	.s-rolled_back .status-text {
 		color: var(--rust);
 	}
-	.s-failed .status-text,
-	.s-rolled_back .status-text {
+	.s-failed .status-text {
 		color: var(--fail);
 	}
 	.s-held .status-text {

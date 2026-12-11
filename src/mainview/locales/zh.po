@@ -371,11 +371,6 @@ msgstr "已还原到 {0}。"
 msgid "Stopping after {0}"
 msgstr "{0} 完成后停止"
 
-#: src/mainview/lib/copy.ts
-msgid "Retry # failed"
-msgid_plural "Retry # failed"
-msgstr[0] "重试 # 个失败项"
-
 #. 0: remaining; 1: limit
 #: src/mainview/lib/copy.ts
 msgid "GitHub requests left this hour: {0} of {1}"
@@ -4100,3 +4095,8 @@ msgstr "更新从现在起重新提示。"
 #: src/mainview/lib/copy.ts
 msgid "Put back {0}"
 msgstr "已放回 {0}"
+
+#: src/mainview/lib/copy.ts
+msgid "Retry # app"
+msgid_plural "Retry # apps"
+msgstr[0] "重试 # 个应用"

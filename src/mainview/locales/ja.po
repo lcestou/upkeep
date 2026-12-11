@@ -371,11 +371,6 @@ msgstr "{0} に復元しました。"
 msgid "Stopping after {0}"
 msgstr "{0} の後で停止"
 
-#: src/mainview/lib/copy.ts
-msgid "Retry # failed"
-msgid_plural "Retry # failed"
-msgstr[0] "失敗した # 件を再試行"
-
 #. 0: remaining; 1: limit
 #: src/mainview/lib/copy.ts
 msgid "GitHub requests left this hour: {0} of {1}"
@@ -4100,3 +4095,8 @@ msgstr "更新は今から再び表示されます。"
 #: src/mainview/lib/copy.ts
 msgid "Put back {0}"
 msgstr "{0} に戻しました"
+
+#: src/mainview/lib/copy.ts
+msgid "Retry # app"
+msgid_plural "Retry # apps"
+msgstr[0] "# 個のアプリを再試行"

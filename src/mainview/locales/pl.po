@@ -371,14 +371,6 @@ msgstr "Przywrócono {0}."
 msgid "Stopping after {0}"
 msgstr "Zatrzymanie po {0}"
 
-#: src/mainview/lib/copy.ts
-msgid "Retry # failed"
-msgid_plural "Retry # failed"
-msgstr[0] "Ponów nieudane: #"
-msgstr[1] "Ponów nieudane: #"
-msgstr[2] "Ponów nieudane: #"
-msgstr[3] "Ponów nieudane: #"
-
 #. 0: remaining; 1: limit
 #: src/mainview/lib/copy.ts
 msgid "GitHub requests left this hour: {0} of {1}"
@@ -4187,3 +4179,11 @@ msgstr "Aktualizacje znów są proponowane od teraz."
 #: src/mainview/lib/copy.ts
 msgid "Put back {0}"
 msgstr "Przywrócono {0}"
+
+#: src/mainview/lib/copy.ts
+msgid "Retry # app"
+msgid_plural "Retry # apps"
+msgstr[0] "Ponów # aplikację"
+msgstr[1] "Ponów # aplikacje"
+msgstr[2] "Ponów # aplikacji"
+msgstr[3] "Ponów # aplikacji"

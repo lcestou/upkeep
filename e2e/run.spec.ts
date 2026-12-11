@@ -59,7 +59,7 @@ test("one failure's pane has its own Retry and the footer keeps its; Retry rerun
 		"Retry once. If it fails again, copy the log and report a bug.",
 	);
 	await expect(page.getByTestId("fail-report")).toHaveText("report a bug");
-	await expect(page.getByTestId("retry")).toHaveText("Retry 1 failed");
+	await expect(page.getByTestId("retry")).toHaveText("Retry 1 app");
 	await page.getByTestId("retry-one").click();
 	await expect(sentence(page)).toHaveText("Retrying wrangler, 1 of 1");
 	await expect(page.getByTestId("status-fd")).toHaveCount(0);
@@ -76,7 +76,7 @@ test("with the pane closed the footer Retry counts the failures, reruns only the
 	await page.getByTestId("install").click();
 	await expect(page.getByTestId("retry-one")).toBeVisible({ timeout: 20_000 });
 	await page.getByTestId("inspector-close").click();
-	await expect(page.getByTestId("retry")).toHaveText("Retry 1 failed");
+	await expect(page.getByTestId("retry")).toHaveText("Retry 1 app");
 	await page.getByTestId("retry").click();
 	await expect(sentence(page)).toHaveText("4 updated", { timeout: 10_000 });
 	await page.getByTestId("done").click();

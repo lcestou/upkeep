@@ -371,14 +371,6 @@ msgstr "Восстановлено: {0}."
 msgid "Stopping after {0}"
 msgstr "Остановка после {0}"
 
-#: src/mainview/lib/copy.ts
-msgid "Retry # failed"
-msgid_plural "Retry # failed"
-msgstr[0] "Повторить неудачные: #"
-msgstr[1] "Повторить неудачные: #"
-msgstr[2] "Повторить неудачные: #"
-msgstr[3] "Повторить неудачные: #"
-
 #. 0: remaining; 1: limit
 #: src/mainview/lib/copy.ts
 msgid "GitHub requests left this hour: {0} of {1}"
@@ -4187,3 +4179,11 @@ msgstr "Обновления снова предлагаются с этого �
 #: src/mainview/lib/copy.ts
 msgid "Put back {0}"
 msgstr "Возвращено к {0}"
+
+#: src/mainview/lib/copy.ts
+msgid "Retry # app"
+msgid_plural "Retry # apps"
+msgstr[0] "Повторить # приложение"
+msgstr[1] "Повторить # приложения"
+msgstr[2] "Повторить # приложений"
+msgstr[3] "Повторить # приложений"

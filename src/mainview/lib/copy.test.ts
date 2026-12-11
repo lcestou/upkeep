@@ -250,7 +250,8 @@ test("short labels carry the value they are given", () => {
 	expect(checkedTitle("just now")).toBe("Checked just now");
 	expect(restoredText("1.2.3")).toBe("Restored 1.2.3.");
 	expect(stoppingLabel("fd")).toBe("Stopping after fd");
-	expect(retryLabel(2)).toBe("Retry 2 failed");
+	expect(retryLabel(2)).toBe("Retry 2 apps");
+	expect(retryLabel(1)).toBe("Retry 1 app");
 	expect(rateText(40, 60)).toBe("GitHub requests left this hour: 40 of 60");
 	expect(versionText("0.1.0")).toBe("Version 0.1.0");
 	expect(notInstalledLine("2.0")).toBe("Not installed. 2.0 is the latest.");

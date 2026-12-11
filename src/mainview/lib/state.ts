@@ -14,7 +14,7 @@ export const CARE = {
 	held: { band: "var(--frost)", glyph: "pause" },
 	problem: { band: "var(--rust)", glyph: "bang" },
 	failed: { band: "var(--fail)", glyph: "cross" },
-	rolled_back: { band: "var(--fail)", glyph: "cross" },
+	rolled_back: { band: "var(--rust)", glyph: "bang" },
 	stopped: { band: "var(--frost)", glyph: "pause" },
 } satisfies Record<AppStatus, { band: string; glyph: GlyphName }>;
 

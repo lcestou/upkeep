@@ -371,12 +371,6 @@ msgstr "{0} wiederhergestellt."
 msgid "Stopping after {0}"
 msgstr "Stoppt nach {0}"
 
-#: src/mainview/lib/copy.ts
-msgid "Retry # failed"
-msgid_plural "Retry # failed"
-msgstr[0] "# fehlgeschlagene wiederholen"
-msgstr[1] "# fehlgeschlagene wiederholen"
-
 #. 0: remaining; 1: limit
 #: src/mainview/lib/copy.ts
 msgid "GitHub requests left this hour: {0} of {1}"
@@ -4129,3 +4123,9 @@ msgstr "Updates werden ab sofort wieder angeboten."
 #: src/mainview/lib/copy.ts
 msgid "Put back {0}"
 msgstr "Zurückgesetzt auf {0}"
+
+#: src/mainview/lib/copy.ts
+msgid "Retry # app"
+msgid_plural "Retry # apps"
+msgstr[0] "# App wiederholen"
+msgstr[1] "# Apps wiederholen"

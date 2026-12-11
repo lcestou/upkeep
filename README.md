@@ -42,7 +42,7 @@ Your distro's updater keeps its own packages current. Everything you installed y
 ## What it does
 
 - **One list, one decision.** Every app is checked together. Tick what you want, press Install and walk away: nothing asks a question once the run starts, and each row shows its own step and progress.
-- **A way back.** The version an update replaces is kept as a restore point. An update that will not start is rolled back on the spot, and any restore point can be put back later from the app's pane.
+- **A way back.** The version an update replaces is kept as a restore point. An update that will not start is undone on the spot, its old version put back, and any restore point can be put back later from the app's pane.
 - **It works out the details.** Type an app's name, paste a repo or a link, drop a file, or scan the computer. Upkeep finds the release file that fits this machine, where the app is installed and which version you have. 3196 apps come ready-made in its catalogue.
 - **It knows where apps come from.** Releases on GitHub, GitLab, Codeberg and self-hosted Gitea or Forgejo, plain download pages, and tools installed with uv, pipx, npm or cargo.
 - **Quiet.** It sits in the tray, can start at login, and shows one count and one notification, which it can also send to ntfy or a web address. No app installs on its own until you mark it automatic. A run keeps the computer awake, can wait for an unmetered connection and mains power, and can suspend or shut down when it ends.
@@ -146,7 +146,7 @@ flowchart LR
   C --> D[Swap in the<br>new version]
   D --> E{Does it<br>start?}
   E -- yes --> F([Updated])
-  E -- no --> G([Rolled back])
+  E -- no --> G([Put back])
 ```
 
 - The new file is written beside the old one and renamed into place, so a full disk or a cut connection leaves the old version whole.

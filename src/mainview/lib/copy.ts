@@ -770,7 +770,7 @@ export const stoppingLabel = (name: string) => `Stopping after ${name}`;
 export const stoppingNowLabel = (name: string) => `Stopping ${name}…`;
 
 /** The Retry button when n apps failed; always reads "failed", even for a rolled-back app. */
-export const retryLabel = (n: number) => plural(n, ["Retry # failed", "Retry # failed"]);
+export const retryLabel = (n: number) => plural(n, ["Retry # app", "Retry # apps"]);
 
 /** An updated app's restart reminder with its name: Restart when its table says how, else the person closes and reopens it. */
 export const finishLine = (app: { name: string; canRestart?: boolean }) =>

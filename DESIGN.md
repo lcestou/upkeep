@@ -182,7 +182,7 @@ The palette is a night bench: tinted green-black grounds, a tag-white text ramp,
 - **Water** (`water`): working. The working band, stem fill, live caption, check progress bar, link text in release notes, the Add pane's busy line and the arc of Upkeep's own spinner. It is also the focus ring, which shows after a key only: after a tap or a click no button, tab or row draws a ring (text fields keep theirs, to show where typing goes), and the browser's own outline never shows (`lib/input.ts` marks the last input, a pointer until the first key). Water words never stand alone without a bar or spinner beside them: Upkeep's own row at work says its sentence in `text` beside the spinner, since a lone water line reads as a link.
 - **Leaf** (`leaf`): fresh and done. Fresh and done bands, completed stem nodes and leaves, the restore point tick, the "Updated to" result, the drop veil's dashed border, the all-fresh mark.
 - **Rust** (`rust`): Needs a look. The problem band and status word. It is not the failure colour.
-- **Fail** (`fail`): failed and rolled back. Its own red, apart from rust; `e2e/polish.spec.ts` asserts the two computed colours differ. Also the Remove confirm button. The close button's hover ground is a deeper red, `oklch(0.54 0.19 25)`, so its cross holds 4.5:1.
+- **Fail** (`fail`): failed. An app put back on its old version is rust, as History shows it. Its own red, apart from rust; `e2e/polish.spec.ts` asserts the two computed colours differ. Also the Remove confirm button. The close button's hover ground is a deeper red, `oklch(0.54 0.19 25)`, so its cross holds 4.5:1.
 - **Frost** (`frost`): held. The held band and the band on an add-pane suggestion card.
 - **Bloom** (`bloom`): by hand. The manual band and status word.
 
@@ -363,7 +363,7 @@ Every row has the same set of cells in every state. Beside the open pane (the li
 | held        | `frost`       | pause                                                              | "Skipping 1.24.1b", "Paused until …", "Offered from …"; a plain hold says "Held by you", or "Held by Upkeep" with its reason line when Upkeep held it (a release's file or repository changed). The Security fix chip is the row's one security mark |
 | problem     | `rust`        | warning triangle                                                   | "Needs a look" for screen readers only; the reason sentence under the name says it. A row watched since its update that has a restore point says "Can restore 1.4.3" in `rust` |
 | failed      | `fail`        | cross                                                              | "Failed" in fail, the new version neutral (red only on the glyph, band and status word)                                           |
-| rolled_back | `fail`        | cross                                                              | "Put back 3.29.9" in fail                                                    |
+| rolled_back | `rust`        | warning triangle                                                   | "Put back 3.29.9" in rust: safe on its old version, the update did not land  |
 
 A fresh app with a sign since its update (crashes, a failing unit or health address) sits in Needs a look and is drawn as a problem row: rust band, warning triangle, with the sign ("Crashed since update") as its reason line under the name, never shrunk to a glyph. The header counts the whole group, and such an app keeps the list on screen instead of the all-fresh view.
 
