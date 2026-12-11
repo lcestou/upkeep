@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { say } from "../lib/engine-say";
+	import { match, say } from "../lib/engine-say";
 	import type { AppState } from "../../shared/types";
-	import { CHIP, KIND_LABEL, NOT_APPLICABLE, NO_RESTORE, TEXT, WATCH, quietLine, statusText } from "../lib/copy";
+	import { CHIP, KIND_LABEL, NOT_APPLICABLE, NO_RESTORE, TEXT, WATCH, canRestoreTo, quietLine, statusText } from "../lib/copy";
 	import { fitLine, fitWords } from "../lib/fit";
-	import { formatBytes } from "../lib/format";
+	import { formatBytes, shortPaths } from "../lib/format";
 	import { IN_RUN } from '../lib/model.svelte';
 import type { Model } from '../lib/model.svelte';
 	import { ms } from "../lib/motion";
@@ -13,6 +13,9 @@ import type { Model } from '../lib/model.svelte';
 	import Glyph from "./Glyph.svelte";
 	import Stem from "./Stem.svelte";
 	import Versions from "./Versions.svelte";
+
+	/** The engine sentences that mean Upkeep, not the owner, put the hold on (engine.ts, a changed file or repository). */
+	const UPKEEP_HOLDS: ReadonlySet<string> = new Set(["releaseChanged", "repoReplaced"]);
 
 	let { app, model, tabbable }: { app: AppState; model: Model; tabbable: boolean } = $props();
 
@@ -29,15 +32,15 @@ import type { Model } from '../lib/model.svelte';
 	const restore = $derived(restoreText(app));
 	const stemmed = $derived(app.status === "working" || app.status === "done");
 
-	// A plain hold whose waiting update fixes a security hole says why in Status, as every hold reason does; the chip
-	// stays the row's one orange mark.
-	const heldSecurity = $derived(
-		app.status === "held" && app.security !== undefined && !app.paused && !app.skipped && !app.settles,
-	);
+	// Every held row says why in Status. A plain hold says who held it, security fix or not: the chip stays the row's one
+	// security mark, so Status never says it twice. Upkeep holds a release whose file or repository changed; its
+	// reason line says what to check. Any other detail on a held row is an older note, not why it is held.
+	const heldPlain = $derived(app.status === "held" && !app.paused && !app.skipped && !app.settles);
+	const upkeepHold = $derived(heldPlain && UPKEEP_HOLDS.has(match(app.detail ?? "")?.id ?? ""));
 
 	// A ready row may carry why its last try ended; it reads like any reason line.
 	const sentence = $derived(
-		app.detail && ["problem", "failed", "rolled_back", "stopped", "done", "ready"].includes(app.status)
+		app.detail && (upkeepHold || ["problem", "failed", "rolled_back", "stopped", "done", "ready"].includes(app.status))
 			? say(app.detail)
 			: null,
 	);
@@ -46,7 +49,8 @@ import type { Model } from '../lib/model.svelte';
 	const was = $derived(app.status === "checking" ? model.prior[app.key] : undefined);
 	const look = $derived(was ? { ...app, status: was } : app);
 
-	// An app that can keep a restore point but has none yet says so; one that cannot shows a dash whose title says why.
+	// An empty restore point is one dash in every row; its title says why (none kept yet, or this kind keeps none), and
+	// the pane says it in words.
 	const canRestore = $derived(app.canRestore);
 	const noVersions = $derived(app.installed === null && app.latest === null && !app.versionless);
 
@@ -65,21 +69,24 @@ import type { Model } from '../lib/model.svelte';
 				: app.versionless
 					? TEXT.versionless
 					: ""
-			: heldSecurity
-				? TEXT.heldSecurity
-				: statusText({ ...app, status: shown }),
+			: heldPlain
+				? upkeepHold
+					? TEXT.heldByUpkeep
+					: TEXT.heldByYou
+				: watched && restore
+					? canRestoreTo(restore)
+					: statusText({ ...app, status: shown }),
 	);
 
 	// The bare group word (Ready, Needs a look, Held, By hand, Checking, Restart to finish) only repeats the heading above the row (and
 	// Checking its shimmer): it stays for a screen reader and leaves the cell for what is this row's own (Skipping,
-	// Paused until, Restart, a run state).
+	// Paused until, Held by you, Can restore, Restart, a run state).
 	const plainWord = $derived(
 		shown === "checking" ||
 			shown === "ready" ||
-			shown === "problem" ||
+			(shown === "problem" && !(watched && restore)) ||
 			shown === "manual" ||
-			(fresh && app.restartToApply === true) ||
-			(shown === "held" && !app.paused && !app.skipped && !app.settles && !heldSecurity),
+			(fresh && app.restartToApply === true),
 	);
 
 	// Kind names how the app installs, in every state and group, so the column never changes meaning row to row.
@@ -194,7 +201,7 @@ import type { Model } from '../lib/model.svelte';
 					</span>
 				{/if}
 			</span>
-			{#if sentence}<span class="sentence" title={sentence} data-testid="sentence-{app.key}">{sentence}</span>{/if}
+			{#if sentence}<span class="sentence" title={sentence} data-testid="sentence-{app.key}">{shortPaths(sentence)}</span>{/if}
 			{#if watchLine}<span class="sentence" title={WATCH.title} data-testid="chip-watch-{app.key}">{watchLine}</span>{/if}
 			{#if workLine}<span class="sentence" title={workLine} data-testid="{app.waiting ? 'wait' : 'quiet'}-{app.key}">{workLine}</span
 				>{/if}
@@ -213,12 +220,12 @@ import type { Model } from '../lib/model.svelte';
 						<svg class="saved" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"
 							><path d="M2.25 6.25 4.75 8.75 9.75 3.5" /></svg
 						><span class="mono point" title={restore}>{restore}</span>
-					{:else if canRestore}
-						<span class="none-yet" data-testid="none-yet-{app.key}">{TEXT.noneYet}</span>
 					{:else}
-						<!-- Not "none yet": this kind cannot keep a point, and the title says why. -->
-						<span class="na" aria-hidden="true" title={NO_RESTORE[app.kind] ?? TEXT.noCopyKept} data-testid="restore-na-{app.key}"
-							>{NOT_APPLICABLE}</span
+						<span
+							class="na"
+							aria-hidden="true"
+							title={canRestore ? TEXT.noRestoreYet : (NO_RESTORE[app.kind] ?? TEXT.noCopyKept)}
+							data-testid="restore-na-{app.key}">{NOT_APPLICABLE}</span
 						><span class="sr-only">{TEXT.none}</span>
 					{/if}
 				</span>
@@ -604,10 +611,6 @@ import type { Model } from '../lib/model.svelte';
 		padding-left: var(--s3);
 		color: var(--text-2);
 	}
-	.none-yet {
-		font-size: var(--fs-12);
-		color: var(--text-3);
-	}
 	/* A block-level flex box: an inline one sat on the line's baseline and rode 3 px above the row's centre. */
 	.restore-in {
 		display: flex;
@@ -652,12 +655,6 @@ import type { Model } from '../lib/model.svelte';
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
-	}
-	/* Beside the pane the list is narrow: the command alone says what to run; the row's band and hand say it is by hand. */
-	@container list (max-width: 639px) {
-		.run-label {
-			display: none;
-		}
 	}
 	.status {
 		display: flex;

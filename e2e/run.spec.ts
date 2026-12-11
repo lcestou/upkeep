@@ -23,7 +23,9 @@ test("a full run walks every stage to 3 updated, 1 failed and opens the pane on 
 
 	expect(texts.some((t) => /^Downloading [\d.]+ of [\d.]+ (kB|MB)$/.test(t))).toBe(true);
 	await expect(page.getByTestId("group-run")).toHaveText("This run");
-	await expect(page.getByTestId("restart-line")).toHaveText("Restart Zen Browser to finish.");
+	// The footer's Restart says it after the run; the header keeps the summary alone.
+	await expect(page.getByTestId("restart-run")).toBeVisible();
+	await expect(page.getByTestId("restart-line")).toHaveCount(0);
 	await expect(sentence(page).locator(".failed")).toHaveText("1 failed");
 	await expect(page.getByTestId("inspector")).toBeVisible();
 	await expect(page.getByTestId("detail-wrangler")).toBeVisible();

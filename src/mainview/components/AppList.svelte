@@ -5,7 +5,9 @@
 	import { ms } from "../lib/motion";
 	import { shade } from "../lib/shade";
 	import type { Attachment } from "svelte/attachments";
-	import { flip } from "svelte/animate";
+	import type { AnimationConfig } from "svelte/animate";
+	import { cubicOut } from "svelte/easing";
+	import type { TransitionConfig } from "svelte/transition";
 	import AppRow from "./AppRow.svelte";
 	import SelfRow from "./SelfRow.svelte";
 	import Mark from "./Mark.svelte";
@@ -69,7 +71,7 @@
 
 	/**
 	 * The list's lines as keys only, in screen order. An app event rebuilds the groups, but while every key, its group
-	 * and its place stay the same this returns the previous array, so the each block does not reconcile and flip does
+	 * and its place stay the same this returns the previous array, so the each block does not reconcile and the slide does
 	 * not measure every row; the rows read their app through `appByKey`, which does follow every change.
 	 */
 	const items: Array<Item> = $derived.by(() => {
@@ -101,6 +103,60 @@
 		return lastItems;
 	});
 
+	/**
+	 * The lines cut into one box per group, so a group's heading sticks only while its own rows are under it and the
+	 * next group's box pushes it off. Built from `items`, so it too stays the same array while nothing moved.
+	 */
+	const sections: Array<{ id: GroupId; lines: Array<Item> }> = $derived.by(() => {
+		const out: Array<{ id: GroupId; lines: Array<Item> }> = [];
+
+		for (const item of items) {
+			if (!item.key && !item.action) {
+				out.push({ id: item.group, lines: [] });
+			} else {
+				out.at(-1)?.lines.push(item);
+			}
+		}
+
+		return out;
+	});
+
+	/** Where each row stood just before the lines last changed, by key; read by `glide`. */
+	let before = new Map<string, DOMRect>();
+
+	/**
+	 * flip without its scale: a line or a group's box slides from where it stood. Svelte's flip also scales a box whose
+	 * size changed, which squashed a group's rows while the group grew or shrank.
+	 */
+	function shift(_node: HTMLElement, { from, to }: { from: DOMRect; to: DOMRect }): AnimationConfig {
+		return slideFrom(from, to);
+	}
+
+	/** The slide from one box to another; none when they stand in the same place. */
+	function slideFrom(from: DOMRect, to: DOMRect): AnimationConfig {
+		const dx = from.left - to.left;
+		const dy = from.top - to.top;
+
+		return dx === 0 && dy === 0
+			? { duration: 0 }
+			: { duration: ms(320), easing: cubicOut, css: (_t, u) => `transform: translate(${u * dx}px, ${u * dy}px)` };
+	}
+
+	/**
+	 * A row arriving in another group's box slides from where it stood, as `shift` moves a row inside one box; a row that
+	 * is new (or a list drawn afresh) has no earlier place and simply appears. The old element leaves at once, so the
+	 * row is never on screen or in the accessibility tree twice. Deferred, so it measures after the new layout.
+	 */
+	function glide(node: HTMLElement, key: string): () => TransitionConfig {
+		return () => {
+			const from = before.get(key);
+			before.delete(key);
+
+			// The same box `before` measured: the row's button, not the line around it.
+			return from ? slideFrom(from, (node.querySelector("[data-row]") ?? node).getBoundingClientRect()) : { duration: 0 };
+		};
+	}
+
 	const groupById = $derived(new Map(model.groups.map((g) => [g.id, g])));
 	const appByKey = $derived(new Map(model.groups.flatMap((g) => g.apps.map((a) => [a.key, a]))));
 
@@ -121,6 +177,13 @@
 	);
 
 	let root = $state<HTMLElement | null>(null);
+
+	// Before the DOM moves, note where every row stands: a row that changes group is a new element in its new group's box,
+	// and `glide` starts it from here. Taken only when the lines change (`sections` keeps its array otherwise).
+	$effect.pre(() => {
+		void sections;
+		before = new Map(rowButtons().map((b) => [b.dataset.row ?? "", b.getBoundingClientRect()]));
+	});
 
 	/** Every drawn row, in screen order, for keyboard moves; empty before the list mounts. */
 	function rowButtons(): Array<HTMLElement> {
@@ -400,7 +463,15 @@
 					{:else}
 					<!-- On a narrow list the words hide (still its accessible name) and the plus stays, so a long label
 						("App hinzufügen") never crowds the Status heading. -->
-					<button type="button" class="btn small quiet add" data-testid="add-app" title={ADD.button} onclick={() => model.openAdd()}>
+					<!-- Pressed while the Add pane is open, so the control that opened it reads as on. -->
+					<button
+						type="button"
+						class="btn small quiet add"
+						data-testid="add-app"
+						title={ADD.button}
+						aria-expanded={model.adding}
+						onclick={() => model.openAdd()}
+					>
 						<svg class="plus" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>
 						<span class="add-word">{ADD.button}</span>
 					</button>
@@ -423,38 +494,47 @@
 				</div>
 			{/if}
 
-			{#each items as item (item.id)}
-				{@const app = item.key ? appByKey.get(item.key) : undefined}
-				{@const group = groupById.get(item.group)}
-				<div class="item" class:head={!item.key && !item.action} class:action={item.action} animate:flip={{ duration: ms(320) }}>
-					{#if item.action && group}
-						<RestartAll apps={group.apps} {model} />
-					{:else if app}
-						<AppRow {app} {model} tabbable={app.key === tabKey} />
-					{:else if group}
-						<div class="ghead" class:first={group.id === model.groups[0]?.id}>
-							{#if group.id === "fresh"}
-								<h2>
-									<button
-										type="button"
-										class="fold"
-										aria-expanded={freshShown}
-										data-testid="group-fresh-toggle"
-										onclick={toggleFresh}
-									>
-										<svg class="chev" class:open={freshShown} viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"
-											><path d="M4.5 2.5 8 6l-3.5 3.5" /></svg
+			{#each sections as section (section.id)}
+				{@const group = groupById.get(section.id)}
+				<div class="group" animate:shift>
+					{#if group}
+						<div class="item head">
+							<div class="ghead" class:first={group.id === model.groups[0]?.id}>
+								{#if group.id === "fresh"}
+									<h2>
+										<button
+											type="button"
+											class="fold"
+											aria-expanded={freshShown}
+											data-testid="group-fresh-toggle"
+											onclick={toggleFresh}
 										>
-										<span data-testid="group-fresh">{group.label}</span>
-										<span class="count mono">{group.apps.length}</span>
-									</button>
-								</h2>
-							{:else}
-								<h2 data-testid="group-{group.id}">{group.label}</h2>
-								<span class="count mono" data-testid="count-{group.id}">{group.apps.length}</span>
-							{/if}
+											<svg class="chev" class:open={freshShown} viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"
+												><path d="M4.5 2.5 8 6l-3.5 3.5" /></svg
+											>
+											<span data-testid="group-fresh">{group.label}</span>
+											<span class="count mono">{group.apps.length}</span>
+										</button>
+									</h2>
+								{:else}
+									<h2 data-testid="group-{group.id}">{group.label}</h2>
+									<span class="count mono" data-testid="count-{group.id}">{group.apps.length}</span>
+								{/if}
+							</div>
 						</div>
 					{/if}
+					{#each section.lines as item (item.id)}
+						{@const app = item.key ? appByKey.get(item.key) : undefined}
+						<!-- A row moving to another group glides there from its old place; global, so it also glides when its
+							group's box is new. -->
+						<div class="item" class:action={item.action} animate:shift in:glide|global={item.id}>
+							{#if item.action && group}
+								<RestartAll apps={group.apps} {model} />
+							{:else if app}
+								<AppRow {app} {model} tabbable={app.key === tabKey} />
+							{/if}
+						</div>
+					{/each}
 				</div>
 			{/each}
 			<!-- Read-only, last, and outside the rows the keyboard walks and Select all ticks. -->
@@ -542,19 +622,23 @@
 		justify-self: end;
 		cursor: pointer;
 	}
-	/* During a run or a check, or with nothing to tick, the box is off: filled and edged in the shell's raised tone, as
-	   the footer's disabled Install, so it never reads as live. */
+	/* During a run or a check, or with nothing to tick, the box is off: the same outlined box as when live, at reduced
+	   contrast and never filled, so it cannot read as a solid square. A tick or a dash it still shows is drawn in the
+	   faint outline's tone. */
 	.h-tick:has(input:disabled) {
 		cursor: default;
 	}
-	.h-tick input:disabled:not(:checked, :indeterminate) {
+	.h-tick input:disabled {
 		opacity: 1;
-		background-color: var(--shell-hi);
-		border-color: var(--shell-hi);
+		background-color: transparent;
+		border-color: oklch(0.69 0.025 155 / 0.45);
 		box-shadow: none;
 	}
-	.h-tick input:disabled:is(:checked, :indeterminate) {
-		opacity: 0.3;
+	.h-tick input:disabled:checked {
+		background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2 5 8.6l4.6-5' fill='none' stroke='%2395a597' stroke-opacity='.6' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+	}
+	.h-tick input:disabled:indeterminate {
+		background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 6h6' fill='none' stroke='%2395a597' stroke-opacity='.6' stroke-width='1.9' stroke-linecap='round'/%3E%3C/svg%3E");
 	}
 	.filter {
 		grid-column: mark / kind;
@@ -632,8 +716,9 @@
 			display: none;
 		}
 	}
-	/* A group's heading stays under the column header while its rows scroll, so a row always shows its group; the next
-	   heading slides over it (opaque, later in the page). */
+	/* A group's heading stays under the column header while its own rows scroll, so a row always shows its group. It
+	   sticks inside its group's box: when the last row passes, the box ends and the next group pushes the heading off,
+	   so it never stands over another group's rows or over none. */
 	.item.head {
 		position: sticky;
 		top: 34px;
@@ -717,6 +802,11 @@
 		letter-spacing: 0;
 		font-size: var(--fs-12);
 	}
+	.add[aria-expanded="true"] {
+		background: oklch(0.955 0.012 110 / 0.12);
+		border-color: var(--line);
+		color: var(--text);
+	}
 	.h-status {
 		grid-row: 1;
 	}
@@ -796,9 +886,11 @@
 		.item.head {
 			top: 60px;
 		}
-		/* The phone's box draws its 44 px target as a clear border: only the 20 px square inside takes the fill. */
-		.h-tick input:disabled:not(:checked, :indeterminate) {
+		/* The phone's box draws its 44 px target as a clear border and its outline as an inset ring: the off box keeps
+		   that ring, faint. */
+		.h-tick input:disabled {
 			border-color: transparent;
+			box-shadow: inset 0 0 0 1.5px oklch(0.69 0.025 155 / 0.45);
 		}
 		.heads {
 			display: flex;

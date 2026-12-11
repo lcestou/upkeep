@@ -314,13 +314,12 @@ test("after Done a failed app is back in Ready to install with its last try's re
 	expect(group).toMatch(/^Ready to install/);
 });
 
-// 14. A restore point not made yet says so; a kind that cannot have one shows a dash whose title says why.
-test("an app that can have a restore point but has none reads none yet", async ({ page }) => {
+// 14. Every empty restore point is one dash; its title says whether none is kept yet or the kind keeps none.
+test("an empty restore point is a dash whose title says why", async ({ page }) => {
 	await load(page);
 	await page.getByTestId("group-fresh-toggle").click();
-	await expect(page.getByTestId("none-yet-zoxide")).toHaveText("none yet");
-	await expect(page.getByTestId("none-yet-claude-plugins")).toHaveCount(0);
-	await expect(page.getByTestId("none-yet-wrangler")).toHaveCount(0);
+	await expect(page.getByTestId("restore-na-zoxide")).toHaveText("—");
+	await expect(page.getByTestId("restore-na-zoxide")).toHaveAttribute("title", "No restore point yet.");
 	const na = page.getByTestId("restore-na-wrangler");
 	await expect(na).toHaveText("—");
 	await expect(na).toHaveAttribute("title", "Upkeep cannot keep a copy of an app that updates itself.");

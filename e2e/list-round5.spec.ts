@@ -9,13 +9,13 @@ test("round 5 list checks", async ({ page }) => {
 	);
 
 	expect(new Set(fonts).size).toBe(1);
-	// The command takes a CSS ellipsis, not a bare clip, beside the pane.
+	// The command takes a CSS ellipsis, not a bare clip, beside the pane, and keeps "Run" before it.
 	await page.getByTestId("open-comfyui").click();
 	const cmd = page.getByTestId("status-comfyui");
 	await expect(cmd).toHaveCSS("text-overflow", "ellipsis");
-	await expect(page.getByTestId("row-comfyui").locator(".run-label")).toBeHidden();
+	await expect(page.getByTestId("row-comfyui").locator(".run-label")).toBeVisible();
 	// The group heading sticks under the column header.
-	await page.locator(".list").evaluate((el) => (el.scrollTop = 200));
+	await page.locator(".list").evaluate((el) => (el.scrollTop = 100));
 
 	const top = await page
 		.locator(".item.head")
@@ -23,7 +23,9 @@ test("round 5 list checks", async ({ page }) => {
 		.evaluate((el) => el.getBoundingClientRect().top - (el.closest(".list")?.getBoundingClientRect().top ?? 0));
 
 	expect(Math.round(top)).toBe(34);
-	// The footer is slim on History.
+	// One footer height on every view, down to the window's bottom edge.
 	await page.getByTestId("tab-history").click();
-	await expect(page.locator("footer.bar")).toHaveCSS("height", "44px");
+	await expect(page.locator("footer.bar")).toHaveCSS("height", "64px");
+	const bottom = await page.locator("footer.bar").evaluate((el) => el.getBoundingClientRect().bottom);
+	expect(Math.round(bottom)).toBe(page.viewportSize()?.height);
 });

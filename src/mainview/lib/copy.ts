@@ -211,10 +211,6 @@ export const TEXT = {
 	get noRestoreYet() {
 		return "No restore point yet.";
 	},
-	get noneYet() {
-		// @wc-include
-		return "none yet";
-	},
 	/** Why a row's restore point cell is empty, when its kind has no reason of its own (NO_RESTORE). */
 	get noCopyKept() {
 		return "Upkeep keeps no copy of this app to go back to.";
@@ -227,9 +223,13 @@ export const TEXT = {
 	get sizeUnknown() {
 		return "Download size not known";
 	},
-	/** The Status of a held row whose waiting update fixes a security hole. */
-	get heldSecurity() {
-		return "Security fix waiting";
+	/** The Status of a row held by a plain hold (no pause, skip or wait): the owner chose it, nothing else holds it. */
+	get heldByYou() {
+		return "Held by you";
+	},
+	/** The Status of a row Upkeep held because its release's file or repository changed; the reason line says which. */
+	get heldByUpkeep() {
+		return "Held by Upkeep";
 	},
 	get versionless() {
 		// @wc-include
@@ -727,6 +727,9 @@ export const settlesLine = (version: string, iso: string) =>
 	isToday(iso)
 		? `${version} is offered at ${shortTime(iso)} today, after the wait set in Settings.`
 		: `${version} is offered from ${shortDate(iso)}, after the wait set in Settings.`;
+
+/** A watched row's Status when a restore point exists: the way out, by the point's version (a commit reads as is). */
+export const canRestoreTo = (version: string) => `Can restore ${version}`;
 
 /** The pane's sentence on a paused app: the day its pause ends. */
 export const pausedLine = (iso: string) => `Paused until ${shortDate(iso)}, then offered again by itself.`;

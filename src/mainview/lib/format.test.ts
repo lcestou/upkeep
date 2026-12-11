@@ -8,6 +8,7 @@ import {
 	plural,
 	splitEnd,
 	relativeTime,
+	shortPaths,
 } from "./format";
 
 describe("formatBytes", () => {
@@ -98,5 +99,21 @@ describe("splitEnd", () => {
 		expect(splitEnd(ref, 24)).toEqual(["org.freedesktop.Platform.GL.nvidia", "-580-159-03/x86_64/1.4"]);
 		expect(splitEnd("~/bin/fd", 24)).toEqual(["", "~/bin/fd"]);
 		expect(splitEnd("abcdefghijklmnop", 4)).toEqual(["abcdefghijkl", "mnop"]);
+	});
+});
+
+describe("shortPaths", () => {
+	test("cuts a long path to its last segment and keeps the words after it", () => {
+		expect(shortPaths("Version probe failed: usr/share/metainfo/lrcget.metainfo.xml names no version.")).toBe(
+			"Version probe failed: …/lrcget.metainfo.xml names no version.",
+		);
+		expect(shortPaths("Not found: /home/someone/.local/share/apps/thing/bin/thing. Try again.")).toBe(
+			"Not found: …/thing. Try again.",
+		);
+	});
+	test("leaves short paths, trailing slashes and plain words alone", () => {
+		expect(shortPaths("Wrote ~/bin/fd, done.")).toBe("Wrote ~/bin/fd, done.");
+		expect(shortPaths("See /very/long/path/that/ends/in/a/slash/")).toBe("See /very/long/path/that/ends/in/a/slash/");
+		expect(shortPaths("No path here at all")).toBe("No path here at all");
 	});
 });

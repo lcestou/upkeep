@@ -175,3 +175,17 @@ export function splitEnd(text: string, keep: number): [string, string] {
 
 	return [text.slice(0, cut), text.slice(cut)];
 }
+
+/**
+ * A reason line with each path-like token (one holding a slash) longer than 24 characters cut to "…/<last segment>", so
+ * the advice after a long path stays on a two-line row. Punctuation ending the sentence stays outside the cut; a
+ * short path and plain words come back unchanged. The row's title and the pane keep the whole sentence.
+ */
+export function shortPaths(text: string): string {
+	return text.replaceAll(/\S*\/\S+/g, (token) => {
+		const [, path = token, end = ""] = /^(.*?)([.,;:!?)]*)$/.exec(token) ?? [];
+		const last = path.slice(path.lastIndexOf("/") + 1);
+
+		return path.length > 24 && last !== "" ? `…/${last}${end}` : token;
+	});
+}

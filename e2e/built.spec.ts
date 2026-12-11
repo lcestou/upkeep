@@ -100,9 +100,15 @@ test("a put-back that failed stops the run there, and Install waits until that a
 	await page.getByTestId("tick-neovim").check();
 	await page.getByTestId("install").click();
 	await expect(sentence(page)).toHaveText("0 updated, 1 failed", { timeout: 20_000 });
+
+	// The row cuts the long path to its last part; its title keeps the whole sentence.
+	const why =
+		"Refused /home/you/src/neovim/runtime/link/doc: a link inside it leads outside what this table may change. Nothing was changed.";
+
 	await expect(page.getByTestId("sentence-neovim")).toHaveText(
-		"Refused /home/you/src/neovim/runtime/link/doc: a link inside it leads outside what this table may change. Nothing was changed.",
+		"Refused …/doc: a link inside it leads outside what this table may change. Nothing was changed.",
 	);
+	await expect(page.getByTestId("sentence-neovim")).toHaveAttribute("title", why);
 	await page.getByTestId("done").click();
 	// The summary's controls, with their own Install for a not-started row, fade out while the list's fade in.
 	await expect(page.getByTestId("done")).toHaveCount(0);
