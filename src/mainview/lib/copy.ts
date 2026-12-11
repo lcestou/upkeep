@@ -335,6 +335,14 @@ export const TEXT = {
 	get runItYourself() {
 		return "Run it yourself";
 	},
+	/** Under the by-hand command: when Upkeep will notice the person ran it. */
+	get seenAtNextCheck() {
+		return "Upkeep sees the new version at its next check.";
+	},
+	/** Checks only the app whose pane is open, for a by-hand update just run. */
+	get checkThisApp() {
+		return "Check this app";
+	},
 	/** The heading over the pane's three ways to put an update off. */
 	get notNow() {
 		return "Not now";
@@ -716,8 +724,8 @@ export const installVersionLabel = (v: string) => `Install ${v}`;
 /** The pane's line for a held app: the version it stays at. */
 export const heldAt = (v: string) => `Held at ${v}.`;
 
-/** The release line in the pane; relative is already a phrase such as "3 days ago". */
-export const releasedLabel = (relative: string) => `Released ${relative}`;
+/** The release line in the pane: the date in the language shown, then the relative phrase ("3 days ago"), since "last month" alone is vague. */
+export const releasedLabel = (date: string, relative: string) => `Released ${date}, ${relative}`;
 
 /** Under the notes of skipped releases: how many were left out because the notes shown are already long. */
 export const olderNotes = (n: number) => plural(n, ["# older release not shown.", "# older releases not shown."]);

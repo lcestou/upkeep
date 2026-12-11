@@ -26,11 +26,9 @@
 						: null,
 	);
 
-	// Every failed app's pane has its own Retry. With the only failure's pane open that one is the Retry on screen, so the
-	// footer drops its own; otherwise the footer retries them all and counts them, naming none.
-	const footerRetry = $derived(
-		model.failedKeys.length > 0 && !(model.failedKeys.length === 1 && model.openKey === model.failedKeys[0]),
-	);
+	// The footer's Retry stays in every state, pane open or not, so it never jumps; a failed app's pane keeps its own Retry
+	// beside See the log. The footer retries them all and counts them, naming none.
+	const footerRetry = $derived(model.failedKeys.length > 0);
 
 	let root = $state<HTMLElement | null>(null);
 	let first = true;

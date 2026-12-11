@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- After a run the footer's **Retry** stays put when the failed app's pane opens; the pane keeps its own Retry too.
+- A by-hand app's pane says Upkeep sees the new version at its next check, with a **Check this app** button.
+- The pane's release line gives the date with the relative time ("Released 12 Nov, last month").
+- History marks a download with no checksum as a warning, and on a phone puts the versions and result on one line under the name.
 
 - Cleanup writes paths in your home folder from `~`, and a long path or runtime name is cut in the middle so its file name or driver version stays in view. Scanning on a first run gives the results the whole window.
 - A browser's sign-in page that a new link fixes has a **Paste the new link** field with **Open**, so a phone can finish without retyping the address. It opens only a sign-in link to the same Upkeep.
