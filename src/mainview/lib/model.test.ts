@@ -967,11 +967,9 @@ describe("app icons", () => {
 			throw new Error("no zen");
 		}
 
-		expect(m.anyIcon).toBe(false);
 		await Promise.all([m.askIcon(zen), m.askIcon(zen), m.askIcon(tool)]);
 		expect(asked).toEqual(['{"key":"zen"}']);
 		expect(m.iconOf(zen)).toStartWith("data:image/svg+xml");
-		expect(m.anyIcon).toBe(true);
 		// With nothing left to look up the row shows no picture, though the old answer is still stored.
 		expect(m.iconOf({ ...zen, iconKey: null })).toBeNull();
 

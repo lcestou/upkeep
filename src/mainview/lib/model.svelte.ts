@@ -357,8 +357,6 @@ export class Model {
 
 	/** Each app's icon as last answered, with the iconKey it was asked for; a rejected request stores nothing. */
 	icons = $state.raw<ReadonlyMap<string, { iconKey: string; url: string | null }>>(new Map());
-	/** True when an app in the list has an icon, so rows without one keep an empty slot and names line up. */
-	anyIcon: boolean = $derived(this.apps.some((a) => this.iconOf(a) !== null));
 	/** The iconKey asked for per app, in flight or answered, so each (key, iconKey) pair is asked once. */
 	#askedIcon = new Map<string, string>();
 
@@ -1074,7 +1072,7 @@ export class Model {
 
 	/**
 	 * Asks the engine for the app's icon once per (key, iconKey), never when iconKey is null. An answer for an iconKey
-	 * that has changed since is dropped; a rejected request stores nothing and is asked again when the row next asks.
+	 * that has changed since is dropped; a rejected request stores nothing and is asked again when the pane next asks.
 	 */
 	async askIcon(app: AppState): Promise<void> {
 		const { key, iconKey } = app;

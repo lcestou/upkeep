@@ -78,7 +78,7 @@ import type { Inline } from '../lib/notes';
 	// dropped then, so it is read again if the window's cap later pushes those lines out.
 	let past = $state.raw<{ key: string; at: string; lines: Array<ShownLine> } | null>(null);
 
-	// The pane asks too: a filter can hide the app's row while its pane stays open. Asked again when iconKey changes.
+	// Only the pane shows the app's icon, so it asks: once per iconKey, again when the engine's events change it.
 	$effect(() => {
 		void model.askIcon(app);
 	});
