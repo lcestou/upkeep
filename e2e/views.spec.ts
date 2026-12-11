@@ -105,6 +105,9 @@ test("the wait-for-unmetered switch starts off, says what waits, and keeps its s
 	await page.getByTestId("setting-wait-more-toggle").click();
 	await expect(page.getByTestId("setting-wait-more-text")).toBeVisible();
 	await expect(box).not.toBeChecked();
+	// Reading the opened account (a click or a selection on its text) does not flip the switch either.
+	await page.getByTestId("setting-wait-more-text").click();
+	await expect(box).not.toBeChecked();
 	await box.check();
 	await page.getByTestId("tab-updates").click();
 	await page.getByTestId("tab-settings").click();
