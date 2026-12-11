@@ -182,7 +182,7 @@ import type { Model } from '../lib/model.svelte';
 		onclick={() => model.select(app.key)}
 	>
 		<span class="cell mark"><Glyph name={care.glyph} color={glyphColor(shown)} /></span>
-		<span class="cell name">
+		<span class="cell name" class:slotted={icon || model.anyIcon}>
 			<!-- One line: each chip shrinks to its glyph when the name needs the room; nothing wraps or is cut. The repo
 				lives in the pane only, so every row's line reads the same. -->
 			<span class="line" {@attach fitLine}>
@@ -608,6 +608,10 @@ import type { Model } from '../lib/model.svelte';
 		font-size: var(--fs-12);
 		line-height: 15px;
 		color: var(--text-2);
+	}
+	/* Under an icon or its empty slot, the lines below the name start where the name's text starts. */
+	.slotted .sentence {
+		padding-left: calc(16px + var(--s1));
 	}
 	.s-problem .sentence,
 	.s-rolled_back .sentence {

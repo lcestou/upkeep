@@ -38,6 +38,28 @@ test("an app's own icon sits at the start of its name, and rows without one keep
 	await expect(page.getByTestId("icon-slot-fd")).toHaveCount(1);
 	await expect(page.locator("#name-fd img")).toHaveCount(0);
 
+	// A reason under the name starts where the name's words start, beside an icon or the empty slot alike.
+	const offsets = await page.locator(".cell.name").evaluateAll((cells) =>
+		cells.flatMap((cell) => {
+			const name = cell.querySelector(".tag-name");
+			const sentence = cell.querySelector(".sentence");
+
+			if (!name?.lastChild || !sentence) {
+				return [];
+			}
+
+			const range = document.createRange();
+			range.selectNodeContents(name.lastChild);
+			const words = range.getBoundingClientRect().left;
+			range.selectNodeContents(sentence);
+
+			return [Math.abs(range.getBoundingClientRect().left - words)];
+		}),
+	);
+
+	expect(offsets.length).toBeGreaterThan(0);
+	expect(Math.max(...offsets)).toBeLessThan(0.5);
+
 	// The icon lines up with the name's words: their vertical centres agree within a pixel.
 	const centres = await page.locator("#name-zen").evaluate((el) => {
 		const img = el.querySelector("img")?.getBoundingClientRect();
