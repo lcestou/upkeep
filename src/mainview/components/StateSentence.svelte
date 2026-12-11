@@ -24,6 +24,7 @@
 	// "3 updated, 1 failed, 2 not started": only the failed part carries the failure colour.
 	const parts = $derived(model.run.phase === "summary" ? model.sentence.split(", ") : null);
 	const failed = $derived(model.run.phase === "summary" ? failedPart(model.run.results) : null);
+
 	// "1 put back" in the problem colour, as History marks it: the update did not land, but nothing broke.
 	const putBack = $derived(model.run.phase === "summary" ? putBackPart(model.run.results) : null);
 	const restart = $derived(model.restarts);
