@@ -765,7 +765,7 @@ import type { Inline } from '../lib/notes';
 				</button>
 			{/if}
 		</div>
-		<!-- The three ways to put an update off, each with the line that tells it from the others. -->
+		<!-- The three ways to put an update off, each with the line that tells it from the others; an undo button says what undoing does. -->
 		<div class="block" role="group" aria-labelledby="not-now-{app.key}" data-testid="not-now-{app.key}">
 			<h3 id="not-now-{app.key}">{TEXT.notNow}</h3>
 			<div class="defer">
@@ -780,7 +780,7 @@ import type { Inline } from '../lib/notes';
 						onclick={() => model.send("setSkip", { key: app.key, version: app.skipped ? null : app.latest })}
 						>{app.skipped ? stopSkipLabel(app.skipped) : skipLabel(app.latest ?? "")}</button
 					>
-					<span class="hint" id="skip-hint-{app.key}" data-testid="skip-hint">{TEXT.skipHint}</span>
+					<span class="hint" id="skip-hint-{app.key}" data-testid="skip-hint">{app.skipped ? TEXT.unskipHint : TEXT.skipHint}</span>
 				{/if}
 				<button
 					type="button"
@@ -792,7 +792,7 @@ import type { Inline } from '../lib/notes';
 					onclick={() => model.send("setHold", { key: app.key, held: !app.held })}
 					>{app.held ? TEXT.releaseHold : TEXT.holdUpdates}</button
 				>
-				<span class="hint" id="hold-hint-{app.key}" data-testid="hold-hint">{TEXT.holdHint}</span>
+				<span class="hint" id="hold-hint-{app.key}" data-testid="hold-hint">{app.held ? TEXT.releaseHint : TEXT.holdHint}</span>
 				{#if app.paused}
 					<button
 						type="button"
@@ -803,7 +803,7 @@ import type { Inline } from '../lib/notes';
 						data-testid="resume-{app.key}"
 						onclick={() => model.send("setPause", { key: app.key, days: null })}>{TEXT.resumeNow}</button
 					>
-					<span class="hint" id="pause-hint-{app.key}" data-testid="pause-hint">{TEXT.pauseHint}</span>
+					<span class="hint" id="pause-hint-{app.key}" data-testid="pause-hint">{TEXT.resumeHint}</span>
 				{:else if !app.held}
 					<select
 						class="pause"

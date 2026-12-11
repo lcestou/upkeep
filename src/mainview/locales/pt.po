@@ -4146,3 +4146,15 @@ msgstr "Lançado em {0}, {1}"
 #: src/mainview/lib/copy.ts
 msgid "Can restore {0}"
 msgstr "Dá para restaurar {0}"
+
+#: src/mainview/lib/copy.ts
+msgid "Offers the skipped version again."
+msgstr "Volta a oferecer a versão pulada."
+
+#: src/mainview/lib/copy.ts
+msgid "Updates are offered again as usual."
+msgstr "As atualizações voltam a ser oferecidas como sempre."
+
+#: src/mainview/lib/copy.ts
+msgid "Updates are offered again now."
+msgstr "As atualizações voltam a ser oferecidas agora."

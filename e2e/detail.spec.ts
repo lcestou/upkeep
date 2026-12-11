@@ -216,6 +216,16 @@ test("the pane says the status once and tells the three ways to put an update of
 	await expect(page.getByTestId("hold-hint")).toHaveText("No updates until you release the hold.");
 	await expect(page.getByTestId("pause-hint")).toHaveText("No updates for the days you pick, then they come again.");
 	await expect(page.getByTestId("hold-fd")).toHaveAccessibleDescription("No updates until you release the hold.");
+	// Each undo button says what undoing does, not what the first press did.
+	await page.getByTestId("skip-fd").click();
+	await expect(page.getByTestId("skip-hint")).toHaveText("Offers the skipped version again.");
+	await page.getByTestId("skip-fd").click();
+	await page.getByTestId("hold-fd").click();
+	await expect(page.getByTestId("hold-hint")).toHaveText("Updates are offered again as usual.");
+	await expect(page.getByTestId("hold-fd")).toHaveAccessibleDescription("Updates are offered again as usual.");
+	await page.getByTestId("hold-fd").click();
+	await page.getByTestId("pause-fd").selectOption({ index: 1 });
+	await expect(page.getByTestId("pause-hint")).toHaveText("Updates are offered again now.");
 });
 
 test("a by-hand app's pane says when Upkeep sees the new version and checks only that app", async ({ page }) => {

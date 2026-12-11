@@ -4146,3 +4146,15 @@ msgstr "Publiée le {0}, {1}"
 #: src/mainview/lib/copy.ts
 msgid "Can restore {0}"
 msgstr "{0} restaurable"
+
+#: src/mainview/lib/copy.ts
+msgid "Offers the skipped version again."
+msgstr "Propose de nouveau la version ignorée."
+
+#: src/mainview/lib/copy.ts
+msgid "Updates are offered again as usual."
+msgstr "Les mises à jour sont de nouveau proposées comme d’habitude."
+
+#: src/mainview/lib/copy.ts
+msgid "Updates are offered again now."
+msgstr "Les mises à jour sont de nouveau proposées dès maintenant."

@@ -4088,3 +4088,15 @@ msgstr "发布于 {0}，{1}"
 #: src/mainview/lib/copy.ts
 msgid "Can restore {0}"
 msgstr "可还原到 {0}"
+
+#: src/mainview/lib/copy.ts
+msgid "Offers the skipped version again."
+msgstr "重新提示已跳过的版本。"
+
+#: src/mainview/lib/copy.ts
+msgid "Updates are offered again as usual."
+msgstr "更新会照常提示。"
+
+#: src/mainview/lib/copy.ts
+msgid "Updates are offered again now."
+msgstr "更新从现在起重新提示。"

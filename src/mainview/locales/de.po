@@ -4117,3 +4117,15 @@ msgstr "Veröffentlicht {0}, {1}"
 #: src/mainview/lib/copy.ts
 msgid "Can restore {0}"
 msgstr "{0} wiederherstellbar"
+
+#: src/mainview/lib/copy.ts
+msgid "Offers the skipped version again."
+msgstr "Bietet die übersprungene Version wieder an."
+
+#: src/mainview/lib/copy.ts
+msgid "Updates are offered again as usual."
+msgstr "Updates werden wieder wie gewohnt angeboten."
+
+#: src/mainview/lib/copy.ts
+msgid "Updates are offered again now."
+msgstr "Updates werden ab sofort wieder angeboten."

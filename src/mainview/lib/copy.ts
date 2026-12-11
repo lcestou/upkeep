@@ -356,6 +356,15 @@ export const TEXT = {
 	get pauseHint() {
 		return "No updates for the days you pick, then they come again.";
 	},
+	get unskipHint() {
+		return "Offers the skipped version again.";
+	},
+	get releaseHint() {
+		return "Updates are offered again as usual.";
+	},
+	get resumeHint() {
+		return "Updates are offered again now.";
+	},
 	get runCommand() {
 		return "Run";
 	},
