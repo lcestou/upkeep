@@ -692,6 +692,61 @@ import type { Model } from '../lib/model.svelte';
 		font-weight: 440;
 		color: var(--text-3);
 	}
+	/* The list narrowed beside the pane: a status or reason longer than its cell (German, a long hold reason) wraps
+	   instead of ending in an ellipsis. Rows keep their heights as minimums and grow only when their text needs it;
+	   a failed row in a run keeps its one line. */
+	@container list (max-width: 899px) {
+		.row {
+			height: auto;
+			min-height: 44px;
+		}
+		.row.said {
+			height: auto;
+			min-height: 56px;
+		}
+		.row.said.s-failed,
+		.row.said.s-rolled_back {
+			height: 44px;
+			min-height: 0;
+		}
+		.row.quiet {
+			height: auto;
+			min-height: 76px;
+		}
+		.row.fresh {
+			height: auto;
+			min-height: 36px;
+		}
+		.hit {
+			padding-block: 6px;
+		}
+		/* "Run" in a long language takes the line: the command goes under it instead of shrinking to a few letters. */
+		.run-line {
+			flex-wrap: wrap;
+			row-gap: 0;
+		}
+		.command {
+			flex-basis: 14ch;
+		}
+		.sentence {
+			-webkit-line-clamp: 3;
+			line-clamp: 3;
+		}
+		.s-failed .sentence,
+		.s-rolled_back .sentence {
+			-webkit-line-clamp: 1;
+			line-clamp: 1;
+		}
+		.status-text {
+			display: -webkit-box;
+			-webkit-box-orient: vertical;
+			-webkit-line-clamp: 2;
+			line-clamp: 2;
+			white-space: normal;
+			text-wrap: balance;
+			line-height: 16px;
+		}
+	}
 	/* Narrow (a phone's browser): each row is a card. The name and its chips on top, the versions under them and the
 	   status on its own line under those, all on one left edge, so a long version never crowds the status and a long
 	   command has the card's width; kind, size and restore point live in the pane. A window dragged under 760 px gets
