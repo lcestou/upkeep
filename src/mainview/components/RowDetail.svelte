@@ -78,6 +78,13 @@ import type { Inline } from '../lib/notes';
 	// dropped then, so it is read again if the window's cap later pushes those lines out.
 	let past = $state.raw<{ key: string; at: string; lines: Array<ShownLine> } | null>(null);
 
+	// The pane asks too: a filter can hide the app's row while its pane stays open. Asked again when iconKey changes.
+	$effect(() => {
+		void model.askIcon(app);
+	});
+
+	const icon = $derived(model.iconOf(app));
+
 	// A boolean, so other apps' lines arriving do not restart the read.
 	const noLines = $derived(lines.length === 0);
 
@@ -505,7 +512,9 @@ import type { Inline } from '../lib/notes';
 	<header class="top">
 		<div class="name-line">
 			<Glyph name={care.glyph} color={glyphColor(app.status)} />
-			<h2 class="tag-name" id="pane-name-{app.key}">{app.name}</h2>
+			<h2 class="tag-name" id="pane-name-{app.key}"
+				>{#if icon}<img class="pane-icon" src={icon} alt="" width="20" height="20" data-testid="pane-icon" />{/if}{app.name}</h2
+			>
 			<span class="pane-status s-{app.status}" class:waits={waitsRestart} data-testid="pane-status">{status}</span>
 			<!-- Docked: a close cross. As a sheet under 900 px: Back to list, first in the header. -->
 			<button type="button" class="close btn small" data-testid="inspector-close" onclick={onclose}>
@@ -1105,6 +1114,14 @@ import type { Inline } from '../lib/notes';
 		font-size: var(--fs-19);
 		line-height: 1.1;
 		overflow-wrap: anywhere;
+	}
+	.pane-icon {
+		display: inline-block;
+		width: 20px;
+		height: 20px;
+		margin-right: var(--s1);
+		vertical-align: -4px;
+		object-fit: contain;
 	}
 	.close {
 		flex: none;

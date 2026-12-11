@@ -355,6 +355,13 @@ export class Model {
 			: [],
 	);
 
+	/** Each app's icon as last answered, with the iconKey it was asked for; a rejected request stores nothing. */
+	icons = $state.raw<ReadonlyMap<string, { iconKey: string; url: string | null }>>(new Map());
+	/** True when an app in the list has an icon, so rows without one keep an empty slot and names line up. */
+	anyIcon: boolean = $derived(this.apps.some((a) => this.iconOf(a) !== null));
+	/** The iconKey asked for per app, in flight or answered, so each (key, iconKey) pair is asked once. */
+	#askedIcon = new Map<string, string>();
+
 	#bridge: Bridge | null;
 	#off: (() => void) | null = null;
 	#untickOff: (() => void) | null = null;
@@ -1047,6 +1054,41 @@ export class Model {
 		if (rows) {
 			this.history = rows;
 		}
+	}
+
+	/**
+	 * The app's icon to show: the last answer while a changed iconKey is being asked, so the picture does not blink,
+	 * and none once iconKey is null (nothing left to look up, such as after the app's file is gone).
+	 */
+	iconOf(app: AppState): string | null {
+		return app.iconKey === null ? null : (this.icons.get(app.key)?.url ?? null);
+	}
+
+	/**
+	 * Asks the engine for the app's icon once per (key, iconKey), never when iconKey is null. An answer for an iconKey
+	 * that has changed since is dropped; a rejected request stores nothing and is asked again when the row next asks.
+	 */
+	async askIcon(app: AppState): Promise<void> {
+		const { key, iconKey } = app;
+
+		if (iconKey === null || this.#askedIcon.get(key) === iconKey) {
+			return;
+		}
+
+		this.#askedIcon.set(key, iconKey);
+		const answer = await this.send("appIcon", { key });
+
+		if (this.#askedIcon.get(key) !== iconKey) {
+			return;
+		}
+
+		if (!answer) {
+			this.#askedIcon.delete(key);
+
+			return;
+		}
+
+		this.icons = new Map(this.icons).set(key, { iconKey, url: answer.url });
 	}
 
 	/** Sends a title-bar op, from a button or a shortcut. Close and minimize mark the buttons cold (see buttonsCold). */
