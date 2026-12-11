@@ -311,6 +311,7 @@ function baseApp(key: string): AppState {
 		versionless: false,
 		stages: [],
 		held: false,
+		iconKey: null,
 	};
 }
 
@@ -935,4 +936,63 @@ test("a browser's bridge makes the model a browser's, and a browser event keeps 
 
 	inBrowser.apply({ type: "browser", browser: view });
 	expect(inBrowser.browserAccess).toEqual(view);
+});
+
+describe("app icons", () => {
+	test("asks once per iconKey, drops a stale answer and stores nothing for a rejected request", async () => {
+		const fixture = createFixture({ speed: 40 });
+		const asked: Array<string> = [];
+		let fail = false;
+
+		const m = new Model({
+			...fixture,
+			request: (name, params) => {
+				if (name === "appIcon") {
+					asked.push(JSON.stringify(params));
+
+					if (fail) {
+						return Promise.reject(new Error("timed out"));
+					}
+				}
+
+				return fixture.request(name, params);
+			},
+		});
+
+		await m.start();
+		const zen = m.apps.find((a) => a.key === "zen");
+		const tool = { ...baseApp("tool"), iconKey: null };
+
+		if (!zen) {
+			throw new Error("no zen");
+		}
+
+		expect(m.anyIcon).toBe(false);
+		await Promise.all([m.askIcon(zen), m.askIcon(zen), m.askIcon(tool)]);
+		expect(asked).toEqual(['{"key":"zen"}']);
+		expect(m.iconOf(zen)).toStartWith("data:image/svg+xml");
+		expect(m.anyIcon).toBe(true);
+		// With nothing left to look up the row shows no picture, though the old answer is still stored.
+		expect(m.iconOf({ ...zen, iconKey: null })).toBeNull();
+
+		// A newer iconKey asked while an older answer is on its way wins.
+		const first = m.askIcon({ ...zen, iconKey: "a" });
+		await m.askIcon({ ...zen, iconKey: "b" });
+		await first;
+		expect(m.icons.get("zen")?.iconKey).toBe("b");
+
+		fail = true;
+		await m.askIcon({ ...zen, iconKey: "c" });
+		expect(m.icons.get("zen")?.iconKey).toBe("b");
+		fail = false;
+		await m.askIcon({ ...zen, iconKey: "c" });
+		expect(m.icons.get("zen")?.iconKey).toBe("c");
+		expect(asked.length).toBe(5);
+
+		// A removed app's answer goes with it, so the same app added back is asked again.
+		m.apply({ type: "removed", key: "zen" });
+		expect(m.icons.has("zen")).toBe(false);
+		await m.askIcon({ ...zen, iconKey: "c" });
+		expect(asked.length).toBe(6);
+	});
 });

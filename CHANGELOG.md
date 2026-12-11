@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Rows and an app's pane show the app's own icon beside its name when Upkeep finds one on the machine: the icon of a menu entry that starts the installed program, or an AppImage's built-in icon. An `icon` line in the app's table sets one by hand.
 - An app that Upkeep put back on its old version after a failed check reads "Put back 3.29.9" on its row in the problem colour with the warning glyph, and a run's header counts it apart from failures ("3 updated, 1 put back"), as History and the command line now say it too. The run footer's retry counts apps ("Retry 1 app").
 - The list says each thing once. Status shows only what belongs to the row ("Run <command>", "Held by you" or "Held by Upkeep", "Skipping 1.24.1b", "Paused until", a run's step); the group heading carries Ready, Needs a look and Held. The header counts the whole Needs a look group. An app that crashed or stopped answering since its update shows why under its name, offers "Can restore 1.4.3", and keeps the list on screen instead of "All apps are up to date". Repos show in the pane only, every empty cell is one dash, and a long path in a reason shortens to its last part.
 - Text is never cut mid-letter: a cell that runs short ends in an ellipsis with the whole text in its tooltip, and beside an open pane a long status (German, a hold reason) wraps to two lines, a reason to three, and a by-hand command drops under "Run".

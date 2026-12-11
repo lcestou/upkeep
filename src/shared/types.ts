@@ -30,6 +30,11 @@ export type AppSpec = {
 	/** The installed file the version probe runs. */
 	dest?: string;
 	/**
+	 * A PNG or SVG file (`~/` allowed), or an icon name looked up in the hicolor theme, shown beside the app's name.
+	 * Without it Upkeep finds the app's own icon: an AppImage's, or its menu entry's.
+	 */
+	icon?: string;
+	/**
 	 * archive: paths inside the archive; each installs into dest's directory under its base name. A * in the base name
 	 * stands for a version (ipatool-*-linux-amd64), and that bin installs under dest's name; one such bin per table.
 	 */
@@ -299,6 +304,11 @@ export type AppState = {
 	run?: string;
 	note?: string;
 	dest?: string;
+	/**
+	 * What the app's icon depends on (its `icon` override, `dest` and installed version), or null when there is nothing
+	 * to look up; the view asks for the icon again when this changes.
+	 */
+	iconKey: string | null;
 	/** The stages this app's install walks, with widths that sum to 100. */
 	stages: Array<{ id: Stage; weight: number }>;
 	/** While working: the stage in progress and its percent, 0 to 100, or null when it cannot be measured. */
@@ -910,6 +920,8 @@ export type Requests = {
 		response: { added: Array<string>; problems: Array<{ key: string; detail: string }> };
 	};
 	removeApp: { params: { key: string }; response: { ok: boolean; detail?: string } };
+	/** The app's own icon as a data URI, or null when none was found or the key is unknown. */
+	appIcon: { params: { key: string }; response: { url: string | null } };
 	restartApp: { params: { key: string }; response: { ok: boolean; detail?: string } };
 	pickFile: { params: Record<string, never>; response: { path: string | null } };
 	extras: { params: Record<string, never>; response: ExtrasSnapshot };

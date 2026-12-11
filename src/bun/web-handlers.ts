@@ -40,6 +40,7 @@ export const REQUEST_PLACE = {
 	suggest: "browser",
 	scan: "browser",
 	removeApp: "browser",
+	appIcon: "browser",
 	restartApp: "browser",
 	extras: "browser",
 	self: "browser",

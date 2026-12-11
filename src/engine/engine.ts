@@ -70,6 +70,7 @@ import { checkSource, installSource } from "./kinds/source";
 import { cutTable, ensureManifest, loadCatalogue, loadManifest, relift, replaceManifest, tomlTable } from "./manifest";
 import { dropTree, sweepTrash } from "./drop";
 import { entryOwners, foreignEntry, removeMenu, writeMenu } from "./menu";
+import { appIcon, forgetIcon, iconKey } from "./icons";
 import { expandHome } from "./paths";
 import type { Paths } from "./paths";
 import { canHoldSleep, holdSleep, LOCK_LINES, waitReason } from "./power";
@@ -278,6 +279,8 @@ export type Engine = {
 	scan(): Promise<{ suggestions: Array<Suggestion> }>;
 	addApps(specs: Array<AppSpec>): Promise<{ added: Array<string>; problems: Array<{ key: string; detail: string }> }>;
 	removeApp(key: string): Promise<{ ok: boolean; detail?: string }>;
+	/** The app's own icon as a data URI (see icons.ts), or null for an unknown key or when none is found. */
+	appIcon(key: string): Promise<{ url: string | null }>;
 	/** Finishes or undoes a built update that was interrupted. Install and restore call it first; check never does. */
 	recover(): Promise<Array<{ key: string; name: string; version: string | null; ok: boolean }>>;
 };
@@ -529,6 +532,13 @@ export function createEngine(deps: EngineDeps): Engine {
 	 * goes out several times a second, and every view keeps the notes the row's earlier event carried.
 	 */
 	const emitApp = (a: AppState, light = false) => {
+		// Every change of installed (a run, a restore, a go back) goes out here, so the icon key follows it in one place.
+		const spec = specs.find((s) => s.key === a.key);
+
+		if (spec) {
+			a.iconKey = iconKey(spec, a.installed);
+		}
+
 		const app = { ...a, restorePoints: [...a.restorePoints], stages: [...a.stages] };
 
 		if (light) {
@@ -583,6 +593,8 @@ export function createEngine(deps: EngineDeps): Engine {
 		apps.delete(key);
 		checked.delete(key);
 		targets.delete(key);
+		// Every way an app leaves (Remove, an import, a hand edit) drops its cached icon, so a key added back starts fresh.
+		forgetIcon(key, paths);
 		emit({ type: "removed", key });
 	}
 
@@ -1172,6 +1184,7 @@ export function createEngine(deps: EngineDeps): Engine {
 			run: spec.run,
 			note: spec.note,
 			dest: spec.dest,
+			iconKey: iconKey(spec, c.installed),
 			also: alsoNotes.get(spec.key),
 			watch: state.settings.watchUpdates ? watchOf(state.probation[spec.key], deps.now()) : undefined,
 			stages: stageWeights(
@@ -3160,6 +3173,15 @@ export function createEngine(deps: EngineDeps): Engine {
 			});
 
 			return { ok: true };
+		},
+		async appIcon(key) {
+			const spec = specOf(key);
+
+			if (!spec) {
+				return { url: null };
+			}
+
+			return { url: await appIcon(spec, spec.dest ? destOf(spec, { paths }) : null, { paths, run: deps.run }) };
 		},
 		async recover() {
 			const m = readInflight(paths);

@@ -45,8 +45,17 @@ const SYSTEM_VARIANTS: Array<SystemVariant> = [
 	"snapshot-fail",
 ];
 
-// Requests that wait on real work (a download, a restore, a scan) get five minutes; the engine has its own step limits.
-const LONG: ReadonlySet<string> = new Set(["restore", "restartApp", "install", "suggest", "scan", "addApps"]);
+// Requests that wait on real work (a download, a restore, a scan, an icon pulled out of an AppImage) get five minutes; the engine has its own step limits.
+const LONG: ReadonlySet<string> = new Set([
+	"restore",
+	"restartApp",
+	"install",
+	"suggest",
+	"scan",
+	"addApps",
+	"appIcon",
+]);
+
 const SHORT_MS = 15_000;
 const LONG_MS = 300_000;
 
@@ -148,6 +157,8 @@ export async function getBridge(): Promise<Bridge | SigninReason> {
 			browserPort: BROWSER_PORTS.find((v) => v === query.get("browserport")),
 			newLink: query.get("newlink") === "fail" ? "fail" : undefined,
 			unticked: query.get("unticked")?.split(",").filter(Boolean),
+			icons: query.get("icons") === "none" ? "none" : undefined,
+			iconSwap: query.get("iconswap") === "cursor" ? "cursor" : undefined,
 		});
 	}
 

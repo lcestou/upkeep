@@ -271,6 +271,7 @@ export function upkeepRequests(
 		scan: () => engine.scan(),
 		addApps: ({ specs }) => engine.addApps(specs),
 		removeApp: ({ key }) => engine.removeApp(key),
+		appIcon: ({ key }) => engine.appIcon(key),
 		restartApp: ({ key }) => engine.restartApp(key),
 		pickFile: async () => {
 			const picked = await desktop.pickFile(deps.paths.home);

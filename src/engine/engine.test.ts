@@ -19,6 +19,17 @@ let proc = "";
 /** Digests the fake GitHub lists, by asset name; an asset not named here has none. */
 let digests: Record<string, string> = {};
 
+/** Waits until cond holds, every 50 ms for up to 5 s: a timer the engine sets fires late on a loaded machine. */
+const until = async (cond: () => boolean, left = 100): Promise<void> => {
+	if (cond() || left === 0) {
+		return;
+	}
+
+	await Bun.sleep(50);
+
+	return until(cond, left - 1);
+};
+
 /** Whether the fake GitHub marks every release immutable. */
 let immutable = false;
 let bin = "";
@@ -2196,11 +2207,14 @@ test("setPause refuses an unknown key and a count that is not 1 to 365 days, and
 test("a paused row turns Ready on its own when its pause ends, without a check", async () => {
 	const engine = createEngine(await deps());
 	updateState(t.paths, (s) => {
-		s.pause.fd = new Date(Date.now() + 150).toISOString();
+		// 2 s, not less: a check on a loaded machine outlasted a 150 ms pause and saw it already ended.
+		s.pause.fd = new Date(Date.now() + 2000).toISOString();
 	});
 	await engine.check(["fd"]);
 	expect(engine.snapshot().apps.find((a) => a.key === "fd")?.status).toBe("held");
-	await Bun.sleep(400);
+
+	await until(() => engine.snapshot().apps.find((a) => a.key === "fd")?.status !== "held");
+
 	expect(engine.snapshot().apps.find((a) => a.key === "fd")).toMatchObject({ status: "ready", paused: undefined });
 	expect(engine.readyKeys(false)).toContain("fd");
 	// The pause that ran out is dropped from the state, so an export never carries it.

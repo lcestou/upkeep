@@ -124,12 +124,20 @@ function programAt(ws: Array<Word>): number {
 /** env's flags whose value is the next word. */
 const ENV_VALUE_FLAGS = new Set(["-u", "-C", "-S", "--unset", "--chdir", "--split-string"]);
 
-/** The program an Exec= value starts, past an env prefix, with both escape layers undone. */
-export function execProgram(exec: string): string {
+/**
+ * The program an Exec= value starts, past an env prefix, and the words after it, with both escape layers undone. Null
+ * when there is no program (an empty value, or env with nothing after it).
+ */
+export function execParts(exec: string): { program: string; rest: Array<string> } | null {
 	const ws = words(unescapeValue(exec.trim()));
+	const at = programAt(ws);
+	const program = ws[at]?.text;
 
-	return ws[programAt(ws)]?.text ?? "";
+	return program === undefined ? null : { program, rest: ws.slice(at + 1).map((w) => w.text) };
 }
+
+/** execParts' program alone, "" when there is none. */
+export const execProgram = (exec: string) => execParts(exec)?.program ?? "";
 
 /**
  * A path as an Exec= word inside the quotes: the spec's four escapes, % doubled so it is never a field code. Throws on
@@ -208,7 +216,7 @@ export function rewriteEntry(text: string, dest: string, icon: string | null): s
 }
 
 /** A key's value in the [Desktop Entry] group, trimmed, or null. Another group's key of the same name is not read. */
-function mainValue(text: string, key: string): string | null {
+export function mainValue(text: string, key: string): string | null {
 	let main = false;
 
 	for (const line of text.split(/\r?\n/)) {
@@ -227,9 +235,13 @@ function mainValue(text: string, key: string): string | null {
 }
 
 /** The icon's extension by its first bytes: .png, .svg, or null for anything else. */
-function iconExt(file: string): ".png" | ".svg" | null {
-	const b = head(file, 256);
+const iconExt = (file: string) => imageExt(head(file, 256));
 
+/**
+ * .png or .svg by the bytes alone, whatever the file is named. An SVG is told by `<svg` or an XML prologue at its
+ * start, so an XML file that is not an SVG passes as one; `<img>` then shows nothing.
+ */
+export function imageExt(b: Buffer | null): ".png" | ".svg" | null {
 	if (!b) {
 		return null;
 	}
@@ -265,11 +277,12 @@ function insideFile(root: string, p: string): string | null {
 export type MenuCtx = { paths: Paths; run: Run };
 
 /**
- * Extracts one pattern of the AppImage into root/squashfs-root. A failed extraction leaves nothing, which the caller
- * reads as the file missing.
+ * Extracts one pattern of the AppImage into root/squashfs-root and says whether it ran out of time. A failed
+ * extraction leaves nothing, which the caller reads as the file missing; only a timeout is told apart, since a pattern
+ * that matches nothing may exit non-zero on some runtimes.
  */
-async function extract(dest: string, pattern: string, root: string, run: Run): Promise<void> {
-	await run([dest, "--appimage-extract", pattern], { cwd: root, timeoutMs: 60_000 });
+async function extract(dest: string, pattern: string, root: string, run: Run): Promise<boolean> {
+	return (await run([dest, "--appimage-extract", pattern], { cwd: root, timeoutMs: 60_000 })).timedOut;
 }
 
 /**
@@ -295,8 +308,62 @@ async function pull(dest: string, tmp: string, name: string, run: Run): Promise<
 	return insideFile(join(tmp, "squashfs-root"), p);
 }
 
+/**
+ * The image's own top-level .desktop text and the icon file it names, pulled into tmp (which the caller owns and
+ * deletes). Null when dest is not a type-2 AppImage or holds no entry that reads. The icon is Icon= at the top level as
+ * .png or .svg, else .DirIcon, which the format requires; it is not checked for type or size, the caller does that.
+ * timedOut says an icon extraction ran out of time, so a missing icon may be there after all. It reads no NoDisplay
+ * or Hidden: a caller that cares checks the text.
+ */
+export async function appImageParts(
+	dest: string,
+	tmp: string,
+	run: Run,
+): Promise<{ text: string; icon: string | null; timedOut: boolean } | null> {
+	// Only the type-2 runtime answers --appimage-extract; anything else would start the app itself.
+	if (!isAppImage(head(dest, 16))) {
+		return null;
+	}
+
+	const root = join(tmp, "squashfs-root");
+	await extract(dest, "*.desktop", tmp, run);
+	const names = existsSync(root) ? readdirSync(root).filter((n) => n.endsWith(".desktop")) : [];
+	let desktop: string | null = null;
+
+	for (const n of names) {
+		// oxlint-disable-next-line no-await-in-loop -- the first entry that reads is the one, in order
+		desktop = await pull(dest, tmp, n, run);
+
+		if (desktop) {
+			break;
+		}
+	}
+
+	if (!desktop) {
+		return null;
+	}
+
+	const text = readFileSync(desktop, "utf8");
+	const name = mainValue(text, "Icon");
+	let icon: string | null = null;
+	let timedOut = false;
+
+	if (name && !name.includes("/")) {
+		timedOut = await extract(dest, `${name}.*`, tmp, run);
+		const hit = readdirSync(root).find((n) => n === `${name}.png` || n === `${name}.svg`);
+		icon = hit ? await pull(dest, tmp, hit, run) : null;
+	}
+
+	if (!icon) {
+		timedOut = (await extract(dest, ".DirIcon", tmp, run)) || timedOut;
+		icon = await pull(dest, tmp, ".DirIcon", run);
+	}
+
+	return { text, icon, timedOut };
+}
+
 /** Temp folders a crash or kill left, older than an hour, so a write under way in another call is never touched. */
-function sweep(cache: string): void {
+export function sweep(cache: string): void {
 	try {
 		for (const n of readdirSync(cache)) {
 			if (n.startsWith("menu-") && Date.now() - statSync(join(cache, n)).mtimeMs > 3_600_000) {
@@ -353,44 +420,17 @@ async function writeMenuFiles(
 	const tmp = mkdtempSync(join(cache, "menu-"));
 
 	try {
-		const root = join(tmp, "squashfs-root");
-		await extract(dest, "*.desktop", tmp, ctx.run);
-		const names = existsSync(root) ? readdirSync(root).filter((n) => n.endsWith(".desktop")) : [];
-		let desktop: string | null = null;
+		const parts = await appImageParts(dest, tmp, ctx.run);
 
-		for (const n of names) {
-			// oxlint-disable-next-line no-await-in-loop -- the first entry that reads is the one, in order
-			desktop = await pull(dest, tmp, n, ctx.run);
-
-			if (desktop) {
-				break;
-			}
-		}
-
-		if (!desktop) {
+		if (!parts) {
 			return { problem: MESSAGES.menuNoEntry(dest) };
 		}
 
-		const text = readFileSync(desktop, "utf8");
+		const { text, icon } = parts;
 		const hidden = (k: string, v: string) => mainValue(text, k)?.toLowerCase() === v;
 
 		if (hidden("NoDisplay", "true") || hidden("Hidden", "true") || hidden("X-AppImage-Integrate", "false")) {
 			return { problem: MESSAGES.menuStaysOut(dest) };
-		}
-
-		const name = mainValue(text, "Icon");
-		// The icon named by Icon= at the top level, else .DirIcon, which the format requires.
-		let icon: string | null = null;
-
-		if (name && !name.includes("/")) {
-			await extract(dest, `${name}.*`, tmp, ctx.run);
-			const hit = readdirSync(root).find((n) => n === `${name}.png` || n === `${name}.svg`);
-			icon = hit ? await pull(dest, tmp, hit, ctx.run) : null;
-		}
-
-		if (!icon) {
-			await extract(dest, ".DirIcon", tmp, ctx.run);
-			icon = await pull(dest, tmp, ".DirIcon", ctx.run);
 		}
 
 		const files: Array<string> = [];

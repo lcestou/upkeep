@@ -9,6 +9,7 @@ test("defaults follow the XDG layout under HOME", () => {
 		cache: "/h/.cache/upkeep",
 		socket: "/h/.local/state/upkeep/upkeep.sock",
 		home: "/h",
+		dataDirs: ["/usr/local/share", "/usr/share"],
 	});
 });
 
@@ -20,6 +21,7 @@ test("XDG variables win over the defaults", () => {
 		XDG_DATA_HOME: "/d",
 		XDG_CACHE_HOME: "/k",
 		XDG_RUNTIME_DIR: "/r",
+		XDG_DATA_DIRS: "/x:/y",
 	});
 
 	expect(p).toEqual({
@@ -29,7 +31,17 @@ test("XDG variables win over the defaults", () => {
 		cache: "/k/upkeep",
 		socket: "/r/upkeep.sock",
 		home: "/h",
+		dataDirs: ["/x", "/y"],
 	});
+});
+
+test("XDG_DATA_DIRS drops empty parts and trailing slashes, and falls back to the default when nothing is left", () => {
+	const dirs = (v: string | undefined) => paths({ HOME: "/h", XDG_DATA_DIRS: v }).dataDirs;
+	expect(dirs("/a/:/b//::/c")).toEqual(["/a", "/b", "/c"]);
+	expect(dirs("/")).toEqual(["/"]);
+	expect(dirs("")).toEqual(["/usr/local/share", "/usr/share"]);
+	expect(dirs("::")).toEqual(["/usr/local/share", "/usr/share"]);
+	expect(dirs(undefined)).toEqual(["/usr/local/share", "/usr/share"]);
 });
 
 test("a missing HOME is an error, never a write to the filesystem root", () => {

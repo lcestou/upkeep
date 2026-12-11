@@ -130,6 +130,7 @@ timeout_s = 30
 
 [apps.comfyui]
 name = "ComfyUI"
+# icon = "~/Pictures/app-icon.svg"  # only when Upkeep finds no icon of its own
 kind = "source"
 repo = "comfyanonymous/ComfyUI"
 dir = "~/repos/ComfyUI"

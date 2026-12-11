@@ -20,6 +20,7 @@ function row(key: string, status: AppStatus, extra: Partial<AppState> = {}): App
 		sudo: false,
 		versionless: false,
 		held: false,
+		iconKey: null,
 		stages: [],
 		...extra,
 	};

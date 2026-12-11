@@ -5,6 +5,7 @@ import { MESSAGES } from "../shared/messages";
 import { createEngine, REASON_BUSY } from "./engine";
 import type { EngineDeps } from "./engine";
 import type { FetchLike } from "./github";
+import { cutTable } from "./manifest";
 import { appsDir } from "./menu";
 import { loadState } from "./store";
 import { recordingRun, script, tempHome } from "./testkit";
@@ -144,6 +145,38 @@ test("an update writes the entry again from the new AppImage, and removing the a
 	expect(loadState(t.paths).menu).toEqual({});
 	// The AppImage itself stays, as removing from the list always left it.
 	expect(existsSync(join(t.paths.home, "Applications/img.AppImage"))).toBe(true);
+});
+
+test("a row's iconKey follows the installed version, an unknown key has no icon, and removing the app drops its cache", async () => {
+	const engine = createEngine(deps());
+	await engine.check();
+	expect(row(engine, "img")?.iconKey).toBe("|~/Applications/img.AppImage|1.0.0");
+	expect(row(engine, "tool")?.iconKey).toBe("|~/.local/bin/tool|1.0.0");
+	expect(await engine.appIcon("nope")).toEqual({ url: null });
+	const cache = join(t.paths.cache, "icons", "img.json");
+	const { url } = await engine.appIcon("img");
+	expect(url).toStartWith("data:image/svg+xml;base64,");
+	expect(existsSync(cache)).toBe(true);
+	// An update changes installed without a new check: the key the views compare must follow it.
+	await engine.install(["img"]);
+	await engine.idle();
+	expect(row(engine, "img")?.iconKey).toBe("|~/Applications/img.AppImage|1.1.0");
+	engine.dismissSummary();
+	expect(await engine.removeApp("img")).toEqual({ ok: true });
+	expect(existsSync(cache)).toBe(false);
+});
+
+test("an app cut from apps.toml by hand drops its cached icon at the next load", async () => {
+	const engine = createEngine(deps());
+	await engine.check();
+	const cache = join(t.paths.cache, "icons", "tool.json");
+	await engine.appIcon("tool");
+	expect(existsSync(cache)).toBe(true);
+	const file = join(t.paths.config, "apps.toml");
+	writeFileSync(file, cutTable(readFileSync(file, "utf8"), "tool") ?? "");
+	await engine.check();
+	expect(row(engine, "tool")).toBeUndefined();
+	expect(existsSync(cache)).toBe(false);
 });
 
 test("another tool's entry for the same AppImage shows on the row and stops a second one", async () => {

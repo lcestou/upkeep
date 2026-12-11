@@ -22,6 +22,8 @@ export function tempHome(prefix: string) {
 		XDG_DATA_HOME: join(dir, "data"),
 		XDG_CACHE_HOME: join(dir, "cache"),
 		XDG_RUNTIME_DIR: join(dir, "run"),
+		// Not the host's /usr/share: an icon lookup in a test reads only what the test wrote.
+		XDG_DATA_DIRS: join(dir, "share"),
 	});
 
 	mkdirSync(p.home, { recursive: true });
@@ -120,6 +122,7 @@ export function appState(over: Partial<AppState> & { key: string }): AppState {
 		kind: "archive",
 		installed: null,
 		latest: null,
+		iconKey: null,
 		status: "fresh",
 		running: false,
 		restartToApply: false,

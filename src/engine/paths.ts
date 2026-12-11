@@ -13,6 +13,11 @@ export type Paths = {
 	/** The single-instance socket. */
 	socket: string;
 	home: string;
+	/**
+	 * $XDG_DATA_DIRS in order, where installed apps' menu entries and icons live. Empty parts are dropped and a trailing
+	 * slash trimmed; a value with no usable part gets the spec's default, as an unset one does.
+	 */
+	dataDirs: Array<string>;
 };
 
 type Env = Record<string, string | undefined>;
@@ -37,7 +42,18 @@ export function paths(env: Env): Paths {
 			? join(runtime, "upkeep.sock")
 			: join(env.XDG_STATE_HOME || join(home, ".local/state"), "upkeep", "upkeep.sock"),
 		home,
+		dataDirs: dataDirs(env.XDG_DATA_DIRS),
 	};
+}
+
+/** $XDG_DATA_DIRS split on ":", empty parts and trailing slashes gone; the root itself ("/") stays. */
+function dataDirs(value: string | undefined): Array<string> {
+	const dirs = (value ?? "")
+		.split(":")
+		.map((d) => (d.length > 1 ? d.replace(/\/+$/, "") : d))
+		.filter((d) => d !== "");
+
+	return dirs.length > 0 ? dirs : ["/usr/local/share", "/usr/share"];
 }
 
 /**
