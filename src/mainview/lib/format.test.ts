@@ -90,6 +90,9 @@ describe("middle", () => {
 		expect(middle("157.0.8103.50-1", 9)).toHaveLength(9);
 		expect(middle("1.0.168", 9)).toBe("1.0.168");
 		expect(middle("123456789", 9)).toBe("123456789");
+		// Too narrow for start, ellipsis and end: never longer than max.
+		expect(middle("abcdef", 2)).toBe("ab");
+		expect(middle("abcdef", 0)).toBe("");
 	});
 });
 

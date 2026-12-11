@@ -768,7 +768,7 @@ const SWITCH_NAME = {
 } satisfies Record<ImportSwitch, string>;
 
 const PROTECTION_NAME = {
-	waitUnmetered: "Wait for an unmetered connection and mains power for automatic app updates",
+	waitUnmetered: "Hold automatic app updates on mobile data or battery",
 } satisfies Record<ImportProtection, string>;
 
 /**

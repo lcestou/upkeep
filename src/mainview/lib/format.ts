@@ -158,6 +158,11 @@ export function middle(text: string, max: number): string {
 		return text;
 	}
 
+	// Under three characters there is no room for a start, the ellipsis and an end: keep the start.
+	if (max < 3) {
+		return text.slice(0, Math.max(0, max));
+	}
+
 	const tail = Math.floor((max - 1) / 2);
 
 	return `${text.slice(0, max - 1 - tail)}…${text.slice(-tail)}`;

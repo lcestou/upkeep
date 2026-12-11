@@ -104,7 +104,7 @@ const unknown = (path: string): Suggestion => {
 		path,
 		confidence: "guess",
 		why: "",
-		problem: `Could not tell where ${base} comes from.`,
+		problem: MESSAGES.unknownSource(base),
 	};
 };
 
