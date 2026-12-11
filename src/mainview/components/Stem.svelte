@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { AppState } from "../../shared/types";
-	import { STAGE_NAME, statusText } from "../lib/copy";
+	import { STAGE_NAME, TEXT, statusText, stepOf } from "../lib/copy";
 	import { progressOf } from "../lib/state";
 
 	let { app, caption = true }: { app: AppState; caption?: boolean } = $props();
@@ -8,6 +8,15 @@
 	const live = $derived(app.status === "working");
 	const active = $derived(live ? app.stages.findIndex((s) => s.id === app.stage) : -1);
 	const text = $derived(statusText(app));
+
+	// The row already names the app, so its restart reminder leaves the name out; the progress bar's value keeps it. An app
+	// Upkeep cannot restart is closed and reopened by the person.
+	const said = $derived(
+		app.status === "done" && app.restartToApply ? (app.canRestart ? TEXT.restartToFinish : TEXT.reopenToFinish) : text,
+	);
+
+	// The dots read as steps once one is counted: "Step 3 of 5" sits under the track's end while the app works.
+	const step = $derived(live && active >= 0 && app.stages.length > 1 ? stepOf(active + 1, app.stages.length) : null);
 
 	/** Where stage i stands: a finished app shows every stage done; outside a live run all are pending. */
 	function phase(i: number): "done" | "active" | "pending" {
@@ -42,18 +51,20 @@
 	class="stem s-{app.status}"
 	class:live
 	class:complete={app.status === "done"}
+	class:waits={app.status === "done" && app.restartToApply === true}
 	data-testid="stem-{app.key}"
 	role={live ? "progressbar" : undefined}
 	aria-label={live ? app.name : undefined}
 	aria-valuemin={live ? 0 : undefined}
 	aria-valuemax={live ? 100 : undefined}
 	aria-valuenow={live ? Math.round(progressOf(app) * 100) : undefined}
-	aria-valuetext={live ? text : undefined}
+	aria-valuetext={live ? (step ? `${text}, ${step}` : text) : undefined}
 >
 	<div class="track">
 		{#each app.stages as s, i (s.id)}
 			{@const p = phase(i)}
-			<span class="span {p}" style:flex-grow={s.weight} title={STAGE_NAME[s.id]}>
+			<!-- Equal spans, so the dots line up across rows; the stage weights still drive the percentage. -->
+			<span class="span {p}" title={STAGE_NAME[s.id]}>
 				<span class="rail">
 					{#if p === "active" && app.stagePct === null}
 						<span class="fill sweep"></span>
@@ -61,7 +72,7 @@
 						<span class="fill" style:transform="scaleX({fill(i)})"></span>
 					{/if}
 				</span>
-				<span class="node"></span>
+				<span class="node" role="img" aria-label={STAGE_NAME[s.id]}></span>
 				<svg class="sprout" viewBox="0 0 10 10" aria-hidden="true">
 					<path d="M.8 9.2C.8 4.4 4.4.8 9.2.8c0 4.8-3.6 8.4-8.4 8.4Z" />
 				</svg>
@@ -69,7 +80,9 @@
 		{/each}
 	</div>
 	{#if caption}
-		<span class="caption" aria-hidden={live ? "true" : undefined}>{text}</span>
+		<span class="caption" aria-hidden={live ? "true" : undefined}
+			><span class="said">{said}</span>{#if step}<span class="step" data-testid="stem-step-{app.key}">{step}</span>{/if}</span
+		>
 	{/if}
 </div>
 
@@ -91,8 +104,8 @@
 		position: relative;
 		display: flex;
 		align-items: center;
-		flex-basis: 0;
-		/* Four leaves stay countable: no stage is drawn narrower than 28 px, the measured weights apply above that. */
+		flex: 1 1 0;
+		/* Four leaves stay countable: no stage is drawn narrower than 28 px. */
 		min-width: 28px;
 	}
 	.rail {
@@ -102,6 +115,13 @@
 		overflow: hidden;
 		border-radius: 1px;
 		background: var(--line);
+	}
+	/* The working stage's rail runs into its node, in a faint blue under the live fill, so the blue reads as one
+	   segment ending at its dot instead of a dash floating before it. */
+	.active .rail {
+		margin-right: 0;
+		border-radius: 1px 0 0 1px;
+		background: color-mix(in oklch, var(--water) 30%, var(--line));
 	}
 	.fill {
 		display: block;
@@ -162,13 +182,25 @@
 		opacity: 1;
 	}
 	.caption {
+		display: flex;
+		gap: var(--s2);
 		font-size: var(--fs-12);
 		line-height: 14px;
 		color: var(--text-2);
 		font-variant-numeric: tabular-nums;
 		white-space: nowrap;
+	}
+	.said {
+		min-width: 0;
 		overflow: hidden;
 		text-overflow: ellipsis;
+	}
+	/* The count is quieter than the stage word and never cut: it is what makes the dots read as steps. */
+	.step {
+		flex: none;
+		margin-left: auto;
+		font-weight: 440;
+		color: var(--text-3);
 	}
 	.s-ready .caption,
 	.s-queued .caption {
@@ -180,6 +212,10 @@
 	}
 	.complete .caption {
 		color: var(--leaf);
+	}
+	/* Updated, but the old copy still runs: the run is not finished for this app, so the caption waits in sun. */
+	.complete.waits .caption {
+		color: var(--sun);
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.sweep {

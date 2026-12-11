@@ -28,10 +28,6 @@ msgid "Source build"
 msgstr "ソースビルド"
 
 #: src/mainview/lib/copy.ts
-msgid "Updates itself"
-msgstr "自己更新"
-
-#: src/mainview/lib/copy.ts
 msgid "Plugins"
 msgstr "プラグイン"
 
@@ -76,6 +72,7 @@ msgstr "インストール中"
 msgid "This run"
 msgstr "この実行"
 
+#: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
 msgid "Restart to finish"
 msgstr "再起動して完了"
@@ -191,10 +188,6 @@ msgid "None"
 msgstr "なし"
 
 #: src/mainview/lib/copy.ts
-msgid "none yet"
-msgstr "まだなし"
-
-#: src/mainview/lib/copy.ts
 msgid "checks itself when run"
 msgstr "実行時に自分で確認"
 
@@ -210,7 +203,6 @@ msgstr "変更点"
 msgid "No release notes."
 msgstr "リリースノートはありません。"
 
-#: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
 msgid "Installed at"
 msgstr "インストール先"
@@ -239,10 +231,6 @@ msgstr "リリースページを開く"
 #: src/mainview/lib/copy.ts
 msgid "Install automatically"
 msgstr "自動でインストール"
-
-#: src/mainview/lib/copy.ts
-msgid "Run it yourself:"
-msgstr "ご自身で実行してください："
 
 #: src/mainview/lib/copy.ts
 msgid "Copy"
@@ -322,10 +310,6 @@ msgid "Failed"
 msgstr "失敗"
 
 #: src/mainview/lib/copy.ts
-msgid "Rolled back"
-msgstr "ロールバック済み"
-
-#: src/mainview/lib/copy.ts
 msgid "Restored"
 msgstr "復元済み"
 
@@ -371,11 +355,6 @@ msgstr "{0} をスキップ"
 #: src/mainview/lib/copy.ts
 msgid "Stop skipping {0}"
 msgstr "{0} のスキップを解除"
-
-#. 0: relative
-#: src/mainview/lib/copy.ts
-msgid "Released {0}"
-msgstr "リリース：{0}"
 
 #. 0: relative
 #: src/mainview/lib/copy.ts
@@ -432,14 +411,6 @@ msgid_plural "# selected"
 msgstr[0] "# 件選択"
 
 #: src/mainview/lib/copy.ts
-msgid "Built in a fresh clone, so there is no restore point."
-msgstr "新しいクローンでビルドするため、復元ポイントはありません。"
-
-#: src/mainview/lib/copy.ts
-msgid "It updates itself, and its table has no restore command."
-msgstr "自己更新するアプリで、テーブルに復元コマンドがありません。"
-
-#: src/mainview/lib/copy.ts
 msgid "Claude Code keeps no older plugin to go back to."
 msgstr "Claude Code は戻すための古いプラグインを保持しません。"
 
@@ -480,7 +451,7 @@ msgstr "（{0} 以降）"
 msgid "All {0} on GitHub ({1} not shown)"
 msgstr "GitHub に全 {0} 件（{1} 件は非表示）"
 
-#. 0: names.join(", ")
+#. 0: names
 #: src/mainview/lib/copy.ts
 msgid "Restart {0} to finish."
 msgstr "{0} を再起動して完了してください。"
@@ -513,8 +484,6 @@ msgid "Ready"
 msgstr "準備完了"
 
 #. 0: app.name
-#. 0: app.name
-#: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
 msgid "Restart {0} to finish"
 msgstr "{0} を再起動して完了"
@@ -527,10 +496,6 @@ msgstr "{0} をスキップ中"
 #: src/mainview/lib/copy.ts
 msgid "Held"
 msgstr "保留中"
-
-#: src/mainview/lib/copy.ts
-msgid "Queued"
-msgstr "待機中"
 
 #. 0: app.installed ?? app.latest ?? ""
 #: src/mainview/lib/copy.ts
@@ -573,6 +538,7 @@ msgstr "ダウンロード中 {0}"
 msgid "Downloading {0}%"
 msgstr "ダウンロード中 {0}%"
 
+#: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
 msgid "# updated"
 msgid_plural "# updated"
@@ -764,6 +730,7 @@ msgstr "今すぐ再起動"
 msgid "Restart"
 msgstr "再起動"
 
+#: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
 msgid "Not now"
@@ -1968,11 +1935,6 @@ msgstr "アプリ名、リポジトリ、リンク、ファイル"
 msgid "Type an app's name, paste a repo such as sharkdp/fd or a GitHub, GitLab or Codeberg link, or drop a file anywhere on this window."
 msgstr "アプリ名を入力するか、sharkdp/fd のようなリポジトリや GitHub・GitLab・Codeberg のリンクを貼り付けるか、このウィンドウのどこかにファイルをドロップしてください。"
 
-#. 0: v0
-#: src/mainview/lib/engine-text.ts
-msgid "Could not tell where {0} comes from. Paste its repo or link to add it."
-msgstr "{0} の入手元がわかりませんでした。追加するにはリポジトリかリンクを貼り付けてください。"
-
 #: src/mainview/lib/copy.ts
 msgid "Install system updates from Upkeep"
 msgstr "Upkeep からシステムの更新をインストール"
@@ -1989,6 +1951,7 @@ msgstr "sudo で始まるコマンドは管理者権限が必要で、root と�
 msgid "Install now"
 msgstr "今すぐインストール"
 
+#: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
 msgid "Waiting"
@@ -2145,10 +2108,6 @@ msgstr "戻る"
 #: src/mainview/lib/copy.ts
 msgid "Cleaned"
 msgstr "片付け済み"
-
-#: src/mainview/lib/copy.ts
-msgid "Safe to clear"
-msgstr "安全に消せるもの"
 
 #: src/mainview/lib/copy.ts
 msgid "Your call"
@@ -2628,14 +2587,6 @@ msgstr "{0}: probe = false はリリースファイルからインストール�
 msgid "{0} is already there and is not this app's program (a script, or another tool with the same name). Adding would replace it; remove or rename it first."
 msgstr "{0} は既に存在し、このアプリのプログラムではありません（スクリプト、または同じ名前の別のツール）。追加すると置き換えられるため、先に削除するか名前を変えてください。"
 
-#: src/mainview/lib/copy.ts
-msgid "Pause"
-msgstr "一時停止"
-
-#: src/mainview/lib/copy.ts
-msgid "Follow new lines"
-msgstr "新しい行を追う"
-
 #: src/mainview/lib/engine-text.ts
 msgid "From Upkeep's catalogue online: a table added after this version of Upkeep came out."
 msgstr "Upkeep のオンラインカタログから: この Upkeep のバージョンの後に追加された項目です。"
@@ -2681,10 +2632,6 @@ msgstr "{0}：zsync: の latest は kind appimage 専用で、https のアドレ
 #: src/mainview/lib/engine-text.ts
 msgid "Could not unpack the {0} restore point: {1}"
 msgstr "復元ポイント {0} を展開できませんでした：{1}"
-
-#: src/mainview/lib/copy.ts
-msgid "Downloaded, waits its turn"
-msgstr "ダウンロード済み、順番待ち"
 
 #: src/mainview/lib/copy.ts
 msgid "Stopped by you"
@@ -2776,10 +2723,6 @@ msgid "Download checked: matches the release's checksum file."
 msgstr "ダウンロード確認済み: リリースのチェックサムファイルと一致します。"
 
 #: src/mainview/lib/copy.ts
-msgid "Download checked: size only."
-msgstr "ダウンロード確認済み: サイズのみ。"
-
-#: src/mainview/lib/copy.ts
 msgid "Download not checked: the release lists no size or checksum."
 msgstr "ダウンロード未確認: リリースにサイズもチェックサムもありません。"
 
@@ -2806,10 +2749,6 @@ msgid "Matches the checksum file"
 msgstr "チェックサムファイルと一致"
 
 #: src/mainview/lib/copy.ts
-msgid "Size checked only"
-msgstr "サイズのみ確認"
-
-#: src/mainview/lib/copy.ts
 msgid "Download not checked"
 msgstr "ダウンロード未確認"
 
@@ -2824,10 +2763,6 @@ msgstr "それでも今すぐインストール"
 #: src/mainview/lib/copy.ts
 msgid "GitHub token"
 msgstr "GitHub トークン"
-
-#: src/mainview/lib/copy.ts
-msgid "Raises GitHub's limit from 60 to 5,000 requests an hour and reaches private repos. Used before gh's own sign-in. Kept on this computer, readable by you alone."
-msgstr "GitHub の上限を 1 時間 60 件から 5,000 件に上げ、非公開リポジトリにも届きます。gh 自身のサインインより先に使います。このコンピューターにだけ保存され、あなただけが読めます。"
 
 #: src/mainview/lib/copy.ts
 msgid "Save token"
@@ -2875,10 +2810,6 @@ msgstr "3 日"
 #: src/mainview/lib/copy.ts
 msgid "7 days"
 msgstr "7 日"
-
-#: src/mainview/lib/copy.ts
-msgid "A new release of an app often gets a quick fix in its first days. Counted from when it came out. Upkeep's own updates do not wait."
-msgstr "アプリの新しいリリースは最初の数日で手早く修正されることがよくあります。公開日から数えます。Upkeep 自身の更新は待ちません。"
 
 #: src/mainview/lib/copy.ts
 msgid "GitHub refused this token. It may have expired or been revoked."
@@ -3017,14 +2948,6 @@ msgstr "読み込みを待っているファイルはありません。読み込
 #: src/mainview/lib/copy.ts
 msgid "It shortens the wait before a new release is offered:"
 msgstr "新しいリリースを案内するまでの待機期間を短くします:"
-
-#: src/mainview/lib/copy.ts
-msgid "Wait for an unmetered connection and mains power for automatic app updates"
-msgstr "アプリの自動更新は従量制でない接続と AC 電源を待つ"
-
-#: src/mainview/lib/copy.ts
-msgid "Automatic app updates hold off on a metered connection or on battery. Checks still run, and Install always works. Upkeep's own update is not held."
-msgstr "従量制の接続やバッテリー駆動のときは、アプリの自動更新を待たせます。確認は続き、インストールはいつでも使えます。Upkeep 自体の更新は待ちません。"
 
 #: src/mainview/lib/copy.ts
 msgid "It turns off these settings, which are on on this computer:"
@@ -3456,16 +3379,8 @@ msgid "Open the sign-in link from Upkeep's Settings, under Browser access, on th
 msgstr "Upkeep が動いている PC で、Upkeep の設定の「ブラウザーからのアクセス」にあるサインインリンクを開いてください。このリンクでこのブラウザーがサインインします。"
 
 #: src/mainview/lib/copy.ts
-msgid "This link is not the current one. Someone pressed New link, or browser access was turned off and on again. Copy the link Settings shows now."
-msgstr "このリンクは現在のものではありません。誰かが「新しいリンク」を押したか、ブラウザーからのアクセスがいったんオフにされてから再びオンにされました。設定にいま表示されているリンクをコピーしてください。"
-
-#: src/mainview/lib/copy.ts
 msgid "Too many wrong links in a row. Upkeep takes no sign-ins for 10 minutes. Browsers already signed in keep working."
 msgstr "間違ったリンクが続けて多すぎました。Upkeep は 10 分間サインインを受け付けません。すでにサインインしているブラウザーはそのまま使えます。"
-
-#: src/mainview/lib/copy.ts
-msgid "This browser was signed out: a new sign-in link was made, or browser access was turned off. Open the current link from Upkeep's Settings."
-msgstr "このブラウザーはサインアウトされました。新しいサインインリンクが作られたか、ブラウザーからのアクセスがオフにされました。Upkeep の設定から現在のリンクを開いてください。"
 
 #: src/mainview/lib/copy.ts
 msgid "Upkeep does not accept sign-ins at this address. Use the link from Settings, or add this address in Settings, Browser access, Address through a proxy."
@@ -3486,10 +3401,6 @@ msgstr "ブラウザーからのアクセス"
 #: src/mainview/lib/copy.ts
 msgid "Open Upkeep in a browser"
 msgstr "ブラウザーで Upkeep を開く"
-
-#: src/mainview/lib/copy.ts
-msgid "Lets a web browser on this PC or on another device show this window and do its update work, installs, restarts and administrator steps included. A browser needs the sign-in link below."
-msgstr "この PC や別の機器の Web ブラウザーでこのウィンドウを表示し、インストール、再起動、管理者の手順を含む更新作業を行えるようにします。ブラウザーには下のサインインリンクが必要です。"
 
 #: src/mainview/lib/copy.ts
 msgid "Reachable from"
@@ -3636,10 +3547,6 @@ msgid "Read release notes with a model"
 msgstr "リリースノートをモデルに読ませる"
 
 #: src/mainview/lib/copy.ts
-msgid "Asks a model server you name which lines in an update's notes may break something. Only when you open an app. A server that loads models on demand will load one when asked."
-msgstr "指定したモデルサーバーに、更新のノートのどの行が何かを壊すおそれがあるかを尋ねます。アプリを開いたときだけです。必要に応じてモデルを読み込むサーバーは、尋ねられるとモデルを読み込みます。"
-
-#: src/mainview/lib/copy.ts
 msgid "Server address"
 msgstr "サーバーのアドレス"
 
@@ -3729,10 +3636,6 @@ msgstr "ノートはネットワーク外の {0} に送られます。使って�
 #: src/mainview/lib/copy.ts
 msgid "Read the newest {0} of {1} releases."
 msgstr "{1} 件のリリースのうち新しい {0} 件を読みました。"
-
-#: src/mainview/lib/copy.ts
-msgid "Go back to before this run…"
-msgstr "この実行の前に戻す…"
 
 #: src/mainview/lib/copy.ts
 msgid "Working out what to put back…"
@@ -3883,3 +3786,317 @@ msgstr "前回の実行（{0}）のログです。"
 #: src/mainview/lib/engine-text.ts
 msgid "{0}: a json: latest names a download for kinds appimage, archive and file, and a version field (json:<url>#<field>) for kinds command, manual and source"
 msgstr "{0}：json: の latest は kind appimage、archive、file ではダウンロードを、kind command、manual、source ではバージョンのフィールド（json:<url>#<field>）を指します"
+
+#: src/mainview/lib/copy.ts
+msgid "Run"
+msgstr "実行"
+
+#: src/mainview/lib/copy.ts
+msgid "See the log"
+msgstr "ログを見る"
+
+#: src/mainview/lib/copy.ts
+msgid "Own updater"
+msgstr "独自の更新ツール"
+
+#: src/mainview/lib/copy.ts
+msgid "Run it yourself"
+msgstr "自分で実行"
+
+#: src/mainview/lib/copy.ts
+msgid "This version only. A newer one is still offered."
+msgstr "このバージョンだけ。新しいものは引き続き表示されます。"
+
+#: src/mainview/lib/copy.ts
+msgid "No updates until you release the hold."
+msgstr "保留を解除するまで更新しません。"
+
+#: src/mainview/lib/copy.ts
+msgid "No updates for the days you pick, then they come again."
+msgstr "選んだ日数のあいだ更新せず、その後また表示されます。"
+
+#: src/mainview/lib/copy.ts
+msgid "Pause scrolling"
+msgstr "スクロールを止める"
+
+#: src/mainview/lib/copy.ts
+msgid "Resume scrolling"
+msgstr "スクロールを再開"
+
+#: src/mainview/lib/copy.ts
+msgid "Put back"
+msgstr "元に戻しました"
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep builds this app fresh each time, so it keeps no copy to go back to."
+msgstr "Upkeep はこのアプリを毎回ゼロからビルドするため、戻れるコピーは残りません。"
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep cannot keep a copy of an app that updates itself."
+msgstr "自分で更新するアプリのコピーは Upkeep には保存できません。"
+
+#: src/mainview/lib/copy.ts
+msgid "Waiting, downloaded"
+msgstr "待機中（ダウンロード済み）"
+
+#. 0: name; 1: index; 2: total
+#: src/mainview/lib/copy.ts
+msgid "{0}, {1} of {2}"
+msgstr "{0}（{2} 件中 {1} 件目）"
+
+#: src/mainview/lib/copy.ts
+msgid "Install to"
+msgstr "インストール先"
+
+#: src/mainview/lib/copy.ts
+msgid "Why?"
+msgstr "理由"
+
+#: src/mainview/lib/copy.ts
+msgid "This link no longer works"
+msgstr "このリンクはもう使えません"
+
+#: src/mainview/lib/copy.ts
+msgid "Sign-ins are paused"
+msgstr "サインインは一時停止中です"
+
+#: src/mainview/lib/copy.ts
+msgid "This browser was signed out"
+msgstr "このブラウザーはサインアウトされました"
+
+#: src/mainview/lib/copy.ts
+msgid "This address is not set up"
+msgstr "このアドレスは設定されていません"
+
+#: src/mainview/lib/copy.ts
+msgid "Try now"
+msgstr "今すぐ試す"
+
+#: src/mainview/lib/copy.ts
+msgid "Open Upkeep on the PC, go to Settings, Browser access, and copy the new link."
+msgstr "PC で Upkeep を開き、設定の「ブラウザーからのアクセス」で新しいリンクをコピーしてください。"
+
+#: src/mainview/lib/copy.ts
+msgid "A new sign-in link was made, or browser access was turned off. Open Upkeep on the PC, go to Settings, Browser access, and copy the new link."
+msgstr "新しいサインインリンクが作られたか、ブラウザーからのアクセスがオフになりました。PC で Upkeep を開き、設定の「ブラウザーからのアクセス」で新しいリンクをコピーしてください。"
+
+#: src/mainview/lib/copy.ts
+msgid "Caches and leftovers"
+msgstr "キャッシュと残り物"
+
+#: src/mainview/lib/copy.ts
+msgid "Go back to before this run"
+msgstr "この実行の前に戻す"
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep keeps no copy of this app to go back to."
+msgstr "Upkeep はこのアプリの戻れるコピーを保存しません。"
+
+#: src/mainview/lib/copy.ts
+msgid "Nothing to download"
+msgstr "ダウンロードするものはありません"
+
+#: src/mainview/lib/copy.ts
+msgid "Download size not known"
+msgstr "ダウンロードサイズ不明"
+
+#: src/mainview/lib/copy.ts
+msgid "Lets you run upkeep in a terminal."
+msgstr "ターミナルで upkeep を使えるようにします。"
+
+#: src/mainview/lib/copy.ts
+msgid "Hold automatic app updates on mobile data or battery"
+msgstr "モバイルデータやバッテリー駆動中は自動アップデートを保留"
+
+#: src/mainview/lib/copy.ts
+msgid "A metered connection is one the system marks as costly, such as a phone's hotspot. Upkeep's own update is not held."
+msgstr "従量制接続とは、スマートフォンのテザリングなど、システムが料金のかかる接続として扱うものです。Upkeep 自身の更新は保留しません。"
+
+#: src/mainview/lib/copy.ts
+msgid "Only automatic updates wait. Checks still run, and Install always works."
+msgstr "待つのは自動更新だけです。確認は続き、インストールはいつでも使えます。"
+
+#: src/mainview/lib/copy.ts
+msgid "Flags an app that starts failing after an update."
+msgstr "更新後に不具合が出始めたアプリに印を付けます。"
+
+#: src/mainview/lib/copy.ts
+msgid "Counted from when a release came out. Upkeep's own updates do not wait."
+msgstr "リリース日から数えます。Upkeep 自身の更新は待ちません。"
+
+#: src/mainview/lib/copy.ts
+msgid "New releases often get a quick fix in their first days."
+msgstr "新しいリリースは最初の数日で修正が入ることがよくあります。"
+
+#: src/mainview/lib/copy.ts
+msgid "More"
+msgstr "詳しく"
+
+#: src/mainview/lib/copy.ts
+msgid "Security fixes are offered at once."
+msgstr "セキュリティ修正はすぐに表示されます。"
+
+#: src/mainview/lib/copy.ts
+msgid "GitHub allows 5,000 requests an hour with a token instead of 60. Used before gh's own sign-in. Kept on this computer, readable by you alone."
+msgstr "トークンがあると GitHub は 1 時間に 60 回ではなく 5,000 回のリクエストを許可します。gh のサインインより先に使われます。このコンピューターに保存され、あなただけが読めます。"
+
+#: src/mainview/lib/copy.ts
+msgid "Optional. Lets Upkeep check more often and read private repos."
+msgstr "任意。Upkeep がより頻繁に確認し、非公開リポジトリも読めるようにします。"
+
+#: src/mainview/lib/copy.ts
+msgid "Sends a short message to a web address, such as a phone notice app."
+msgstr "スマートフォンの通知アプリなど、Web アドレスに短いメッセージを送ります。"
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep keeps these current:"
+msgstr "Upkeep が最新に保つもの:"
+
+#: src/mainview/lib/copy.ts
+msgid "Apps you got from GitHub, GitLab or Codeberg"
+msgstr "GitHub、GitLab、Codeberg から入手したアプリ"
+
+#: src/mainview/lib/copy.ts
+msgid "AppImages, .deb and .rpm files, and programs built from source"
+msgstr "AppImage、.deb と .rpm ファイル、ソースからビルドしたプログラム"
+
+#: src/mainview/lib/copy.ts
+msgid "Your system's own updates, when you turn them on"
+msgstr "オンにした場合はシステム自体の更新"
+
+#: src/mainview/lib/copy.ts
+msgid "# put back"
+msgid_plural "# put back"
+msgstr[0] "# 件を元に戻しました"
+
+#. 0: index; 1: total
+#: src/mainview/lib/copy.ts
+msgid "Step {0} of {1}"
+msgstr "ステップ {0}/{1}"
+
+#: src/mainview/lib/copy.ts
+msgid "A browser signed in this way shows this window and does its update work, installs, restarts and administrator steps included."
+msgstr "この方法でサインインしたブラウザーはこのウィンドウを表示し、インストール、再起動、管理者手順を含む更新作業を行います。"
+
+#: src/mainview/lib/copy.ts
+msgid "Use Upkeep from a web browser on this PC or another device. Turn on to get a sign-in link."
+msgstr "この PC や他の端末の Web ブラウザーから Upkeep を使えます。オンにするとサインインリンクが得られます。"
+
+#: src/mainview/lib/copy.ts
+msgid "Only needed when a proxy serves Upkeep at its own address."
+msgstr "プロキシが独自のアドレスで Upkeep を提供する場合だけ必要です。"
+
+#: src/mainview/lib/copy.ts
+msgid "Shows the system's own updates, such as Flatpak apps and packages, in their own group."
+msgstr "Flatpak アプリやパッケージなど、システム自体の更新を専用のグループに表示します。"
+
+#: src/mainview/lib/copy.ts
+msgid "Takes a restore point of the system first."
+msgstr "先にシステムの復元ポイントを作ります。"
+
+#: src/mainview/lib/copy.ts
+msgid "Install them here instead of in the system's own updater."
+msgstr "システムの更新ツールではなくここでインストールします。"
+
+#: src/mainview/lib/copy.ts
+msgid "It asks only when you open an app. A server that loads models on demand will load one when asked."
+msgstr "アプリを開いたときだけ問い合わせます。モデルを必要に応じて読み込むサーバーは、その時に読み込みます。"
+
+#: src/mainview/lib/copy.ts
+msgid "Asks an AI model you run which lines in an update's notes may break something."
+msgstr "あなたが動かしている AI モデルに、更新ノートのどの行が問題を起こしそうかを尋ねます。"
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "Could not tell where {0} comes from."
+msgstr "{0} の入手元がわかりませんでした。"
+
+#: src/mainview/lib/copy.ts
+msgid "No restore point yet."
+msgstr "復元ポイントはまだありません。"
+
+#: src/mainview/lib/copy.ts
+msgid "Retry once. If it fails again, copy the log and report a bug."
+msgstr "一度再試行してください。また失敗したら、ログをコピーして不具合を報告してください。"
+
+#: src/mainview/lib/copy.ts
+msgid "Close and reopen to finish"
+msgstr "閉じて開き直すと完了します"
+
+#. 0: app.name
+#: src/mainview/lib/copy.ts
+msgid "Close and reopen {0} to finish"
+msgstr "{0} を閉じて開き直すと完了します"
+
+#. 0: names[0]
+#: src/mainview/lib/copy.ts
+msgid "Restart {0}"
+msgstr "{0} を再起動"
+
+#: src/mainview/lib/copy.ts
+msgid "Restart # apps"
+msgid_plural "Restart # apps"
+msgstr[0] "# 個のアプリを再起動"
+
+#: src/mainview/lib/copy.ts
+msgid "Download not verified: no checksum published. Its size matches."
+msgstr "ダウンロード未検証: チェックサムが公開されていません。サイズは一致しています。"
+
+#: src/mainview/lib/copy.ts
+msgid "Download not verified: no checksum published"
+msgstr "ダウンロード未検証: チェックサムが公開されていません"
+
+#. 0: names
+#: src/mainview/lib/copy.ts
+msgid "Close and reopen {0} to finish."
+msgstr "{0} を閉じて開き直すと完了します。"
+
+#: src/mainview/lib/copy.ts
+msgid "Paste the new link"
+msgstr "新しいリンクを貼り付け"
+
+#: src/mainview/lib/copy.ts
+msgid "Open"
+msgstr "開く"
+
+#: src/mainview/lib/copy.ts
+msgid "This is not a sign-in link for this Upkeep. Copy the link from Upkeep's Settings, under Browser access."
+msgstr "これはこの Upkeep のサインインリンクではありません。Upkeep の設定の「ブラウザーからのアクセス」からリンクをコピーしてください。"
+
+#: src/mainview/lib/copy.ts
+msgid "Held by you"
+msgstr "あなたが保留中"
+
+#: src/mainview/lib/copy.ts
+msgid "Held by Upkeep"
+msgstr "Upkeep が保留中"
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep sees the new version at its next check."
+msgstr "Upkeep は次の確認で新しいバージョンを検出します。"
+
+#: src/mainview/lib/copy.ts
+msgid "Check this app"
+msgstr "このアプリを確認"
+
+#. 0: date; 1: relative
+#: src/mainview/lib/copy.ts
+msgid "Released {0}, {1}"
+msgstr "{0} 公開（{1}）"
+
+#. 0: version
+#: src/mainview/lib/copy.ts
+msgid "Can restore {0}"
+msgstr "{0} に復元できます"
+
+#: src/mainview/lib/copy.ts
+msgid "Offers the skipped version again."
+msgstr "スキップしたバージョンを再び表示します。"
+
+#: src/mainview/lib/copy.ts
+msgid "Updates are offered again as usual."
+msgstr "更新はいつも通り表示されます。"
+
+#: src/mainview/lib/copy.ts
+msgid "Updates are offered again now."
+msgstr "更新は今から再び表示されます。"

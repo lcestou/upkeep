@@ -327,7 +327,8 @@ import type { SigninReason } from './lib/signin';
 			{:else if m.view === "settings"}
 				<SettingsView model={m} />
 			{:else}
-				<div class="bench">
+				<!-- Adding the first apps: the empty list has nothing to show beside the pane, so the pane takes the window. -->
+				<div class="bench" class:solo={m.adding && m.apps.length === 0 && m.run.phase === "idle"}>
 					<!-- Under 900 px the pane is a sheet: the list behind it is out of reach until it closes. -->
 					<div class="listbox" inert={sheet && (m.openApp !== null || m.adding)}>
 						<AppList model={m} />
@@ -473,6 +474,20 @@ import type { SigninReason } from './lib/signin';
 			grid-area: 1 / 2;
 			border-left: 1px solid var(--line-soft);
 		}
+	}
+	/* The first apps' Add pane: the window is the pane, its content in a centred column like Cleanup's. */
+	.bench.solo > .listbox {
+		display: none;
+	}
+	.bench.solo > .inspector {
+		grid-area: 1 / 1;
+		border-left: 0;
+	}
+	.bench.solo:has(> .inspector) {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.bench.solo .scroll {
+		padding-inline: max(0px, calc((100% - 680px) / 2));
 	}
 	@media (max-width: 899px) {
 		/* Under 900 px the pane is a full-width sheet over the list, with Back to list in its header. */

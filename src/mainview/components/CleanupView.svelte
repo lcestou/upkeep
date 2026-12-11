@@ -15,7 +15,8 @@
 		typeLabel,
 	} from "../lib/copy";
 	import { say } from "../lib/engine-say";
-	import { formatBytes, relativeTime } from "../lib/format";
+	import { lendAction } from "../lib/footer.svelte";
+	import { formatBytes, relativeTime, splitEnd } from "../lib/format";
 	import { rangeClicks } from "../lib/range";
 	import type { Model } from "../lib/model.svelte";
 	import Glyph from "./Glyph.svelte";
@@ -25,6 +26,9 @@
 	/** The word typed before packages are removed: the engine checks the same one (cleanup.ts TYPE_WORD). Never translated. */
 	const WORD = "remove";
 	const GROUPS = ["safe", "choice", "shown"] as const;
+
+	// A part's label keeps this many closing characters when it is cut: a runtime's "580-159-03/x86_64/1.4", a file name.
+	const TAIL = 24;
 
 	const cl = $derived(model.extras?.cleanup ?? null);
 	const items = $derived(cl?.items ?? []);
@@ -174,7 +178,24 @@
 	const listsParts = (it: CleanupItem) => it.parts.length > 1 || (it.parts[0] !== undefined && it.parts[0].id !== "all");
 </script>
 
-<div class="cleanup" data-testid="cleanup">
+<!-- Drawn by the footer; nothing to review while nothing can be ticked. -->
+{#snippet reviewAction()}
+	{#if items.some((it) => it.group !== "shown")}
+		<span class="review">
+			{#if picks.length === 0}<span class="why" data-testid="cleanup-why-review">{CLEAN.tickOne}</span>{/if}
+			<button
+				type="button"
+				class="btn primary"
+				data-testid="cleanup-review"
+				disabled={picks.length === 0 || cl?.phase !== "idle" || sheet !== null}
+				onclick={review}>{reviewLabel(formatBytes(total))}</button
+			>
+		</span>
+	{/if}
+{/snippet}
+
+<!-- Review is the view's one main action: it sits in the footer, where Install sits on Updates. -->
+<div class="cleanup" data-testid="cleanup" {@attach lendAction(reviewAction)}>
 	<div class="top">
 		<p class="intro" data-testid="cleanup-intro">{CLEAN.intro}</p>
 		<p class="measured" data-testid="cleanup-measured">
@@ -291,7 +312,7 @@
 							{/if}
 							<span class="name">{CLEAN.name[it.id]}</span>
 							{#if it.root}<span class="chip" data-testid="cleanup-root-{it.id}">{CLEAN.root}</span>{/if}
-							{#if g !== "shown"}<span class="chip" data-testid="cleanup-undo-{it.id}">{CLEAN.undo[it.undo]}</span>{/if}
+							{#if g !== "shown"}<span class="chip" class:final={it.undo === "none"} data-testid="cleanup-undo-{it.id}">{CLEAN.undo[it.undo]}</span>{/if}
 							<span class="mono size" data-testid="cleanup-size-{it.id}">{it.bytes === null ? "" : formatBytes(it.bytes)}</span>
 						</div>
 						<p class="what" data-testid="cleanup-what-{it.id}">{CLEAN.what[it.id]}</p>
@@ -300,6 +321,7 @@
 						{#if listsParts(it) && it.id !== "autoremove"}
 							<ul class="parts">
 								{#each it.parts as p, n (p.id)}
+									{@const [head, tail] = splitEnd(p.label, TAIL)}
 									<li data-testid="cleanup-part-{it.id}-{n}">
 										<label>
 											<input
@@ -307,7 +329,9 @@
 												checked={isTicked(it, p)}
 												onclick={(e) => tickParts(it, p.id, e.currentTarget.checked, e.shiftKey)}
 											/>
-											<span class="mono plabel">{p.label}</span>
+											<span class="mono plabel" title={p.label}
+												><span class="phead">{head}</span><span class="ptail">{tail}</span></span
+											>
 											<span class="mono psize">{formatBytes(p.bytes)}</span>
 										</label>
 										{#if p.note === "newer-copy"}<span class="pnote" data-testid="cleanup-note-{it.id}-{n}">{CLEAN.newerCopy}</span>{/if}
@@ -324,18 +348,6 @@
 		{/if}
 	{/each}
 
-	{#if items.some((it) => it.group !== "shown")}
-		<div class="foot">
-			{#if picks.length === 0}<span class="why" data-testid="cleanup-why-review">{CLEAN.tickOne}</span>{/if}
-			<button
-				type="button"
-				class="btn primary"
-				data-testid="cleanup-review"
-				disabled={picks.length === 0 || cl?.phase !== "idle" || sheet !== null}
-				onclick={review}>{reviewLabel(formatBytes(total))}</button
-			>
-		</div>
-	{/if}
 </div>
 
 <style>
@@ -348,7 +360,6 @@
 	.block,
 	.group,
 	.sheet,
-	.foot,
 	.note,
 	.empty {
 		max-width: 560px;
@@ -441,16 +452,27 @@
 		min-height: 28px;
 		cursor: pointer;
 	}
+	/* Cut in the middle: the start ellipsises and the end stays, where a runtime's driver version or a file name is. */
 	.plabel {
+		display: flex;
 		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
 		white-space: nowrap;
 		font-size: var(--fs-12);
 		color: var(--text-2);
 	}
+	.phead {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.ptail {
+		flex: none;
+	}
+	/* At least 16 px from a long label, which ellipsises first. */
 	.psize {
+		flex: none;
 		margin-left: auto;
+		padding-left: var(--s4);
 		font-size: var(--fs-12);
 		color: var(--text-2);
 	}
@@ -557,20 +579,20 @@
 		font-size: var(--fs-13);
 		color: var(--text-2);
 	}
-	.foot {
-		position: sticky;
-		bottom: calc(-1 * var(--s6));
+	/* Drawn in the footer, but styled here with the snippet that owns it. */
+	.review {
 		display: flex;
 		align-items: center;
-		justify-content: flex-end;
 		gap: var(--s3);
-		margin-top: var(--s5);
-		padding: var(--s3) 0;
-		background: var(--ground);
 	}
 	.why {
 		font-size: var(--fs-12);
 		color: var(--text-2);
+	}
+	/* What cannot be undone reads apart from the harmless chips, in the warning colour. */
+	.chip.final {
+		border-color: var(--rust);
+		color: oklch(0.84 0.08 48);
 	}
 	/* Narrow (a phone's browser): a line's chips wrap under its name, sizes never break, and each tick's line is a
 	   44 px target. A window dragged under 760 px gets it too (app.css). */
@@ -596,11 +618,20 @@
 		}
 		/* A path wraps whole rather than losing its file name to an ellipsis. */
 		.plabel {
+			display: inline;
 			white-space: normal;
 			overflow-wrap: anywhere;
 		}
 		.parts label {
 			min-height: 44px;
+		}
+		/* Full width within the thumb's reach, as Install is. */
+		.review {
+			flex: 1;
+		}
+		.review .btn {
+			flex: 1;
+			min-height: 48px;
 		}
 	}
 </style>

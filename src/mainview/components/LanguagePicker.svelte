@@ -195,18 +195,18 @@ import type { LanguageSetting } from '../../shared/languages';
 		border: 1px solid var(--line);
 		background: var(--ground);
 		color: var(--text);
-		font-family: var(--mono);
-		font-size: var(--fs-12);
+		font-size: var(--fs-13);
 		cursor: pointer;
 	}
 	.pick:focus-visible {
 		outline: 2px solid var(--focus);
 		outline-offset: 2px;
 	}
-	/* The native select's filled triangle, drawn in the text colour. */
+	/* The same filled triangle the Settings selects draw, 8 by 5, in the text colour, and at the same inset. */
 	.caret {
 		width: 0;
 		height: 0;
+		margin-left: auto;
 		border-left: 4px solid transparent;
 		border-right: 4px solid transparent;
 		border-top: 5px solid currentColor;
@@ -224,8 +224,7 @@ import type { LanguageSetting } from '../../shared/languages';
 		border: 1px solid var(--line);
 		background: var(--ground);
 		box-shadow: 0 6px 18px oklch(0.1 0.03 160 / 0.45);
-		font-family: var(--mono);
-		font-size: var(--fs-12);
+		font-size: var(--fs-13);
 	}
 	.list:focus {
 		outline: none;

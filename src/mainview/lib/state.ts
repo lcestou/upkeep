@@ -28,13 +28,6 @@ export function isQuiet(app: Pick<AppState, "status">): boolean {
 	return app.status === "fresh" || app.status === "checking";
 }
 
-/** True when the title is crossed out: a failure, or a hold the person set by skipping a version. A plain hold is not struck. */
-export function isStruck(app: Pick<AppState, "status" | "skipped">): boolean {
-	return (
-		app.status === "failed" || app.status === "rolled_back" || (app.status === "held" && app.skipped !== undefined)
-	);
-}
-
 /** The app's progress through its own stages, 0 to 1, weighting each stage by its measured share. */
 export function progressOf(app: AppState): number {
 	if (app.status === "done") {

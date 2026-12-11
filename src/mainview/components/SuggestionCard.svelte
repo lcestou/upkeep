@@ -76,24 +76,34 @@
 			{/if}
 		</div>
 	{/if}
-	<label class="fact">
+	<label class="fact stacked">
 		<span class="dt">{ADD.installedAt}</span>
 		<input class="mono value input" type="text" bind:value={dest} data-testid="sug-dest" disabled={busy} />
 	</label>
 
 	<div class="versions mono">
-		<span class="installed">{s.installed ?? ADD.notInstalled}</span>
+		<span class="installed" class:version={s.installed !== null}
+			>{s.installed ?? ADD.notInstalled}</span
+		>
 		<svg class="arrow" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M1.5 6h8.25M7 3.25 9.75 6 7 8.75" /></svg>
 		<span class="sr-only">to</span>
 		<span class="latest">{s.latest ?? ""}</span>
 	</div>
 
-	{#if s.why}
+	{#snippet why()}
 		<p class="why" data-testid="sug-why">
 			{#if guess}<svg class="q" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"
 					><path d="M5.75 6a2.25 2.25 0 1 1 3.4 1.95c-.7.4-1.15.9-1.15 1.7v.35M8 12.25v.01" /></svg
 				>{/if}{say(s.why)}
 		</p>
+	{/snippet}
+	<!-- The Install to field already says where it goes; the engine's full account (paths, PATH order) waits behind
+	     Why?. A guess opens it: the name search is the thing to check. -->
+	{#if s.why}
+		<details class="more" open={guess}>
+			<summary data-testid="sug-why-toggle">{ADD.whyMore}</summary>
+			{@render why()}
+		</details>
 	{/if}
 
 	{#each s.also ?? [] as line, i (i)}
@@ -175,30 +185,34 @@
 		gap: var(--s1);
 	}
 	.stacked select,
-	.stacked .value {
+	.stacked span.value {
 		font-size: 0.65625rem;
 		font-stretch: 75%;
 		letter-spacing: -0.02em;
 		width: 100%;
 	}
 	.stacked select {
-		padding: 0 4px;
+		padding-left: 4px;
 	}
 	.value {
 		min-width: 0;
 		color: var(--text-2);
 		overflow-wrap: anywhere;
 	}
+	/* The select keeps the right padding its drawn caret (app.css) sits in. */
 	.input,
 	select {
 		height: 28px;
-		padding: 0 var(--s2);
+		padding-left: var(--s2);
 		border: 1px solid var(--line);
 		border-radius: var(--radius-sm);
-		background: var(--surface);
+		background-color: var(--surface);
 		color: var(--text);
 		font-size: var(--fs-12);
 		min-width: 0;
+	}
+	.input {
+		padding-right: var(--s2);
 	}
 	.versions {
 		display: grid;
@@ -214,7 +228,8 @@
 		font-family: var(--sans);
 		font-size: var(--fs-12);
 	}
-	.versions .installed:not(:empty) {
+	/* A version number takes the row's monospace; the words Not installed stay in the UI font. */
+	.versions .installed.version {
 		font-family: inherit;
 	}
 	.arrow {
@@ -234,6 +249,18 @@
 	.runs code {
 		font-family: var(--mono);
 		color: var(--text);
+	}
+	.more summary {
+		width: fit-content;
+		font-size: var(--fs-12);
+		color: var(--text-2);
+		cursor: pointer;
+	}
+	.more summary:hover {
+		color: var(--text);
+	}
+	.more .why {
+		margin-top: var(--s1);
 	}
 	.why {
 		margin: 0;

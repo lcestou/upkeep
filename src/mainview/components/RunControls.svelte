@@ -4,6 +4,7 @@
 	import { ms } from "../lib/motion";
 	import type { Attachment } from "svelte/attachments";
 	import { fly } from "svelte/transition";
+	import RestartAll from "./RestartAll.svelte";
 
 	let { model }: { model: Model } = $props();
 
@@ -25,10 +26,14 @@
 						: null,
 	);
 
+	// The footer's Retry stays in every state, pane open or not, so it never jumps; a failed app's pane keeps its own Retry
+	// beside See the log. The footer retries them all and counts them, naming none.
+	const footerRetry = $derived(model.failedKeys.length > 0);
+
 	let root = $state<HTMLElement | null>(null);
 	let first = true;
 
-	/** When the buttons swap (Install for Stop, Stop for Done), focus follows instead of falling to the page. Skips the first mount, and only acts when focus was lost or left the group. */
+	/** When the buttons swap (Install for Stop, Stop for Done), focus follows to the set's primary instead of falling to the page. Skips the first mount, and only acts when focus was lost or left the group. */
 	const handoff: Attachment<HTMLElement> = (node) => {
 		if (first) {
 			first = false;
@@ -43,7 +48,9 @@
 			return;
 		}
 
-		const target = [...node.querySelectorAll<HTMLButtonElement>("button")].find((b) => !b.disabled);
+		// The set's primary (Install, Done) when it has one, so Enter does the expected thing; else its first live button.
+		const live = [...node.querySelectorAll<HTMLButtonElement>("button")].filter((b) => !b.disabled);
+		const target = live.find((b) => b.classList.contains("primary")) ?? live[0];
 
 		if (target) {
 			target.focus();
@@ -79,7 +86,7 @@
 					>
 				{/if}
 			{:else if phase === "summary"}
-				{#if model.failedKeys.length > 0}
+				{#if footerRetry}
 					<button type="button" class="btn" data-testid="retry" disabled={model.starting} onclick={() => model.retry()}
 						>{retryLabel(model.failedKeys.length)}</button
 					>
@@ -94,6 +101,8 @@
 						onclick={() => model.install()}>{installLabel(model.tickedApps.length)}</button
 					>
 				{/if}
+				<!-- Updated apps still running their old copy: restarting them is what finishes the run, short of Done. -->
+				<RestartAll apps={model.restarts} {model} footer />
 				<button type="button" class="btn" class:primary={model.notStarted === 0} data-testid="done" onclick={() => model.dismiss()}
 					>{TEXT.done}</button
 				>
@@ -130,5 +139,11 @@
 		display: flex;
 		align-items: center;
 		gap: var(--s2);
+	}
+	/* A phone's row of buttons wraps, so a question that opens among them takes a line of its own. */
+	@media (max-width: 759px) {
+		.set {
+			flex-wrap: wrap;
+		}
 	}
 </style>

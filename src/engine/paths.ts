@@ -40,6 +40,13 @@ export function paths(env: Env): Paths {
 	};
 }
 
+/**
+ * A path under home written with ~, as apps.toml keeps it and as a person reads it. A path elsewhere, or one that
+ * only starts with home's name ("/home/you2"), is returned as given.
+ */
+export const tilde = (p: string, home: string) =>
+	p === home || p.startsWith(`${home}/`) ? `~${p.slice(home.length)}` : p;
+
 /** "~/x" and "~" resolve against home. Anything else is returned as given. */
 export function expandHome(path: string, home: string): string {
 	if (path === "~") {

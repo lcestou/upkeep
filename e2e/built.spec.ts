@@ -53,7 +53,7 @@ test("the commits list is a labelled tab stop, scrolls past twelve lines, and cu
 	expect(side).toBeLessThanOrEqual(0);
 });
 
-test("a built row's stem has five stages summing to 100, and shows Build while it builds", async ({ page }) => {
+test("a built row's stem has five equal stages, each dot named, and shows Build while it builds", async ({ page }) => {
 	await load(page, "fixture=built&speed=0.4");
 	await page.getByTestId("select-none").click();
 	await page.getByTestId("tick-llama").check();
@@ -61,9 +61,10 @@ test("a built row's stem has five stages summing to 100, and shows Build while i
 	const stem = page.getByTestId("stem-llama");
 	const spans = stem.locator(".span");
 	await expect(spans).toHaveCount(5);
-	const weights = await spans.evaluateAll((els) => els.map((e) => Number(getComputedStyle(e).flexGrow)));
-	expect(weights.reduce((a, b) => a + b, 0)).toBe(100);
+	const widths = await spans.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)));
+	expect(new Set(widths).size).toBe(1);
 	await expect(spans.nth(2)).toHaveAttribute("title", "Build");
+	await expect(spans.nth(2).locator(".node")).toHaveAttribute("aria-label", "Build");
 	await expect(page.getByTestId("row-llama")).toContainText("Building", { timeout: 10_000 });
 	await expect(stem.locator('.span.active[title="Build"]')).toHaveCount(1);
 	await expect(sentence(page)).toHaveText("1 updated", { timeout: 20_000 });
@@ -99,9 +100,15 @@ test("a put-back that failed stops the run there, and Install waits until that a
 	await page.getByTestId("tick-neovim").check();
 	await page.getByTestId("install").click();
 	await expect(sentence(page)).toHaveText("0 updated, 1 failed", { timeout: 20_000 });
+
+	// The row cuts the long path to its last part; its title keeps the whole sentence.
+	const why =
+		"Refused /home/you/src/neovim/runtime/link/doc: a link inside it leads outside what this table may change. Nothing was changed.";
+
 	await expect(page.getByTestId("sentence-neovim")).toHaveText(
-		"Refused /home/you/src/neovim/runtime/link/doc: a link inside it leads outside what this table may change. Nothing was changed.",
+		"Refused …/doc: a link inside it leads outside what this table may change. Nothing was changed.",
 	);
+	await expect(page.getByTestId("sentence-neovim")).toHaveAttribute("title", why);
 	await page.getByTestId("done").click();
 	// The summary's controls, with their own Install for a not-started row, fade out while the list's fade in.
 	await expect(page.getByTestId("done")).toHaveCount(0);

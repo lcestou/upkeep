@@ -36,7 +36,7 @@ export async function recordStatuses(page: Page) {
 		const seen = new Set<string>();
 
 		const grab = () => {
-			for (const el of document.querySelectorAll('[data-testid^="status-"], [data-testid^="stem-"] .caption')) {
+			for (const el of document.querySelectorAll('[data-testid^="status-"], [data-testid^="stem-"] .said')) {
 				seen.add(el.textContent?.trim() ?? "");
 			}
 		};

@@ -20,7 +20,7 @@ const until = async (ok: () => boolean, ms = 8000) => {
 	}
 };
 
-async function started(variant: "default" | "empty" | "checking" | "problems" | "many" = "default") {
+async function started(variant: "default" | "empty" | "calm" | "checking" | "problems" | "many" = "default") {
 	const model = new Model(createFixture({ variant, speed: 40 }));
 	await model.start();
 
@@ -199,8 +199,8 @@ describe("a scripted run", () => {
 		await m.dismiss();
 		await until(() => m.run.phase === "idle");
 		expect(m.groups.find((g) => g.id === "ready")).toBeUndefined();
-		// LRCGET is the one problem left in the default list.
-		expect(m.sentence).toBe("1 needs a look");
+		// LRCGET, and BUN and FZF with a sign since their update: the header counts the whole Needs a look group.
+		expect(m.sentence).toBe("3 need a look");
 	});
 
 	test("Stop after this one returns the rest to ready and ticks them again", async () => {
@@ -271,16 +271,23 @@ describe("a re-check", () => {
 });
 
 describe("variants", () => {
-	test("empty is fresh", async () => {
-		expect((await started("empty")).sentence).toBe("Everything is fresh");
+	test("empty has nothing to install; its two apps with a sign since their update need a look", async () => {
+		const m = await started("empty");
+		expect(m.sentence).toBe("2 need a look");
+		expect(m.groups.find((g) => g.id === "problem")?.apps.length).toBe(2);
+		// The crash and health signs keep the list up: "All apps are up to date" would hide them.
+		expect(m.allFresh).toBe(false);
+		expect((await started("calm")).allFresh).toBe(true);
 	});
 	test("checking holds twelve apps", async () => {
 		const m = await started("checking");
 		expect(m.sentence).toBe("Checking 20 of 32");
 		expect(m.apps.filter((a) => a.status === "checking").length).toBe(12);
 	});
-	test("problems", async () => {
-		expect((await started("problems")).sentence).toBe("3 need a look");
+	test("problems: the header and the Needs a look group give one count", async () => {
+		const m = await started("problems");
+		expect(m.sentence).toBe("5 need a look");
+		expect(m.groups.find((g) => g.id === "problem")?.apps.length).toBe(5);
 	});
 	test("many renders 60 apps", async () => {
 		expect((await started("many")).apps.length).toBe(60);

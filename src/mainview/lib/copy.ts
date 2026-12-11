@@ -16,6 +16,9 @@ import type {
 import { formatBytes, isToday, plural, shortDate, shortTime } from "./format";
 import { language } from "./language.svelte";
 
+/** The mark in a list cell that does not apply to the row; its title says why. A mark, not words, so it is not translated. */
+export const NOT_APPLICABLE = "—";
+
 export const KIND_LABEL = {
 	get appimage() {
 		// @wc-ignore
@@ -37,7 +40,7 @@ export const KIND_LABEL = {
 		return "Source build";
 	},
 	get command() {
-		return "Updates itself";
+		return "Own updater";
 	},
 	get "claude-plugins"() {
 		return "Plugins";
@@ -204,9 +207,29 @@ export const TEXT = {
 	get none() {
 		return "None";
 	},
-	get noneYet() {
-		// @wc-include
-		return "none yet";
+	/** The pane's restore points when the app can have one and none is kept yet. */
+	get noRestoreYet() {
+		return "No restore point yet.";
+	},
+	/** Why a row's restore point cell is empty, when its kind has no reason of its own (NO_RESTORE). */
+	get noCopyKept() {
+		return "Upkeep keeps no copy of this app to go back to.";
+	},
+	/** Why a row's size cell is empty: the app is fresh, so there is nothing to download. */
+	get nothingToDownload() {
+		return "Nothing to download";
+	},
+	/** Why a row's size cell is empty while an update waits: the source does not say how big it is. */
+	get sizeUnknown() {
+		return "Download size not known";
+	},
+	/** The Status of a row held by a plain hold (no pause, skip or wait): the owner chose it, nothing else holds it. */
+	get heldByYou() {
+		return "Held by you";
+	},
+	/** The Status of a row Upkeep held because its release's file or repository changed; the reason line says which. */
+	get heldByUpkeep() {
+		return "Held by Upkeep";
 	},
 	get versionless() {
 		// @wc-include
@@ -310,7 +333,40 @@ export const TEXT = {
 		return "Show in the app menu";
 	},
 	get runItYourself() {
-		return "Run it yourself:";
+		return "Run it yourself";
+	},
+	/** Under the by-hand command: when Upkeep will notice the person ran it. */
+	get seenAtNextCheck() {
+		return "Upkeep sees the new version at its next check.";
+	},
+	/** Checks only the app whose pane is open, for a by-hand update just run. */
+	get checkThisApp() {
+		return "Check this app";
+	},
+	/** The heading over the pane's three ways to put an update off. */
+	get notNow() {
+		return "Not now";
+	},
+	get skipHint() {
+		return "This version only. A newer one is still offered.";
+	},
+	get holdHint() {
+		return "No updates until you release the hold.";
+	},
+	get pauseHint() {
+		return "No updates for the days you pick, then they come again.";
+	},
+	get unskipHint() {
+		return "Offers the skipped version again.";
+	},
+	get releaseHint() {
+		return "Updates are offered again as usual.";
+	},
+	get resumeHint() {
+		return "Updates are offered again now.";
+	},
+	get runCommand() {
+		return "Run";
 	},
 	get copy() {
 		return "Copy";
@@ -320,6 +376,25 @@ export const TEXT = {
 	},
 	get copyLog() {
 		return "Copy log";
+	},
+	get seeLog() {
+		return "See the log";
+	},
+	/** The plain next step under a failure's reason; it fits every failure because the reason is the engine's. */
+	get failNext() {
+		return "Retry once. If it fails again, copy the log and report a bug.";
+	},
+	/** The words in failNext that open the bug report page; a catalog that words them otherwise gets them after it. */
+	get failReport() {
+		return "report a bug";
+	},
+	/** A row's restart reminder: the row already names the app, the header and the pane say whose restart. */
+	get restartToFinish() {
+		return "Restart to finish";
+	},
+	/** The same reminder for an app Upkeep cannot restart: its table names no way, so the person does it. */
+	get reopenToFinish() {
+		return "Close and reopen to finish";
 	},
 	get log() {
 		return "Show log";
@@ -361,10 +436,10 @@ export const TEXT = {
 		return "Open log file";
 	},
 	get logPause() {
-		return "Pause";
+		return "Pause scrolling";
 	},
 	get logFollow() {
-		return "Follow new lines";
+		return "Resume scrolling";
 	},
 	get noLog() {
 		return "No log lines yet.";
@@ -378,8 +453,8 @@ export const TEXT = {
 	get failed() {
 		return "Failed";
 	},
-	get rolledBack() {
-		return "Rolled back";
+	get putBack() {
+		return "Put back";
 	},
 	get stoppedByYou() {
 		return "Stopped by you";
@@ -402,11 +477,19 @@ export const TEXT = {
 	get upkeepCommandHint() {
 		return "Puts upkeep in ~/.local/bin for the terminal and scripts. A file already there that Upkeep did not write is left alone.";
 	},
+	/** The one plain line under the upkeep command; upkeepCommandHint is its More. */
+	get upkeepCommandShort() {
+		return "Lets you run upkeep in a terminal.";
+	},
 	get waitUnmetered() {
-		return "Wait for an unmetered connection and mains power for automatic app updates";
+		return "Hold automatic app updates on mobile data or battery";
 	},
 	get waitUnmeteredHint() {
-		return "Automatic app updates hold off on a metered connection or on battery. Checks still run, and Install always works. Upkeep's own update is not held.";
+		return "A metered connection is one the system marks as costly, such as a phone's hotspot. Upkeep's own update is not held.";
+	},
+	/** The one plain line under the hold switch; waitUnmeteredHint is its More. */
+	get waitUnmeteredShort() {
+		return "Only automatic updates wait. Checks still run, and Install always works.";
 	},
 	get keepBackups() {
 		return "Restore points to keep";
@@ -417,11 +500,23 @@ export const TEXT = {
 	get watchUpdatesHint() {
 		return "Each check reads crash reports, service state and an app's health address, and flags an app that started failing after its update. It never changes an app.";
 	},
+	/** The one plain line under Watch; watchUpdatesHint is its More. */
+	get watchUpdatesShort() {
+		return "Flags an app that starts failing after an update.";
+	},
 	get waitDays() {
 		return "Wait before offering a new release";
 	},
 	get waitDaysHint() {
-		return "A new release of an app often gets a quick fix in its first days. Counted from when it came out. Upkeep's own updates do not wait.";
+		return "Counted from when a release came out. Upkeep's own updates do not wait.";
+	},
+	/** The one plain line under Wait; waitDaysHint is its More. */
+	get waitDaysShort() {
+		return "New releases often get a quick fix in their first days.";
+	},
+	/** The small disclosure under a setting's line that shows its full account. */
+	get more() {
+		return "More";
 	},
 	/** Under the wait row, shown while there is a wait. */
 	get waitExceptSecurity() {
@@ -430,6 +525,10 @@ export const TEXT = {
 	get waitExceptSecurityHint() {
 		return "An update whose fix a security advisory lists, on GitHub or OSV.dev, is offered at once. One only its release notes mention still waits. It installs by itself only for an app set to Auto.";
 	},
+	/** The one plain line under the security exception; waitExceptSecurityHint is its More. */
+	get waitExceptSecurityShort() {
+		return "Security fixes are offered at once.";
+	},
 	get installNowAnyway() {
 		return "Install now anyway";
 	},
@@ -437,7 +536,15 @@ export const TEXT = {
 		return "GitHub token";
 	},
 	get githubTokenHint() {
-		return "Raises GitHub's limit from 60 to 5,000 requests an hour and reaches private repos. Used before gh's own sign-in. Kept on this computer, readable by you alone.";
+		return "GitHub allows 5,000 requests an hour with a token instead of 60. Used before gh's own sign-in. Kept on this computer, readable by you alone.";
+	},
+	/** The one plain line under GitHub token; githubTokenHint is its More. */
+	get githubTokenShort() {
+		return "Optional. Lets Upkeep check more often and read private repos.";
+	},
+	/** An example of a token's start in the empty GitHub token field. */
+	get githubTokenPlaceholder() {
+		return "ghp_...";
 	},
 	get saveToken() {
 		return "Save token";
@@ -462,6 +569,14 @@ export const TEXT = {
 	},
 	get webhookHint() {
 		return "Upkeep posts a short JSON message there, such as to an ntfy topic or a home server. The address may hold a token: it is kept on this computer, readable by you alone, and never exported.";
+	},
+	/** The one plain line under the notice address; webhookHint is its More. */
+	get webhookShort() {
+		return "Sends a short message to a web address, such as a phone notice app.";
+	},
+	/** An example address in the empty notice field. */
+	get webhookPlaceholder() {
+		return "https://ntfy.sh/your-topic";
 	},
 	get saveWebhook() {
 		return "Save address";
@@ -618,8 +733,8 @@ export const installVersionLabel = (v: string) => `Install ${v}`;
 /** The pane's line for a held app: the version it stays at. */
 export const heldAt = (v: string) => `Held at ${v}.`;
 
-/** The release line in the pane; relative is already a phrase such as "3 days ago". */
-export const releasedLabel = (relative: string) => `Released ${relative}`;
+/** The release line in the pane: the date in the language shown, then the relative phrase ("3 days ago"), since "last month" alone is vague. */
+export const releasedLabel = (date: string, relative: string) => `Released ${date}, ${relative}`;
 
 /** Under the notes of skipped releases: how many were left out because the notes shown are already long. */
 export const olderNotes = (n: number) => plural(n, ["# older release not shown.", "# older releases not shown."]);
@@ -629,6 +744,9 @@ export const settlesLine = (version: string, iso: string) =>
 	isToday(iso)
 		? `${version} is offered at ${shortTime(iso)} today, after the wait set in Settings.`
 		: `${version} is offered from ${shortDate(iso)}, after the wait set in Settings.`;
+
+/** A watched row's Status when a restore point exists: the way out, by the point's version (a commit reads as is). */
+export const canRestoreTo = (version: string) => `Can restore ${version}`;
 
 /** The pane's sentence on a paused app: the day its pause ends. */
 export const pausedLine = (iso: string) => `Paused until ${shortDate(iso)}, then offered again by itself.`;
@@ -653,6 +771,14 @@ export const stoppingNowLabel = (name: string) => `Stopping ${name}…`;
 
 /** The Retry button when n apps failed; always reads "failed", even for a rolled-back app. */
 export const retryLabel = (n: number) => plural(n, ["Retry # failed", "Retry # failed"]);
+
+/** An updated app's restart reminder with its name: Restart when its table says how, else the person closes and reopens it. */
+export const finishLine = (app: { name: string; canRestart?: boolean }) =>
+	app.canRestart ? `Restart ${app.name} to finish` : `Close and reopen ${app.name} to finish`;
+
+/** The run footer's Restart for the updated apps whose running copy is old: names one app, counts several. */
+export const restartRunLabel = (names: Array<string>) =>
+	names.length === 1 ? `Restart ${names[0]}` : plural(names.length, ["Restart # apps", "Restart # apps"]);
 
 /** The rate-limit line in Settings. Counts requests, not apps. */
 export const rateText = (remaining: number, limit: number) =>
@@ -709,7 +835,7 @@ export const CHECKED = {
 		return "Download checked: matches the release's checksum file.";
 	},
 	get size() {
-		return "Download checked: size only.";
+		return "Download not verified: no checksum published. Its size matches.";
 	},
 	get none() {
 		return "Download not checked: the release lists no size or checksum.";
@@ -725,7 +851,7 @@ export const CHECKED_SHORT = {
 		return "Matches the checksum file";
 	},
 	get size() {
-		return "Size checked only";
+		return "Download not verified: no checksum published";
 	},
 	get none() {
 		return "Download not checked";
@@ -741,10 +867,10 @@ export const NO_RESTORE = {
 	deb: undefined,
 	rpm: undefined,
 	get source() {
-		return "Built in a fresh clone, so there is no restore point.";
+		return "Upkeep builds this app fresh each time, so it keeps no copy to go back to.";
 	},
 	get command() {
-		return "It updates itself, and its table has no restore command.";
+		return "Upkeep cannot keep a copy of an app that updates itself.";
 	},
 	get "claude-plugins"() {
 		return "Claude Code keeps no older plugin to go back to.";
@@ -774,7 +900,15 @@ const sinceCommit = (from: string) => `since ${from}`;
 export const moreCommits = (n: number, shown: number) => `All ${n} on GitHub (${n - shown} not shown)`;
 
 /** The restart sentence over the list; names are joined with commas and never trimmed. */
-export const restartLine = (names: Array<string>) => `Restart ${names.join(", ")} to finish.`;
+/**
+ * The header's line for apps still running their old copy. "Restart" only when Upkeep can restart every one of them;
+ * otherwise "Close and reopen", which is true for any app, as the footer's Restart covers the ones it can.
+ */
+export const restartLine = (apps: Array<{ name: string; canRestart?: boolean }>) => {
+	const names = apps.map((a) => a.name).join(", ");
+
+	return apps.every((a) => a.canRestart) ? `Restart ${names} to finish.` : `Close and reopen ${names} to finish.`;
+};
 
 /** How many apps are updated by hand; the number is not pluralised. */
 export const byHandLine = (n: number) => plural(n, ["# more by hand", "# more by hand"]);
@@ -797,6 +931,22 @@ export const allFreshLine = (n: number) => plural(n, ["All # apps are up to date
 /** The list with no apps yet, as a new person first sees it. */
 export const emptyLine = () => "Upkeep can find the apps already on this computer, or add one by name, repo or link.";
 
+/** The first run's short list of what Upkeep keeps current, under its heading; and the hint while Add app is open. */
+export const FIRST_RUN = {
+	get keepsTitle() {
+		return "Upkeep keeps these current:";
+	},
+	get keepsReleases() {
+		return "Apps you got from GitHub, GitLab or Codeberg";
+	},
+	get keepsFiles() {
+		return "AppImages, .deb and .rpm files, and programs built from source";
+	},
+	get keepsSystem() {
+		return "Your system's own updates, when you turn them on";
+	},
+};
+
 /** The empty-filter message; the text is quoted exactly as typed after trimming by the caller. */
 export const noMatch = (text: string) => `No app matches "${text}".`;
 
@@ -815,7 +965,7 @@ export function statusText(app: AppState): string {
 		case "ready":
 			return "Ready";
 		case "fresh":
-			return app.restartToApply ? `Restart ${app.name} to finish` : "Fresh";
+			return app.restartToApply ? finishLine(app) : "Fresh";
 		case "manual":
 			return "By hand";
 		case "held":
@@ -835,11 +985,11 @@ export function statusText(app: AppState): string {
 		case "problem":
 			return "Needs a look";
 		case "queued":
-			return app.downloaded ? "Downloaded, waits its turn" : "Queued";
+			return app.downloaded ? "Waiting, downloaded" : "Waiting";
 		case "working":
 			return workingText(app.stage, app.stagePct, app.size);
 		case "done":
-			return app.restartToApply ? `Restart ${app.name} to finish` : `Updated to ${app.installed ?? app.latest ?? ""}`;
+			return app.restartToApply ? finishLine(app) : `Updated to ${app.installed ?? app.latest ?? ""}`;
 		case "failed":
 			return "Failed";
 		case "rolled_back":
@@ -899,7 +1049,7 @@ export function failedPart(results: ReadonlyArray<{ result: RunResult["result"] 
  */
 export const aboutManifest = (failure: string | null | undefined) => Boolean(failure?.includes("apps.toml"));
 
-/** "3 updated, 1 failed": the summary sentence, also the heading count of a run in History. */
+/** "3 updated, 1 failed": the run summary sentence in the header, where an app put back counts as failed. */
 export function resultCounts(results: ReadonlyArray<{ result: RunResult["result"] }>): string {
 	const ok = results.filter((r) => r.result === "updated").length;
 	const failed = results.filter((r) => r.result === "failed" || r.result === "rolled_back").length;
@@ -908,9 +1058,29 @@ export function resultCounts(results: ReadonlyArray<{ result: RunResult["result"
 	return failed === 0 ? updated : `${updated}, ${failedCount(failed)}`;
 }
 
+/** "3 updated, 1 put back, 1 failed": a History run's counts. An app put back safely on its old version is counted
+ * apart from a failure, as its History row says Put back; the live run header still counts both as failed. */
+export function historyCounts(results: ReadonlyArray<{ result: RunResult["result"] }>): string {
+	const count = (r: RunResult["result"]) => results.filter((x) => x.result === r).length;
+	const parts = [plural(count("updated"), ["# updated", "# updated"])];
+
+	if (count("rolled_back") > 0) {
+		parts.push(plural(count("rolled_back"), ["# put back", "# put back"]));
+	}
+
+	if (count("failed") > 0) {
+		parts.push(failedCount(count("failed")));
+	}
+
+	return parts.join(", ");
+}
+
+/** "Step 3 of 5": where the working stage sits on a row's step track; index counts from 1. */
+export const stepOf = (index: number, total: number) => `Step ${index} of ${total}`;
+
 /** A History run's sentence; a retry says so first. */
 export const runSentence = (rows: ReadonlyArray<{ result: RunResult["result"]; retry?: boolean }>) =>
-	`${rows.some((r) => r.retry) ? "Retry: " : ""}${resultCounts(rows)}`;
+	`${rows.some((r) => r.retry) ? "Retry: " : ""}${historyCounts(rows)}`;
 
 /** The line shown when saving apps.toml fails. The reason comes from the engine, so it has no final stop. */
 export const tomlWriteFailed = (reason: string) => `Could not write apps.toml: ${reason}. Nothing was changed.`;
@@ -924,6 +1094,9 @@ export type SentenceInput = {
 	/** How many apps the list holds; zero says so instead of calling an empty list fresh. */
 	total?: number;
 };
+
+/** The phone footer's one run line: the working app and its place in the queue; index counts from 1, as the engine sends it. */
+export const runPosition = (name: string, index: number, total: number) => `${name}, ${index} of ${total}`;
 
 /** The one-line state of the whole list in the header. A run phase wins over ready and problem counts; an empty list says so, and a list with nothing to do says everything is fresh. */
 export function stateSentence({ run, ready, problems, currentName, notStarted = 0, total }: SentenceInput): string {
@@ -1002,7 +1175,11 @@ export const ADD = {
 		return "Asset";
 	},
 	get installedAt() {
-		return "Installed at";
+		return "Install to";
+	},
+	/** The disclosure over the engine's full account of how a found app was matched. */
+	get whyMore() {
+		return "Why?";
 	},
 	get notInstalled() {
 		return "Not installed";
@@ -1202,7 +1379,11 @@ export const BROWSER = {
 		return "Open Upkeep in a browser";
 	},
 	get hint() {
-		return "Lets a web browser on this PC or on another device show this window and do its update work, installs, restarts and administrator steps included. A browser needs the sign-in link below.";
+		return "A browser signed in this way shows this window and does its update work, installs, restarts and administrator steps included.";
+	},
+	/** The one plain line under Browser access; hint is its More. */
+	get short() {
+		return "Use Upkeep from a web browser on this PC or another device. Turn on to get a sign-in link.";
 	},
 	get listen() {
 		return "Reachable from";
@@ -1230,6 +1411,10 @@ export const BROWSER = {
 	},
 	get addressHelp() {
 		return "The address a reverse proxy, or a name on your network, serves Upkeep at. Upkeep then accepts sign-ins from it. The proxy has to pass WebSockets through, and a proxy on another machine needs Devices on my network.";
+	},
+	/** The one plain line under the proxy address; addressHelp is its More. */
+	get addressShort() {
+		return "Only needed when a proxy serves Upkeep at its own address.";
 	},
 	get addressProblem() {
 		return "Give a whole address with no path, like https://upkeep.example.com.";
@@ -1304,17 +1489,43 @@ export const SIGNIN = {
 	get lostTitle() {
 		return "Upkeep is not answering";
 	},
+	get wrongLinkTitle() {
+		return "This link no longer works";
+	},
+	get waitTitle() {
+		return "Sign-ins are paused";
+	},
+	get signedOutTitle() {
+		return "This browser was signed out";
+	},
+	get unknownAddressTitle() {
+		return "This address is not set up";
+	},
+	/** The lost page's one action: ask Upkeep now instead of waiting for the next try. */
+	get tryNow() {
+		return "Try now";
+	},
+	/** The field on a page a new link fixes: a phone pastes the link instead of retyping the address. */
+	get pasteLabel() {
+		return "Paste the new link";
+	},
+	get open() {
+		return "Open";
+	},
+	get pasteRefused() {
+		return "This is not a sign-in link for this Upkeep. Copy the link from Upkeep's Settings, under Browser access.";
+	},
 	get noLink() {
 		return "Open the sign-in link from Upkeep's Settings, under Browser access, on the PC where Upkeep runs. The link signs this browser in.";
 	},
 	get wrongLink() {
-		return "This link is not the current one. Someone pressed New link, or browser access was turned off and on again. Copy the link Settings shows now.";
+		return "Open Upkeep on the PC, go to Settings, Browser access, and copy the new link.";
 	},
 	get wait() {
 		return "Too many wrong links in a row. Upkeep takes no sign-ins for 10 minutes. Browsers already signed in keep working.";
 	},
 	get signedOut() {
-		return "This browser was signed out: a new sign-in link was made, or browser access was turned off. Open the current link from Upkeep's Settings.";
+		return "A new sign-in link was made, or browser access was turned off. Open Upkeep on the PC, go to Settings, Browser access, and copy the new link.";
 	},
 	get unknownAddress() {
 		return "Upkeep does not accept sign-ins at this address. Use the link from Settings, or add this address in Settings, Browser access, Address through a proxy.";
@@ -1385,6 +1596,10 @@ export const SYS = {
 	get settingHelp() {
 		return "Lists your system's own pending updates: Flatpak apps and runtimes, Snaps, Cinnamon's applets, desklets, extensions and themes, and the packages your package manager would install (Update Manager on Linux Mint, else apt, dnf, pacman or zypper). Not counted in the tray number.";
 	},
+	/** The one plain line under Show system updates; settingHelp is its More. */
+	get settingShort() {
+		return "Shows the system's own updates, such as Flatpak apps and packages, in their own group.";
+	},
 	get group() {
 		return "System";
 	},
@@ -1423,6 +1638,10 @@ export const SYS = {
 	get snapshotHintSnapper() {
 		return "Uses Snapper: a pair of snapshots before and after system updates install. Snapper's own cleanup removes old ones.";
 	},
+	/** The one plain line under the snapshot switch; the tool's hint is its More. */
+	get snapshotShort() {
+		return "Takes a restore point of the system first.";
+	},
 	/** The line while the snapshot before a System install is being taken; it can take minutes. */
 	get snapshotTaking() {
 		return "Taking a snapshot";
@@ -1450,6 +1669,10 @@ export const SYS = {
 	},
 	get installSettingHelp() {
 		return "Tick rows in the System group and install them from there. Kernels and the NVIDIA driver stay with the system's own updater, because both need a restart. Packages and Snaps install through sudo, which must not ask for a password.";
+	},
+	/** The one plain line under Install system updates; installSettingHelp is its More. */
+	get installSettingShort() {
+		return "Install them here instead of in the system's own updater.";
 	},
 	get confirmIntro() {
 		return "Upkeep runs these commands, in this order:";
@@ -1682,7 +1905,10 @@ export const CHECK_EVERY = [
 			return "Only when I ask";
 		},
 	},
-] as const satisfies ReadonlyArray<{ v: Settings["checkEvery"]; label: string }>;
+] as const satisfies ReadonlyArray<{
+	v: Settings["checkEvery"];
+	label: string;
+}>;
 
 /** The waits Settings offers before a new release is offered, in days. */
 export const WAIT_DAYS = [
@@ -1798,7 +2024,7 @@ export const CLEAN = {
 	},
 	group: {
 		get safe() {
-			return "Safe to clear";
+			return "Caches and leftovers";
 		},
 		get choice() {
 			return "Your call";
@@ -2047,7 +2273,11 @@ export const READER = {
 	},
 	/** Says what is sent and when, and that asking can load a model. */
 	get hint() {
-		return "Asks a model server you name which lines in an update's notes may break something. Only when you open an app. A server that loads models on demand will load one when asked.";
+		return "It asks only when you open an app. A server that loads models on demand will load one when asked.";
+	},
+	/** The one plain line under the notes reader switch; hint is its More. */
+	get short() {
+		return "Asks an AI model you run which lines in an update's notes may break something.";
 	},
 	get address() {
 		return "Server address";
@@ -2153,7 +2383,7 @@ export const readerReadOf = (read: number, of: number) => `Read the newest ${rea
 /** History's Go back to before a run: the heading's button, the plan under it and why an app cannot go back. */
 export const GO_BACK = {
 	get open() {
-		return "Go back to before this run…";
+		return "Go back to before this run";
 	},
 	get loading() {
 		return "Working out what to put back…";

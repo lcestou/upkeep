@@ -33,32 +33,32 @@ const shown = (id: CleanupId, bytes: number | null, info?: CleanupItem["info"]):
 export function fixtureCleanupItems(devCaches: boolean): Array<CleanupItem> {
 	const dev = devCaches
 		? [
-				item("uv", "choice", [{ id: "all", label: "/home/you/.cache/uv", bytes: 3958 * MB, ticked: false }], {
+				item("uv", "choice", [{ id: "all", label: "~/.cache/uv", bytes: 3958 * MB, ticked: false }], {
 					undo: "redownload",
 				}),
 			]
 		: [];
 
 	return [
-		item("thumbnails", "safe", [{ id: "all", label: "/home/you/.cache/thumbnails", bytes: 39 * MB, ticked: true }], {
+		item("thumbnails", "safe", [{ id: "all", label: "~/.cache/thumbnails", bytes: 39 * MB, ticked: true }], {
 			undo: "regrows",
 		}),
 		item("leftovers", "safe", [
 			{
 				id: "/home/you/.local/bin/fd.upkeep-new",
-				label: "/home/you/.local/bin/fd.upkeep-new",
+				label: "~/.local/bin/fd.upkeep-new",
 				bytes: 4 * MB,
 				ticked: true,
 			},
 			{
 				id: "/home/you/.local/bin/rg.upkeep-tmp",
-				label: "/home/you/.local/bin/rg.upkeep-tmp",
+				label: "~/.local/bin/rg.upkeep-tmp",
 				bytes: 6 * MB,
 				ticked: false,
 				note: "newer-copy",
 			},
 		]),
-		item("apt-cache", "safe", [{ id: "all", label: "/var/cache/apt/archives", bytes: 574 * MB, ticked: true }], {
+		item("apt-cache", "safe", [{ id: "all", label: "/var/cache/apt/archives", bytes: 574 * MB, ticked: false }], {
 			root: true,
 			undo: "redownload",
 		}),

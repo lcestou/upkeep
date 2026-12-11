@@ -220,6 +220,8 @@ test("the fixed root argv: the review names apt's two commands verbatim, and cle
 	const ctx = ctxOf(run);
 	const m = await measure(ctx);
 	expect(itemOf(m.items, "apt-cache")).toMatchObject({ bytes: 3000, root: true, group: "safe" });
+	// Safe, but it needs administrator: it starts unticked, so the person chooses to give it root.
+	expect(itemOf(m.items, "apt-cache")?.parts.map((p) => p.ticked)).toEqual([false]);
 	expect(itemOf(m.items, "autoremove")).toMatchObject({
 		root: true,
 		typeToConfirm: true,
@@ -298,7 +300,7 @@ test("with no NVIDIA driver found, no GL runtime is offered", async () => {
 	expect(itemOf((await measure(ctxOf(run))).items, "flatpak-gl")).toBeUndefined();
 });
 
-test("leftovers: listed only beside a live file, ticked only when older than it; restore points start unticked", async () => {
+test("leftovers: listed only beside a live file, ticked only when older than it, labelled from ~; restore points start unticked", async () => {
 	const bin = join(t.dir, "home", "bin");
 	put(join(bin, "fd"), 10);
 	put(join(bin, "fd.upkeep-new"), 20);
@@ -314,8 +316,8 @@ test("leftovers: listed only beside a live file, ticked only when older than it;
 	const { run } = box();
 	const m = await measure(ctxOf(run, { leftoverDirs: [bin] }));
 	expect(itemOf(m.items, "leftovers")?.parts).toEqual([
-		{ id: join(bin, "fd.upkeep-new"), label: join(bin, "fd.upkeep-new"), bytes: 20, ticked: true },
-		{ id: join(bin, "rg.upkeep-tmp"), label: join(bin, "rg.upkeep-tmp"), bytes: 30, ticked: false, note: "newer-copy" },
+		{ id: join(bin, "fd.upkeep-new"), label: "~/bin/fd.upkeep-new", bytes: 20, ticked: true },
+		{ id: join(bin, "rg.upkeep-tmp"), label: "~/bin/rg.upkeep-tmp", bytes: 30, ticked: false, note: "newer-copy" },
 	]);
 	expect(itemOf(m.items, "restore-points")?.parts).toEqual([
 		{ id: "fd/10.5.1", label: "fd 10.5.1", bytes: 70, ticked: false },

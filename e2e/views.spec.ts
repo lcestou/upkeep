@@ -5,7 +5,7 @@ test("the three tabs, with arrow keys", async ({ page }) => {
 	await page.getByTestId("tab-history").click();
 	await expect(page.getByTestId("tab-history")).toHaveAttribute("aria-selected", "true");
 	await expect(page.getByTestId("history")).toContainText("Ghostty Terminal");
-	await expect(page.getByTestId("history")).toContainText("Rolled back");
+	await expect(page.getByTestId("history")).toContainText("Put back");
 	await page.keyboard.press("ArrowRight");
 	await expect(page.getByTestId("tab-settings")).toBeFocused();
 	await expect(page.getByTestId("settings")).toBeVisible();
@@ -74,7 +74,8 @@ test("the upkeep command switch starts off, says where the command goes, and kee
 	await load(page);
 	await page.getByTestId("tab-settings").click();
 	await expect(page.getByTestId("setting-command-label")).toHaveText("Add the upkeep command");
-	await expect(page.getByTestId("setting-command-hint")).toHaveText(
+	await expect(page.getByTestId("setting-command-hint")).toHaveText("Lets you run upkeep in a terminal.");
+	await expect(page.getByTestId("setting-command-more-text")).toHaveText(
 		"Puts upkeep in ~/.local/bin for the terminal and scripts. A file already there that Upkeep did not write is left alone.",
 	);
 	const box = page.getByTestId("setting-command");
@@ -89,12 +90,23 @@ test("the wait-for-unmetered switch starts off, says what waits, and keeps its s
 	await load(page);
 	await page.getByTestId("tab-settings").click();
 	await expect(page.getByTestId("setting-wait-label")).toHaveText(
-		"Wait for an unmetered connection and mains power for automatic app updates",
+		"Hold automatic app updates on mobile data or battery",
 	);
 	await expect(page.getByTestId("setting-wait-hint")).toHaveText(
-		"Automatic app updates hold off on a metered connection or on battery. Checks still run, and Install always works. Upkeep's own update is not held.",
+		"Only automatic updates wait. Checks still run, and Install always works.",
+	);
+	await expect(page.getByTestId("setting-wait-more-text")).toHaveText(
+		"A metered connection is one the system marks as costly, such as a phone's hotspot. Upkeep's own update is not held.",
 	);
 	const box = page.getByTestId("setting-wait");
+	await expect(box).not.toBeChecked();
+	// More opens the full account under the line; inside the row's label it must not flip the switch.
+	await expect(page.getByTestId("setting-wait-more-text")).toBeHidden();
+	await page.getByTestId("setting-wait-more-toggle").click();
+	await expect(page.getByTestId("setting-wait-more-text")).toBeVisible();
+	await expect(box).not.toBeChecked();
+	// Reading the opened account (a click or a selection on its text) does not flip the switch either.
+	await page.getByTestId("setting-wait-more-text").click();
 	await expect(box).not.toBeChecked();
 	await box.check();
 	await page.getByTestId("tab-updates").click();
@@ -129,16 +141,19 @@ test("the Log drawer fills during a run and History gains the run", async ({ pag
 	await load(page, "fixture&speed=4");
 	await page.getByTestId("log-toggle").click();
 	await expect(page.getByTestId("log-drawer")).toContainText("No log lines yet.");
+	// Nothing to pause yet, and the empty drawer is only as tall as its sentence.
+	await expect(page.getByTestId("log-follow")).toHaveCount(0);
+	expect((await page.getByTestId("log-drawer").boundingBox())?.height).toBeLessThan(120);
 	await page.getByTestId("install").click();
 	await expect(page.getByTestId("log-drawer")).toContainText("Run started: 4 apps.");
 	await expect(page.getByTestId("log-drawer")).toContainText("Downloading Zen Browser 1.24.1b.");
-	// It follows new lines from the start; Pause holds the place, and following again jumps to the newest line.
+	// It follows new lines from the start; Pause scrolling holds the place, and following again jumps to the newest line.
 	const follow = page.getByTestId("log-follow");
-	await expect(follow).toHaveText("Pause");
+	await expect(follow).toHaveText("Pause scrolling");
 	await follow.click();
-	await expect(follow).toHaveText("Follow new lines");
+	await expect(follow).toHaveText("Resume scrolling");
 	await follow.click();
-	await expect(follow).toHaveText("Pause");
+	await expect(follow).toHaveText("Pause scrolling");
 	await page.keyboard.press("Escape");
 	await expect(page.getByTestId("log-drawer")).toHaveCount(0);
 	await expect(page.getByTestId("log-toggle")).toBeFocused();
@@ -196,7 +211,7 @@ test("a build that floods the Log keeps the window answering, and the Log keeps 
 
 	const pouring = page.evaluate(() => globalThis.upkeepFlood?.(1200));
 	await page.getByTestId("log-follow").click();
-	await expect(page.getByTestId("log-follow")).toHaveText("Follow new lines");
+	await expect(page.getByTestId("log-follow")).toHaveText("Resume scrolling");
 	await pouring;
 
 	const gap = await meter.evaluate((w) => {

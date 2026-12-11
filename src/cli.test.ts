@@ -595,7 +595,7 @@ test("import that would turn the wait for an unmetered connection off says so an
 	expect(await main(["import", file], d, (l) => said.push(l))).toBe(1);
 	expect(said.slice(0, 2)).toEqual([
 		`${file} turns off these settings on this computer:`,
-		"  Wait for an unmetered connection and mains power for automatic app updates",
+		"  Hold automatic app updates on mobile data or battery",
 	]);
 	expect(loadState(t.paths).settings.waitUnmetered).toBe(true);
 });

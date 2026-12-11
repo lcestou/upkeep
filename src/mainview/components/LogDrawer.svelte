@@ -10,6 +10,12 @@
 	let scroller = $state<HTMLElement | null>(null);
 	const names = $derived(new Map(model.apps.map((a) => [a.key, a.name])));
 
+	// The app column is as wide as the longest name in the lines shown, up to 20 characters (the font is monospaced), so
+	// a short name does not leave a wide gap before the message.
+	const whoWidth = $derived(
+		Math.min(20, Math.max(0, ...model.log.map((l) => (l.key ? (names.get(l.key) ?? l.key).length : 0)))),
+	);
+
 	// Following the newest line is on when the drawer opens, even with lines already in it; scrolling up to read an
 	// older line pauses it, and so does the Pause button.
 	let following = $state(true);
@@ -73,6 +79,7 @@
 
 <section
 	class="drawer"
+	class:bare={model.log.length === 0}
 	id="log-drawer"
 	data-testid="log-drawer"
 	aria-label={TEXT.logTitle}
@@ -82,13 +89,15 @@
 	<header>
 		<h2>{TEXT.logTitle}</h2>
 		<div class="actions">
-			<button
-				type="button"
-				class="btn small"
-				id="log-follow"
-				data-testid="log-follow"
-				onclick={toggleFollow}>{following ? TEXT.logPause : TEXT.logFollow}</button
-			>
+			{#if model.log.length > 0}
+				<button
+					type="button"
+					class="btn small"
+					id="log-follow"
+					data-testid="log-follow"
+					onclick={toggleFollow}>{following ? TEXT.logPause : TEXT.logFollow}</button
+				>
+			{/if}
 			{#if !model.inBrowser}
 				<button type="button" class="btn small" data-testid="open-log" onclick={() => model.send("open", { what: "log" })}
 					>{TEXT.openLog}</button
@@ -100,7 +109,7 @@
 		{#if model.log.length === 0}
 			<p class="empty">{TEXT.noLog}</p>
 		{:else}
-			<ol class="lines mono">
+			<ol class="lines mono" style:--who="{whoWidth}ch">
 				{#each model.log as line (line.id)}
 					<li>
 						<time>{clockTime(line.at)}</time>
@@ -126,6 +135,21 @@
 		background: oklch(0.165 0.02 165);
 		box-shadow: var(--shadow-pop);
 		z-index: 4;
+	}
+	/* A fade over the rows just above the drawer's edge, so a row cut in half reads as going under the sheet. */
+	.drawer::before {
+		content: "";
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: 100%;
+		height: 28px;
+		background: linear-gradient(transparent, oklch(0.08 0.02 165 / 0.7));
+		pointer-events: none;
+	}
+	/* With no lines yet the drawer is only as tall as its title and one sentence, not a sheet over the list. */
+	.drawer.bare {
+		height: auto;
 	}
 	header {
 		display: flex;
@@ -164,7 +188,8 @@
 	}
 	li {
 		display: grid;
-		grid-template-columns: 64px 128px minmax(0, 1fr);
+		/* Fixed time and app columns: a line with no time or no app keeps its message in the message column. */
+		grid-template-columns: 8ch var(--who) minmax(0, 1fr);
 		gap: var(--s3);
 	}
 	time {
@@ -179,5 +204,7 @@
 	.text {
 		color: var(--text);
 		overflow-wrap: anywhere;
+		/* An output line carrying several lines keeps its breaks, each indented under the message column. */
+		white-space: pre-wrap;
 	}
 </style>

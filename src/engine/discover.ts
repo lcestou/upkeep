@@ -26,7 +26,7 @@ import type { PackageKind } from "./kinds/package";
 import { installedFiles, unpackProblem } from "./kinds/release";
 import { listTools, toolSpec, toolKey } from "./managers";
 import { keyFrom, parseManifest } from "./manifest";
-import { expandHome } from "./paths";
+import { expandHome, tilde } from "./paths";
 import type { Paths } from "./paths";
 import { probeVersion } from "./probe";
 import { aptRepoHas, copiesOf, readCopies } from "./extras/system";
@@ -428,9 +428,6 @@ export const isElf = (b: Buffer | null) =>
 /** Checks the AppImage type-2 magic at byte 8 as well as the ELF header; a type-1 image does not count. */
 export const isAppImage = (b: Buffer | null) =>
 	isElf(b) && b !== null && b.length >= 11 && b.subarray(8, 11).toString("latin1") === "AI\u0002";
-
-/** A path under home written with ~, as apps.toml keeps it. A path elsewhere is returned as given. */
-const tilde = (p: string, home: string) => (p === home || p.startsWith(`${home}/`) ? `~${p.slice(home.length)}` : p);
 
 /**
  * The sentence for a program the table would replace that is not one: a kind that installs a program (an AppImage, an

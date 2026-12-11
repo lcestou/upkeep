@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import type { AppState, RunResult, RunState } from "../../shared/types";
 import {
+	canRestoreTo,
 	READER,
 	READER_PROBLEM,
 	readerBy,
@@ -61,6 +62,7 @@ import {
 	COLUMN,
 	commitsHeading,
 	failedPart,
+	historyCounts,
 	foundApps,
 	glLine,
 	GROUP_LABEL,
@@ -92,6 +94,7 @@ import {
 	selectionText,
 	skipLabel,
 	STAGE_NAME,
+	stepOf,
 	stateSentence,
 	settlesLine,
 	statusText,
@@ -109,6 +112,8 @@ import {
 	versionText,
 	WIN,
 	workingText,
+	restartRunLabel,
+	runPosition,
 } from "./copy";
 
 const run = (patch: Partial<RunState>): RunState => ({
@@ -181,10 +186,12 @@ test("status text", () => {
 	expect(statusText(app({ status: "working", stage: "backup" }))).toBe("Backing up");
 	expect(statusText(app({ status: "working", stage: "verify" }))).toBe("Verifying");
 	expect(statusText(app({ status: "done", installed: "10.5.2" }))).toBe("Updated to 10.5.2");
-	expect(statusText(app({ status: "done", restartToApply: true }))).toBe("Restart fd to finish");
+	expect(statusText(app({ status: "done", restartToApply: true }))).toBe("Close and reopen fd to finish");
+	expect(statusText(app({ status: "done", restartToApply: true, canRestart: true }))).toBe("Restart fd to finish");
 	expect(statusText(app({ status: "rolled_back", installed: "10.5.1" }))).toBe("Rolled back to 10.5.1");
 	expect(statusText(app({ status: "held", skipped: "10.5.2" }))).toBe("Skipping 10.5.2");
 	expect(statusText(app({ status: "held" }))).toBe("Held");
+	expect(canRestoreTo("1.4.3")).toBe("Can restore 1.4.3");
 	// The day reads in the window's locale: "Nov 27" or "27 Nov".
 	expect(statusText(app({ status: "held", settles: "2026-11-27T12:00:00.000Z" }))).toMatch(
 		/^Offered from (Nov 27|27 Nov)$/,
@@ -238,7 +245,7 @@ test("short labels carry the value they are given", () => {
 	expect(restoreLabel("1.2.3")).toBe("Restore 1.2.3");
 	expect(skipLabel("1.2.3")).toBe("Skip 1.2.3");
 	expect(stopSkipLabel("1.2.3")).toBe("Stop skipping 1.2.3");
-	expect(releasedLabel("3 days ago")).toBe("Released 3 days ago");
+	expect(releasedLabel("Nov 12", "last month")).toBe("Released Nov 12, last month");
 	expect(checkedTitle("just now")).toBe("Checked just now");
 	expect(restoredText("1.2.3")).toBe("Restored 1.2.3.");
 	expect(stoppingLabel("fd")).toBe("Stopping after fd");
@@ -254,7 +261,16 @@ test("list lines name what is left and quote the filter as typed", () => {
 	expect(commitsHeading(1, "abc123")).toBe("1 commit since abc123");
 	expect(commitsHeading(3, null)).toBe("3 commits since the installed build");
 	expect(moreCommits(30, 20)).toBe("All 30 on GitHub (10 not shown)");
-	expect(restartLine(["Zen", "Cursor"])).toBe("Restart Zen, Cursor to finish.");
+	expect(
+		restartLine([
+			{ name: "Zen", canRestart: true },
+			{ name: "Cursor", canRestart: true },
+		]),
+	).toBe("Restart Zen, Cursor to finish.");
+	// One Upkeep cannot restart: the plain step that is true for both.
+	expect(restartLine([{ name: "Zen", canRestart: true }, { name: "Cursor" }])).toBe(
+		"Close and reopen Zen, Cursor to finish.",
+	);
 	expect(byHandLine(3)).toBe("3 more by hand");
 	expect(allFreshLine(5)).toBe("All 5 apps are up to date.");
 	expect(noMatch("fd")).toBe('No app matches "fd".');
@@ -273,10 +289,15 @@ test("the add pane says one app or many", () => {
 	expect(removedNote("fd")).toBe("Removed fd.");
 });
 
-test("a run's sentence counts failures and says when it was a retry", () => {
+test("a run's sentence counts failures apart from put back apps and says when it was a retry", () => {
 	expect(resultCounts([{ result: "updated" }, { result: "rolled_back" }, { result: "failed" }])).toBe(
 		"1 updated, 2 failed",
 	);
+	expect(historyCounts([{ result: "updated" }, { result: "rolled_back" }, { result: "failed" }])).toBe(
+		"1 updated, 1 put back, 1 failed",
+	);
+	expect(runSentence([{ result: "rolled_back" }])).toBe("0 updated, 1 put back");
+	expect(stepOf(3, 5)).toBe("Step 3 of 5");
 	expect(runSentence([{ result: "updated" }])).toBe("1 updated");
 	expect(runSentence([{ result: "failed", retry: true }])).toBe("Retry: 0 updated, 1 failed");
 });
@@ -426,13 +447,13 @@ test("each way a download was checked has a pane sentence and a History line", (
 	expect(ways.map((w) => CHECKED[w])).toEqual([
 		"Download checked: SHA-256 matches the forge's record.",
 		"Download checked: matches the release's checksum file.",
-		"Download checked: size only.",
+		"Download not verified: no checksum published. Its size matches.",
 		"Download not checked: the release lists no size or checksum.",
 	]);
 	expect(ways.map((w) => CHECKED_SHORT[w])).toEqual([
 		"SHA-256 matches the forge",
 		"Matches the checksum file",
-		"Size checked only",
+		"Download not verified: no checksum published",
 		"Download not checked",
 	]);
 });
@@ -502,9 +523,14 @@ test("the sign-in page's words, and where a browser updates Upkeep", () => {
 	expect(SIGNIN.title).toBe("Sign in to Upkeep");
 	expect(SIGNIN.lostTitle).toBe("Upkeep is not answering");
 	expect(SIGNIN.noLink).toContain("Open the sign-in link");
-	expect(SIGNIN.wrongLink).toContain("not the current one");
+	expect(SIGNIN.wrongLinkTitle).toBe("This link no longer works");
+	expect(SIGNIN.wrongLink).toContain("copy the new link");
+	expect(SIGNIN.waitTitle).toBe("Sign-ins are paused");
 	expect(SIGNIN.wait).toContain("10 minutes");
-	expect(SIGNIN.signedOut).toContain("signed out");
+	expect(SIGNIN.signedOutTitle).toBe("This browser was signed out");
+	expect(SIGNIN.signedOut).toContain("copy the new link");
+	expect(SIGNIN.unknownAddressTitle).toBe("This address is not set up");
+	expect(SIGNIN.tryNow).toBe("Try now");
 	expect(SIGNIN.unknownAddress).toContain("Address through a proxy");
 	expect(SIGNIN.lost).toContain("tries again");
 	expect(SELF.elsewhere).toBe("Update Upkeep from its window on the PC.");
@@ -548,7 +574,7 @@ test("Go back's plan words say how each app comes back, and why one cannot", () 
 	expect(goBackVersions("5.2.0", "5.1.3")).toBe("5.2.0 to 5.1.3");
 	expect(goBackProblem("Zen", "Close Zen first.")).toBe("Zen: Close Zen first.");
 	expect([GO_BACK.open, GO_BACK.loading, GO_BACK.intro, GO_BACK.nothing, GO_BACK.run, GO_BACK.cancel]).toEqual([
-		"Go back to before this run…",
+		"Go back to before this run",
 		"Working out what to put back…",
 		"Each ticked app goes back to the version it had just before this run.",
 		"Every app is already at the version it had before this run.",
@@ -566,4 +592,10 @@ test("Go back's plan words say how each app comes back, and why one cannot", () 
 		"No kept copy of this version, and no way to fetch it again",
 		"This version is no longer among its releases",
 	]);
+});
+
+test("the run's phone line names the app; the run's Restart names one app and counts several", () => {
+	expect(runPosition("Zen Browser", 1, 4)).toBe("Zen Browser, 1 of 4");
+	expect(restartRunLabel(["Zen Browser"])).toBe("Restart Zen Browser");
+	expect(restartRunLabel(["Zen Browser", "Cursor"])).toBe("Restart 2 apps");
 });

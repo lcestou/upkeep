@@ -26,7 +26,7 @@ While a run installs, the footer shows **Stop after this one**: the app being in
 
 ## Going back to before a run
 
-Each run in History that changed an app's version has **Go back to before this run…** on its heading. It opens a plan under the heading, and nothing changes until you press **Go back** there.
+Each run in History that changed an app's version has **Go back to before this run** on its heading. It opens a plan under the heading, and nothing changes until you press **Go back** there.
 
 The plan lists every app whose version changed in that run or in any run since, with the version it has now and the version it had just before that run. An app updated on Tuesday and again on Friday goes back past both when you pick Tuesday's run. Failed, rolled back and stopped rows changed nothing and do not count. Each app comes back the best way it has:
 

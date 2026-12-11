@@ -42,7 +42,7 @@
 		stopSkipLabel,
 		BROWSER,
 	} from "../lib/copy";
-	import { clockTime, formatBytes, relativeTime } from "../lib/format";
+	import { clockTime, formatBytes, relativeTime, shortDate } from "../lib/format";
 	import { logReport } from "../lib/log-report";
 	import type { Model, ShownLine } from "../lib/model.svelte";
 	import { parseNotes } from '../lib/notes';
@@ -66,6 +66,10 @@ import type { Inline } from '../lib/notes';
 	let resultEl = $state<HTMLElement | null>(null);
 
 	const inRun = $derived(model.run.phase === "installing");
+
+	// Why Check this app waits: the engine refuses a check during a run or another check.
+	const checkBusy = $derived(model.run.phase === "checking" ? TEXT.whyChecking : inRun ? ADD.waitRun : null);
+
 	const pending = $derived(app.latest !== null && app.latest !== app.installed && !app.versionless);
 	const lines = $derived(model.log.filter((l) => l.key === app.key));
 
@@ -146,6 +150,10 @@ import type { Inline } from '../lib/notes';
 	});
 
 	const care = $derived(CARE[app.status]);
+	const status = $derived(statusText(app));
+
+	// The subtitle says what the app is; a kind that reads the same as the status at the right (By hand) is said there once.
+	const kind = $derived(KIND_LABEL[app.kind] === status ? "" : KIND_LABEL[app.kind]);
 
 	// The quiet line with its step's limit, which the row has no room for. Its clock ticks only while the app works.
 	let now = $state(Date.now());
@@ -164,6 +172,9 @@ import type { Inline } from '../lib/notes';
 	const lastLine = $derived(app.status === "working" ? model.log.findLast((l) => l.key === app.key)?.at : undefined);
 	const quiet = $derived(quietOf(app, lastLine, now));
 	const failed = $derived(app.status === "failed" || app.status === "rolled_back");
+
+	// The pane where its next step is said; the footer keeps its Retry beside this pane's own (RunControls).
+	const waitsRestart = $derived(app.restartToApply === true && (app.status === "done" || app.status === "fresh"));
 	const from = $derived(model.run.results.find((r) => r.key === app.key)?.from ?? null);
 	const chip = CHIP.running;
 
@@ -367,6 +378,12 @@ import type { Inline } from '../lib/notes';
 		(row ?? document.querySelector<HTMLElement>('[data-testid="filter"]'))?.focus();
 	}
 
+	/** Scrolls the log into view and focuses it, newest line shown, for a failure whose cause is in it. */
+	function seeLog() {
+		logEl?.scrollIntoView({ block: "nearest" });
+		logEl?.focus({ preventScroll: true });
+	}
+
 	/** Installs this app alone after a failure, keeping focus in the pane because the Retry button leaves with the failure. */
 	async function retryOne() {
 		await model.install([app.key]);
@@ -484,33 +501,43 @@ import type { Inline } from '../lib/notes';
 	{#if model.addedNote?.key === app.key}
 		<p class="added" role="status" data-testid="added-note">{model.addedNote.text}</p>
 	{/if}
-	<header class="head">
+	<!-- Glyph, name, status and close stay in sight while the pane scrolls: the pane is always about this one app. -->
+	<header class="top">
 		<div class="name-line">
 			<Glyph name={care.glyph} color={glyphColor(app.status)} />
 			<h2 class="tag-name" id="pane-name-{app.key}">{app.name}</h2>
+			<span class="pane-status s-{app.status}" class:waits={waitsRestart} data-testid="pane-status">{status}</span>
 			<!-- Docked: a close cross. As a sheet under 900 px: Back to list, first in the header. -->
 			<button type="button" class="close btn small" data-testid="inspector-close" onclick={onclose}>
 				<svg class="x" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8" /></svg>
 				<svg class="back" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" /></svg>
 				<span class="backtext">{TEXT.backToList}</span>
 			</button>
+			<!-- As a sheet, Back to list takes a line of its own, so the glyph, name and status share the next one. -->
+			<span class="break" aria-hidden="true"></span>
 		</div>
-		<div class="sub">
+	</header>
+	<div class="head">
+		{#if app.repo || kind || app.running || app.sudo || app.auto}<div class="sub" data-testid="pane-sub">
 			{#if app.repo}<span class="latin">{app.repo}</span>{/if}
-			<span class="kind">{KIND_LABEL[app.kind]}</span>
+			{#if kind}<span class="kind">{kind}</span>{/if}
 			{#if app.running}<span class="chip-use" title={chip.title}><span class="dot" aria-hidden="true"></span>{chip.text}</span
 				>{/if}
 			{#if app.sudo}<span class="chip" title={CHIP.root.title}>{CHIP.root.text}</span>{/if}
 			{#if app.auto}<span class="chip" title={CHIP.auto.title}>{CHIP.auto.text}</span>{/if}
-		</div>
+		</div>{/if}
 		<div class="state">
 			<Versions {app} {from} />
-			<span class="pane-status s-{app.status}" data-testid="pane-status">{statusText(app)}</span>
 		</div>
 		{#if app.status === "working" || app.status === "done"}
 			<div class="stem"><Stem {app} caption={false} /></div>
 		{/if}
 		{#if app.detail}<p class="sentence" class:note={isStopNote(app.detail)} data-testid="pane-detail">{say(app.detail)}</p>{/if}
+		<!-- What the app's table says about it, and what else keeps it up to date: read with the version, not between sections. -->
+		{#if app.note}<p class="sentence note" data-testid="pane-note">{app.note}</p>{/if}
+		{#each app.also ?? [] as line, i (i)}
+			<p class="also" data-testid="detail-also"><Glyph name="bang" color="var(--rust)" />{say(line)}</p>
+		{/each}
 		{#if app.status === "held" && app.settles}
 			<p class="sentence" data-testid="settles-line">{settlesLine(app.latest ?? "", app.settles)}</p>
 			<div>
@@ -584,7 +611,19 @@ import type { Inline } from '../lib/notes';
 			</div>
 		{/if}
 		{#if failed}
-			<div>
+			<!-- The bug report words open the same page as Settings, About; a catalog that words them otherwise gets them after. -->
+			{@const next = TEXT.failNext}
+			{@const link = TEXT.failReport}
+			{@const at = next.indexOf(link)}
+			<p class="sentence note" data-testid="fail-next">
+				{at < 0 ? `${next} ` : next.slice(0, at)}<button
+					type="button"
+					class="linkish report"
+					data-testid="fail-report"
+					onclick={() => model.send("open", { what: "bug" })}>{link}</button
+				>{at < 0 ? "" : next.slice(at + link.length)}
+			</p>
+			<div class="failed-actions">
 				<button
 					type="button"
 					class="btn"
@@ -593,17 +632,57 @@ import type { Inline } from '../lib/notes';
 					title={inRun ? ADD.waitRun : undefined}
 					onclick={retryOne}>{TEXT.retry}</button
 				>
+				{#if shown.length > 0}
+					<!-- The cause is in the log at the pane's foot; this brings it into view and gives it focus. -->
+					<button type="button" class="btn" data-testid="see-log-{app.key}" onclick={seeLog}>{TEXT.seeLog}</button>
+				{/if}
 			</div>
 		{/if}
-	</header>
+	</div>
+
+	{#if app.security}
+		<div class="block">
+			<div class="breaking" data-testid="security">
+				<p class="nh"><Glyph name="bang" color="var(--rust)" /><span data-testid="security-heading">{TEXT.securityFix}</span></p>
+				{#if app.security.ids.length > 0}
+					<ul class="advisories">
+						{#each app.security.ids as a (a.id)}
+							<li>
+								<button
+									type="button"
+									class="url linkish"
+									data-testid="security-id"
+									onclick={() => model.send("open", { what: "advisory", key: app.key, id: a.id })}>{a.id}</button
+								>
+							</li>
+						{/each}
+					</ul>
+					<p class="released" data-testid="security-hint">{TEXT.securityHint}</p>
+				{:else}
+					<p class="released" data-testid="security-notes">{TEXT.securityInNotes}</p>
+				{/if}
+			</div>
+		</div>
+	{/if}
 
 	{#if app.kind === "manual" && app.run}
 		<div class="block by-hand">
-			<span class="label">{TEXT.runItYourself}</span>
+			<h3 data-testid="run-yourself-heading">{TEXT.runItYourself}</h3>
 			<div class="command-row">
 				<code class="mono">{app.run}</code>
 				<button type="button" class="btn small" data-testid="copy-{app.key}" onclick={() => app.run && copyText(app.run, "run")}
 					>{copied === "run" ? TEXT.copied : TEXT.copy}</button
+				>
+			</div>
+			<p class="sentence note" data-testid="seen-at-next-check">{TEXT.seenAtNextCheck}</p>
+			<div>
+				<button
+					type="button"
+					class="btn small"
+					data-testid="check-one-{app.key}"
+					disabled={checkBusy !== null}
+					title={checkBusy ?? undefined}
+					onclick={() => model.send("check", { keys: [app.key] })}>{TEXT.checkThisApp}</button
 				>
 			</div>
 		</div>
@@ -622,96 +701,8 @@ import type { Inline } from '../lib/notes';
 		</div>
 	{/if}
 
-	<div class="block">
-		<h3>{TEXT.restorePoints}</h3>
-		{#if app.restorePoints.length === 0}
-			<p class="none" data-testid="no-restore">{(!app.canRestore && NO_RESTORE[app.kind]) || TEXT.none}</p>
-		{:else}
-			<ul class="points">
-				{#each app.restorePoints as point (point.version)}
-					<li>
-						<span class="mono">{point.version}</span>
-						<span class="when">{relativeTime(point.at)}</span>
-						{#if point.config}
-							<span class="tag" title={TEXT.withSettingsTitle} data-testid="point-config-{app.key}-{point.version}"
-								>{TEXT.withSettings}</span
-							>
-						{/if}
-						{#if app.canRestore && point.version !== app.installed}
-							<button
-								type="button"
-								class="btn small"
-								disabled={inRun || busy}
-								title={inRun ? ADD.waitRun : undefined}
-								data-testid="restore-{app.key}-{point.version}"
-								onclick={() => restore(point.version)}>{restoreLabel(point.version)}</button
-							>
-						{/if}
-					</li>
-				{/each}
-			</ul>
-		{/if}
-		<span class="result" role="status" tabindex="-1" bind:this={resultEl} data-testid="restore-result"
-			>{say(restoreNote)}</span
-		>
-	</div>
-
-	{#if app.prerelease !== undefined}
-		<OtherVersions {app} {model} />
-	{/if}
-
 	{#if app.kind !== "manual"}
 		<div class="actions">
-			{#if app.skipped || (pending && app.latest)}
-				<button
-					type="button"
-					class="btn small"
-					disabled={inRun}
-					title={inRun ? ADD.waitRun : undefined}
-					data-testid="skip-{app.key}"
-					onclick={() => model.send("setSkip", { key: app.key, version: app.skipped ? null : app.latest })}
-					>{app.skipped ? stopSkipLabel(app.skipped) : skipLabel(app.latest ?? "")}</button
-				>
-			{/if}
-			<button
-				type="button"
-				class="btn small"
-				disabled={inRun}
-					title={inRun ? ADD.waitRun : undefined}
-				data-testid="hold-{app.key}"
-				onclick={() => model.send("setHold", { key: app.key, held: !app.held })}
-				>{app.held ? TEXT.releaseHold : TEXT.holdUpdates}</button
-			>
-			{#if app.paused}
-				<button
-					type="button"
-					class="btn small"
-					disabled={inRun}
-					title={inRun ? ADD.waitRun : undefined}
-					data-testid="resume-{app.key}"
-					onclick={() => model.send("setPause", { key: app.key, days: null })}>{TEXT.resumeNow}</button
-				>
-			{:else if !app.held}
-				<select
-					class="pause"
-					value=""
-					disabled={inRun}
-					title={inRun ? ADD.waitRun : undefined}
-					aria-label={TEXT.pauseFor}
-					data-testid="pause-{app.key}"
-					onchange={(e) => {
-						const box = e.currentTarget;
-						const days = PAUSE_DAYS.find((o) => String(o.v) === box.value)?.v;
-						box.value = "";
-						if (days) model.send("setPause", { key: app.key, days });
-					}}
-				>
-					<option value="" disabled>{TEXT.pauseFor}</option>
-					{#each PAUSE_DAYS as o (o.v)}
-						<option value={String(o.v)}>{o.label}</option>
-					{/each}
-				</select>
-			{/if}
 			<label class="auto">
 				<input
 					type="checkbox"
@@ -774,56 +765,72 @@ import type { Inline } from '../lib/notes';
 				</button>
 			{/if}
 		</div>
-	{/if}
-
-	<div class="remove">
-		{#if asking}
-			<div class="confirm" role="group" aria-labelledby="remove-ask-{app.key}">
-				<p id="remove-ask-{app.key}" data-testid="remove-ask">{removeAsk(app.name)}</p>
-				<div class="confirm-buttons">
-					<button type="button" class="btn small danger" data-testid="remove-confirm" onkeydown={escKeep} onclick={remove}>{ADD.removeYes}</button>
-					<button type="button" class="btn small" data-testid="remove-cancel" bind:this={keepBtn} onkeydown={escKeep} onclick={keep}
-						>{ADD.keep}</button
+		<!-- The three ways to put an update off, each with the line that tells it from the others; an undo button says what undoing does. -->
+		<div class="block" role="group" aria-labelledby="not-now-{app.key}" data-testid="not-now-{app.key}">
+			<h3 id="not-now-{app.key}">{TEXT.notNow}</h3>
+			<div class="defer">
+				{#if app.skipped || (pending && app.latest)}
+					<button
+						type="button"
+						class="btn small"
+						disabled={inRun}
+						title={inRun ? ADD.waitRun : undefined}
+						aria-describedby="skip-hint-{app.key}"
+						data-testid="skip-{app.key}"
+						onclick={() => model.send("setSkip", { key: app.key, version: app.skipped ? null : app.latest })}
+						>{app.skipped ? stopSkipLabel(app.skipped) : skipLabel(app.latest ?? "")}</button
 					>
-				</div>
-			</div>
-		{:else}
-			<button
-				type="button"
-				class="btn small quiet"
-				data-testid="remove-app"
-				bind:this={removeBtn}
-				aria-disabled={inRun}
-				title={inRun ? ADD.waitRun : undefined}
-				onclick={() => !inRun && ask()}>{ADD.remove}</button
-			>
-		{/if}
-	</div>
-
-	{#if app.security}
-		<div class="block">
-			<div class="breaking" data-testid="security">
-				<p class="nh"><Glyph name="bang" color="var(--rust)" /><span data-testid="security-heading">{TEXT.securityFix}</span></p>
-				{#if app.security.ids.length > 0}
-					<ul>
-						{#each app.security.ids as a (a.id)}
-							<li>
-								<button
-									type="button"
-									class="url linkish"
-									data-testid="security-id"
-									onclick={() => model.send("open", { what: "advisory", key: app.key, id: a.id })}>{a.id}</button
-								>
-							</li>
+					<span class="hint" id="skip-hint-{app.key}" data-testid="skip-hint">{app.skipped ? TEXT.unskipHint : TEXT.skipHint}</span>
+				{/if}
+				<button
+					type="button"
+					class="btn small"
+					disabled={inRun}
+					title={inRun ? ADD.waitRun : undefined}
+					aria-describedby="hold-hint-{app.key}"
+					data-testid="hold-{app.key}"
+					onclick={() => model.send("setHold", { key: app.key, held: !app.held })}
+					>{app.held ? TEXT.releaseHold : TEXT.holdUpdates}</button
+				>
+				<span class="hint" id="hold-hint-{app.key}" data-testid="hold-hint">{app.held ? TEXT.releaseHint : TEXT.holdHint}</span>
+				{#if app.paused}
+					<button
+						type="button"
+						class="btn small"
+						disabled={inRun}
+						title={inRun ? ADD.waitRun : undefined}
+						aria-describedby="pause-hint-{app.key}"
+						data-testid="resume-{app.key}"
+						onclick={() => model.send("setPause", { key: app.key, days: null })}>{TEXT.resumeNow}</button
+					>
+					<span class="hint" id="pause-hint-{app.key}" data-testid="pause-hint">{TEXT.resumeHint}</span>
+				{:else if !app.held}
+					<select
+						class="pause"
+						value=""
+						disabled={inRun}
+						title={inRun ? ADD.waitRun : undefined}
+						aria-label={TEXT.pauseFor}
+						aria-describedby="pause-hint-{app.key}"
+						data-testid="pause-{app.key}"
+						onchange={(e) => {
+							const box = e.currentTarget;
+							const days = PAUSE_DAYS.find((o) => String(o.v) === box.value)?.v;
+							box.value = "";
+							if (days) model.send("setPause", { key: app.key, days });
+						}}
+					>
+						<option value="" disabled>{TEXT.pauseFor}</option>
+						{#each PAUSE_DAYS as o (o.v)}
+							<option value={String(o.v)}>{o.label}</option>
 						{/each}
-					</ul>
-					<p class="released" data-testid="security-hint">{TEXT.securityHint}</p>
-				{:else}
-					<p class="released" data-testid="security-notes">{TEXT.securityInNotes}</p>
+					</select>
+					<span class="hint" id="pause-hint-{app.key}" data-testid="pause-hint">{TEXT.pauseHint}</span>
 				{/if}
 			</div>
 		</div>
 	{/if}
+
 	{#if pending || app.notes}
 		<div class="block">
 			<h3>{TEXT.whatChanged}</h3>
@@ -884,7 +891,7 @@ import type { Inline } from '../lib/notes';
 					{#each spanned as r (r.tag)}
 						<h4 class="nv" data-testid="notes-version-{r.version}">
 							<span class="mono">{r.version}</span>
-							{#if r.publishedAt}<span class="released">{releasedLabel(relativeTime(r.publishedAt))}</span>{/if}
+							{#if r.publishedAt}<span class="released">{releasedLabel(shortDate(r.publishedAt), relativeTime(r.publishedAt))}</span>{/if}
 						</h4>
 						{#if r.notes}{@render body(parseNotes(r.notes))}{:else}<p class="none">{TEXT.noNotes}</p>{/if}
 					{/each}
@@ -892,7 +899,7 @@ import type { Inline } from '../lib/notes';
 					{#if span.more}<p class="released" data-testid="notes-more">{TEXT.olderNotListed}</p>{/if}
 				</div>
 			{:else}
-				{#if app.publishedAt}<span class="released">{releasedLabel(relativeTime(app.publishedAt))}</span>{/if}
+				{#if app.publishedAt}<span class="released">{releasedLabel(shortDate(app.publishedAt), relativeTime(app.publishedAt))}</span>{/if}
 				{#if notes.length > 0}
 					<div class="notes" data-testid="notes">{@render body(notes)}</div>
 				{:else}
@@ -920,25 +927,63 @@ import type { Inline } from '../lib/notes';
 		</section>
 	{/if}
 
-	{#if app.note}<p class="note">{app.note}</p>{/if}
-	{#each app.also ?? [] as line, i (i)}
-		<p class="also" data-testid="detail-also"><Glyph name="bang" color="var(--rust)" />{say(line)}</p>
-	{/each}
+	<div class="block">
+		<h3>{TEXT.restorePoints}</h3>
+		{#if app.restorePoints.length === 0}
+			<p class="none" data-testid="no-restore">
+				{app.canRestore ? TEXT.noRestoreYet : (NO_RESTORE[app.kind] ?? TEXT.noCopyKept)}
+			</p>
+		{:else}
+			<ul class="points">
+				{#each app.restorePoints as point (point.version)}
+					<li>
+						<span class="mono">{point.version}</span>
+						<span class="when">{relativeTime(point.at)}</span>
+						{#if point.config}
+							<span class="tag" title={TEXT.withSettingsTitle} data-testid="point-config-{app.key}-{point.version}"
+								>{TEXT.withSettings}</span
+							>
+						{/if}
+						{#if app.canRestore && point.version !== app.installed}
+							<button
+								type="button"
+								class="btn small"
+								disabled={inRun || busy}
+								title={inRun ? ADD.waitRun : undefined}
+								data-testid="restore-{app.key}-{point.version}"
+								onclick={() => restore(point.version)}>{restoreLabel(point.version)}</button
+							>
+						{/if}
+					</li>
+				{/each}
+			</ul>
+		{/if}
+		<span class="result" role="status" tabindex="-1" bind:this={resultEl} data-testid="restore-result"
+			>{say(restoreNote)}</span
+		>
+	</div>
 
-	<dl class="facts">
-		{#if app.dest}
-			<div class="fact">
-				<dt>{TEXT.installedAt}</dt>
-				<dd class="mono path" title={app.dest}>{app.dest}</dd>
-			</div>
-		{/if}
-		{#if typeof app.size === "number"}
-			<div class="fact">
-				<dt>{COLUMN.size}</dt>
-				<dd class="mono">{formatBytes(app.size)}</dd>
-			</div>
-		{/if}
-	</dl>
+	{#if app.prerelease !== undefined}
+		<OtherVersions {app} {model} />
+	{/if}
+
+	<!-- Only with a fact in it: an empty list would still take a gap of its own. -->
+	{#if app.dest || typeof app.size === "number"}
+		<dl class="facts">
+			{#if app.dest}
+				<div class="fact">
+					<dt>{TEXT.installedAt}</dt>
+					<dd class="mono path" title={app.dest}>{app.dest}</dd>
+				</div>
+			{/if}
+			{#if typeof app.size === "number"}
+				<div class="fact">
+					<dt>{COLUMN.size}</dt>
+					<dd class="mono">{formatBytes(app.size)}</dd>
+				</div>
+			{/if}
+		</dl>
+	{/if}
 
 	<div class="block">
 		<div class="log-head">
@@ -962,9 +1007,33 @@ import type { Inline } from '../lib/notes';
 			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 			<ol class="lines mono" data-testid="pane-log" tabindex="0" aria-label={TEXT.logTitle} bind:this={logEl}>
 				{#each shown.slice(-200) as line (line.id)}
-					<li><time>{clockTime(line.at)}</time> {line.text}</li>
+					<li><time>{clockTime(line.at)}</time> <span>{line.text}</span></li>
 				{/each}
 			</ol>
+		{/if}
+	</div>
+
+	<div class="remove">
+		{#if asking}
+			<div class="confirm" role="group" aria-labelledby="remove-ask-{app.key}">
+				<p id="remove-ask-{app.key}" data-testid="remove-ask">{removeAsk(app.name)}</p>
+				<div class="confirm-buttons">
+					<button type="button" class="btn small danger" data-testid="remove-confirm" onkeydown={escKeep} onclick={remove}>{ADD.removeYes}</button>
+					<button type="button" class="btn small" data-testid="remove-cancel" bind:this={keepBtn} onkeydown={escKeep} onclick={keep}
+						>{ADD.keep}</button
+					>
+				</div>
+			</div>
+		{:else}
+			<button
+				type="button"
+				class="btn small quiet-danger"
+				data-testid="remove-app"
+				bind:this={removeBtn}
+				aria-disabled={inRun}
+				title={inRun ? ADD.waitRun : undefined}
+				onclick={() => !inRun && ask()}>{ADD.remove}</button
+			>
 		{/if}
 	</div>
 </section>
@@ -975,7 +1044,7 @@ import type { Inline } from '../lib/notes';
 		display: flex;
 		gap: 6px;
 		align-items: baseline;
-		margin: 0 0 var(--s2);
+		margin: 0;
 		font-size: var(--fs-12);
 		line-height: 1.5;
 		color: var(--text);
@@ -991,11 +1060,28 @@ import type { Inline } from '../lib/notes';
 		gap: var(--s5);
 		padding: 0 var(--s5) var(--s6);
 	}
+	/* Sticky across the pane's full width, gutters included, on the pane's own ground so nothing shows through. The
+	   hairline and shade under it come once the pane scrolls; at rest the name reads straight into its versions. */
+	.top {
+		position: sticky;
+		top: 0;
+		/* Above the pane's top scroll shade, which would darken the name. */
+		z-index: 2;
+		margin: 0 calc(-1 * var(--s5)) calc(var(--s2) - var(--s5));
+		padding: var(--s4) var(--s5) var(--s2);
+		background: var(--surface);
+		transition: box-shadow 150ms ease-out;
+	}
+	:global(.scroll[data-more-top]) .top {
+		box-shadow:
+			0 1px 0 var(--line-soft),
+			0 10px 14px -10px oklch(0.08 0.02 165 / 0.6);
+	}
 	.head {
 		position: relative;
 		display: grid;
 		gap: var(--s2);
-		padding: var(--s4) 0;
+		padding: 0 0 var(--s4);
 		border-bottom: 1px solid var(--line-soft);
 	}
 	.name-line {
@@ -1003,6 +1089,14 @@ import type { Inline } from '../lib/notes';
 		align-items: center;
 		gap: var(--s2);
 		min-width: 0;
+	}
+	.name-line .pane-status {
+		flex: none;
+		max-width: 45%;
+		white-space: normal;
+		text-align: right;
+		font-size: var(--fs-14);
+		line-height: 1.25;
 	}
 	h2.tag-name {
 		flex: 1;
@@ -1019,14 +1113,24 @@ import type { Inline } from '../lib/notes';
 		padding: 0 6px;
 	}
 	.back,
-	.backtext {
+	.backtext,
+	.break {
 		display: none;
 	}
 	@media (max-width: 899px) {
 		.close {
 			order: -1;
-			margin-right: var(--s2);
 			padding: 0 var(--s3) 0 var(--s2);
+		}
+		/* Back to list sits on a line of its own; the glyph, name and status share the one under it. */
+		.name-line {
+			flex-wrap: wrap;
+			row-gap: var(--s3);
+		}
+		.break {
+			display: block;
+			order: -1;
+			flex-basis: 100%;
 		}
 		.x {
 			display: none;
@@ -1056,8 +1160,16 @@ import type { Inline } from '../lib/notes';
 		color: var(--leaf);
 		font-size: var(--fs-12);
 	}
+	.failed-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s2);
+	}
+	/* Last in the pane, under a hairline: the one action that takes the app off the list. */
 	.remove {
 		display: flex;
+		padding-top: var(--s3);
+		border-top: 1px solid var(--line-soft);
 	}
 	.confirm {
 		display: grid;
@@ -1075,6 +1187,10 @@ import type { Inline } from '../lib/notes';
 	}
 	.danger {
 		border-color: var(--fail);
+		color: var(--fail);
+	}
+	/* Remove from Upkeep: outlined like its neighbours, its words in the fail colour, so it reads as the one that takes away. */
+	.quiet-danger {
 		color: var(--fail);
 	}
 	.chip-use {
@@ -1104,8 +1220,10 @@ import type { Inline } from '../lib/notes';
 		margin: 0;
 		padding-left: 1.2em;
 	}
+	/* A note's own heading (Bugfixes, Minor Changes): body size and muted, a step under the pane's What changed. */
 	.notes .nh {
-		font-weight: 640;
+		font-weight: 560;
+		color: var(--text-2);
 		margin-top: var(--s1);
 	}
 	/* One skipped release's heading: its version, then when it came out. */
@@ -1222,6 +1340,10 @@ import type { Inline } from '../lib/notes';
 		color: var(--water);
 		overflow-wrap: anywhere;
 	}
+	/* The bug report words inside the failure's next step: a link in the sentence's colour, at its size. */
+	.report {
+		color: inherit;
+	}
 	.linkish {
 		padding: 0;
 		border: 0;
@@ -1239,13 +1361,6 @@ import type { Inline } from '../lib/notes';
 		stroke-width: 1.5;
 		stroke-linecap: round;
 		stroke-linejoin: round;
-	}
-	.sub,
-	.state,
-	.stem,
-	.sentence,
-	.head > div:last-child:has(.btn) {
-		padding-left: 24px;
 	}
 	.sub {
 		display: flex;
@@ -1265,6 +1380,10 @@ import type { Inline } from '../lib/notes';
 		gap: var(--s1) var(--s3);
 		margin-top: var(--s1);
 	}
+	/* A failed update keeps its version pair neutral: the status at the right says Failed, in the fail colour, once. */
+	.state :global(.latest.lost) {
+		color: var(--text);
+	}
 	.state :global(.versions) {
 		flex: none;
 		font-size: var(--fs-14);
@@ -1275,7 +1394,7 @@ import type { Inline } from '../lib/notes';
 		color: var(--text-2);
 		white-space: nowrap;
 	}
-	.pane-status.s-ready,
+	/* Ready stays neutral: the one yellow on the screen is the Install button. */
 	.pane-status.s-queued {
 		color: var(--sun);
 	}
@@ -1285,6 +1404,10 @@ import type { Inline } from '../lib/notes';
 	.pane-status.s-done,
 	.pane-status.s-fresh {
 		color: var(--leaf);
+	}
+	/* Updated but still running the old copy: not finished, so it reads as waiting on the person, not as success. */
+	.pane-status.waits {
+		color: var(--sun);
 	}
 	.pane-status.s-manual {
 		color: var(--bloom);
@@ -1303,9 +1426,6 @@ import type { Inline } from '../lib/notes';
 	/* Stop now's own sentences and the quiet line are plain notes, in the row's note colour: stopping is not a failure. */
 	.sentence.note {
 		color: var(--text-2);
-	}
-	.head > div:last-child:has(.btn) {
-		padding-left: 24px;
 	}
 	p {
 		margin: 0;
@@ -1383,10 +1503,6 @@ import type { Inline } from '../lib/notes';
 		color: var(--text-3);
 		font-size: var(--fs-12);
 	}
-	.label {
-		font-size: var(--fs-12);
-		color: var(--text-2);
-	}
 	.command-row {
 		display: flex;
 		align-items: center;
@@ -1436,13 +1552,29 @@ import type { Inline } from '../lib/notes';
 		align-items: center;
 		gap: var(--s2);
 	}
+	/* Not now: each way to put an update off on its own line, the control left and what it does beside it. */
+	.defer {
+		display: grid;
+		grid-template-columns: max-content minmax(0, 1fr);
+		align-items: center;
+		gap: var(--s2) var(--s3);
+	}
+	.defer > .btn,
+	.defer > .pause {
+		justify-self: stretch;
+	}
+	.hint {
+		font-size: var(--fs-12);
+		line-height: 1.4;
+		color: var(--text-3);
+	}
 	/* Pause for sits beside the small buttons at their height, with their border and type. */
 	.pause {
 		height: 26px;
 		padding: 0 var(--s2);
 		border-radius: var(--radius);
 		border: 1px solid var(--line);
-		background: transparent;
+		background-color: transparent;
 		font-size: var(--fs-12);
 		font-weight: 560;
 		cursor: pointer;
@@ -1508,6 +1640,12 @@ import type { Inline } from '../lib/notes';
 		overflow-y: auto;
 		overscroll-behavior: contain;
 	}
+	/* The time in its own column, so a wrapped line keeps its indent under the text, not under the time. */
+	.lines li {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		column-gap: 1ch;
+	}
 	time {
 		color: var(--text-3);
 	}
@@ -1517,6 +1655,14 @@ import type { Inline } from '../lib/notes';
 			display: inline-flex;
 			align-items: center;
 			min-height: 44px;
+		}
+		/* The advisories wrap in a row without bullets, so their 44 px targets do not stack into wide gaps. */
+		.breaking .advisories {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 0 var(--s4);
+			padding-left: 0;
+			list-style: none;
 		}
 	}
 </style>

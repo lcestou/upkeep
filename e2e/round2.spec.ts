@@ -1,10 +1,10 @@
 import { expect, load, sentence, test } from "./helpers";
 
-test("one version axis: with nothing installed the installed slot is empty before the arrow", async ({ page }) => {
+test("one version axis: with nothing installed the installed slot holds a dash before the arrow", async ({ page }) => {
 	await load(page, "fixture=problems", { wait: "sentence" });
 	const lrc = page.getByTestId("row-lrcget");
-	// Round three: "→ latest" with no left side, not "?".
-	await expect(lrc.locator(".installed")).toHaveText("");
+	// Round four: "— → latest", a dash holding the arrow column, never "?".
+	await expect(lrc.locator(".installed")).toHaveText("—");
 	await expect(lrc.locator(".arrow")).toHaveCount(1);
 	await expect(page.getByTestId("row-borg").locator(".arrow")).toHaveCount(0);
 });
@@ -67,7 +67,9 @@ test("restart reminders outlive Done, in their own group, in the header and in H
 	await expect(sentence(page)).toHaveText("3 updated", { timeout: 20_000 });
 	await page.getByTestId("done").click();
 	await expect(page.getByTestId("group-restart")).toHaveText("Restart to finish");
-	await expect(page.getByTestId("status-zen")).toHaveText("Restart Zen Browser to finish");
+	// The heading says it; the row keeps the words for a screen reader only.
+	await expect(page.getByTestId("status-zen")).toHaveText("Restart to finish");
+	await expect(page.getByTestId("status-zen")).toHaveClass(/sr-only/);
 	await expect(page.getByTestId("restart-line")).toHaveText("Restart Zen Browser to finish.");
 	await page.getByTestId("tab-history").click();
 	await expect(page.getByTestId("restart-pending")).toHaveText("Restart pending");
@@ -77,7 +79,9 @@ test("a stopped run leaves the rest ticked and unlocked, with Install as the pri
 	await load(page, "fixture&speed=1");
 	await page.getByTestId("install").click();
 	await page.getByTestId("stop").click();
-	await expect(sentence(page)).toHaveText("1 updated, 3 not started", { timeout: 10_000 });
+	await expect(sentence(page)).toHaveText("1 updated, 3 not started", {
+		timeout: 10_000,
+	});
 	await expect(page.getByTestId("tick-fd")).toBeEnabled();
 	await expect(page.getByTestId("tick-fd")).toBeChecked();
 	await expect(page.getByTestId("install")).toHaveClass(/primary/);
@@ -100,12 +104,14 @@ test("Select all, Select none and the header tick act on what the filter shows",
 test("a failed row keeps its height, and Retry does not shift the list", async ({ page }) => {
 	await load(page, "fixture&speed=4");
 	await page.getByTestId("install").click();
-	await expect(sentence(page)).toHaveText("3 updated, 1 failed", { timeout: 20_000 });
+	await expect(sentence(page)).toHaveText("3 updated, 1 failed", {
+		timeout: 20_000,
+	});
 	expect((await page.getByTestId("row-wrangler").boundingBox())?.height).toBe(44);
 	const first = page.locator(".row").first();
 	const before = await first.boundingBox();
 	const scroll = await page.getByTestId("app-list").evaluate((el) => el.scrollTop);
-	await page.getByTestId("retry").click();
+	await page.getByTestId("retry-one").click();
 	await expect(sentence(page)).toHaveText(/^Retrying wrangler/);
 	expect((await first.boundingBox())?.y).toBe(before?.y);
 	expect(await page.getByTestId("app-list").evaluate((el) => el.scrollTop)).toBe(scroll);
@@ -127,6 +133,7 @@ test("a re-check keeps the Install count and says why it waits", async ({ page }
 
 	await expect(install).toBeDisabled();
 	await expect(install).toHaveAttribute("title", "Wait for the check to finish.");
+	await expect(page.getByTestId("footer-checking")).toHaveText("Wait for the check to finish.");
 });
 
 test("headings clear the sticky column header after an automatic scroll", async ({ page }) => {
@@ -264,16 +271,17 @@ test("the subline's dot has the same gap on both sides", async ({ page }) => {
 	const gaps = await page.evaluate(() => {
 		const box = (id: string) => document.querySelector(`[data-testid="${id}"]`)?.getBoundingClientRect();
 		const range = document.createRange();
-		const checked = document.querySelector('[data-testid="checked"]');
+		const byHand = document.querySelector('[data-testid="by-hand-line"]');
 
-		if (!checked) {
+		if (!byHand) {
 			return null;
 		}
 
-		range.selectNodeContents(checked);
+		// The by-hand count leads, then the dot, then when it was checked.
+		range.selectNodeContents(byHand);
 		const a = range.getBoundingClientRect();
 		const sep = box("subline-sep");
-		const next = box("by-hand-line");
+		const next = box("checked");
 
 		return sep && next ? [sep.left - a.right, next.left - sep.right] : null;
 	});
@@ -284,14 +292,14 @@ test("the subline's dot has the same gap on both sides", async ({ page }) => {
 	expect(before).toBeGreaterThan(2);
 });
 
-test("History marks a failure in the failure red, not the rust of Needs a look", async ({ page }) => {
+test("History marks a rolled back app Put back in rust, not the failure red", async ({ page }) => {
 	await load(page);
 	await page.getByTestId("tab-history").click();
 	const rolled = await page.locator("li.r-rolled_back .result").evaluate((el) => getComputedStyle(el).color);
 
-	const fail = await page.evaluate(() => {
+	const rust = await page.evaluate(() => {
 		const probe = document.createElement("span");
-		probe.style.color = "var(--fail)";
+		probe.style.color = "var(--rust)";
 		document.body.append(probe);
 		const c = getComputedStyle(probe).color;
 		probe.remove();
@@ -299,7 +307,8 @@ test("History marks a failure in the failure red, not the rust of Needs a look",
 		return c;
 	});
 
-	expect(rolled).toBe(fail);
+	expect(rolled).toBe(rust);
+	await expect(page.locator("li.r-rolled_back .result")).toHaveText("Put back");
 });
 
 test("on a 2x screen the ready glyph is the vector mark", async ({ page }) => {

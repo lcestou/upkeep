@@ -16,13 +16,20 @@
 		return () => clearInterval(id);
 	});
 
-	const checked = $derived(model.checkedAt ? checkedTitle(relativeTime(model.checkedAt, now)) : null);
+	// With nothing on the list, when it was checked says nothing: the empty list's own words lead instead.
+	const listed = $derived(model.apps.length > 0 || model.systemShown.length > 0);
+	const checked = $derived(model.checkedAt && listed ? checkedTitle(relativeTime(model.checkedAt, now)) : null);
 
 	// "3 updated, 1 failed": the failed part carries the failure colour.
 	// "3 updated, 1 failed, 2 not started": only the failed part carries the failure colour.
 	const parts = $derived(model.run.phase === "summary" ? model.sentence.split(", ") : null);
 	const failed = $derived(model.run.phase === "summary" ? failedPart(model.run.results) : null);
-	const restart = $derived(model.restarts.map((a) => a.name));
+	const restart = $derived(model.restarts);
+
+	// After a run whose apps Upkeep can restart, the footer's Restart button says it: the subline keeps the summary
+	// alone instead of a second "Restart ... to finish".
+	const footerRestarts = $derived(model.run.phase === "summary" && restart.some((a) => a.canRestart));
+	const restarting = $derived(restart.length > 0 && !footerRestarts);
 	const manual = $derived(model.apps.filter((a) => a.status === "manual").length);
 
 	// Only the app's name may give way: "Installing", ", 1 of 4" and the like stay whole.
@@ -38,10 +45,10 @@
 
 	const subline = $derived(
 		model.notice ??
-			(restart.length > 0
+			(restarting
 				? restartLine(restart)
 				: checked && model.run.phase === "idle"
-					? [checked, ...(manual > 0 ? [byHandLine(manual)] : [])].join(" · ")
+					? [...(manual > 0 ? [byHandLine(manual)] : []), checked].join(" · ")
 					: ""),
 	);
 </script>
@@ -66,15 +73,16 @@
 		<span class="lead-in" aria-hidden="true"></span>
 		{#if model.notice}
 			<span class="checked" data-testid="notice">{model.notice}</span>
-		{:else if restart.length > 0}
+		{:else if restarting}
 			<span class="checked restart" data-testid="restart-line">{restartLine(restart)}</span>
 		{:else if checked && model.run.phase === "idle"}
-			<span class="checked" data-testid="checked">{checked}</span>
-			{#if manual > 0}<span class="checked unit"
-					><span class="sep" aria-hidden="true" data-testid="subline-sep">·</span><span data-testid="by-hand-line"
-						>{byHandLine(manual)}</span
-					></span
-				>{/if}
+			<!-- The by-hand count leads: it is work waiting, so when the line runs short the check time wraps away, not it. -->
+			{#if manual > 0}<span class="checked" data-testid="by-hand-line">{byHandLine(manual)}</span>{/if}
+			<span class="checked"
+				>{#if manual > 0}<span class="sep" aria-hidden="true" data-testid="subline-sep">·</span>{/if}<span data-testid="checked"
+					>{checked}</span
+				></span
+			>
 		{/if}
 	</span>
 </div>
@@ -149,12 +157,6 @@
 	}
 	.lead-in::before {
 		content: "\200b";
-	}
-	/* Below 860 px the by-hand count leaves first; By hand is in the list. */
-	@media (max-width: 859px) {
-		.unit {
-			display: none;
-		}
 	}
 	/* Narrow (a phone's browser): the note goes under the title instead of beside it. */
 	@media (max-width: 759px) {

@@ -14,7 +14,10 @@ test("browser access starts off, says what it lets a browser do, and shows nothi
 	await expect(page.getByTestId("settings-group-browser")).toHaveText("Browser access");
 	await expect(page.getByTestId("setting-browser-label")).toHaveText("Open Upkeep in a browser");
 	await expect(page.getByTestId("setting-browser-hint")).toHaveText(
-		"Lets a web browser on this PC or on another device show this window and do its update work, installs, restarts and administrator steps included. A browser needs the sign-in link below.",
+		"Use Upkeep from a web browser on this PC or another device. Turn on to get a sign-in link.",
+	);
+	await expect(page.getByTestId("setting-browser-more-text")).toHaveText(
+		"A browser signed in this way shows this window and does its update work, installs, restarts and administrator steps included.",
 	);
 	await expect(page.getByTestId("setting-browser")).not.toBeChecked();
 	await expect(page.getByTestId("setting-browser-port")).toHaveCount(0);
@@ -65,6 +68,9 @@ test("a port or address that does not read as one says so; a good address become
 	await expect(page.getByTestId("browser-port-problem")).toHaveText("Pick a port from 1024 to 65535.");
 	await expect(page.getByTestId("setting-browser-address-label")).toHaveText("Address through a proxy (optional)");
 	await expect(page.getByTestId("browser-address-help")).toHaveText(
+		"Only needed when a proxy serves Upkeep at its own address.",
+	);
+	await expect(page.getByTestId("browser-address-more-text")).toHaveText(
 		"The address a reverse proxy, or a name on your network, serves Upkeep at. Upkeep then accepts sign-ins from it. The proxy has to pass WebSockets through, and a proxy on another machine needs Devices on my network.",
 	);
 	await page.getByTestId("setting-browser-address").fill("ftp://x");

@@ -19,7 +19,7 @@ async function scan(page: Page, screen: string): Promise<Array<string>> {
  */
 async function firstRunAndManaged(page: Page, press: "click" | "tap"): Promise<Array<string>> {
 	const found: Array<string> = [];
-	await load(page, "fixture=none");
+	await load(page, "fixture=none", { wait: "sentence" });
 	found.push(...(await scan(page, "empty list")));
 	await page.getByTestId("empty-scan")[press]();
 	await page.getByTestId("scan-tick-btop").waitFor();

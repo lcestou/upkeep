@@ -19,11 +19,15 @@ for (const width of [980, 1400]) {
 		await page.getByTestId("check").click();
 		await expect(sentence(page)).toHaveText(/^Checking/);
 		ys.checking = await centreY(page);
-		await expect(sentence(page)).toHaveText("4 updates ready", { timeout: 20_000 });
+		await expect(sentence(page)).toHaveText("4 updates ready", {
+			timeout: 20_000,
+		});
 		await page.getByTestId("install").click();
 		await expect(sentence(page)).toHaveText(/^Installing/);
 		ys.running = await centreY(page);
-		await expect(sentence(page)).toHaveText("3 updated, 1 failed", { timeout: 40_000 });
+		await expect(sentence(page)).toHaveText("3 updated, 1 failed", {
+			timeout: 40_000,
+		});
 		ys.summary = await centreY(page);
 
 		for (const [state, y] of Object.entries(ys)) {
@@ -32,15 +36,15 @@ for (const width of [980, 1400]) {
 	});
 }
 
-// 2. At 760 the check time stays whole beside the title, the by-hand count leaves, and title carries the text.
-test("at 760 the subline keeps the check time whole on the title's line", async ({ page }) => {
+// 2. At 760 the by-hand count stays whole beside the title (work waiting outranks the check time), and title carries
+// the whole line.
+test("at 760 the subline keeps the by-hand count whole on the title's line", async ({ page }) => {
 	await page.setViewportSize({ width: 760, height: 520 });
 	await load(page);
 	const sub = page.getByTestId("subline");
-	await expect(sub).toHaveAttribute("title", "Checked 2 minutes ago · 3 more by hand");
-	await expect(page.getByTestId("by-hand-line")).toBeHidden();
+	await expect(sub).toHaveAttribute("title", "3 more by hand · Checked 2 minutes ago");
 
-	const box = await page.getByTestId("checked").evaluate((el) => {
+	const box = await page.getByTestId("by-hand-line").evaluate((el) => {
 		const r = el.getBoundingClientRect();
 		const more = el.parentElement?.getBoundingClientRect();
 
@@ -50,12 +54,12 @@ test("at 760 the subline keeps the check time whole on the title's line", async 
 		};
 	});
 
-	expect(box.inside, "the check time is on the visible line").toBe(true);
-	expect(box.w, "the check time is not cut").toBeLessThanOrEqual(0);
+	expect(box.inside, "the by-hand count is on the visible line").toBe(true);
+	expect(box.w, "the by-hand count is not cut").toBeLessThanOrEqual(0);
 	const head = await sentence(page).boundingBox();
-	const checked = await page.getByTestId("checked").boundingBox();
+	const byHand = await page.getByTestId("by-hand-line").boundingBox();
 	expect(
-		Math.abs((checked?.y ?? 0) + (checked?.height ?? 0) - ((head?.y ?? 0) + (head?.height ?? 0))),
+		Math.abs((byHand?.y ?? 0) + (byHand?.height ?? 0) - ((head?.y ?? 0) + (head?.height ?? 0))),
 	).toBeLessThanOrEqual(4);
 });
 
@@ -223,7 +227,9 @@ test("PageDown and PageUp move row focus by the rows that fit in the list", asyn
 	await expect(page.getByTestId(`open-${rows[2 * fit]}`)).toBeFocused();
 	await page.keyboard.press("PageUp");
 	await expect(page.getByTestId(`open-${rows[fit]}`)).toBeFocused();
-	await expect(page.getByTestId(`open-${rows[fit]}`)).toBeInViewport({ ratio: 1 });
+	await expect(page.getByTestId(`open-${rows[fit]}`)).toBeInViewport({
+		ratio: 1,
+	});
 });
 
 // 10. Problem rows use the same cells as every row.
@@ -250,7 +256,9 @@ test("a row with nothing installed reads an arrow and the latest, and History sa
 	await page.keyboard.press("Enter");
 	await page.getByTestId("suggestion-ripgrep").getByTestId("sug-add").click();
 	const ver = page.getByTestId("row-ripgrep").locator(".cell.ver");
-	await expect(ver.locator(".installed")).toHaveText("");
+	// The empty installed slot holds a dash, so the arrow column holds; the screen reader hears the sentence.
+	await expect(ver.locator(".installed")).toHaveText("—");
+	await expect(ver.locator(".installed")).toHaveAttribute("aria-hidden", "true");
 	await expect(ver.locator(".arrow")).toHaveCount(1);
 	await expect(ver.locator(".latest")).toHaveText("15.2.0");
 	await expect(ver.locator(".sr-only")).toHaveText("Not installed. 15.2.0 is the latest.");
@@ -282,7 +290,9 @@ test("rows being re-checked keep their versions and their ticks", async ({ page 
 test("after Done a failed app is back in Ready to install with its last try's reason", async ({ page }) => {
 	await load(page, "fixture&speed=4");
 	await page.getByTestId("install").click();
-	await expect(sentence(page)).toHaveText("3 updated, 1 failed", { timeout: 20_000 });
+	await expect(sentence(page)).toHaveText("3 updated, 1 failed", {
+		timeout: 20_000,
+	});
 	await page.getByTestId("done").click();
 	const row = page.getByTestId("row-wrangler");
 	await expect(page.getByTestId("tick-wrangler")).toBeChecked();
@@ -304,20 +314,23 @@ test("after Done a failed app is back in Ready to install with its last try's re
 	expect(group).toMatch(/^Ready to install/);
 });
 
-// 14. A restore point not made yet says so; a kind that cannot have one stays blank.
-test("an app that can have a restore point but has none reads none yet", async ({ page }) => {
+// 14. Every empty restore point is one dash; its title says whether none is kept yet or the kind keeps none.
+test("an empty restore point is a dash whose title says why", async ({ page }) => {
 	await load(page);
 	await page.getByTestId("group-fresh-toggle").click();
-	await expect(page.getByTestId("none-yet-zoxide")).toHaveText("none yet");
-	await expect(page.getByTestId("none-yet-claude-plugins")).toHaveCount(0);
-	await expect(page.getByTestId("none-yet-wrangler")).toHaveCount(0);
-	await expect(page.getByTestId("row-wrangler").locator(".restore")).toHaveText("None");
+	await expect(page.getByTestId("restore-na-zoxide")).toHaveText("—");
+	await expect(page.getByTestId("restore-na-zoxide")).toHaveAttribute("title", "No restore point yet.");
+	const na = page.getByTestId("restore-na-wrangler");
+	await expect(na).toHaveText("—");
+	await expect(na).toHaveAttribute("title", "Upkeep cannot keep a copy of an app that updates itself.");
+	await expect(page.getByTestId("row-wrangler").locator(".restore .sr-only")).toHaveText("None");
 	await expect(page.getByTestId("row-wrangler").locator(".restore .sr-only")).toHaveCount(1);
 });
 
 // 15. In use keeps its name when only its dot shows.
 test("a narrowed In use chip keeps its dot, its title and its words for assistive tech", async ({ page }) => {
-	await page.setViewportSize({ width: 920, height: 720 });
+	// The name column takes the free width now, so a narrower window with the pane open is needed to squeeze the chips.
+	await page.setViewportSize({ width: 900, height: 720 });
 	await load(page);
 	await page.getByTestId("open-fd").click();
 	await expect(page.getByTestId("row-zen").locator(".line")).toHaveClass(/compact/);
@@ -326,9 +339,10 @@ test("a narrowed In use chip keeps its dot, its title and its words for assistiv
 	await expect(chip).toHaveAttribute("title", /^In use/);
 	await expect(chip.locator(".dot")).toBeVisible();
 
-	const ct = await chip
-		.locator(".ct")
-		.evaluate((el) => ({ display: getComputedStyle(el).display, text: el.textContent }));
+	const ct = await chip.locator(".ct").evaluate((el) => ({
+		display: getComputedStyle(el).display,
+		text: el.textContent,
+	}));
 
 	expect(ct.text).toBe("In use");
 	expect(ct.display).not.toBe("none");
@@ -373,13 +387,15 @@ for (const width of [980, 760]) {
 		await expect(page.getByTestId("sys-row-apt:openjdk-21").getByTestId("sys-new")).toHaveText(
 			"21.0.13.0.3+1-1~24.04.1",
 		);
-		// The kernel note starts after the new version with a gap, or sits under it.
+		// The kernel note sits under the name, inside the name column, as an app row's reason does.
 		const kernel = page.getByTestId("sys-row-apt:linux-generic");
-		const n = await kernel.getByTestId("sys-new").boundingBox();
+		const name = await kernel.getByTestId("sys-name").boundingBox();
 		const note = await kernel.getByTestId("sys-note").boundingBox();
-		const after = (note?.x ?? 0) >= (n?.x ?? 0) + (n?.width ?? 0) + 8;
-		const under = (note?.y ?? 0) >= (n?.y ?? 0) + (n?.height ?? 0) - 0.5;
-		expect(after || under).toBe(true);
+		const nameCell = await kernel.locator(".cell.name").boundingBox();
+		expect((note?.y ?? 0) >= (name?.y ?? 0) + (name?.height ?? 0) - 0.5).toBe(true);
+		expect((note?.x ?? 0) + (note?.width ?? 0)).toBeLessThanOrEqual((nameCell?.x ?? 0) + (nameCell?.width ?? 0) + 0.5);
+		// A long installed version is cut in its middle, keeping the end where two package versions differ.
+		await expect(page.getByTestId("sys-row-apt:google-chrome-stable").getByTestId("sys-old")).toHaveText(/^\S+…\S+$/);
 	});
 }
 
@@ -416,7 +432,7 @@ test("a retry run's History sentence starts with Retry:", async ({ page }) => {
 	await load(page, "fixture&speed=4");
 	await page.getByTestId("install").click();
 	await expect(sentence(page)).toHaveText("3 updated, 1 failed", { timeout: 20_000 });
-	await page.getByTestId("retry").click();
+	await page.getByTestId("retry-one").click();
 	await expect(sentence(page)).toHaveText(/^4 updated|^3 updated, 1 failed/, { timeout: 20_000 });
 	await expect(sentence(page)).not.toHaveText(/^Retrying/, { timeout: 20_000 });
 	await page.getByTestId("tab-history").click();

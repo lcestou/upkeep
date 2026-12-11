@@ -19,7 +19,9 @@ test("a re-check keeps versions, groups and the owner's ticks", async ({ page })
 	await page.getByTestId("tick-fd").click();
 	await page.getByTestId("check").click();
 	await expect(sentence(page)).toHaveText(/^Checking/);
+	// The group heading and the shimmer say Checking; the row keeps the word for a screen reader only.
 	await expect(page.getByTestId("status-fd")).toHaveText("Checking");
+	await expect(page.getByTestId("status-fd")).toHaveClass(/sr-only/);
 	await expect(page.getByTestId("row-fd").locator(".installed")).toHaveText("10.5.1");
 	await expect(page.getByTestId("row-fd").locator(".skeleton")).toHaveCount(0);
 	await expect(page.getByTestId("group-ready")).toBeVisible();
@@ -69,9 +71,14 @@ test("failure red is not the rust of Needs a look", async ({ page }) => {
 	expect(failed).not.toBe(rust);
 });
 
-test("the Log toggle reads Show log and Hide log, and the drawer spans the window", async ({ page }) => {
+test("the Log toggle reads Show log and Hide log, keeps one width, and the drawer spans the window", async ({
+	page,
+}) => {
 	await load(page);
+	const closed = await page.getByTestId("install").boundingBox();
 	await page.getByTestId("log-toggle").click();
+	// The toggle holds the width of its longer word, so Install beside it never moves.
+	expect(await page.getByTestId("install").boundingBox()).toEqual(closed);
 	await expect(page.getByTestId("log-toggle")).toHaveText("Hide log");
 	const box = await page.getByTestId("log-drawer").boundingBox();
 	expect(box?.x).toBe(0);

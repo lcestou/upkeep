@@ -2,6 +2,10 @@
 	import type { SystemOutcome, SystemRow } from "../../shared/types";
 	import { CHIP, SYS, notInstalledLine } from "../lib/copy";
 	import Glyph from "./Glyph.svelte";
+	import { middle } from "../lib/format";
+
+	// The old version's slot fits about this many mono characters at the narrowest ledger; the full pair is the title.
+	const OLD_CHARS = 9;
 
 	let {
 		row,
@@ -70,13 +74,20 @@
 						><span class="dot" aria-hidden="true"></span>{CHIP.running.text}</span
 					>{/if}
 			</span>
+			<!-- Under the name, as an app row's reason: after the version it floated outside every column. -->
+			{#if !outcome}
+				{#if row.note === "update-manager-only"}<span class="note" data-testid="sys-note">{SYS.restartNote}</span>
+				{:else if row.note === "restart-needed"}<span class="note" data-testid="sys-restart">{SYS.restartNeeded}</span>
+				{:else if can && spice}<span class="note" data-testid="sys-note">{spice}</span>
+				{:else if note}<span class="note" data-testid="sys-note">{note}</span>{/if}
+			{/if}
 		</span>
 		<span class="cell kind" class:security={row.type === "security"} data-testid="sys-type">{SYS.type[row.type]}</span>
 		<!-- A system row has no size, restore point or status of its own, so the change runs on across those columns:
 		     the arrow stays on the version column's arrow line, only the old version may be cut, the new one never is. -->
 		<span class="cell ver" title={said} data-testid="sys-ver">
 			<span class="sr-only">{said}</span>
-			<span class="old mono" class:same={sameBuild} aria-hidden="true" data-testid="sys-old">{sameBuild ? row.latest : (row.installed ?? "")}</span>
+			<span class="old mono" class:same={sameBuild} aria-hidden="true" data-testid="sys-old">{sameBuild ? row.latest : middle(row.installed ?? "", OLD_CHARS)}</span>
 			{#if !sameBuild}<svg class="arrow" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"
 					><path d="M1.5 6h8.25M7 3.25 9.75 6 7 8.75" /></svg
 				>{/if}
@@ -85,11 +96,7 @@
 				{:else}<span class="new mono" aria-hidden="true" data-testid="sys-new">{row.latest}</span>{/if}
 				{#if outcome}<span class="state" class:working={outcome.status === "working"} data-testid="sys-state"
 						>{#if outcome.status === "working"}<Glyph name="dot" color="var(--sun)" />{/if}{SYS.state[outcome.status]}</span
-					>
-				{:else if row.note === "update-manager-only"}<span class="note" data-testid="sys-note">{SYS.restartNote}</span>
-				{:else if row.note === "restart-needed"}<span class="note" data-testid="sys-restart">{SYS.restartNeeded}</span>
-				{:else if can && spice}<span class="note" data-testid="sys-note">{spice}</span>
-				{:else if note}<span class="note" data-testid="sys-note">{note}</span>{/if}
+					>{/if}
 			</span>
 		</span>
 	</div>
@@ -138,6 +145,8 @@
 	}
 	.name {
 		grid-column: name;
+		min-width: 0;
+		padding: 4px 0;
 	}
 	.kind {
 		grid-column: kind;
@@ -203,7 +212,9 @@
 		white-space: nowrap;
 	}
 	.note {
+		display: block;
 		font-size: var(--fs-12);
+		line-height: 1.4;
 		color: var(--text-2);
 	}
 	.state {

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { TEXT } from "../lib/copy";
+	import { footer } from "../lib/footer.svelte";
 	import type { Model } from "../lib/model.svelte";
 	import { ms } from "../lib/motion";
 	import { fade } from "svelte/transition";
@@ -20,8 +22,15 @@
 
 	// Selection controls only where something can be ticked.
 	const selectable = $derived(model.view === "updates" && (model.ready.length > 0 || model.systemCan.size > 0));
+
+	// The primary button belongs to the Updates view; an empty or all-fresh list has nothing to install either.
+	const controls = $derived(
+		((model.apps.length > 0 && !model.allFresh) || model.systemCan.size > 0 || running) && model.view === "updates",
+	);
 </script>
 
+<!-- One height on every view, with or without a main action: the shell's grid gives the footer 64 px, so a shorter bar
+	left a dark strip under it. -->
 <footer class="bar" bind:offsetHeight={height}>
 	{#if model.systemPlan && model.view === "updates"}<SystemConfirm {model} plan={model.systemPlan} />{/if}
 	<div class="inner">
@@ -40,10 +49,18 @@
 		<LogToggle open={logOpen} ontoggle={ontogglelog} />
 		<!-- What happens when the run ends, its countdown or why it did not happen: on every view, the window was raised for it. -->
 		<WhenDone {model} />
+		<!-- Install waits while a check runs: the reason in words beside it, not only a dimmed button. Install's own
+			description carries it for a screen reader, so this copy is not read twice. -->
+		{#if model.run.phase === "checking" && model.view === "updates"}<span class="hint" aria-hidden="true" data-testid="footer-checking"
+				>{TEXT.whyChecking}</span
+			>{/if}
 		<!-- The primary button belongs to the Updates view; History and Settings show Show log alone. -->
-		{#if (!model.allFresh || model.systemCan.size > 0 || running) && model.view === "updates"}
+		<!-- An empty list has nothing to install, so it shows no Install either. -->
+		{#if controls}
 			<RunControls {model} />
 		{/if}
+		<!-- Another view's main action (Cleanup's Review), drawn where Install sits. -->
+		{#if model.view !== "updates" && footer.action}{@render footer.action()}{/if}
 	</div>
 	</div>
 </footer>
@@ -56,14 +73,12 @@
 		border-top: 1px solid oklch(0.12 0.03 160);
 		z-index: 3;
 	}
-	/* Over 1280 px the content lines up with the capped ledger; the bar's colour spans the window. */
+	/* One inset with the header and the list at every width: no cap, no centring. */
 	.inner {
 		display: flex;
 		align-items: center;
 		gap: var(--s6);
-		max-width: 1280px;
 		height: 100%;
-		margin: 0 auto;
 		padding: 0 var(--s4) 0 var(--s5);
 	}
 	.start {
@@ -81,6 +96,10 @@
 		align-items: center;
 		gap: var(--s6);
 		flex: none;
+	}
+	.hint {
+		font-size: var(--fs-12);
+		color: var(--text-2);
 	}
 	/* Narrow (a phone's browser): the selection or the run bar on top, then Show log and a full-width Install, Stop
 	   or Done within the thumb's reach, clear of the home indicator. A window dragged under 760 px gets it too (app.css). */

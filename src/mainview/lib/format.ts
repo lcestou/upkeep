@@ -148,3 +148,49 @@ export function clockTime(iso: string): string {
 		hourCycle: "h23",
 	});
 }
+
+/**
+ * text cut in the middle to at most max characters, keeping its start and its end ("157.…50-1"): two versions of
+ * a package differ at the end, which a cut at the end hides. Text that fits comes back unchanged.
+ */
+export function middle(text: string, max: number): string {
+	if (text.length <= max) {
+		return text;
+	}
+
+	// Under three characters there is no room for a start, the ellipsis and an end: keep the start.
+	if (max < 3) {
+		return text.slice(0, Math.max(0, max));
+	}
+
+	const tail = Math.floor((max - 1) / 2);
+
+	return `${text.slice(0, max - 1 - tail)}…${text.slice(-tail)}`;
+}
+
+/**
+ * text split for a cut in the middle that the layout makes: [start, end], where the end is at most about keep
+ * characters and begins at a "-", "." or "/" so the cut never lands inside a word ("…-580-159-03/x86_64/1.4").
+ * Text with no separator in its last keep characters keeps exactly the last keep; short text is all end.
+ */
+export function splitEnd(text: string, keep: number): [string, string] {
+	const from = Math.max(0, text.length - keep);
+	const at = text.slice(from).search(/[-./]/);
+	const cut = from === 0 ? 0 : from + Math.max(0, at);
+
+	return [text.slice(0, cut), text.slice(cut)];
+}
+
+/**
+ * A reason line with each path-like token (one holding a slash) longer than 24 characters cut to "…/<last segment>", so
+ * the advice after a long path stays on a two-line row. Punctuation ending the sentence stays outside the cut; a
+ * short path and plain words come back unchanged. The row's title and the pane keep the whole sentence.
+ */
+export function shortPaths(text: string): string {
+	return text.replaceAll(/\S*\/\S+/g, (token) => {
+		const [, path = token, end = ""] = /^(.*?)([.,;:!?)]*)$/.exec(token) ?? [];
+		const last = path.slice(path.lastIndexOf("/") + 1);
+
+		return path.length > 24 && last !== "" ? `…/${last}${end}` : token;
+	});
+}

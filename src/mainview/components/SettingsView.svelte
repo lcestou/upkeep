@@ -522,6 +522,15 @@
 	}
 </script>
 
+<!-- A setting's full account, folded under its one plain line. The summary is the click target, so a row's label
+     does not toggle its switch when it opens. -->
+{#snippet more(id: string, text: string)}
+	<details class="more" data-testid="{id}-more">
+		<summary data-testid="{id}-more-toggle">{TEXT.more}</summary>
+		<span class="hint" data-testid="{id}-more-text">{text}</span>
+	</details>
+{/snippet}
+
 <div class="settings" data-testid="settings">
 	<h2 class="group" data-testid="settings-group-general">{TEXT.groupGeneral}</h2>
 	<div class="sheet">
@@ -543,7 +552,8 @@
 		<label class="row">
 			<span class="text">
 				<span data-testid="setting-command-label">{TEXT.upkeepCommand}</span>
-				<span class="hint" data-testid="setting-command-hint">{TEXT.upkeepCommandHint}</span>
+				<span class="hint" data-testid="setting-command-hint">{TEXT.upkeepCommandShort}</span>
+				{@render more("setting-command", TEXT.upkeepCommandHint)}
 			</span>
 			<input
 				type="checkbox"
@@ -583,7 +593,8 @@
 		<label class="row">
 			<span class="text">
 				<span data-testid="setting-wait-label">{TEXT.waitUnmetered}</span>
-				<span class="hint" data-testid="setting-wait-hint">{TEXT.waitUnmeteredHint}</span>
+				<span class="hint" data-testid="setting-wait-hint">{TEXT.waitUnmeteredShort}</span>
+				{@render more("setting-wait", TEXT.waitUnmeteredHint)}
 			</span>
 			<input
 				type="checkbox"
@@ -595,7 +606,8 @@
 		<label class="row">
 			<span class="text">
 				<span data-testid="setting-wait-days-label">{TEXT.waitDays}</span>
-				<span class="hint" data-testid="setting-wait-days-hint">{TEXT.waitDaysHint}</span>
+				<span class="hint" data-testid="setting-wait-days-hint">{TEXT.waitDaysShort}</span>
+				{@render more("setting-wait-days", TEXT.waitDaysHint)}
 			</span>
 			<select
 				value={String(model.settings.waitDays)}
@@ -615,7 +627,8 @@
 			<label class="row">
 				<span class="text">
 					<span data-testid="setting-wait-security-label">{TEXT.waitExceptSecurity}</span>
-					<span class="hint" data-testid="setting-wait-security-hint">{TEXT.waitExceptSecurityHint}</span>
+					<span class="hint" data-testid="setting-wait-security-hint">{TEXT.waitExceptSecurityShort}</span>
+					{@render more("setting-wait-security", TEXT.waitExceptSecurityHint)}
 				</span>
 				<input
 					type="checkbox"
@@ -628,7 +641,8 @@
 		<div class="row stack">
 			<span class="text">
 				<span id="token-label" data-testid="setting-token-label">{TEXT.githubToken}</span>
-				<span class="hint" data-testid="setting-token-hint">{TEXT.githubTokenHint}</span>
+				<span class="hint" data-testid="setting-token-hint">{TEXT.githubTokenShort}</span>
+				{@render more("setting-token", TEXT.githubTokenHint)}
 			</span>
 			{#if tokenHint}
 				<span class="buttons">
@@ -651,6 +665,7 @@
 						autocomplete="off"
 						spellcheck="false"
 						aria-labelledby="token-label"
+						placeholder={TEXT.githubTokenPlaceholder}
 						data-testid="token-input"
 						bind:value={tokenDraft}
 					/>
@@ -663,11 +678,13 @@
 			{#if tokenHint && tokenFallback}<p class="help" role="status" data-testid="token-fallback">
 					{tokenFallback === "gh" ? TEXT.tokenFallbackGh : TEXT.tokenFallbackNone}
 				</p>{/if}
+			{#if model.rate}<p class="help" data-testid="rate">{rateText(model.rate.remaining, model.rate.limit)}</p>{/if}
 		</div>
 		<label class="row">
 			<span class="text">
 				<span data-testid="setting-notes-reader-label">{READER.setting}</span>
-				<span class="hint" data-testid="setting-notes-reader-hint">{READER.hint}</span>
+				<span class="hint" data-testid="setting-notes-reader-hint">{READER.short}</span>
+				{@render more("setting-notes-reader", READER.hint)}
 			</span>
 			<input
 				type="checkbox"
@@ -806,7 +823,8 @@
 		<div class="row stack">
 			<span class="text">
 				<span id="webhook-label" data-testid="setting-webhook-label">{TEXT.webhook}</span>
-				<span class="hint" data-testid="setting-webhook-hint">{TEXT.webhookHint}</span>
+				<span class="hint" data-testid="setting-webhook-hint">{TEXT.webhookShort}</span>
+				{@render more("setting-webhook", TEXT.webhookHint)}
 			</span>
 			{#if webhookMasked}
 				<span class="buttons">
@@ -830,6 +848,7 @@
 						autocomplete="off"
 						spellcheck="false"
 						aria-labelledby="webhook-label"
+						placeholder={TEXT.webhookPlaceholder}
 						data-testid="webhook-input"
 						bind:value={webhookDraft}
 					/>
@@ -878,7 +897,8 @@
 		<label class="row">
 			<span class="text">
 				<span data-testid="setting-watch-label">{TEXT.watchUpdates}</span>
-				<span class="hint" data-testid="setting-watch-hint">{TEXT.watchUpdatesHint}</span>
+				<span class="hint" data-testid="setting-watch-hint">{TEXT.watchUpdatesShort}</span>
+				{@render more("setting-watch", TEXT.watchUpdatesHint)}
 			</span>
 			<input
 				type="checkbox"
@@ -984,8 +1004,12 @@
 	</div>
 	<h2 class="group" data-testid="settings-group-system">{TEXT.groupSystem}</h2>
 	<div class="sheet">
-		<label class="row stack">
-			<span class="text">{SYS.setting}</span>
+		<label class="row">
+			<span class="text">
+				<span>{SYS.setting}</span>
+				<span class="hint" data-testid="setting-system-help">{SYS.settingShort}</span>
+				{@render more("setting-system", SYS.settingHelp)}
+			</span>
 			<input
 				type="checkbox"
 				checked={model.extras?.settings.system === "show"}
@@ -993,14 +1017,17 @@
 				data-testid="setting-system"
 				onchange={(e) => model.setExtras({ system: e.currentTarget.checked ? "show" : "off" })}
 			/>
-			<span class="help" data-testid="setting-system-help">{SYS.settingHelp}</span>
 		</label>
 		{#if model.extras?.settings.system === "show"}
 			{#if model.inBrowser}
 				<p class="row help" data-testid="system-install-elsewhere">{BROWSER.systemInstallElsewhere}</p>
 			{:else}
-			<label class="row stack">
-				<span class="text">{SYS.installSetting}</span>
+			<label class="row">
+				<span class="text">
+					<span>{SYS.installSetting}</span>
+					<span class="hint" data-testid="setting-system-install-help">{SYS.installSettingShort}</span>
+					{@render more("setting-system-install", SYS.installSettingHelp)}
+				</span>
 				<input
 					type="checkbox"
 					checked={model.extras.settings.systemInstall === true}
@@ -1008,11 +1035,17 @@
 					data-testid="setting-system-install"
 					onchange={(e) => model.setExtras({ systemInstall: e.currentTarget.checked })}
 				/>
-				<span class="help" data-testid="setting-system-install-help">{SYS.installSettingHelp}</span>
 			</label>
 			{#if model.extras.settings.systemInstall && model.extras.system.snapshotSetup}
-				<label class="row stack">
-					<span class="text">{SYS.snapshotSetting}</span>
+				<label class="row">
+					<span class="text">
+						<span>{SYS.snapshotSetting}</span>
+						<span class="hint" data-testid="setting-system-snapshot-short">{SYS.snapshotShort}</span>
+						{@render more(
+							"setting-system-snapshot",
+							model.extras.system.snapshotSetup.tool === "snapper" ? SYS.snapshotHintSnapper : SYS.snapshotHintTimeshift,
+						)}
+					</span>
 					<input
 						type="checkbox"
 						checked={model.extras.settings.snapshotBeforeSystem === true}
@@ -1020,17 +1053,15 @@
 						data-testid="setting-system-snapshot"
 						onchange={(e) => model.setExtras({ snapshotBeforeSystem: e.currentTarget.checked })}
 					/>
-					<span class="help" data-testid="setting-system-snapshot-help"
-						>{model.extras.system.snapshotSetup.tool === "snapper"
-							? SYS.snapshotHintSnapper
-							: SYS.snapshotHintTimeshift}</span
-					>
 				</label>
 			{/if}
 			{/if}
 		{/if}
-		<label class="row stack">
-			<span class="text">{CLEAN.setting}</span>
+		<label class="row">
+			<span class="text">
+				<span>{CLEAN.setting}</span>
+				<span class="hint" data-testid="setting-cleanup-help">{CLEAN.settingHelp}</span>
+			</span>
 			<input
 				type="checkbox"
 				checked={model.extras?.settings.cleanup === true}
@@ -1038,18 +1069,19 @@
 				data-testid="setting-cleanup"
 				onchange={(e) => model.setExtras({ cleanup: e.currentTarget.checked })}
 			/>
-			<span class="help" data-testid="setting-cleanup-help">{CLEAN.settingHelp}</span>
 		</label>
 		{#if model.extras?.settings.cleanup}
-			<label class="row stack">
-				<span class="text">{CLEAN.devSetting}</span>
+			<label class="row">
+				<span class="text">
+					<span>{CLEAN.devSetting}</span>
+					<span class="hint" data-testid="setting-cleanup-dev-help">{CLEAN.devSettingHelp}</span>
+				</span>
 				<input
 					type="checkbox"
 					checked={model.extras.settings.devCaches === true}
 					data-testid="setting-cleanup-dev"
 					onchange={(e) => model.setExtras({ devCaches: e.currentTarget.checked })}
 				/>
-				<span class="help" data-testid="setting-cleanup-dev-help">{CLEAN.devSettingHelp}</span>
 			</label>
 		{/if}
 	</div>
@@ -1061,7 +1093,8 @@
 			<label class="row">
 				<span class="text">
 					<span data-testid="setting-browser-label">{BROWSER.setting}</span>
-					<span class="hint" data-testid="setting-browser-hint">{BROWSER.hint}</span>
+					<span class="hint" data-testid="setting-browser-hint">{BROWSER.short}</span>
+					{@render more("setting-browser", BROWSER.hint)}
 				</span>
 				<input
 					type="checkbox"
@@ -1136,7 +1169,8 @@
 						oninput={(e) => (addressDraft = e.currentTarget.value)}
 						onchange={(e) => setAccess({ address: e.currentTarget.value.trim() })}
 					/>
-					<p class="help" data-testid="browser-address-help">{BROWSER.addressHelp}</p>
+					<p class="help" data-testid="browser-address-help">{BROWSER.addressShort}</p>
+					{@render more("browser-address", BROWSER.addressHelp)}
 					{#if accessProblem === "address"}<p class="help" role="status" data-testid="browser-address-problem">
 							{BROWSER.addressProblem}
 						</p>{/if}
@@ -1190,8 +1224,11 @@
 	{#if !model.inBrowser}
 	<h2 class="group" data-testid="settings-group-window">{WIN.group}</h2>
 	<div class="sheet">
-		<div class="row stack">
-			<span class="text" id="frame-label">{WIN.frame}</span>
+		<div class="row">
+			<span class="text">
+				<span id="frame-label">{WIN.frame}</span>
+				<span class="hint" data-testid="frame-help">{WIN.frameHelp}</span>
+			</span>
 			<div class="seg" role="radiogroup" aria-labelledby="frame-label" data-testid="setting-frame">
 				{#each frames as f (f.v)}
 					<button
@@ -1205,10 +1242,9 @@
 					>
 				{/each}
 			</div>
-			<p class="help">{WIN.frameHelp}</p>
 		</div>
 		{#if model.settings.frame === "own"}
-			<div class="row stack">
+			<div class="row">
 				<span class="text" id="buttons-label">{WIN.buttons}</span>
 				<div class="seg" role="radiogroup" aria-labelledby="buttons-label" data-testid="setting-buttons">
 					{#each sides as b (b.v)}
@@ -1224,8 +1260,11 @@
 					{/each}
 				</div>
 			</div>
-			<div class="row stack">
-				<span class="text" id="corners-label">{WIN.corners}</span>
+			<div class="row">
+				<span class="text">
+					<span id="corners-label">{WIN.corners}</span>
+					<span class="hint" data-testid="corners-help">{WIN.cornersHelp}</span>
+				</span>
 				<div class="seg" role="radiogroup" aria-labelledby="corners-label" data-testid="setting-corners">
 					{#each cornerChoices as c (c.v)}
 						<button
@@ -1239,7 +1278,6 @@
 						>
 					{/each}
 				</div>
-				<p class="help">{WIN.cornersHelp}</p>
 			</div>
 		{/if}
 		<label class="row">
@@ -1305,15 +1343,9 @@
 					{#if uninstallSaid}<p class="problem" role="alert" data-testid="uninstall-problem">{say(uninstallSaid)}</p>{/if}
 				</div>
 			{:else}
-				<button type="button" class="btn small quiet" data-testid="uninstall" onclick={askUninstall}>{UNINSTALL.button}</button>
+				<button type="button" class="btn small quiet-danger" data-testid="uninstall" onclick={askUninstall}>{UNINSTALL.button}</button>
 			{/if}
 		</div>
-	</div>
-
-	<div class="meta">
-		{#if model.rate}
-			<div data-testid="rate">{rateText(model.rate.remaining, model.rate.limit)}</div>
-		{/if}
 	</div>
 </div>
 
@@ -1358,16 +1390,25 @@
 		font-size: var(--fs-12);
 		color: var(--text-2);
 	}
+	/* More: the same small disclosure as Add app's "Why?", its full account a hint below it. */
+	.more > summary {
+		width: fit-content;
+		font-size: var(--fs-12);
+		color: var(--text-2);
+		cursor: pointer;
+	}
+	.more > summary:hover {
+		color: var(--text);
+	}
+	.more > .hint {
+		display: block;
+		margin-top: var(--s1);
+		max-width: 62ch;
+	}
+	/* The drawn box and caret come from app.css; Settings sets only its height and type size. */
 	select {
 		height: 30px;
-		min-width: 64px;
-		padding: 0 var(--s2);
-		border-radius: var(--radius);
-		border: 1px solid var(--line);
-		background: var(--ground);
-		font-family: var(--mono);
-		font-size: var(--fs-12);
-		cursor: pointer;
+		font-size: var(--fs-13);
 	}
 	.group {
 		max-width: 560px;
@@ -1381,14 +1422,26 @@
 	.group:first-child {
 		margin-top: 0;
 	}
+	/* A row with a field or buttons under its title: the title sits where a one-line row's would, at the text's own
+	   top padding, and the row closes with the sheet's bottom space. */
 	.stack {
 		flex-wrap: wrap;
-		padding: var(--s3) var(--s4);
+		padding: 0 var(--s4) var(--s3);
 		row-gap: var(--s2);
 	}
 	.buttons {
 		display: inline-flex;
 		gap: var(--s2);
+	}
+	/* A field under a stacked row's title fills the row, its button at the end: an address or a token is long, and a
+	   short box cut the placeholder off. The field grows from zero so the button never leaves the row. */
+	.stack > .buttons:has(> input),
+	.stack > input.token {
+		flex: 1 0 100%;
+	}
+	.stack > .buttons > input {
+		flex: 1;
+		width: 0;
 	}
 	/* Under the field, wrapping: a model's full name can be long. */
 	.picks {
@@ -1454,7 +1507,10 @@
 		font-size: var(--fs-12);
 		color: var(--text-3);
 	}
+	/* Beside a title with its hint the group keeps its width: a choice never breaks over two lines. */
 	.seg {
+		flex: none;
+		white-space: nowrap;
 		display: inline-flex;
 		padding: 3px;
 		gap: 2px;
@@ -1581,22 +1637,20 @@
 		border-color: var(--fail);
 		color: var(--fail);
 	}
-	.problem {
+	/* Uninstall Upkeep: outlined like the other buttons, its words in the fail colour, as Remove from Upkeep is. */
+	.quiet-danger {
 		color: var(--fail);
 	}
-	.meta {
-		max-width: 560px;
-		margin: var(--s4) auto 0;
-		display: grid;
-		gap: var(--s1);
-		padding: 0 var(--s4);
-		font-size: var(--fs-12);
-		color: var(--text-3);
-		font-variant-numeric: tabular-nums;
+	.problem {
+		color: var(--fail);
 	}
 	/* Narrow (a phone's browser): a switch stays beside its words; a choice, a field or a set of buttons goes under
 	   its label at full width. Every control is a 44 px target. A window dragged under 760 px gets it too (app.css). */
 	@media (max-width: 759px) {
+		/* More is a control: a 44 px line to tap, its caret and word still at the hint's size. */
+		.more > summary {
+			line-height: 44px;
+		}
 		.settings {
 			padding: var(--s5) var(--s4);
 		}
@@ -1615,8 +1669,7 @@
 		.row > .buttons:has(> input) {
 			flex: 1 0 100%;
 		}
-		/* A field with its button beside it (an address and Test) takes the width the button leaves; from zero, since a
-		   field's own width (about 20 characters) would push the button past the row. */
+		/* A field with its button beside it in a one-line row takes the width the button leaves, from zero. */
 		.row > .buttons > input {
 			flex: 1;
 			width: 0;

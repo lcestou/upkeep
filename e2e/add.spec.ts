@@ -15,10 +15,17 @@ test("find by repo and add: the row lands ticked in Ready to install and the pan
 	await expect(page.getByTestId("add-input")).toHaveAttribute("readonly", "");
 	const card = page.getByTestId("suggestion-ripgrep");
 	await expect(card).toBeVisible({ timeout: 5000 });
+	// The Install to field says where it goes; no sentence repeats it.
+	await expect(card.getByTestId("sug-lead")).toHaveCount(0);
+	await expect(card.getByTestId("sug-why")).toBeHidden();
+	await expect(page.getByTestId("add-input")).toHaveJSProperty("scrollLeft", 0);
+	await card.getByTestId("sug-why-toggle").click();
+	await expect(card.getByTestId("sug-why")).toBeVisible();
 	await expect(card.getByTestId("sug-why")).toContainText("It installs rg.");
 	await expect(card.getByTestId("sug-why")).toContainText("comes from the system's packages");
 	await expect(card.getByTestId("sug-dest")).toHaveValue("~/.local/bin/rg");
 	await expect(card.locator(".installed")).toHaveText("Not installed");
+	await expect(card.locator(".installed")).not.toHaveCSS("font-family", /mono/i);
 	await card.getByTestId("sug-add").click();
 	await expect(page.getByTestId("detail-ripgrep")).toBeVisible();
 	await expect(page.getByTestId("added-note")).toHaveText("Added ripgrep.");
@@ -93,7 +100,8 @@ test("scan, add the two sure ones, the failed one stays with its reason", async 
 	await expect(list.locator("h3")).toHaveText("Found 6 apps not in the list");
 	await expect(page.getByTestId("scan-tick-obsidian")).toBeChecked();
 	await expect(page.getByTestId("scan-tick-btop")).toBeChecked();
-	await expect(list).toContainText("Could not tell where mytool comes from. Paste its repo or link to add it.");
+	await expect(list).toContainText("Could not tell where mytool comes from.");
+	await expect(list).not.toContainText("or link to add it");
 	await expect(page.getByTestId("scan-add")).toHaveText("Add 2 apps");
 	await page.getByTestId("scan-none").click();
 	await expect(page.getByTestId("scan-add")).toBeDisabled();

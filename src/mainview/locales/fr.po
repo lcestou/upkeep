@@ -28,10 +28,6 @@ msgid "Source build"
 msgstr "Depuis les sources"
 
 #: src/mainview/lib/copy.ts
-msgid "Updates itself"
-msgstr "Se met à jour"
-
-#: src/mainview/lib/copy.ts
 msgid "Plugins"
 msgstr "Plugins"
 
@@ -76,6 +72,7 @@ msgstr "Installation"
 msgid "This run"
 msgstr "Cette passe"
 
+#: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
 msgid "Restart to finish"
 msgstr "Redémarrer pour terminer"
@@ -191,10 +188,6 @@ msgid "None"
 msgstr "Aucun"
 
 #: src/mainview/lib/copy.ts
-msgid "none yet"
-msgstr "pas encore"
-
-#: src/mainview/lib/copy.ts
 msgid "checks itself when run"
 msgstr "se vérifie au lancement"
 
@@ -210,7 +203,6 @@ msgstr "Nouveautés"
 msgid "No release notes."
 msgstr "Pas de notes de version."
 
-#: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
 msgid "Installed at"
 msgstr "Emplacement"
@@ -239,10 +231,6 @@ msgstr "Ouvrir la page de la version"
 #: src/mainview/lib/copy.ts
 msgid "Install automatically"
 msgstr "Installer automatiquement"
-
-#: src/mainview/lib/copy.ts
-msgid "Run it yourself:"
-msgstr "Lancez-la vous-même :"
 
 #: src/mainview/lib/copy.ts
 msgid "Copy"
@@ -322,10 +310,6 @@ msgid "Failed"
 msgstr "Échec"
 
 #: src/mainview/lib/copy.ts
-msgid "Rolled back"
-msgstr "Retour arrière"
-
-#: src/mainview/lib/copy.ts
 msgid "Restored"
 msgstr "Restauré"
 
@@ -371,11 +355,6 @@ msgstr "Ignorer {0}"
 #: src/mainview/lib/copy.ts
 msgid "Stop skipping {0}"
 msgstr "Ne plus ignorer {0}"
-
-#. 0: relative
-#: src/mainview/lib/copy.ts
-msgid "Released {0}"
-msgstr "Publiée {0}"
 
 #. 0: relative
 #: src/mainview/lib/copy.ts
@@ -440,14 +419,6 @@ msgstr[1] "# sélectionnées"
 msgstr[2] "# sélectionnées"
 
 #: src/mainview/lib/copy.ts
-msgid "Built in a fresh clone, so there is no restore point."
-msgstr "Compilée dans un clone neuf, donc sans point de restauration."
-
-#: src/mainview/lib/copy.ts
-msgid "It updates itself, and its table has no restore command."
-msgstr "Elle se met à jour seule, et sa table n'a pas de commande de restauration."
-
-#: src/mainview/lib/copy.ts
 msgid "Claude Code keeps no older plugin to go back to."
 msgstr "Claude Code ne garde aucun ancien plugin auquel revenir."
 
@@ -492,7 +463,7 @@ msgstr "depuis {0}"
 msgid "All {0} on GitHub ({1} not shown)"
 msgstr "Tous les {0} sur GitHub ({1} masqués)"
 
-#. 0: names.join(", ")
+#. 0: names
 #: src/mainview/lib/copy.ts
 msgid "Restart {0} to finish."
 msgstr "Redémarrez {0} pour terminer."
@@ -529,8 +500,6 @@ msgid "Ready"
 msgstr "Prête"
 
 #. 0: app.name
-#. 0: app.name
-#: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
 msgid "Restart {0} to finish"
 msgstr "Redémarrer {0} pour terminer"
@@ -543,10 +512,6 @@ msgstr "{0} ignorée"
 #: src/mainview/lib/copy.ts
 msgid "Held"
 msgstr "En pause"
-
-#: src/mainview/lib/copy.ts
-msgid "Queued"
-msgstr "En attente"
 
 #. 0: app.installed ?? app.latest ?? ""
 #: src/mainview/lib/copy.ts
@@ -589,6 +554,7 @@ msgstr "Téléchargement {0}"
 msgid "Downloading {0}%"
 msgstr "Téléchargement {0} %"
 
+#: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
 msgid "# updated"
 msgid_plural "# updated"
@@ -796,6 +762,7 @@ msgstr "Redémarrer maintenant"
 msgid "Restart"
 msgstr "Redémarrer"
 
+#: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
 msgid "Not now"
@@ -2004,11 +1971,6 @@ msgstr "Nom d'application, dépôt, lien ou fichier"
 msgid "Type an app's name, paste a repo such as sharkdp/fd or a GitHub, GitLab or Codeberg link, or drop a file anywhere on this window."
 msgstr "Tapez le nom d'une application, collez un dépôt comme sharkdp/fd ou un lien GitHub, GitLab ou Codeberg, ou déposez un fichier n'importe où dans cette fenêtre."
 
-#. 0: v0
-#: src/mainview/lib/engine-text.ts
-msgid "Could not tell where {0} comes from. Paste its repo or link to add it."
-msgstr "Impossible de savoir d'où vient {0}. Collez son dépôt ou un lien pour l'ajouter."
-
 #: src/mainview/lib/copy.ts
 msgid "Install system updates from Upkeep"
 msgstr "Installer les mises à jour du système depuis Upkeep"
@@ -2025,6 +1987,7 @@ msgstr "Les commandes qui commencent par sudo demandent les droits d'administrat
 msgid "Install now"
 msgstr "Installer maintenant"
 
+#: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
 msgid "Waiting"
@@ -2181,10 +2144,6 @@ msgstr "Retour"
 #: src/mainview/lib/copy.ts
 msgid "Cleaned"
 msgstr "Nettoyé"
-
-#: src/mainview/lib/copy.ts
-msgid "Safe to clear"
-msgstr "Sans risque"
 
 #: src/mainview/lib/copy.ts
 msgid "Your call"
@@ -2668,14 +2627,6 @@ msgstr "{0} : probe = false ne vaut que pour une app installée depuis un fichie
 msgid "{0} is already there and is not this app's program (a script, or another tool with the same name). Adding would replace it; remove or rename it first."
 msgstr "{0} existe déjà et n'est pas le programme de cette app (un script, ou un autre outil du même nom). L'ajouter le remplacerait ; supprimez-le ou renommez-le d'abord."
 
-#: src/mainview/lib/copy.ts
-msgid "Pause"
-msgstr "Mettre en pause"
-
-#: src/mainview/lib/copy.ts
-msgid "Follow new lines"
-msgstr "Suivre les nouvelles lignes"
-
 #: src/mainview/lib/engine-text.ts
 msgid "From Upkeep's catalogue online: a table added after this version of Upkeep came out."
 msgstr "Du catalogue d'Upkeep en ligne : une table ajoutée après cette version d'Upkeep."
@@ -2723,10 +2674,6 @@ msgstr "{0} : un latest zsync: est réservé au kind appimage, avec une adresse 
 #: src/mainview/lib/engine-text.ts
 msgid "Could not unpack the {0} restore point: {1}"
 msgstr "Impossible de décompresser le point de restauration {0} : {1}"
-
-#: src/mainview/lib/copy.ts
-msgid "Downloaded, waits its turn"
-msgstr "Téléchargée, attend son tour"
 
 #: src/mainview/lib/copy.ts
 msgid "Stopped by you"
@@ -2818,10 +2765,6 @@ msgid "Download checked: matches the release's checksum file."
 msgstr "Téléchargement vérifié : correspond au fichier de sommes de la version."
 
 #: src/mainview/lib/copy.ts
-msgid "Download checked: size only."
-msgstr "Téléchargement vérifié : taille seulement."
-
-#: src/mainview/lib/copy.ts
 msgid "Download not checked: the release lists no size or checksum."
 msgstr "Téléchargement non vérifié : la version n'indique ni taille ni somme de contrôle."
 
@@ -2848,10 +2791,6 @@ msgid "Matches the checksum file"
 msgstr "Correspond au fichier de sommes"
 
 #: src/mainview/lib/copy.ts
-msgid "Size checked only"
-msgstr "Taille vérifiée seulement"
-
-#: src/mainview/lib/copy.ts
 msgid "Download not checked"
 msgstr "Téléchargement non vérifié"
 
@@ -2866,10 +2805,6 @@ msgstr "Installer quand même maintenant"
 #: src/mainview/lib/copy.ts
 msgid "GitHub token"
 msgstr "Jeton GitHub"
-
-#: src/mainview/lib/copy.ts
-msgid "Raises GitHub's limit from 60 to 5,000 requests an hour and reaches private repos. Used before gh's own sign-in. Kept on this computer, readable by you alone."
-msgstr "Fait passer la limite de GitHub de 60 à 5 000 requêtes par heure et atteint les dépôts privés. Utilisé avant la connexion de gh. Gardé sur cet ordinateur, lisible par vous seul."
 
 #: src/mainview/lib/copy.ts
 msgid "Save token"
@@ -2917,10 +2852,6 @@ msgstr "3 jours"
 #: src/mainview/lib/copy.ts
 msgid "7 days"
 msgstr "7 jours"
-
-#: src/mainview/lib/copy.ts
-msgid "A new release of an app often gets a quick fix in its first days. Counted from when it came out. Upkeep's own updates do not wait."
-msgstr "Une nouvelle version d'une app reçoit souvent un correctif rapide dans ses premiers jours. Compté depuis sa publication. Les mises à jour d'Upkeep lui-même n'attendent pas."
 
 #: src/mainview/lib/copy.ts
 msgid "GitHub refused this token. It may have expired or been revoked."
@@ -3063,14 +2994,6 @@ msgstr "Aucun fichier n’attend d’être importé. Cliquez sur Importer et cho
 #: src/mainview/lib/copy.ts
 msgid "It shortens the wait before a new release is offered:"
 msgstr "Il raccourcit l'attente avant qu'une nouvelle version soit proposée :"
-
-#: src/mainview/lib/copy.ts
-msgid "Wait for an unmetered connection and mains power for automatic app updates"
-msgstr "Attendre une connexion non limitée et le secteur pour les mises à jour automatiques des applications"
-
-#: src/mainview/lib/copy.ts
-msgid "Automatic app updates hold off on a metered connection or on battery. Checks still run, and Install always works. Upkeep's own update is not held."
-msgstr "Les mises à jour automatiques des applications attendent sur une connexion limitée ou sur batterie. Les vérifications continuent, et Installer fonctionne toujours. La mise à jour d'Upkeep lui-même n'attend pas."
 
 #: src/mainview/lib/copy.ts
 msgid "It turns off these settings, which are on on this computer:"
@@ -3506,16 +3429,8 @@ msgid "Open the sign-in link from Upkeep's Settings, under Browser access, on th
 msgstr "Ouvrez le lien de connexion depuis les Paramètres d'Upkeep, sous Accès par navigateur, sur le PC où Upkeep tourne. Le lien connecte ce navigateur."
 
 #: src/mainview/lib/copy.ts
-msgid "This link is not the current one. Someone pressed New link, or browser access was turned off and on again. Copy the link Settings shows now."
-msgstr "Ce lien n'est pas le lien actuel. Quelqu'un a appuyé sur Nouveau lien, ou l'accès par navigateur a été désactivé puis réactivé. Copiez le lien que les Paramètres affichent maintenant."
-
-#: src/mainview/lib/copy.ts
 msgid "Too many wrong links in a row. Upkeep takes no sign-ins for 10 minutes. Browsers already signed in keep working."
 msgstr "Trop de liens erronés à la suite. Upkeep n'accepte aucune connexion pendant 10 minutes. Les navigateurs déjà connectés continuent de fonctionner."
-
-#: src/mainview/lib/copy.ts
-msgid "This browser was signed out: a new sign-in link was made, or browser access was turned off. Open the current link from Upkeep's Settings."
-msgstr "Ce navigateur a été déconnecté : un nouveau lien de connexion a été créé, ou l'accès par navigateur a été désactivé. Ouvrez le lien actuel depuis les Paramètres d'Upkeep."
 
 #: src/mainview/lib/copy.ts
 msgid "Upkeep does not accept sign-ins at this address. Use the link from Settings, or add this address in Settings, Browser access, Address through a proxy."
@@ -3536,10 +3451,6 @@ msgstr "Accès par navigateur"
 #: src/mainview/lib/copy.ts
 msgid "Open Upkeep in a browser"
 msgstr "Ouvrir Upkeep dans un navigateur"
-
-#: src/mainview/lib/copy.ts
-msgid "Lets a web browser on this PC or on another device show this window and do its update work, installs, restarts and administrator steps included. A browser needs the sign-in link below."
-msgstr "Permet à un navigateur web de ce PC ou d'un autre appareil d'afficher cette fenêtre et de faire son travail de mise à jour, installations, redémarrages et étapes administrateur compris. Un navigateur a besoin du lien de connexion ci-dessous."
 
 #: src/mainview/lib/copy.ts
 msgid "Reachable from"
@@ -3686,10 +3597,6 @@ msgid "Read release notes with a model"
 msgstr "Faire lire les notes de version par un modèle"
 
 #: src/mainview/lib/copy.ts
-msgid "Asks a model server you name which lines in an update's notes may break something. Only when you open an app. A server that loads models on demand will load one when asked."
-msgstr "Demande à un serveur de modèles que vous indiquez quelles lignes des notes d'une mise à jour pourraient casser quelque chose. Seulement quand vous ouvrez une app. Un serveur qui charge les modèles à la demande en chargera un quand on le lui demande."
-
-#: src/mainview/lib/copy.ts
 msgid "Server address"
 msgstr "Adresse du serveur"
 
@@ -3781,10 +3688,6 @@ msgstr "Les notes vont vers {0}, hors de votre réseau : il apprend quelles apps
 #: src/mainview/lib/copy.ts
 msgid "Read the newest {0} of {1} releases."
 msgstr "Lu les {0} plus récentes sur {1} versions."
-
-#: src/mainview/lib/copy.ts
-msgid "Go back to before this run…"
-msgstr "Revenir à avant cette exécution…"
 
 #: src/mainview/lib/copy.ts
 msgid "Working out what to put back…"
@@ -3937,3 +3840,321 @@ msgstr "De la dernière passe, {0}."
 #: src/mainview/lib/engine-text.ts
 msgid "{0}: a json: latest names a download for kinds appimage, archive and file, and a version field (json:<url>#<field>) for kinds command, manual and source"
 msgstr "{0} : un latest json: indique un téléchargement pour les kinds appimage, archive et file, et un champ de version (json:<url>#<field>) pour les kinds command, manual et source"
+
+#: src/mainview/lib/copy.ts
+msgid "Run"
+msgstr "Lancez"
+
+#: src/mainview/lib/copy.ts
+msgid "See the log"
+msgstr "Voir le journal"
+
+#: src/mainview/lib/copy.ts
+msgid "Own updater"
+msgstr "Son propre outil de mise à jour"
+
+#: src/mainview/lib/copy.ts
+msgid "Run it yourself"
+msgstr "Lancez-la vous-même"
+
+#: src/mainview/lib/copy.ts
+msgid "This version only. A newer one is still offered."
+msgstr "Cette version seulement. Une plus récente sera encore proposée."
+
+#: src/mainview/lib/copy.ts
+msgid "No updates until you release the hold."
+msgstr "Aucune mise à jour tant que vous ne levez pas la suspension."
+
+#: src/mainview/lib/copy.ts
+msgid "No updates for the days you pick, then they come again."
+msgstr "Aucune mise à jour pendant les jours choisis, puis elles reviennent."
+
+#: src/mainview/lib/copy.ts
+msgid "Pause scrolling"
+msgstr "Arrêter le défilement"
+
+#: src/mainview/lib/copy.ts
+msgid "Resume scrolling"
+msgstr "Reprendre le défilement"
+
+#: src/mainview/lib/copy.ts
+msgid "Put back"
+msgstr "Remise en place"
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep builds this app fresh each time, so it keeps no copy to go back to."
+msgstr "Upkeep reconstruit cette app à chaque fois et ne garde donc aucune copie où revenir."
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep cannot keep a copy of an app that updates itself."
+msgstr "Upkeep ne peut pas garder de copie d’une app qui se met à jour seule."
+
+#: src/mainview/lib/copy.ts
+msgid "Waiting, downloaded"
+msgstr "En attente, téléchargée"
+
+#. 0: name; 1: index; 2: total
+#: src/mainview/lib/copy.ts
+msgid "{0}, {1} of {2}"
+msgstr "{0}, {1} sur {2}"
+
+#: src/mainview/lib/copy.ts
+msgid "Install to"
+msgstr "Installer dans"
+
+#: src/mainview/lib/copy.ts
+msgid "Why?"
+msgstr "Pourquoi ?"
+
+#: src/mainview/lib/copy.ts
+msgid "This link no longer works"
+msgstr "Ce lien ne fonctionne plus"
+
+#: src/mainview/lib/copy.ts
+msgid "Sign-ins are paused"
+msgstr "Les connexions sont en pause"
+
+#: src/mainview/lib/copy.ts
+msgid "This browser was signed out"
+msgstr "Ce navigateur a été déconnecté"
+
+#: src/mainview/lib/copy.ts
+msgid "This address is not set up"
+msgstr "Cette adresse n’est pas configurée"
+
+#: src/mainview/lib/copy.ts
+msgid "Try now"
+msgstr "Réessayer maintenant"
+
+#: src/mainview/lib/copy.ts
+msgid "Open Upkeep on the PC, go to Settings, Browser access, and copy the new link."
+msgstr "Ouvrez Upkeep sur le PC, allez dans Paramètres, Accès par navigateur, et copiez le nouveau lien."
+
+#: src/mainview/lib/copy.ts
+msgid "A new sign-in link was made, or browser access was turned off. Open Upkeep on the PC, go to Settings, Browser access, and copy the new link."
+msgstr "Un nouveau lien de connexion a été créé, ou l’accès par navigateur a été désactivé. Ouvrez Upkeep sur le PC, allez dans Paramètres, Accès par navigateur, et copiez le nouveau lien."
+
+#: src/mainview/lib/copy.ts
+msgid "Caches and leftovers"
+msgstr "Caches et restes"
+
+#: src/mainview/lib/copy.ts
+msgid "Go back to before this run"
+msgstr "Revenir à avant cette exécution"
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep keeps no copy of this app to go back to."
+msgstr "Upkeep ne garde aucune copie de cette app où revenir."
+
+#: src/mainview/lib/copy.ts
+msgid "Nothing to download"
+msgstr "Rien à télécharger"
+
+#: src/mainview/lib/copy.ts
+msgid "Download size not known"
+msgstr "Taille de téléchargement inconnue"
+
+#: src/mainview/lib/copy.ts
+msgid "Lets you run upkeep in a terminal."
+msgstr "Permet d’utiliser upkeep dans un terminal."
+
+#: src/mainview/lib/copy.ts
+msgid "Hold automatic app updates on mobile data or battery"
+msgstr "Suspendre les mises à jour automatiques sur données mobiles ou batterie"
+
+#: src/mainview/lib/copy.ts
+msgid "A metered connection is one the system marks as costly, such as a phone's hotspot. Upkeep's own update is not held."
+msgstr "Une connexion limitée est une connexion que le système marque comme coûteuse, comme le partage de connexion d’un téléphone. La mise à jour d’Upkeep n’est pas suspendue."
+
+#: src/mainview/lib/copy.ts
+msgid "Only automatic updates wait. Checks still run, and Install always works."
+msgstr "Seules les mises à jour automatiques attendent. Les vérifications continuent, et Installer fonctionne toujours."
+
+#: src/mainview/lib/copy.ts
+msgid "Flags an app that starts failing after an update."
+msgstr "Signale une app qui se met à échouer après une mise à jour."
+
+#: src/mainview/lib/copy.ts
+msgid "Counted from when a release came out. Upkeep's own updates do not wait."
+msgstr "Compté depuis la sortie de la version. Les mises à jour d’Upkeep n’attendent pas."
+
+#: src/mainview/lib/copy.ts
+msgid "New releases often get a quick fix in their first days."
+msgstr "Les nouvelles versions reçoivent souvent un correctif rapide dans leurs premiers jours."
+
+#: src/mainview/lib/copy.ts
+msgid "More"
+msgstr "Plus"
+
+#: src/mainview/lib/copy.ts
+msgid "Security fixes are offered at once."
+msgstr "Les correctifs de sécurité sont proposés tout de suite."
+
+#: src/mainview/lib/copy.ts
+msgid "GitHub allows 5,000 requests an hour with a token instead of 60. Used before gh's own sign-in. Kept on this computer, readable by you alone."
+msgstr "Avec un jeton, GitHub permet 5 000 requêtes par heure au lieu de 60. Utilisé avant la connexion de gh. Gardé sur cet ordinateur, lisible par vous seul."
+
+#: src/mainview/lib/copy.ts
+msgid "Optional. Lets Upkeep check more often and read private repos."
+msgstr "Facultatif. Permet à Upkeep de vérifier plus souvent et de lire des dépôts privés."
+
+#: src/mainview/lib/copy.ts
+msgid "Sends a short message to a web address, such as a phone notice app."
+msgstr "Envoie un court message à une adresse web, comme une app de notifications sur téléphone."
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep keeps these current:"
+msgstr "Upkeep tient à jour :"
+
+#: src/mainview/lib/copy.ts
+msgid "Apps you got from GitHub, GitLab or Codeberg"
+msgstr "Les apps de GitHub, GitLab ou Codeberg"
+
+#: src/mainview/lib/copy.ts
+msgid "AppImages, .deb and .rpm files, and programs built from source"
+msgstr "Les AppImages, fichiers .deb et .rpm, et les programmes compilés depuis les sources"
+
+#: src/mainview/lib/copy.ts
+msgid "Your system's own updates, when you turn them on"
+msgstr "Les mises à jour du système lui-même, si vous les activez"
+
+#: src/mainview/lib/copy.ts
+msgid "# put back"
+msgid_plural "# put back"
+msgstr[0] "# remise en place"
+msgstr[1] "# remises en place"
+msgstr[2] "# remises en place"
+
+#. 0: index; 1: total
+#: src/mainview/lib/copy.ts
+msgid "Step {0} of {1}"
+msgstr "Étape {0} sur {1}"
+
+#: src/mainview/lib/copy.ts
+msgid "A browser signed in this way shows this window and does its update work, installs, restarts and administrator steps included."
+msgstr "Un navigateur connecté ainsi voit cette fenêtre et fait son travail de mise à jour, installations, redémarrages et étapes administrateur compris."
+
+#: src/mainview/lib/copy.ts
+msgid "Use Upkeep from a web browser on this PC or another device. Turn on to get a sign-in link."
+msgstr "Utilisez Upkeep depuis un navigateur sur ce PC ou un autre appareil. Activez-le pour obtenir un lien de connexion."
+
+#: src/mainview/lib/copy.ts
+msgid "Only needed when a proxy serves Upkeep at its own address."
+msgstr "Nécessaire seulement si un proxy sert Upkeep à sa propre adresse."
+
+#: src/mainview/lib/copy.ts
+msgid "Shows the system's own updates, such as Flatpak apps and packages, in their own group."
+msgstr "Affiche les mises à jour du système lui-même, comme les apps Flatpak et les paquets, dans leur propre groupe."
+
+#: src/mainview/lib/copy.ts
+msgid "Takes a restore point of the system first."
+msgstr "Crée d’abord un point de restauration du système."
+
+#: src/mainview/lib/copy.ts
+msgid "Install them here instead of in the system's own updater."
+msgstr "Les installer ici plutôt que dans l’outil de mise à jour du système."
+
+#: src/mainview/lib/copy.ts
+msgid "It asks only when you open an app. A server that loads models on demand will load one when asked."
+msgstr "Il ne demande qu’à l’ouverture d’une app. Un serveur qui charge les modèles à la demande en chargera un."
+
+#: src/mainview/lib/copy.ts
+msgid "Asks an AI model you run which lines in an update's notes may break something."
+msgstr "Demande à un modèle d’IA que vous faites tourner quelles lignes des notes d’une mise à jour risquent de casser quelque chose."
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "Could not tell where {0} comes from."
+msgstr "Impossible de savoir d’où vient {0}."
+
+#: src/mainview/lib/copy.ts
+msgid "No restore point yet."
+msgstr "Pas encore de point de restauration."
+
+#: src/mainview/lib/copy.ts
+msgid "Retry once. If it fails again, copy the log and report a bug."
+msgstr "Réessayez une fois. Si cela échoue encore, copiez le journal et signalez un bug."
+
+#: src/mainview/lib/copy.ts
+msgid "Close and reopen to finish"
+msgstr "Fermer et rouvrir pour terminer"
+
+#. 0: app.name
+#: src/mainview/lib/copy.ts
+msgid "Close and reopen {0} to finish"
+msgstr "Fermez et rouvrez {0} pour terminer"
+
+#. 0: names[0]
+#: src/mainview/lib/copy.ts
+msgid "Restart {0}"
+msgstr "Redémarrer {0}"
+
+#: src/mainview/lib/copy.ts
+msgid "Restart # apps"
+msgid_plural "Restart # apps"
+msgstr[0] "Redémarrer # app"
+msgstr[1] "Redémarrer # apps"
+msgstr[2] "Redémarrer # apps"
+
+#: src/mainview/lib/copy.ts
+msgid "Download not verified: no checksum published. Its size matches."
+msgstr "Téléchargement non vérifié : aucune somme de contrôle publiée. La taille correspond."
+
+#: src/mainview/lib/copy.ts
+msgid "Download not verified: no checksum published"
+msgstr "Téléchargement non vérifié : aucune somme de contrôle publiée"
+
+#. 0: names
+#: src/mainview/lib/copy.ts
+msgid "Close and reopen {0} to finish."
+msgstr "Fermez et rouvrez {0} pour terminer."
+
+#: src/mainview/lib/copy.ts
+msgid "Paste the new link"
+msgstr "Collez le nouveau lien"
+
+#: src/mainview/lib/copy.ts
+msgid "Open"
+msgstr "Ouvrir"
+
+#: src/mainview/lib/copy.ts
+msgid "This is not a sign-in link for this Upkeep. Copy the link from Upkeep's Settings, under Browser access."
+msgstr "Ce n’est pas un lien de connexion pour cet Upkeep. Copiez le lien dans les Paramètres d’Upkeep, sous Accès par navigateur."
+
+#: src/mainview/lib/copy.ts
+msgid "Held by you"
+msgstr "Suspendue par vous"
+
+#: src/mainview/lib/copy.ts
+msgid "Held by Upkeep"
+msgstr "Suspendue par Upkeep"
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep sees the new version at its next check."
+msgstr "Upkeep verra la nouvelle version à sa prochaine vérification."
+
+#: src/mainview/lib/copy.ts
+msgid "Check this app"
+msgstr "Vérifier cette app"
+
+#. 0: date; 1: relative
+#: src/mainview/lib/copy.ts
+msgid "Released {0}, {1}"
+msgstr "Publiée le {0}, {1}"
+
+#. 0: version
+#: src/mainview/lib/copy.ts
+msgid "Can restore {0}"
+msgstr "{0} restaurable"
+
+#: src/mainview/lib/copy.ts
+msgid "Offers the skipped version again."
+msgstr "Propose de nouveau la version ignorée."
+
+#: src/mainview/lib/copy.ts
+msgid "Updates are offered again as usual."
+msgstr "Les mises à jour sont de nouveau proposées comme d’habitude."
+
+#: src/mainview/lib/copy.ts
+msgid "Updates are offered again now."
+msgstr "Les mises à jour sont de nouveau proposées dès maintenant."

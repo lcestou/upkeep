@@ -3,7 +3,7 @@
 	import { SIGNIN, WIN } from "../lib/copy";
 	import { SIGNIN_KEY } from "../../shared/browser";
 	import { focusOptions } from "../lib/input";
-	import { helloHeaders } from '../lib/signin';
+	import { helloHeaders, pastedLink } from '../lib/signin';
 	import type { Attachment } from "svelte/attachments";
 import type { SigninReason } from '../lib/signin';
 
@@ -19,6 +19,17 @@ import type { SigninReason } from '../lib/signin';
 
 	const lockup = LOCKUP_SVG.replace("<svg ", '<svg aria-hidden="true" focusable="false" ');
 
+	const title = $derived(
+		{
+			"no-link": SIGNIN.title,
+			"wrong-link": SIGNIN.wrongLinkTitle,
+			wait: SIGNIN.waitTitle,
+			"signed-out": SIGNIN.signedOutTitle,
+			"unknown-address": SIGNIN.unknownAddressTitle,
+			lost: SIGNIN.lostTitle,
+		}[reason],
+	);
+
 	const text = $derived(
 		{
 			"no-link": SIGNIN.noLink,
@@ -29,6 +40,22 @@ import type { SigninReason } from '../lib/signin';
 			lost: SIGNIN.lost,
 		}[reason],
 	);
+
+	/** The pages a new link fixes; the others wait on time, the PC or an address set up in Settings. */
+	const pasting = $derived(reason === "no-link" || reason === "wrong-link" || reason === "signed-out");
+	let pasted = $state("");
+	let refusedPaste = $state(false);
+
+	/** Opens the pasted link if it is a sign-in link to this same Upkeep; anything else stays here with a plain reason. */
+	function openPasted(e: SubmitEvent) {
+		e.preventDefault();
+		const target = pastedLink(pasted, location.origin);
+		refusedPaste = target === null;
+
+		if (target) {
+			location.assign(target);
+		}
+	}
 
 	// Not answering: ask again every 3 s, and open Upkeep once it answers with this browser signed in.
 	$effect(() => {
@@ -59,9 +86,36 @@ import type { SigninReason } from '../lib/signin';
 	<!-- The horizontal lockup for the dark ground carries the mark and the word. Trusted constant markup. -->
 	<span class="lockup" role="img" aria-label={WIN.word}>{@html lockup}</span>
 	<h1 data-testid="signin-title" tabindex="-1" aria-describedby="signin-text" {@attach takeFocus}>
-		{reason === "lost" ? SIGNIN.lostTitle : SIGNIN.title}
+		{title}
 	</h1>
 	<p id="signin-text" data-testid="signin-{reason}">{text}</p>
+	<!-- The only page with something to do here: the others need the PC. -->
+	{#if reason === "lost"}<div>
+			<button type="button" class="btn primary" data-testid="signin-try" onclick={() => location.reload()}>{SIGNIN.tryNow}</button>
+		</div>{/if}
+	{#if pasting}
+		<form class="paste" novalidate onsubmit={openPasted}>
+			<label for="signin-paste" data-testid="signin-paste-label">{SIGNIN.pasteLabel}</label>
+			<span class="field">
+				<input
+					id="signin-paste"
+					type="url"
+					inputmode="url"
+					autocomplete="off"
+					autocapitalize="off"
+					spellcheck="false"
+					aria-describedby={refusedPaste ? "signin-paste-refused" : undefined}
+					data-testid="signin-paste"
+					bind:value={pasted}
+					oninput={() => (refusedPaste = false)}
+				/>
+				<button type="submit" class="btn primary" data-testid="signin-open" disabled={pasted.trim() === ""}>{SIGNIN.open}</button>
+			</span>
+			{#if refusedPaste}<p class="refused" id="signin-paste-refused" role="alert" data-testid="signin-paste-refused">
+					{SIGNIN.pasteRefused}
+				</p>{/if}
+		</form>
+	{/if}
 </main>
 
 <style>
@@ -89,5 +143,39 @@ import type { SigninReason } from '../lib/signin';
 		font-size: var(--fs-14);
 		color: var(--text-2);
 		line-height: 1.5;
+	}
+	.paste {
+		display: grid;
+		gap: var(--s2);
+		margin-top: var(--s2);
+	}
+	label {
+		font-size: var(--fs-13);
+		font-weight: 560;
+	}
+	/* The field takes the width the button leaves, from zero so the button never leaves the line. */
+	.field {
+		display: flex;
+		gap: var(--s2);
+	}
+	input {
+		flex: 1;
+		width: 0;
+		min-height: 44px;
+		padding: 0 var(--s3);
+		border: 1px solid var(--line);
+		border-radius: var(--radius);
+		background: var(--ground);
+		color: var(--text);
+		font-family: var(--mono);
+		font-size: var(--fs-13);
+	}
+	.field .btn {
+		min-height: 44px;
+	}
+	/* The warning text tone Cleanup's notes use: rust, lightened to read at body size. */
+	.refused {
+		color: oklch(0.84 0.08 48);
+		font-size: var(--fs-13);
 	}
 </style>

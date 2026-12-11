@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { isStopNote, say } from "../lib/engine-say";
-	import { SNAPSHOT_HISTORY_KEY } from '../../shared/types';
-import type { CleanupId, HistoryRow } from '../../shared/types';
+	import { SNAPSHOT_HISTORY_KEY } from "../../shared/types";
+	import type { CleanupId, HistoryRow } from "../../shared/types";
 	import { CHECKED_SHORT, CLEAN, GO_BACK, RUN_TEXT, SYS, TEXT, freedShort, installedText, runSentence } from "../lib/copy";
 	import { formatBytes, formatDuration, formatRunTime } from "../lib/format";
 	import type { Model } from "../lib/model.svelte";
@@ -14,7 +14,8 @@ import type { CleanupId, HistoryRow } from '../../shared/types';
 	const STATUS = {
 		updated: "done",
 		failed: "failed",
-		rolled_back: "rolled_back",
+		// A rolled back app is safe on its old version: a problem to look at, not a failure.
+		rolled_back: "problem",
 		stopped: "stopped",
 		restored: "held",
 		cleaned: "done",
@@ -25,7 +26,7 @@ import type { CleanupId, HistoryRow } from '../../shared/types';
 	const RESULT = $derived({
 		updated: TEXT.updated,
 		failed: TEXT.failed,
-		rolled_back: TEXT.rolledBack,
+		rolled_back: TEXT.putBack,
 		stopped: TEXT.stoppedByYou,
 		restored: TEXT.restored,
 		cleaned: CLEAN.cleaned,
@@ -96,7 +97,7 @@ import type { CleanupId, HistoryRow } from '../../shared/types';
 					{#if run.rows.some((r) => r.retry)}<span class="tag" data-testid="history-retry">{RUN_TEXT.retry}</span>{/if}</h2>
 					{#if changedApp(run.rows)}<button
 							type="button"
-							class="btn small quiet"
+							class="btn small go-back"
 							aria-expanded={planFor === run.id}
 							data-testid="history-go-back"
 							onclick={() => (planFor = planFor === run.id ? null : run.id)}>{GO_BACK.open}</button
@@ -109,26 +110,39 @@ import type { CleanupId, HistoryRow } from '../../shared/types';
 						<li class="r-{row.result}" style:--band={CARE[status].band}>
 							<span class="band" aria-hidden="true"></span>
 							<Glyph name={CARE[status].glyph} color={glyphColor(status)} />
-							<span class="what">
-								<span class="line">
-									<span class="tag-name">{nameOf(row)}</span>
-									{#if row.freed !== undefined}<span class="mono vers" data-testid="history-freed">{freedShort(formatBytes(row.freed))}</span
-										>{:else if row.from === null && row.to}<span class="mono vers" data-testid="history-vers"
-											>{installedText(row.to)}</span
-										>{:else if row.key !== SNAPSHOT_HISTORY_KEY}<span class="mono vers" data-testid="history-vers"
-											>{row.from ?? ""} <span class="to">to</span> <span class:struck={row.result !== "updated"}>{row.to ?? ""}</span></span
+							<span class="tag-name name">{nameOf(row)}</span>
+							<!-- Versions get their own cell, installed, arrow, latest, as in the list, so the arrows line up down a run. -->
+							{#if row.freed !== undefined}<span class="mono vers whole" data-testid="history-freed"
+									>{freedShort(formatBytes(row.freed))}</span
+								>{:else if row.from === null && row.to}<span class="mono vers whole" data-testid="history-vers"
+									>{installedText(row.to)}</span
+								>{:else if row.key !== SNAPSHOT_HISTORY_KEY}<span class="mono vers" data-testid="history-vers"
+									><span class="from" title={row.from ?? undefined}>{row.from ?? ""}</span>
+									<svg class="arrow" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"
+										><path d="M1.5 6h8.25M7 3.25 9.75 6 7 8.75" /></svg
+									><span class="sr-only">to</span>
+									<span class="to" class:struck={row.result !== "updated"} title={row.to ?? undefined}>{row.to ?? ""}</span></span
+								>{:else}<span class="vers"></span>{/if}
+							{#if row.detail || row.checked || (row.result === "updated" && pending.has(`${row.runId}:${row.key}`))}
+								<span class="notes">
+									{#if row.detail}<span class="detail" class:note={isStopNote(row.detail)}>{say(row.detail)}</span>{/if}
+									{#if row.checked}
+										<!-- No checksum to check against is a risk, said as a note in the problem tone, not grey body text. -->
+										{@const risk = row.checked === "size" || row.checked === "none"}
+										<span class="checked" class:risk data-testid="history-checked"
+											>{#if risk}<Glyph name="bang" color="var(--rust)" />{/if}<span>{CHECKED_SHORT[row.checked]}</span></span
+										>
+									{/if}
+									{#if row.result === "updated" && pending.has(`${row.runId}:${row.key}`)}<span
+											class="pending"
+											data-testid="restart-pending">{RUN_TEXT.restartPending}</span
 										>{/if}
 								</span>
-								{#if row.detail}<span class="detail" class:note={isStopNote(row.detail)}>{say(row.detail)}</span>{/if}
-								{#if row.checked}<span class="checked" data-testid="history-checked">{CHECKED_SHORT[row.checked]}</span>{/if}
-								{#if row.result === "updated" && pending.has(`${row.runId}:${row.key}`)}<span class="pending" data-testid="restart-pending"
-										>{RUN_TEXT.restartPending}</span
-									>{/if}
-							</span>
+							{/if}
 							<span class="result" data-testid="history-result"
 								>{row.key === SNAPSHOT_HISTORY_KEY && row.result === "updated" ? SYS.snapshotTaken : RESULT[row.result]}</span
 							>
-							<span class="mono dur">{formatDuration(row.ms)}</span>
+							<span class="dur">{formatDuration(row.ms)}</span>
 						</li>
 					{/each}
 				</ul>
@@ -184,6 +198,17 @@ import type { CleanupId, HistoryRow } from '../../shared/types';
 		font-size: var(--fs-12);
 		color: var(--text-3);
 	}
+	/* The glyph stays beside the first line when a phone wraps the note. */
+	.checked.risk {
+		display: inline-flex;
+		align-items: flex-start;
+		gap: var(--s1);
+		color: var(--rust);
+	}
+	.checked.risk :global(.glyph) {
+		flex: none;
+		margin-top: 1px;
+	}
 	.counts {
 		margin-left: var(--s2);
 		font-weight: 440;
@@ -195,12 +220,14 @@ import type { CleanupId, HistoryRow } from '../../shared/types';
 		padding: 0;
 		border-top: 1px solid var(--line-soft);
 	}
+	/* Name, versions, result, time; the versions cell is the list's three tracks (installed, arrow, latest) at one width,
+	   so every arrow in History sits on one line down the page. Notes go under the name, across name and versions. */
 	li {
 		position: relative;
 		display: grid;
-		grid-template-columns: 16px minmax(0, 1fr) 96px 64px;
+		grid-template-columns: 16px minmax(0, 1fr) 232px 96px 64px;
 		align-items: center;
-		gap: var(--s3);
+		gap: 2px var(--s3);
 		min-height: 40px;
 		padding: 6px var(--s3) 6px 18px;
 		background: var(--surface);
@@ -214,30 +241,59 @@ import type { CleanupId, HistoryRow } from '../../shared/types';
 		width: 4px;
 		background: var(--band);
 	}
-	.what {
+	.name {
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+	.notes {
+		grid-row: 2;
+		grid-column: 2 / 4;
 		display: grid;
 		gap: 2px;
 		min-width: 0;
 	}
-	.line {
-		display: flex;
-		align-items: baseline;
-		gap: var(--s3);
-		min-width: 0;
-	}
 	.vers {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1fr);
+		align-items: center;
 		color: var(--text-2);
 		white-space: nowrap;
 	}
+	.vers.whole {
+		display: block;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.from,
 	.to {
-		font-family: var(--sans);
-		color: var(--text-3);
-		font-size: var(--fs-12);
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.from {
+		text-align: right;
+	}
+	/* The ledger's arrow between versions, so a pair reads the same in both places. */
+	.arrow {
+		justify-self: center;
+		fill: none;
+		stroke: var(--text-3);
+		stroke-width: 1.4;
+		stroke-linecap: round;
+		stroke-linejoin: round;
 	}
 	.struck {
 		text-decoration: line-through;
 		text-decoration-color: var(--fail);
 		color: var(--text-3);
+	}
+	/* Go back is a small outlined button in every run header, quiet in text-2 like Restore: a rollback, so it reads as
+	   an action and opens its plan before anything happens, never louder than the runs it is about. */
+	.go-back {
+		color: var(--text-2);
+	}
+	.go-back:hover:not(:disabled),
+	.go-back[aria-expanded="true"] {
+		color: var(--text);
 	}
 	.detail {
 		font-size: var(--fs-12);
@@ -247,25 +303,42 @@ import type { CleanupId, HistoryRow } from '../../shared/types';
 	.detail.note {
 		color: var(--text-2);
 	}
+	/* A rolled back app's new version is crossed out and why is said plainly, without failure red. */
+	.r-rolled_back .struck {
+		text-decoration-color: var(--rust);
+	}
+	.r-rolled_back .detail {
+		color: var(--text-2);
+	}
 	.r-stopped .struck {
 		text-decoration-color: var(--text-3);
 	}
+	/* Placed, not flowed: the notes row under the name would otherwise pull the result into it. */
 	.result {
+		grid-row: 1;
+		grid-column: 4;
 		font-weight: 560;
 		color: var(--leaf);
 	}
-	/* One colour, one meaning: failure red, as in the ledger; rust stays for Needs a look. */
-	.r-failed .result,
-	.r-rolled_back .result {
+	/* One colour, one meaning: failure red, as in the ledger. A rolled back app was put back safely: rust, as Needs a look. */
+	.r-failed .result {
 		color: var(--fail);
+	}
+	.r-rolled_back .result {
+		color: var(--rust);
 	}
 	/* Left alone on purpose: neither done nor failed. */
 	.r-skipped .result {
 		color: var(--text-2);
 	}
+	/* Sans numerals, as the rest of the row: mono drew a wide gap before the unit. */
 	.dur {
+		grid-row: 1;
+		grid-column: 5;
 		justify-self: end;
 		color: var(--text-3);
+		font-size: var(--fs-13);
+		font-variant-numeric: tabular-nums;
 	}
 	.empty {
 		margin: var(--s6) auto;
@@ -279,21 +352,32 @@ import type { CleanupId, HistoryRow } from '../../shared/types';
 			padding: var(--s4) var(--s4) var(--s6);
 		}
 		li {
-			grid-template-columns: 16px minmax(0, 1fr) auto;
+			grid-template-columns: 16px minmax(0, max-content) minmax(0, 1fr) auto;
 			row-gap: var(--s1);
 			padding: var(--s2) var(--s3) var(--s2) 18px;
 		}
-		.line {
-			flex-wrap: wrap;
-			column-gap: var(--s2);
+		.name {
+			grid-row: 1;
+			grid-column: 2 / 4;
+		}
+		/* Version, then result, on one line under the name and left-aligned with it. */
+		.vers {
+			grid-row: 2;
+			grid-column: 2;
+			grid-template-columns: minmax(0, max-content) 20px minmax(0, max-content);
 		}
 		.result {
 			grid-row: 2;
-			grid-column: 2;
+			grid-column: 3;
+			justify-self: start;
 		}
 		.dur {
 			grid-row: 1;
-			grid-column: 3;
+			grid-column: 4;
+		}
+		.notes {
+			grid-row: 3;
+			grid-column: 2 / 5;
 		}
 	}
 </style>

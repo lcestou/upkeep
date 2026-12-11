@@ -141,6 +141,16 @@
 			? res.suggestions.map((s) => Object.assign({}, s, { path, spec: Object.assign({}, s.spec, { dest: path }) }))
 			: res.suggestions;
 		failures = {};
+
+		// A long pasted link shows its start, not its end: the caret goes back to the front.
+		if (field) {
+			field.setSelectionRange(0, 0);
+			field.scrollLeft = 0;
+		}
+
+		// A card is taller than the room under the field: bring its Add button clear of the pane's bottom fade.
+		await tick();
+		document.querySelector<HTMLElement>('[data-testid="add-pane"] [data-testid="sug-add"]')?.scrollIntoView({ block: "center" });
 	}
 
 	/** Opens the system file chooser and runs a Find on the chosen path; a cancelled chooser leaves the field alone. */
@@ -341,7 +351,6 @@
 			{#if scanNote}<p class="note" role="status" data-testid="scan-note">{scanNote}</p>{/if}
 			<ul>
 				{#each scanned as s (s.spec.key)}
-					{@const file = s.path?.split("/").pop() ?? s.spec.name}
 					<li class:problem-row={!!s.problem}>
 						<div class="line">
 							<span class="tickcell">
@@ -349,14 +358,14 @@
 									<input
 										type="checkbox"
 										checked={scanTicks.has(s.spec.key)}
-										aria-label={file}
+										aria-label={s.spec.name}
 										data-testid="scan-tick-{s.spec.key}"
 										onclick={(e) => toggleTick(s.spec.key, e.shiftKey)}
 									/>
 								{/if}
 							</span>
 							<span class="what">
-								<span class="tag-name file" data-testid="scan-name-{s.spec.key}">{file}</span>
+								<span class="tag-name file" data-testid="scan-name-{s.spec.key}">{s.spec.name}</span>
 								<span class="mono path" title={s.path}>
 									{#each tilde(s.path ?? "").split("/") as part, i (i)}{i > 0 ? "/" : ""}<wbr />{part}{/each}
 								</span>
@@ -443,7 +452,12 @@
 		gap: var(--s4);
 		padding: 0 var(--s5) var(--s6);
 	}
+	/* The title and close stay in view while the pane scrolls. */
 	.head {
+		position: sticky;
+		top: 0;
+		z-index: 2;
+		background: var(--surface);
 		display: flex;
 		align-items: center;
 		gap: var(--s2);
@@ -582,10 +596,12 @@
 		font-size: var(--fs-12);
 		color: var(--leaf);
 	}
+	/* The bottom padding is the room the footer's fade covers once the list is scrolled to its end, so the last row
+	   is never under it. */
 	ul {
 		list-style: none;
 		margin: 0;
-		padding: 0;
+		padding: 0 0 var(--s4);
 		border-top: 1px solid var(--line-soft);
 	}
 	li {
@@ -644,12 +660,29 @@
 	.chev.open {
 		transform: rotate(90deg);
 	}
+	/* The commit for the ticked finds stays in view at the pane's bottom while the list scrolls under it. */
 	.scanfoot {
+		position: sticky;
+		bottom: 0;
+		z-index: 1;
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--s2);
 		justify-content: flex-end;
+		padding: var(--s3) 0;
+		border-top: 1px solid var(--line-soft);
+		background: var(--surface);
+	}
+	/* A row cut by the footer fades into it, so it reads as more below rather than a sliced line. */
+	.scanfoot::before {
+		content: "";
+		position: absolute;
+		inset-inline: 0;
+		bottom: 100%;
+		height: calc(var(--s4) + var(--s2));
+		background: linear-gradient(to bottom, transparent, var(--surface));
+		pointer-events: none;
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.spin {

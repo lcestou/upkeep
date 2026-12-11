@@ -28,10 +28,6 @@ msgid "Source build"
 msgstr "源码构建"
 
 #: src/mainview/lib/copy.ts
-msgid "Updates itself"
-msgstr "自行更新"
-
-#: src/mainview/lib/copy.ts
 msgid "Plugins"
 msgstr "插件"
 
@@ -76,6 +72,7 @@ msgstr "正在安装"
 msgid "This run"
 msgstr "本次运行"
 
+#: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
 msgid "Restart to finish"
 msgstr "重启以完成"
@@ -191,10 +188,6 @@ msgid "None"
 msgstr "无"
 
 #: src/mainview/lib/copy.ts
-msgid "none yet"
-msgstr "暂无"
-
-#: src/mainview/lib/copy.ts
 msgid "checks itself when run"
 msgstr "运行时自行检查"
 
@@ -210,7 +203,6 @@ msgstr "更新内容"
 msgid "No release notes."
 msgstr "没有发布说明。"
 
-#: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
 msgid "Installed at"
 msgstr "安装位置"
@@ -239,10 +231,6 @@ msgstr "打开发布页面"
 #: src/mainview/lib/copy.ts
 msgid "Install automatically"
 msgstr "自动安装"
-
-#: src/mainview/lib/copy.ts
-msgid "Run it yourself:"
-msgstr "请自行运行："
 
 #: src/mainview/lib/copy.ts
 msgid "Copy"
@@ -322,10 +310,6 @@ msgid "Failed"
 msgstr "失败"
 
 #: src/mainview/lib/copy.ts
-msgid "Rolled back"
-msgstr "已回滚"
-
-#: src/mainview/lib/copy.ts
 msgid "Restored"
 msgstr "已还原"
 
@@ -371,11 +355,6 @@ msgstr "跳过 {0}"
 #: src/mainview/lib/copy.ts
 msgid "Stop skipping {0}"
 msgstr "不再跳过 {0}"
-
-#. 0: relative
-#: src/mainview/lib/copy.ts
-msgid "Released {0}"
-msgstr "{0}发布"
 
 #. 0: relative
 #: src/mainview/lib/copy.ts
@@ -432,14 +411,6 @@ msgid_plural "# selected"
 msgstr[0] "已选 # 个"
 
 #: src/mainview/lib/copy.ts
-msgid "Built in a fresh clone, so there is no restore point."
-msgstr "在全新克隆中构建，因此没有还原点。"
-
-#: src/mainview/lib/copy.ts
-msgid "It updates itself, and its table has no restore command."
-msgstr "它会自行更新，且其配置表中没有还原命令。"
-
-#: src/mainview/lib/copy.ts
 msgid "Claude Code keeps no older plugin to go back to."
 msgstr "Claude Code 不保留可回退的旧版插件。"
 
@@ -480,7 +451,7 @@ msgstr "（{0} 之后）"
 msgid "All {0} on GitHub ({1} not shown)"
 msgstr "GitHub 上共 {0} 个（{1} 个未显示）"
 
-#. 0: names.join(", ")
+#. 0: names
 #: src/mainview/lib/copy.ts
 msgid "Restart {0} to finish."
 msgstr "重启 {0} 以完成。"
@@ -513,8 +484,6 @@ msgid "Ready"
 msgstr "就绪"
 
 #. 0: app.name
-#. 0: app.name
-#: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
 msgid "Restart {0} to finish"
 msgstr "重启 {0} 以完成"
@@ -527,10 +496,6 @@ msgstr "已跳过 {0}"
 #: src/mainview/lib/copy.ts
 msgid "Held"
 msgstr "已暂缓"
-
-#: src/mainview/lib/copy.ts
-msgid "Queued"
-msgstr "排队中"
 
 #. 0: app.installed ?? app.latest ?? ""
 #: src/mainview/lib/copy.ts
@@ -573,6 +538,7 @@ msgstr "正在下载 {0}"
 msgid "Downloading {0}%"
 msgstr "正在下载 {0}%"
 
+#: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
 msgid "# updated"
 msgid_plural "# updated"
@@ -764,6 +730,7 @@ msgstr "立即重启"
 msgid "Restart"
 msgstr "重启"
 
+#: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
 msgid "Not now"
@@ -1968,11 +1935,6 @@ msgstr "应用名称、仓库、链接或文件"
 msgid "Type an app's name, paste a repo such as sharkdp/fd or a GitHub, GitLab or Codeberg link, or drop a file anywhere on this window."
 msgstr "输入应用名称，粘贴 sharkdp/fd 这样的仓库或 GitHub、GitLab、Codeberg 链接，或把文件拖放到此窗口的任意位置。"
 
-#. 0: v0
-#: src/mainview/lib/engine-text.ts
-msgid "Could not tell where {0} comes from. Paste its repo or link to add it."
-msgstr "无法判断 {0} 的来源。粘贴它的仓库或链接即可添加。"
-
 #: src/mainview/lib/copy.ts
 msgid "Install system updates from Upkeep"
 msgstr "从 Upkeep 安装系统更新"
@@ -1989,6 +1951,7 @@ msgstr "以 sudo 开头的命令需要管理员权限，并以 root 身份运行
 msgid "Install now"
 msgstr "立即安装"
 
+#: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
 msgid "Waiting"
@@ -2145,10 +2108,6 @@ msgstr "返回"
 #: src/mainview/lib/copy.ts
 msgid "Cleaned"
 msgstr "已清理"
-
-#: src/mainview/lib/copy.ts
-msgid "Safe to clear"
-msgstr "可放心清理"
 
 #: src/mainview/lib/copy.ts
 msgid "Your call"
@@ -2628,14 +2587,6 @@ msgstr "{0}：probe = false 仅适用于从发布文件安装的应用"
 msgid "{0} is already there and is not this app's program (a script, or another tool with the same name). Adding would replace it; remove or rename it first."
 msgstr "{0} 已存在，但不是此应用的程序（是脚本，或同名的其他工具）。添加会替换它；请先删除或重命名它。"
 
-#: src/mainview/lib/copy.ts
-msgid "Pause"
-msgstr "暂停"
-
-#: src/mainview/lib/copy.ts
-msgid "Follow new lines"
-msgstr "跟随新行"
-
 #: src/mainview/lib/engine-text.ts
 msgid "From Upkeep's catalogue online: a table added after this version of Upkeep came out."
 msgstr "来自 Upkeep 的在线目录：在此版本的 Upkeep 发布之后添加的条目。"
@@ -2681,10 +2632,6 @@ msgstr "{0}：zsync: 类型的 latest 仅用于 kind appimage，且需要 https 
 #: src/mainview/lib/engine-text.ts
 msgid "Could not unpack the {0} restore point: {1}"
 msgstr "无法解包还原点 {0}：{1}"
-
-#: src/mainview/lib/copy.ts
-msgid "Downloaded, waits its turn"
-msgstr "已下载，等待轮到它"
 
 #: src/mainview/lib/copy.ts
 msgid "Stopped by you"
@@ -2776,10 +2723,6 @@ msgid "Download checked: matches the release's checksum file."
 msgstr "下载已校验：与发布中的校验和文件一致。"
 
 #: src/mainview/lib/copy.ts
-msgid "Download checked: size only."
-msgstr "下载已校验：仅大小。"
-
-#: src/mainview/lib/copy.ts
 msgid "Download not checked: the release lists no size or checksum."
 msgstr "下载未校验：发布未列出大小或校验和。"
 
@@ -2806,10 +2749,6 @@ msgid "Matches the checksum file"
 msgstr "与校验和文件一致"
 
 #: src/mainview/lib/copy.ts
-msgid "Size checked only"
-msgstr "仅校验了大小"
-
-#: src/mainview/lib/copy.ts
 msgid "Download not checked"
 msgstr "下载未校验"
 
@@ -2824,10 +2763,6 @@ msgstr "仍然立即安装"
 #: src/mainview/lib/copy.ts
 msgid "GitHub token"
 msgstr "GitHub 令牌"
-
-#: src/mainview/lib/copy.ts
-msgid "Raises GitHub's limit from 60 to 5,000 requests an hour and reaches private repos. Used before gh's own sign-in. Kept on this computer, readable by you alone."
-msgstr "把 GitHub 的上限从每小时 60 次提高到 5,000 次，并可访问私有仓库。优先于 gh 自己的登录使用。只保存在这台电脑上，仅你可读。"
 
 #: src/mainview/lib/copy.ts
 msgid "Save token"
@@ -2875,10 +2810,6 @@ msgstr "3 天"
 #: src/mainview/lib/copy.ts
 msgid "7 days"
 msgstr "7 天"
-
-#: src/mainview/lib/copy.ts
-msgid "A new release of an app often gets a quick fix in its first days. Counted from when it came out. Upkeep's own updates do not wait."
-msgstr "应用的新版本常在头几天内收到快速修复。从发布时起算。Upkeep 自身的更新不等待。"
 
 #: src/mainview/lib/copy.ts
 msgid "GitHub refused this token. It may have expired or been revoked."
@@ -3017,14 +2948,6 @@ msgstr "没有等待导入的文件。请按“导入”并重新选择。"
 #: src/mainview/lib/copy.ts
 msgid "It shortens the wait before a new release is offered:"
 msgstr "它会缩短提供新版本前的等待期："
-
-#: src/mainview/lib/copy.ts
-msgid "Wait for an unmetered connection and mains power for automatic app updates"
-msgstr "应用自动更新等待非计量连接和交流电源"
-
-#: src/mainview/lib/copy.ts
-msgid "Automatic app updates hold off on a metered connection or on battery. Checks still run, and Install always works. Upkeep's own update is not held."
-msgstr "在计量连接或电池供电时，应用的自动更新会等待。检查照常进行，“安装”始终可用。Upkeep 自身的更新不会等待。"
 
 #: src/mainview/lib/copy.ts
 msgid "It turns off these settings, which are on on this computer:"
@@ -3456,16 +3379,8 @@ msgid "Open the sign-in link from Upkeep's Settings, under Browser access, on th
 msgstr "在运行 Upkeep 的电脑上，打开 Upkeep 设置中“浏览器访问”下的登录链接。该链接会让此浏览器登录。"
 
 #: src/mainview/lib/copy.ts
-msgid "This link is not the current one. Someone pressed New link, or browser access was turned off and on again. Copy the link Settings shows now."
-msgstr "这个链接不是当前的链接。有人点了“新链接”，或者浏览器访问被关闭后又重新打开。请复制设置中现在显示的链接。"
-
-#: src/mainview/lib/copy.ts
 msgid "Too many wrong links in a row. Upkeep takes no sign-ins for 10 minutes. Browsers already signed in keep working."
 msgstr "连续错误的链接太多。Upkeep 在 10 分钟内不接受登录。已经登录的浏览器可以继续使用。"
-
-#: src/mainview/lib/copy.ts
-msgid "This browser was signed out: a new sign-in link was made, or browser access was turned off. Open the current link from Upkeep's Settings."
-msgstr "此浏览器已退出登录：生成了新的登录链接，或者浏览器访问已关闭。请从 Upkeep 的设置中打开当前链接。"
 
 #: src/mainview/lib/copy.ts
 msgid "Upkeep does not accept sign-ins at this address. Use the link from Settings, or add this address in Settings, Browser access, Address through a proxy."
@@ -3486,10 +3401,6 @@ msgstr "浏览器访问"
 #: src/mainview/lib/copy.ts
 msgid "Open Upkeep in a browser"
 msgstr "在浏览器中打开 Upkeep"
-
-#: src/mainview/lib/copy.ts
-msgid "Lets a web browser on this PC or on another device show this window and do its update work, installs, restarts and administrator steps included. A browser needs the sign-in link below."
-msgstr "让此电脑或其他设备上的网页浏览器显示此窗口并完成其更新工作，包括安装、重启和管理员步骤。浏览器需要下方的登录链接。"
 
 #: src/mainview/lib/copy.ts
 msgid "Reachable from"
@@ -3636,10 +3547,6 @@ msgid "Read release notes with a model"
 msgstr "用模型阅读发行说明"
 
 #: src/mainview/lib/copy.ts
-msgid "Asks a model server you name which lines in an update's notes may break something. Only when you open an app. A server that loads models on demand will load one when asked."
-msgstr "向你指定的模型服务器询问更新说明中哪些行可能会造成问题。仅在你打开某个应用时进行。按需加载模型的服务器在被询问时会加载一个模型。"
-
-#: src/mainview/lib/copy.ts
 msgid "Server address"
 msgstr "服务器地址"
 
@@ -3729,10 +3636,6 @@ msgstr "说明会发送到你网络之外的 {0}：它会知道你使用哪些�
 #: src/mainview/lib/copy.ts
 msgid "Read the newest {0} of {1} releases."
 msgstr "已阅读 {1} 个版本中最新的 {0} 个。"
-
-#: src/mainview/lib/copy.ts
-msgid "Go back to before this run…"
-msgstr "回到此次运行之前…"
 
 #: src/mainview/lib/copy.ts
 msgid "Working out what to put back…"
@@ -3883,3 +3786,317 @@ msgstr "来自上次运行（{0}）。"
 #: src/mainview/lib/engine-text.ts
 msgid "{0}: a json: latest names a download for kinds appimage, archive and file, and a version field (json:<url>#<field>) for kinds command, manual and source"
 msgstr "{0}：json: 类型的 latest 对 kind appimage、archive 和 file 指向下载文件，对 kind command、manual 和 source 指向版本字段（json:<url>#<field>）"
+
+#: src/mainview/lib/copy.ts
+msgid "Run"
+msgstr "运行"
+
+#: src/mainview/lib/copy.ts
+msgid "See the log"
+msgstr "查看日志"
+
+#: src/mainview/lib/copy.ts
+msgid "Own updater"
+msgstr "自带更新程序"
+
+#: src/mainview/lib/copy.ts
+msgid "Run it yourself"
+msgstr "请自行运行"
+
+#: src/mainview/lib/copy.ts
+msgid "This version only. A newer one is still offered."
+msgstr "仅此版本。更新的版本仍会提示。"
+
+#: src/mainview/lib/copy.ts
+msgid "No updates until you release the hold."
+msgstr "在你解除暂缓之前不更新。"
+
+#: src/mainview/lib/copy.ts
+msgid "No updates for the days you pick, then they come again."
+msgstr "在你选定的天数内不更新，之后恢复。"
+
+#: src/mainview/lib/copy.ts
+msgid "Pause scrolling"
+msgstr "停止滚动"
+
+#: src/mainview/lib/copy.ts
+msgid "Resume scrolling"
+msgstr "继续滚动"
+
+#: src/mainview/lib/copy.ts
+msgid "Put back"
+msgstr "已放回"
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep builds this app fresh each time, so it keeps no copy to go back to."
+msgstr "Upkeep 每次都从头构建此应用，因此没有可退回的副本。"
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep cannot keep a copy of an app that updates itself."
+msgstr "对于自行更新的应用，Upkeep 无法保留副本。"
+
+#: src/mainview/lib/copy.ts
+msgid "Waiting, downloaded"
+msgstr "等待中，已下载"
+
+#. 0: name; 1: index; 2: total
+#: src/mainview/lib/copy.ts
+msgid "{0}, {1} of {2}"
+msgstr "{0}，第 {1} 个，共 {2} 个"
+
+#: src/mainview/lib/copy.ts
+msgid "Install to"
+msgstr "安装到"
+
+#: src/mainview/lib/copy.ts
+msgid "Why?"
+msgstr "为什么？"
+
+#: src/mainview/lib/copy.ts
+msgid "This link no longer works"
+msgstr "此链接已失效"
+
+#: src/mainview/lib/copy.ts
+msgid "Sign-ins are paused"
+msgstr "登录已暂停"
+
+#: src/mainview/lib/copy.ts
+msgid "This browser was signed out"
+msgstr "此浏览器已退出登录"
+
+#: src/mainview/lib/copy.ts
+msgid "This address is not set up"
+msgstr "此地址尚未设置"
+
+#: src/mainview/lib/copy.ts
+msgid "Try now"
+msgstr "立即重试"
+
+#: src/mainview/lib/copy.ts
+msgid "Open Upkeep on the PC, go to Settings, Browser access, and copy the new link."
+msgstr "在电脑上打开 Upkeep，进入设置 › 浏览器访问，复制新链接。"
+
+#: src/mainview/lib/copy.ts
+msgid "A new sign-in link was made, or browser access was turned off. Open Upkeep on the PC, go to Settings, Browser access, and copy the new link."
+msgstr "已生成新的登录链接，或已关闭浏览器访问。在电脑上打开 Upkeep，进入设置 › 浏览器访问，复制新链接。"
+
+#: src/mainview/lib/copy.ts
+msgid "Caches and leftovers"
+msgstr "缓存与残留"
+
+#: src/mainview/lib/copy.ts
+msgid "Go back to before this run"
+msgstr "回到此次运行之前"
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep keeps no copy of this app to go back to."
+msgstr "Upkeep 不保留此应用的副本以供退回。"
+
+#: src/mainview/lib/copy.ts
+msgid "Nothing to download"
+msgstr "无需下载"
+
+#: src/mainview/lib/copy.ts
+msgid "Download size not known"
+msgstr "下载大小未知"
+
+#: src/mainview/lib/copy.ts
+msgid "Lets you run upkeep in a terminal."
+msgstr "让你在终端中使用 upkeep。"
+
+#: src/mainview/lib/copy.ts
+msgid "Hold automatic app updates on mobile data or battery"
+msgstr "使用移动数据或电池时暂缓应用的自动更新"
+
+#: src/mainview/lib/copy.ts
+msgid "A metered connection is one the system marks as costly, such as a phone's hotspot. Upkeep's own update is not held."
+msgstr "按流量计费的连接是指系统标记为收费的连接，例如手机热点。Upkeep 自身的更新不会暂缓。"
+
+#: src/mainview/lib/copy.ts
+msgid "Only automatic updates wait. Checks still run, and Install always works."
+msgstr "只有自动更新会等待。检查照常进行，安装始终可用。"
+
+#: src/mainview/lib/copy.ts
+msgid "Flags an app that starts failing after an update."
+msgstr "标记更新后开始出问题的应用。"
+
+#: src/mainview/lib/copy.ts
+msgid "Counted from when a release came out. Upkeep's own updates do not wait."
+msgstr "从版本发布时算起。Upkeep 自身的更新不等待。"
+
+#: src/mainview/lib/copy.ts
+msgid "New releases often get a quick fix in their first days."
+msgstr "新版本发布后的头几天常会有快速修复。"
+
+#: src/mainview/lib/copy.ts
+msgid "More"
+msgstr "更多"
+
+#: src/mainview/lib/copy.ts
+msgid "Security fixes are offered at once."
+msgstr "安全修复会立即提示。"
+
+#: src/mainview/lib/copy.ts
+msgid "GitHub allows 5,000 requests an hour with a token instead of 60. Used before gh's own sign-in. Kept on this computer, readable by you alone."
+msgstr "有令牌时，GitHub 每小时允许 5000 次请求而不是 60 次。在 gh 的登录之前使用。保存在这台电脑上，只有你能读取。"
+
+#: src/mainview/lib/copy.ts
+msgid "Optional. Lets Upkeep check more often and read private repos."
+msgstr "可选。让 Upkeep 更频繁地检查并读取私有仓库。"
+
+#: src/mainview/lib/copy.ts
+msgid "Sends a short message to a web address, such as a phone notice app."
+msgstr "向一个网址发送简短消息，例如手机上的通知应用。"
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep keeps these current:"
+msgstr "Upkeep 让这些保持最新："
+
+#: src/mainview/lib/copy.ts
+msgid "Apps you got from GitHub, GitLab or Codeberg"
+msgstr "来自 GitHub、GitLab 或 Codeberg 的应用"
+
+#: src/mainview/lib/copy.ts
+msgid "AppImages, .deb and .rpm files, and programs built from source"
+msgstr "AppImage、.deb 和 .rpm 文件，以及从源码构建的程序"
+
+#: src/mainview/lib/copy.ts
+msgid "Your system's own updates, when you turn them on"
+msgstr "系统自身的更新（在你开启后）"
+
+#: src/mainview/lib/copy.ts
+msgid "# put back"
+msgid_plural "# put back"
+msgstr[0] "# 个已放回"
+
+#. 0: index; 1: total
+#: src/mainview/lib/copy.ts
+msgid "Step {0} of {1}"
+msgstr "第 {0} 步，共 {1} 步"
+
+#: src/mainview/lib/copy.ts
+msgid "A browser signed in this way shows this window and does its update work, installs, restarts and administrator steps included."
+msgstr "以此方式登录的浏览器能看到此窗口并执行更新工作，包括安装、重启和管理员步骤。"
+
+#: src/mainview/lib/copy.ts
+msgid "Use Upkeep from a web browser on this PC or another device. Turn on to get a sign-in link."
+msgstr "在这台电脑或其他设备的浏览器中使用 Upkeep。开启后即可获得登录链接。"
+
+#: src/mainview/lib/copy.ts
+msgid "Only needed when a proxy serves Upkeep at its own address."
+msgstr "仅当代理以自己的地址提供 Upkeep 时才需要。"
+
+#: src/mainview/lib/copy.ts
+msgid "Shows the system's own updates, such as Flatpak apps and packages, in their own group."
+msgstr "在单独的分组中显示系统自身的更新，例如 Flatpak 应用和软件包。"
+
+#: src/mainview/lib/copy.ts
+msgid "Takes a restore point of the system first."
+msgstr "先为系统创建一个还原点。"
+
+#: src/mainview/lib/copy.ts
+msgid "Install them here instead of in the system's own updater."
+msgstr "在这里安装，而不是在系统自己的更新程序中。"
+
+#: src/mainview/lib/copy.ts
+msgid "It asks only when you open an app. A server that loads models on demand will load one when asked."
+msgstr "只有在你打开应用时才会询问。按需加载模型的服务器届时会加载一个。"
+
+#: src/mainview/lib/copy.ts
+msgid "Asks an AI model you run which lines in an update's notes may break something."
+msgstr "询问你运行的 AI 模型，更新说明中哪些内容可能会造成问题。"
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "Could not tell where {0} comes from."
+msgstr "无法判断 {0} 的来源。"
+
+#: src/mainview/lib/copy.ts
+msgid "No restore point yet."
+msgstr "暂无还原点。"
+
+#: src/mainview/lib/copy.ts
+msgid "Retry once. If it fails again, copy the log and report a bug."
+msgstr "重试一次。如果仍然失败，请复制日志并报告问题。"
+
+#: src/mainview/lib/copy.ts
+msgid "Close and reopen to finish"
+msgstr "关闭后重新打开即可完成"
+
+#. 0: app.name
+#: src/mainview/lib/copy.ts
+msgid "Close and reopen {0} to finish"
+msgstr "关闭并重新打开 {0} 即可完成"
+
+#. 0: names[0]
+#: src/mainview/lib/copy.ts
+msgid "Restart {0}"
+msgstr "重启 {0}"
+
+#: src/mainview/lib/copy.ts
+msgid "Restart # apps"
+msgid_plural "Restart # apps"
+msgstr[0] "重启 # 个应用"
+
+#: src/mainview/lib/copy.ts
+msgid "Download not verified: no checksum published. Its size matches."
+msgstr "下载未经验证：未发布校验和。大小一致。"
+
+#: src/mainview/lib/copy.ts
+msgid "Download not verified: no checksum published"
+msgstr "下载未经验证：未发布校验和"
+
+#. 0: names
+#: src/mainview/lib/copy.ts
+msgid "Close and reopen {0} to finish."
+msgstr "关闭并重新打开 {0} 即可完成。"
+
+#: src/mainview/lib/copy.ts
+msgid "Paste the new link"
+msgstr "粘贴新链接"
+
+#: src/mainview/lib/copy.ts
+msgid "Open"
+msgstr "打开"
+
+#: src/mainview/lib/copy.ts
+msgid "This is not a sign-in link for this Upkeep. Copy the link from Upkeep's Settings, under Browser access."
+msgstr "这不是此 Upkeep 的登录链接。请在 Upkeep 的设置 › 浏览器访问中复制链接。"
+
+#: src/mainview/lib/copy.ts
+msgid "Held by you"
+msgstr "由你暂缓"
+
+#: src/mainview/lib/copy.ts
+msgid "Held by Upkeep"
+msgstr "由 Upkeep 暂缓"
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep sees the new version at its next check."
+msgstr "Upkeep 会在下次检查时发现新版本。"
+
+#: src/mainview/lib/copy.ts
+msgid "Check this app"
+msgstr "检查此应用"
+
+#. 0: date; 1: relative
+#: src/mainview/lib/copy.ts
+msgid "Released {0}, {1}"
+msgstr "发布于 {0}，{1}"
+
+#. 0: version
+#: src/mainview/lib/copy.ts
+msgid "Can restore {0}"
+msgstr "可还原到 {0}"
+
+#: src/mainview/lib/copy.ts
+msgid "Offers the skipped version again."
+msgstr "重新提示已跳过的版本。"
+
+#: src/mainview/lib/copy.ts
+msgid "Updates are offered again as usual."
+msgstr "更新会照常提示。"
+
+#: src/mainview/lib/copy.ts
+msgid "Updates are offered again now."
+msgstr "更新从现在起重新提示。"

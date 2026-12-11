@@ -88,7 +88,7 @@ function eventLine(e: EngineEvent): string | null {
 	}
 
 	if (e.type === "app" && ["queued", "working", "done", "failed", "rolled_back", "stopped"].includes(e.app.status)) {
-		// A waiting app whose file came early already has its log line ("Downloaded ahead of its turn").
+		// A waiting app whose file came early already has its log line ("Downloaded ahead of its turn.").
 		if (e.app.status === "working" || (e.app.status === "queued" && e.app.downloaded)) {
 			return null;
 		}
@@ -768,7 +768,7 @@ const SWITCH_NAME = {
 } satisfies Record<ImportSwitch, string>;
 
 const PROTECTION_NAME = {
-	waitUnmetered: "Wait for an unmetered connection and mains power for automatic app updates",
+	waitUnmetered: "Hold automatic app updates on mobile data or battery",
 } satisfies Record<ImportProtection, string>;
 
 /**

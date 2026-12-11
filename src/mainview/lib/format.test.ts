@@ -1,5 +1,15 @@
 import { describe, expect, test } from "bun:test";
-import { clockTime, formatBytes, formatDuration, formatRunTime, plural, relativeTime } from "./format";
+import {
+	clockTime,
+	formatBytes,
+	formatDuration,
+	formatRunTime,
+	middle,
+	plural,
+	splitEnd,
+	relativeTime,
+	shortPaths,
+} from "./format";
 
 describe("formatBytes", () => {
 	test.each([
@@ -71,5 +81,42 @@ describe("run and clock times", () => {
 	test("an unreadable date comes back unchanged from both", () => {
 		expect(formatRunTime("soon")).toBe("soon");
 		expect(clockTime("soon")).toBe("soon");
+	});
+});
+
+describe("middle", () => {
+	test("keeps the start and the end of a long version, and leaves a short one alone", () => {
+		expect(middle("157.0.8103.50-1", 9)).toBe("157.…50-1");
+		expect(middle("157.0.8103.50-1", 9)).toHaveLength(9);
+		expect(middle("1.0.168", 9)).toBe("1.0.168");
+		expect(middle("123456789", 9)).toBe("123456789");
+		// Too narrow for start, ellipsis and end: never longer than max.
+		expect(middle("abcdef", 2)).toBe("ab");
+		expect(middle("abcdef", 0)).toBe("");
+	});
+});
+
+describe("splitEnd", () => {
+	test("keeps the end from a separator, never inside a word, and leaves short text whole", () => {
+		const ref = "org.freedesktop.Platform.GL.nvidia-580-159-03/x86_64/1.4";
+		expect(splitEnd(ref, 24)).toEqual(["org.freedesktop.Platform.GL.nvidia", "-580-159-03/x86_64/1.4"]);
+		expect(splitEnd("~/bin/fd", 24)).toEqual(["", "~/bin/fd"]);
+		expect(splitEnd("abcdefghijklmnop", 4)).toEqual(["abcdefghijkl", "mnop"]);
+	});
+});
+
+describe("shortPaths", () => {
+	test("cuts a long path to its last segment and keeps the words after it", () => {
+		expect(shortPaths("Version probe failed: usr/share/metainfo/lrcget.metainfo.xml names no version.")).toBe(
+			"Version probe failed: …/lrcget.metainfo.xml names no version.",
+		);
+		expect(shortPaths("Not found: /home/someone/.local/share/apps/thing/bin/thing. Try again.")).toBe(
+			"Not found: …/thing. Try again.",
+		);
+	});
+	test("leaves short paths, trailing slashes and plain words alone", () => {
+		expect(shortPaths("Wrote ~/bin/fd, done.")).toBe("Wrote ~/bin/fd, done.");
+		expect(shortPaths("See /very/long/path/that/ends/in/a/slash/")).toBe("See /very/long/path/that/ends/in/a/slash/");
+		expect(shortPaths("No path here at all")).toBe("No path here at all");
 	});
 });

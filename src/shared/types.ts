@@ -611,7 +611,7 @@ export type CleanupPart = {
 
 export type CleanupItem = {
 	id: CleanupId;
-	/** safe is ticked by default; choice starts unticked; shown is measured and never deleted by Upkeep. */
+	/** safe is ticked by default, unless it needs administrator; choice starts unticked; shown is measured and never deleted by Upkeep. */
 	group: "safe" | "choice" | "shown";
 	/** Bytes deleting it would free; null when it cannot be measured without root (packages, kernels, snapshots). */
 	bytes: number | null;

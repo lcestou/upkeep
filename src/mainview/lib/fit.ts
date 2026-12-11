@@ -2,8 +2,9 @@ import type { Attachment } from "svelte/attachments";
 import { isHtmlElement } from "./dom";
 
 /**
- * Shows as many whole words of text as fit the node's width, then an ellipsis; never cuts inside a word. The count
- * is found by halving (a few layout reads, not one per word); pass a text that changes only when the words do, or the
+ * Shows as many whole words of text as fit the node's width, then an ellipsis; cuts inside a word only when the first
+ * word alone is wider than the node, and then through the node's own CSS text-overflow (give it one). The count is
+ * found by halving (a few layout reads, not one per word); pass a text that changes only when the words do, or the
  * attachment is set up again for nothing.
  */
 export function fitWords(text: string): Attachment<HTMLElement> {
@@ -18,7 +19,13 @@ export function fitWords(text: string): Attachment<HTMLElement> {
 			}
 
 			const words = text.split(" ");
-			// The most words that fit; one word wider than the cell still shows, clipped.
+
+			// One word: an added "…" would claim more words follow; the node's text-overflow cuts it instead.
+			if (words.length < 2) {
+				return;
+			}
+
+			// The most words that fit, at least one.
 			let lo = 1;
 			let hi = words.length - 1;
 
@@ -33,7 +40,7 @@ export function fitWords(text: string): Attachment<HTMLElement> {
 				}
 			}
 
-			// shortcut: one word wider than the cell is clipped, not hyphenated; fine for shell commands.
+			// The first word and its "…" may still overrun: the node's text-overflow cuts it, never a bare clip.
 			node.textContent = `${words.slice(0, lo).join(" ")}…`;
 		};
 
@@ -52,23 +59,17 @@ const lines = new Set<HTMLElement>();
 const over = (node: HTMLElement) => node.scrollWidth > node.clientWidth + 0.5;
 
 /**
- * Fits many name lines in one go: all class removals, then all width reads, then all writes, twice. Fitting row by
+ * Fits many name lines in one go: all class removals, then all width reads, then all writes. Fitting row by
  * row instead read layout after each write, one forced layout per row. A line no longer in the page is skipped.
  */
 function fitLines(nodes: Iterable<HTMLElement>): void {
 	const shown = [...nodes].filter((node) => lines.has(node));
 
 	for (const node of shown) {
-		node.classList.remove("no-repo", "compact");
+		node.classList.remove("compact");
 	}
 
-	const wide = shown.filter(over);
-
-	for (const node of wide) {
-		node.classList.add("no-repo");
-	}
-
-	for (const node of wide.filter(over)) {
+	for (const node of shown.filter(over)) {
 		node.classList.add("compact");
 	}
 }
@@ -83,7 +84,11 @@ let worded: MutationObserver | null = null;
 let rewatch = false;
 
 /** What the words observer watches in a line: its text, wherever it changes. */
-const WORDS: MutationObserverInit = { childList: true, subtree: true, characterData: true };
+const WORDS: MutationObserverInit = {
+	childList: true,
+	subtree: true,
+	characterData: true,
+};
 
 /** The name line a changed node sits in, or null for a change outside every line. */
 function lineOf(target: Node): HTMLElement | null {
@@ -96,7 +101,7 @@ function lineOf(target: Node): HTMLElement | null {
 	return null;
 }
 
-/** A row's name line: hide the repo when the line overflows, then shrink chips to their glyphs. */
+/** A row's name line: shrink its chips to their glyphs when the line overflows, In use excepted. */
 export const fitLine: Attachment<HTMLElement> = (node) => {
 	sized ??= new ResizeObserver((entries) => fitLines(entries.map((e) => e.target).filter(isHtmlElement)));
 	worded ??= new MutationObserver((records) => {

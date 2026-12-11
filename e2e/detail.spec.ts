@@ -18,7 +18,7 @@ test("Hold updates and Release hold", async ({ page }) => {
 	await load(page);
 	await page.getByTestId("open-zen").click();
 	await page.getByTestId("hold-zen").click();
-	await expect(page.getByTestId("status-zen")).toHaveText("Held");
+	await expect(page.getByTestId("status-zen")).toHaveText("Held by you");
 	await expect(page.getByTestId("hold-zen")).toHaveText("Release hold");
 	await page.getByTestId("hold-zen").click();
 	await expect(page.getByTestId("status-zen")).toHaveText("Ready");
@@ -75,10 +75,16 @@ test("a running app's settings are not swapped under it: the restore asks to clo
 test("a kind with no restore point says why in the pane", async ({ page }) => {
 	await load(page);
 	await page.getByTestId("open-wrangler").click();
-	await expect(page.getByTestId("no-restore")).toHaveText("It updates itself, and its table has no restore command.");
+	await expect(page.getByTestId("no-restore")).toHaveText("Upkeep cannot keep a copy of an app that updates itself.");
 	await page.getByTestId("group-fresh-toggle").click();
 	await page.getByTestId("open-claude-plugins").click();
 	await expect(page.getByTestId("no-restore")).toHaveText("Claude Code keeps no older plugin to go back to.");
+});
+
+test("an app that can have a restore point but has none yet says so, as the list does", async ({ page }) => {
+	await load(page, "fixture=problems", { wait: "sentence" });
+	await page.getByTestId("open-cursor").click();
+	await expect(page.getByTestId("no-restore")).toHaveText("No restore point yet.");
 });
 
 test("release notes are rendered: headings, lists and code, no markdown marks", async ({ page }) => {
@@ -93,7 +99,7 @@ test("release notes are rendered: headings, lists and code, no markdown marks", 
 test("the By hand row copies its command", async ({ page }) => {
 	await load(page);
 	await page.getByTestId("open-strata").click();
-	await expect(page.getByTestId("detail-strata")).toContainText("Run it yourself:");
+	await expect(page.getByTestId("detail-strata")).toContainText("Run it yourself");
 	await page.getByTestId("copy-strata").click();
 	await expect(page.getByTestId("copy-strata")).toHaveText("Copied");
 	// A second copy restarts the two seconds: the first copy's timer does not clear it early.
@@ -181,7 +187,9 @@ test("a source app without a restore point says it is built in a fresh clone", a
 	await load(page);
 	await page.getByTestId("group-fresh-toggle").click();
 	await page.getByTestId("open-tmux").click();
-	await expect(page.getByTestId("no-restore")).toHaveText("Built in a fresh clone, so there is no restore point.");
+	await expect(page.getByTestId("no-restore")).toHaveText(
+		"Upkeep builds this app fresh each time, so it keeps no copy to go back to.",
+	);
 });
 
 test("an app's pane says what else keeps it up to date, as the Add card did", async ({ page }) => {
@@ -192,4 +200,44 @@ test("an app's pane says what else keeps it up to date, as the Add card did", as
 	);
 	await page.getByTestId("open-fd").click();
 	await expect(page.getByTestId("detail-also")).toHaveCount(0);
+});
+
+test("the pane says the status once and tells the three ways to put an update off apart", async ({ page }) => {
+	await load(page);
+	await page.getByTestId("open-strata").click();
+	await expect(page.getByTestId("pane-status")).toHaveText("By hand");
+	await expect(page.getByTestId("pane-sub")).toHaveCount(0);
+	await expect(page.getByTestId("run-yourself-heading")).toHaveText("Run it yourself");
+	await page.getByTestId("open-fd").click();
+	await expect(page.getByTestId("pane-sub")).toHaveText("sharkdp/fd Binary");
+	const notNow = page.getByTestId("not-now-fd");
+	await expect(notNow.getByRole("heading")).toHaveText("Not now");
+	await expect(page.getByTestId("skip-hint")).toHaveText("This version only. A newer one is still offered.");
+	await expect(page.getByTestId("hold-hint")).toHaveText("No updates until you release the hold.");
+	await expect(page.getByTestId("pause-hint")).toHaveText("No updates for the days you pick, then they come again.");
+	await expect(page.getByTestId("hold-fd")).toHaveAccessibleDescription("No updates until you release the hold.");
+	// Each undo button says what undoing does, not what the first press did.
+	await page.getByTestId("skip-fd").click();
+	await expect(page.getByTestId("skip-hint")).toHaveText("Offers the skipped version again.");
+	await page.getByTestId("skip-fd").click();
+	await page.getByTestId("hold-fd").click();
+	await expect(page.getByTestId("hold-hint")).toHaveText("Updates are offered again as usual.");
+	await expect(page.getByTestId("hold-fd")).toHaveAccessibleDescription("Updates are offered again as usual.");
+	await page.getByTestId("hold-fd").click();
+	await page.getByTestId("pause-fd").selectOption({ index: 1 });
+	await expect(page.getByTestId("pause-hint")).toHaveText("Updates are offered again now.");
+});
+
+test("a by-hand app's pane says when Upkeep sees the new version and checks only that app", async ({ page }) => {
+	await load(page, "fixture&speed=0.05");
+	await page.getByTestId("open-strata").click();
+	await expect(page.getByTestId("seen-at-next-check")).toHaveText("Upkeep sees the new version at its next check.");
+	const check = page.getByTestId("check-one-strata");
+	await expect(check).toHaveText("Check this app");
+	await check.click();
+	// Only this app checks; the rest of the list stays as it was, and the button waits out the check.
+	await expect(check).toBeDisabled();
+	await expect(check).toHaveAttribute("title", "Wait for the check to finish.");
+	await expect(page.getByTestId("status-fd")).toHaveText("Ready");
+	await expect(check).toBeEnabled({ timeout: 10_000 });
 });

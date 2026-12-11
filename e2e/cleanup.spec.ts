@@ -43,7 +43,7 @@ test("a Shift-click ticks or unticks every item, or every part of one item, sinc
 }) => {
 	await openCleanup(page);
 	const tick = (id: string) => page.getByTestId(`cleanup-tick-${id}`);
-	// Safe to clear lists thumbnails, leftovers, apt-cache, flatpak-gl; Your call lists restore-points, autoremove.
+	// Caches and leftovers lists thumbnails, leftovers, apt-cache, flatpak-gl; Your call lists restore-points, autoremove.
 	await tick("thumbnails").click();
 	await tick("flatpak-gl").click({ modifiers: ["Shift"] });
 
@@ -75,7 +75,7 @@ test("a Shift-click ticks or unticks every item, or every part of one item, sinc
 
 test("items read their size, what they are and their badges; a show-only row has no tick", async ({ page }) => {
 	await openCleanup(page);
-	await expect(page.getByTestId("cleanup-group-safe")).toHaveText("Safe to clear");
+	await expect(page.getByTestId("cleanup-group-safe")).toHaveText("Caches and leftovers");
 	await expect(page.getByTestId("cleanup-group-choice")).toHaveText("Your call");
 	await expect(page.getByTestId("cleanup-group-shown")).toHaveText("Shown only");
 	await expect(page.getByTestId("cleanup-size-thumbnails")).toHaveText("39 MB");
@@ -106,6 +106,9 @@ test("items read their size, what they are and their badges; a show-only row has
 
 test("the review sheet names the total before anything runs", async ({ page }) => {
 	await openCleanup(page);
+	// A safe item that needs administrator starts unticked: the person chooses to give it root.
+	await expect(page.getByTestId("cleanup-tick-apt-cache")).not.toBeChecked();
+	await page.getByTestId("cleanup-tick-apt-cache").check();
 	await expect(page.getByTestId("cleanup-review")).toHaveText("Review 2.4 GB");
 	await page.getByTestId("cleanup-review").click();
 	await expect(page.getByTestId("cleanup-review-title")).toHaveText("Delete these?");
@@ -159,7 +162,6 @@ test("removing packages needs the word typed before Delete works", async ({ page
 test("a confirmed cleanup shows each item's result and what it freed, and History lists it", async ({ page }) => {
 	await openCleanup(page);
 	await page.getByTestId("cleanup-tick-flatpak-gl").uncheck();
-	await page.getByTestId("cleanup-tick-apt-cache").uncheck();
 	await page.getByTestId("cleanup-review").click();
 	await page.getByTestId("cleanup-confirm").click();
 	await expect(page.getByTestId("cleanup-state-thumbnails")).toHaveText(/^(Cleaning|Waiting|Cleaned)$/);
@@ -179,4 +181,12 @@ test("a confirmed cleanup shows each item's result and what it freed, and Histor
 	await page.getByTestId("tab-history").click();
 	await expect(page.getByTestId("history-freed").first()).toHaveText(/ freed$/);
 	await expect(page.getByTestId("history").getByText("Thumbnails")).toBeVisible();
+});
+
+test("a parent with only some parts ticked shows a mixed box, drawn filled", async ({ page }) => {
+	await openCleanup(page);
+	const parent = page.getByTestId("cleanup-tick-leftovers");
+	await expect(parent).toHaveJSProperty("indeterminate", true);
+	await expect(parent).not.toBeChecked();
+	expect(await parent.evaluate((el) => getComputedStyle(el).backgroundImage)).toContain("svg");
 });
