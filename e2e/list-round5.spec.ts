@@ -14,15 +14,9 @@ test("round 5 list checks", async ({ page }) => {
 	const cmd = page.getByTestId("status-comfyui");
 	await expect(cmd).toHaveCSS("text-overflow", "ellipsis");
 	await expect(page.getByTestId("row-comfyui").locator(".run-label")).toBeVisible();
-	// The group heading sticks under the column header.
+	// A group heading scrolls with its rows: a sticky one stood over the last sliver of its group.
 	await page.locator(".list").evaluate((el) => (el.scrollTop = 100));
-
-	const top = await page
-		.locator(".item.head")
-		.first()
-		.evaluate((el) => el.getBoundingClientRect().top - (el.closest(".list")?.getBoundingClientRect().top ?? 0));
-
-	expect(Math.round(top)).toBe(34);
+	await expect(page.locator(".item.head").first()).toHaveCSS("position", "static");
 	// One footer height on every view, down to the window's bottom edge.
 	await page.getByTestId("tab-history").click();
 	await expect(page.locator("footer.bar")).toHaveCSS("height", "64px");

@@ -716,14 +716,8 @@
 			display: none;
 		}
 	}
-	/* A group's heading stays under the column header while its own rows scroll, so a row always shows its group. It
-	   sticks inside its group's box: when the last row passes, the box ends and the next group pushes the heading off,
-	   so it never stands over another group's rows or over none. */
-	.item.head {
-		position: sticky;
-		top: 34px;
-		z-index: 1;
-	}
+	/* A group's heading scrolls with its rows. A sticky heading stood over the last sliver of its own rows (reading as
+	   an empty group) and over the next row's name; the coloured band on each row carries the group instead. */
 	.ghead {
 		display: flex;
 		align-items: baseline;
