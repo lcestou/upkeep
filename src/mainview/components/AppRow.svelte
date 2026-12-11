@@ -96,13 +96,6 @@ import type { Model } from '../lib/model.svelte';
 	const size = $derived(fresh ? null : (app.size ?? null));
 	const sizeWhy = $derived(fresh ? TEXT.nothingToDownload : TEXT.sizeUnknown);
 
-	// Asked again whenever the engine's events change this app's iconKey, never only on mount.
-	$effect(() => {
-		void model.askIcon(app);
-	});
-
-	const icon = $derived(model.iconOf(app));
-
 	// The quiet line's clock ticks only while the row works; the newest log line is read only then too.
 	let now = $state(Date.now());
 
@@ -182,17 +175,11 @@ import type { Model } from '../lib/model.svelte';
 		onclick={() => model.select(app.key)}
 	>
 		<span class="cell mark"><Glyph name={care.glyph} color={glyphColor(shown)} /></span>
-		<span class="cell name" class:slotted={icon || model.anyIcon}>
+		<span class="cell name">
 			<!-- One line: each chip shrinks to its glyph when the name needs the room; nothing wraps or is cut. The repo
 				lives in the pane only, so every row's line reads the same. -->
 			<span class="line" {@attach fitLine}>
-				<span class="tag-name" id="name-{app.key}" title={app.name}
-					>{#if icon}<img class="app-icon" src={icon} alt="" width="16" height="16" data-testid="icon-{app.key}" />{:else if model.anyIcon}<span
-							class="app-icon"
-							aria-hidden="true"
-							data-testid="icon-slot-{app.key}"
-						></span>{/if}{app.name}</span
-				>
+				<span class="tag-name" id="name-{app.key}" title={app.name}>{app.name}</span>
 				{#if app.running || (!fresh && (app.sudo || app.auto || app.security))}
 					<span class="chips">
 						{#if app.running}<span class="chip-use" title={chip.title} data-testid="chip-running"
@@ -565,17 +552,6 @@ import type { Model } from '../lib/model.svelte';
 		font-weight: 560;
 		color: var(--text-2);
 	}
-	.app-icon {
-		display: inline-block;
-		width: 16px;
-		height: 16px;
-		margin-right: var(--s1);
-		vertical-align: -3px;
-		object-fit: contain;
-	}
-	.fresh .app-icon {
-		opacity: 0.55;
-	}
 	.chip,
 	.chip-use {
 		flex: none;
@@ -608,10 +584,6 @@ import type { Model } from '../lib/model.svelte';
 		font-size: var(--fs-12);
 		line-height: 15px;
 		color: var(--text-2);
-	}
-	/* Under an icon or its empty slot, the lines below the name start where the name's text starts. */
-	.slotted .sentence {
-		padding-left: calc(16px + var(--s1));
 	}
 	.s-problem .sentence,
 	.s-rolled_back .sentence {
