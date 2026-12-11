@@ -16,7 +16,7 @@
 	} from "../lib/copy";
 	import { say } from "../lib/engine-say";
 	import { lendAction } from "../lib/footer.svelte";
-	import { formatBytes, relativeTime } from "../lib/format";
+	import { formatBytes, relativeTime, splitEnd } from "../lib/format";
 	import { rangeClicks } from "../lib/range";
 	import type { Model } from "../lib/model.svelte";
 	import Glyph from "./Glyph.svelte";
@@ -26,6 +26,9 @@
 	/** The word typed before packages are removed: the engine checks the same one (cleanup.ts TYPE_WORD). Never translated. */
 	const WORD = "remove";
 	const GROUPS = ["safe", "choice", "shown"] as const;
+
+	// A part's label keeps this many closing characters when it is cut: a runtime's "580-159-03/x86_64/1.4", a file name.
+	const TAIL = 24;
 
 	const cl = $derived(model.extras?.cleanup ?? null);
 	const items = $derived(cl?.items ?? []);
@@ -318,6 +321,7 @@
 						{#if listsParts(it) && it.id !== "autoremove"}
 							<ul class="parts">
 								{#each it.parts as p, n (p.id)}
+									{@const [head, tail] = splitEnd(p.label, TAIL)}
 									<li data-testid="cleanup-part-{it.id}-{n}">
 										<label>
 											<input
@@ -325,7 +329,9 @@
 												checked={isTicked(it, p)}
 												onclick={(e) => tickParts(it, p.id, e.currentTarget.checked, e.shiftKey)}
 											/>
-											<span class="mono plabel">{p.label}</span>
+											<span class="mono plabel" title={p.label}
+												><span class="phead">{head}</span><span class="ptail">{tail}</span></span
+											>
 											<span class="mono psize">{formatBytes(p.bytes)}</span>
 										</label>
 										{#if p.note === "newer-copy"}<span class="pnote" data-testid="cleanup-note-{it.id}-{n}">{CLEAN.newerCopy}</span>{/if}
@@ -446,13 +452,21 @@
 		min-height: 28px;
 		cursor: pointer;
 	}
+	/* Cut in the middle: the start ellipsises and the end stays, where a runtime's driver version or a file name is. */
 	.plabel {
+		display: flex;
 		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
 		white-space: nowrap;
 		font-size: var(--fs-12);
 		color: var(--text-2);
+	}
+	.phead {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.ptail {
+		flex: none;
 	}
 	/* At least 16 px from a long label, which ellipsises first. */
 	.psize {
@@ -604,6 +618,7 @@
 		}
 		/* A path wraps whole rather than losing its file name to an ellipsis. */
 		.plabel {
+			display: inline;
 			white-space: normal;
 			overflow-wrap: anywhere;
 		}

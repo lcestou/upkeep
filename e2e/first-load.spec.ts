@@ -104,10 +104,11 @@ test("Scan this computer on the empty list opens Add app with the scan already r
 	await page.getByTestId("empty-scan").click();
 	await expect(page.getByTestId("scan-tick-btop")).toBeChecked();
 	await expect(page.getByTestId("add-input")).toBeVisible();
-	// The pane holds the one Scan and the one yellow button; the empty list keeps one plain hint.
+	// The pane holds the one Scan and the one yellow button, and with no apps yet it takes the whole window.
 	await expect(page.getByTestId("empty-scan")).toHaveCount(0);
-	await expect(page.getByTestId("empty-adding")).toHaveText("Pick the apps to add on the right.");
-	await expect(page.getByTestId("empty-line")).toHaveCount(0);
+	await expect(page.getByTestId("app-list")).toBeHidden();
+	const pane = await page.getByTestId("inspector").boundingBox();
+	expect(pane?.width).toBe(page.viewportSize()?.width);
 	await expect(page.getByTestId("scan-name-obsidian")).toHaveText("Obsidian");
 	await expect(page.getByTestId("scan-add")).toBeInViewport();
 	await page.getByTestId("inspector-close").click();

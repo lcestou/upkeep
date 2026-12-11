@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Cleanup writes paths in your home folder from `~`, and a long path or runtime name is cut in the middle so its file name or driver version stays in view. Scanning on a first run gives the results the whole window.
 - A browser's sign-in page that a new link fixes has a **Paste the new link** field with **Open**, so a phone can finish without retyping the address. It opens only a sign-in link to the same Upkeep.
 - Cleanup's **Review** sits in the footer where Install sits on Updates, and **Cannot be undone** shows in the warning colour. Settings' address and token fields fill their row, a short menu is as wide as its choices, and the GitHub requests left this hour sit under the GitHub token.
 - A scanned file whose source is unknown says only that, beside its **Paste its repo** button.

@@ -1,5 +1,14 @@
 import { describe, expect, test } from "bun:test";
-import { clockTime, formatBytes, formatDuration, formatRunTime, middle, plural, relativeTime } from "./format";
+import {
+	clockTime,
+	formatBytes,
+	formatDuration,
+	formatRunTime,
+	middle,
+	plural,
+	splitEnd,
+	relativeTime,
+} from "./format";
 
 describe("formatBytes", () => {
 	test.each([
@@ -80,5 +89,14 @@ describe("middle", () => {
 		expect(middle("157.0.8103.50-1", 9)).toHaveLength(9);
 		expect(middle("1.0.168", 9)).toBe("1.0.168");
 		expect(middle("123456789", 9)).toBe("123456789");
+	});
+});
+
+describe("splitEnd", () => {
+	test("keeps the end from a separator, never inside a word, and leaves short text whole", () => {
+		const ref = "org.freedesktop.Platform.GL.nvidia-580-159-03/x86_64/1.4";
+		expect(splitEnd(ref, 24)).toEqual(["org.freedesktop.Platform.GL.nvidia", "-580-159-03/x86_64/1.4"]);
+		expect(splitEnd("~/bin/fd", 24)).toEqual(["", "~/bin/fd"]);
+		expect(splitEnd("abcdefghijklmnop", 4)).toEqual(["abcdefghijkl", "mnop"]);
 	});
 });
