@@ -371,14 +371,6 @@ msgstr "Przywrócono {0}."
 msgid "Stopping after {0}"
 msgstr "Zatrzymanie po {0}"
 
-#: src/mainview/lib/copy.ts
-msgid "Retry # failed"
-msgid_plural "Retry # failed"
-msgstr[0] "Ponów nieudane: #"
-msgstr[1] "Ponów nieudane: #"
-msgstr[2] "Ponów nieudane: #"
-msgstr[3] "Ponów nieudane: #"
-
 #. 0: remaining; 1: limit
 #: src/mainview/lib/copy.ts
 msgid "GitHub requests left this hour: {0} of {1}"
@@ -526,11 +518,6 @@ msgstr "Wstrzymano"
 msgid "Updated to {0}"
 msgstr "Zaktualizowano do {0}"
 
-#. 0: app.installed ?? ""
-#: src/mainview/lib/copy.ts
-msgid "Rolled back to {0}"
-msgstr "Wycofano do {0}"
-
 #. 0: ((total * pct) / 100 / scale).toFixed(1); 1: whole
 #: src/mainview/lib/copy.ts
 msgid "{0} of {1}"
@@ -562,7 +549,6 @@ msgstr "Pobieranie {0}"
 msgid "Downloading {0}%"
 msgstr "Pobieranie {0}%"
 
-#: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
 msgid "# updated"
 msgid_plural "# updated"
@@ -4046,6 +4032,7 @@ msgid "Your system's own updates, when you turn them on"
 msgstr "Aktualizacje samego systemu, gdy je włączysz"
 
 #: src/mainview/lib/copy.ts
+#: src/mainview/lib/copy.ts
 msgid "# put back"
 msgid_plural "# put back"
 msgstr[0] "# przywrócona"
@@ -4187,3 +4174,16 @@ msgstr "Aktualizacje znów są proponowane jak zwykle."
 #: src/mainview/lib/copy.ts
 msgid "Updates are offered again now."
 msgstr "Aktualizacje znów są proponowane od teraz."
+
+#. 0: app.installed ?? ""
+#: src/mainview/lib/copy.ts
+msgid "Put back {0}"
+msgstr "Przywrócono {0}"
+
+#: src/mainview/lib/copy.ts
+msgid "Retry # app"
+msgid_plural "Retry # apps"
+msgstr[0] "Ponów # aplikację"
+msgstr[1] "Ponów # aplikacje"
+msgstr[2] "Ponów # aplikacji"
+msgstr[3] "Ponów # aplikacji"

@@ -74,7 +74,7 @@ test("each starred failure of the plan reads its decided sentence on its row", a
 	await load(page, "fixture=built&speed=4");
 	await page.getByTestId("install").click();
 	// btop's put-back could not stop its unit, so the run stops there and Neovim, queued after it, never starts.
-	await expect(sentence(page)).toHaveText("1 updated, 7 failed, 1 not started", { timeout: 30_000 });
+	await expect(sentence(page)).toHaveText("1 updated, 2 put back, 5 failed, 1 not started", { timeout: 30_000 });
 	await page.keyboard.press("Escape");
 
 	const said = {

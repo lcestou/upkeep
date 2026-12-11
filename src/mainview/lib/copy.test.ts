@@ -62,6 +62,7 @@ import {
 	COLUMN,
 	commitsHeading,
 	failedPart,
+	putBackPart,
 	historyCounts,
 	foundApps,
 	glLine,
@@ -164,7 +165,7 @@ test("state sentence", () => {
 	);
 	expect(sentence({ phase: "summary", results: [result("updated"), result("updated")] })).toBe("2 updated");
 	expect(sentence({ phase: "summary", results: [result("updated"), result("failed"), result("rolled_back")] })).toBe(
-		"1 updated, 2 failed",
+		"1 updated, 1 put back, 1 failed",
 	);
 });
 
@@ -188,7 +189,7 @@ test("status text", () => {
 	expect(statusText(app({ status: "done", installed: "10.5.2" }))).toBe("Updated to 10.5.2");
 	expect(statusText(app({ status: "done", restartToApply: true }))).toBe("Close and reopen fd to finish");
 	expect(statusText(app({ status: "done", restartToApply: true, canRestart: true }))).toBe("Restart fd to finish");
-	expect(statusText(app({ status: "rolled_back", installed: "10.5.1" }))).toBe("Rolled back to 10.5.1");
+	expect(statusText(app({ status: "rolled_back", installed: "10.5.1" }))).toBe("Put back 10.5.1");
 	expect(statusText(app({ status: "held", skipped: "10.5.2" }))).toBe("Skipping 10.5.2");
 	expect(statusText(app({ status: "held" }))).toBe("Held");
 	expect(canRestoreTo("1.4.3")).toBe("Can restore 1.4.3");
@@ -249,7 +250,8 @@ test("short labels carry the value they are given", () => {
 	expect(checkedTitle("just now")).toBe("Checked just now");
 	expect(restoredText("1.2.3")).toBe("Restored 1.2.3.");
 	expect(stoppingLabel("fd")).toBe("Stopping after fd");
-	expect(retryLabel(2)).toBe("Retry 2 failed");
+	expect(retryLabel(2)).toBe("Retry 2 apps");
+	expect(retryLabel(1)).toBe("Retry 1 app");
 	expect(rateText(40, 60)).toBe("GitHub requests left this hour: 40 of 60");
 	expect(versionText("0.1.0")).toBe("Version 0.1.0");
 	expect(notInstalledLine("2.0")).toBe("Not installed. 2.0 is the latest.");
@@ -291,7 +293,7 @@ test("the add pane says one app or many", () => {
 
 test("a run's sentence counts failures apart from put back apps and says when it was a retry", () => {
 	expect(resultCounts([{ result: "updated" }, { result: "rolled_back" }, { result: "failed" }])).toBe(
-		"1 updated, 2 failed",
+		"1 updated, 1 put back, 1 failed",
 	);
 	expect(historyCounts([{ result: "updated" }, { result: "rolled_back" }, { result: "failed" }])).toBe(
 		"1 updated, 1 put back, 1 failed",
@@ -391,7 +393,9 @@ test("Cleanup's labels are words, and its sentences carry their values", () => {
 });
 
 test("the summary's failed part and an apps.toml failure are found without matching English words", () => {
-	expect(failedPart([{ result: "updated" }, { result: "failed" }, { result: "rolled_back" }])).toBe("2 failed");
+	expect(failedPart([{ result: "updated" }, { result: "failed" }, { result: "rolled_back" }])).toBe("1 failed");
+	expect(putBackPart([{ result: "updated" }, { result: "rolled_back" }])).toBe("1 put back");
+	expect(putBackPart([{ result: "failed" }])).toBeNull();
 	expect(failedPart([{ result: "updated" }])).toBeNull();
 	expect(resultCounts([{ result: "updated" }, { result: "failed" }]).split(", ")).toEqual(["1 updated", "1 failed"]);
 	expect(failedPart([{ result: "failed" }])).toBe("1 failed");

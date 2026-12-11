@@ -458,7 +458,7 @@ async function restore(
 const RESULT_TEXT = {
 	updated: "Updated",
 	failed: "Failed",
-	rolled_back: "Rolled back",
+	rolled_back: "Put back",
 	stopped: "Stopped",
 	restored: "Restored",
 	cleaned: "Cleaned",

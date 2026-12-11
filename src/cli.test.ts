@@ -254,6 +254,23 @@ test("install updates, exits 0, then restore and history work", async () => {
 	expect(s[0]).toBe(
 		"2026-11-16T00:00:00.000Z Timeshift Taken Snapshot 2026-11-16_00-00-00 taken before the system updates.",
 	);
+	// An update that would not start and was undone reads as the window says it: Put back.
+	appendHistory(t.paths, [
+		{
+			runId: "r",
+			at: "2026-11-17T00:00:00.000Z",
+			key: "fd",
+			name: "fd",
+			from: "10.5.1",
+			to: "10.5.2",
+			result: "rolled_back",
+			ms: 0,
+			stages: {},
+		},
+	]);
+	const back: Array<string> = [];
+	expect(await main(["history"], d, (l) => back.push(l))).toBe(0);
+	expect(back[0]).toBe("2026-11-17T00:00:00.000Z fd 10.5.1 to 10.5.2 Put back");
 });
 
 test("install exits 1 when nothing could be installed, and a bad command line is a usage error", async () => {

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { byHandLine, checkedTitle, failedPart, restartLine } from "../lib/copy";
+	import { byHandLine, checkedTitle, failedPart, putBackPart, restartLine } from "../lib/copy";
 	import { relativeTime } from "../lib/format";
 	import type { Model } from "../lib/model.svelte";
 	import { ms } from "../lib/motion";
@@ -24,6 +24,9 @@
 	// "3 updated, 1 failed, 2 not started": only the failed part carries the failure colour.
 	const parts = $derived(model.run.phase === "summary" ? model.sentence.split(", ") : null);
 	const failed = $derived(model.run.phase === "summary" ? failedPart(model.run.results) : null);
+
+	// "1 put back" in the problem colour, as History marks it: the update did not land, but nothing broke.
+	const putBack = $derived(model.run.phase === "summary" ? putBackPart(model.run.results) : null);
 	const restart = $derived(model.restarts);
 
 	// After a run whose apps Upkeep can restart, the footer's Restart button says it: the subline keeps the summary
@@ -63,7 +66,7 @@
 						>{split.post}</span
 					>{:else if parts}{#each parts as part, i (i)}{i > 0 ? ", " : ""}{#if part === failed}<em class="failed"
 								>{part}</em
-							>{:else}{part}{/if}{/each}{:else}{model.sentence}{/if}</span
+							>{:else if part === putBack}<em class="put-back">{part}</em>{:else}{part}{/if}{/each}{:else}{model.sentence}{/if}</span
 			>
 		{/key}
 	</h1>
@@ -133,6 +136,10 @@
 	.failed {
 		font-style: normal;
 		color: var(--fail);
+	}
+	.put-back {
+		font-style: normal;
+		color: var(--rust);
 	}
 	.restart {
 		color: var(--text-2);

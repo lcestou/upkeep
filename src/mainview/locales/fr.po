@@ -371,13 +371,6 @@ msgstr "Version {0} restaurée."
 msgid "Stopping after {0}"
 msgstr "Arrêt après {0}"
 
-#: src/mainview/lib/copy.ts
-msgid "Retry # failed"
-msgid_plural "Retry # failed"
-msgstr[0] "Réessayer # échec"
-msgstr[1] "Réessayer # échecs"
-msgstr[2] "Réessayer # échecs"
-
 #. 0: remaining; 1: limit
 #: src/mainview/lib/copy.ts
 msgid "GitHub requests left this hour: {0} of {1}"
@@ -518,11 +511,6 @@ msgstr "En pause"
 msgid "Updated to {0}"
 msgstr "Mis à jour vers {0}"
 
-#. 0: app.installed ?? ""
-#: src/mainview/lib/copy.ts
-msgid "Rolled back to {0}"
-msgstr "Retour à {0}"
-
 #. 0: ((total * pct) / 100 / scale).toFixed(1); 1: whole
 #: src/mainview/lib/copy.ts
 msgid "{0} of {1}"
@@ -554,7 +542,6 @@ msgstr "Téléchargement {0}"
 msgid "Downloading {0}%"
 msgstr "Téléchargement {0} %"
 
-#: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
 msgid "# updated"
 msgid_plural "# updated"
@@ -4019,6 +4006,7 @@ msgid "Your system's own updates, when you turn them on"
 msgstr "Les mises à jour du système lui-même, si vous les activez"
 
 #: src/mainview/lib/copy.ts
+#: src/mainview/lib/copy.ts
 msgid "# put back"
 msgid_plural "# put back"
 msgstr[0] "# remise en place"
@@ -4158,3 +4146,15 @@ msgstr "Les mises à jour sont de nouveau proposées comme d’habitude."
 #: src/mainview/lib/copy.ts
 msgid "Updates are offered again now."
 msgstr "Les mises à jour sont de nouveau proposées dès maintenant."
+
+#. 0: app.installed ?? ""
+#: src/mainview/lib/copy.ts
+msgid "Put back {0}"
+msgstr "Remise en place sur {0}"
+
+#: src/mainview/lib/copy.ts
+msgid "Retry # app"
+msgid_plural "Retry # apps"
+msgstr[0] "Réessayer # app"
+msgstr[1] "Réessayer # apps"
+msgstr[2] "Réessayer # apps"

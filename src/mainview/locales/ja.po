@@ -371,11 +371,6 @@ msgstr "{0} に復元しました。"
 msgid "Stopping after {0}"
 msgstr "{0} の後で停止"
 
-#: src/mainview/lib/copy.ts
-msgid "Retry # failed"
-msgid_plural "Retry # failed"
-msgstr[0] "失敗した # 件を再試行"
-
 #. 0: remaining; 1: limit
 #: src/mainview/lib/copy.ts
 msgid "GitHub requests left this hour: {0} of {1}"
@@ -502,11 +497,6 @@ msgstr "保留中"
 msgid "Updated to {0}"
 msgstr "{0} に更新済み"
 
-#. 0: app.installed ?? ""
-#: src/mainview/lib/copy.ts
-msgid "Rolled back to {0}"
-msgstr "{0} にロールバック"
-
 #. 0: ((total * pct) / 100 / scale).toFixed(1); 1: whole
 #: src/mainview/lib/copy.ts
 msgid "{0} of {1}"
@@ -538,7 +528,6 @@ msgstr "ダウンロード中 {0}"
 msgid "Downloading {0}%"
 msgstr "ダウンロード中 {0}%"
 
-#: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
 msgid "# updated"
 msgid_plural "# updated"
@@ -3965,6 +3954,7 @@ msgid "Your system's own updates, when you turn them on"
 msgstr "オンにした場合はシステム自体の更新"
 
 #: src/mainview/lib/copy.ts
+#: src/mainview/lib/copy.ts
 msgid "# put back"
 msgid_plural "# put back"
 msgstr[0] "# 件を元に戻しました"
@@ -4100,3 +4090,13 @@ msgstr "更新はいつも通り表示されます。"
 #: src/mainview/lib/copy.ts
 msgid "Updates are offered again now."
 msgstr "更新は今から再び表示されます。"
+
+#. 0: app.installed ?? ""
+#: src/mainview/lib/copy.ts
+msgid "Put back {0}"
+msgstr "{0} に戻しました"
+
+#: src/mainview/lib/copy.ts
+msgid "Retry # app"
+msgid_plural "Retry # apps"
+msgstr[0] "# 個のアプリを再試行"
