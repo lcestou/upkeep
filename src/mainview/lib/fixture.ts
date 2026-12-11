@@ -483,6 +483,8 @@ function toApp(seed: Seed): AppState {
 		run: seed.run,
 		note: seed.note,
 		dest: seed.dest,
+		// The engine's iconKey with no override: dest and installed, null without a dest.
+		iconKey: seed.dest ? `|${seed.dest}|${seed.installed ?? ""}` : null,
 		stages: (seed.stages ?? DEFAULT_STAGES[seed.kind]).map(([id, weight]) => ({ id, weight })),
 		watch: seed.watch
 			? { ...seed.watch, from: seed.watch.from ?? restore[0] ?? null, to: seed.installed, at: iso(NOW - DAY) }
@@ -873,6 +875,20 @@ const sleep = (ms: number) =>
 		setTimeout(r, ms);
 	});
 
+/** A small coloured square as an SVG data URI, the stand-in for an app's own icon. */
+const square = (fill: string): string =>
+	`data:image/svg+xml;base64,${btoa(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect width="16" height="16" rx="3" fill="${fill}"/></svg>`)}`;
+
+/** The apps the fixture finds an icon for; every other app with a dest gets null, as one with no menu entry does. */
+const ICONS = new Map([
+	["zen", square("#e8743b")],
+	["cursor", square("#3b6fe8")],
+	["ghostty", square("#3be87a")],
+]);
+
+/** Cursor's icon after ?iconswap=cursor changes it, so a spec can see the new picture arrive with no refresh. */
+const SWAPPED_ICON = square("#b03be8");
+
 /** A deep copy, so a caller changing a reply cannot reach the fixture's own state. */
 const clone = <T>(v: T): T => structuredClone(v);
 
@@ -924,6 +940,10 @@ export type FixtureOptions = {
 	newLink?: "fail";
 	/** Apps an earlier window left unticked this session, as the main process answers them to a new window. */
 	unticked?: Array<string>;
+	/** "none": no app has an icon, so rows keep no icon slot. */
+	icons?: "none";
+	/** "cursor": one second after load Cursor's iconKey changes and its icon answers a different picture. */
+	iconSwap?: "cursor";
 };
 
 // Cinnamon can put the window buttons on the left: close, maximize, minimize.
@@ -1332,6 +1352,20 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 	};
 
 	const get = (key: string) => apps.find((a) => a.key === key);
+
+	/** Whether ?iconswap=cursor has changed Cursor's icon yet. */
+	let iconSwapped = false;
+
+	if (opts.iconSwap === "cursor") {
+		setTimeout(() => {
+			const cursor = get("cursor");
+
+			if (cursor) {
+				iconSwapped = true;
+				put({ ...cursor, iconKey: `${cursor.iconKey ?? ""}|swapped` });
+			}
+		}, 1000);
+	}
 
 	/**
 	 * The fixture's plan to go back to before a run, as the engine's goBackPlan works it out from history: each app
@@ -2540,6 +2574,13 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 			}
 
 			return { added, problems };
+		},
+		appIcon: ({ key }) => {
+			if (opts.icons === "none" || !get(key)) {
+				return { url: null };
+			}
+
+			return { url: key === "cursor" && iconSwapped ? SWAPPED_ICON : (ICONS.get(key) ?? null) };
 		},
 		removeApp: ({ key }) => {
 			if (run.phase === "installing") {

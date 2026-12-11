@@ -311,6 +311,7 @@ function baseApp(key: string): AppState {
 		versionless: false,
 		stages: [],
 		held: false,
+		iconKey: null,
 	};
 }
 

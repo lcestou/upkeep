@@ -150,6 +150,7 @@ const app = (patch: Partial<AppState>): AppState => ({
 	versionless: false,
 	stages: [],
 	held: false,
+	iconKey: null,
 	...patch,
 });
 

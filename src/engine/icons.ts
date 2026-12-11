@@ -69,6 +69,25 @@ export async function appIcon(spec: AppSpec, dest: string | null, deps: IconDeps
 	return work;
 }
 
+/**
+ * What the app's icon depends on, built from the table and the installed version with no I/O:
+ * `<icon override>|<dest>|<installed>`, or null when the app has neither an override nor a dest, so a row with
+ * nothing to look up never asks. A menu entry added later is not part of it: the stamp in the cache catches that.
+ */
+export function iconKey(spec: Pick<AppSpec, "icon" | "dest">, installed: string | null): string | null {
+	return spec.icon || spec.dest ? `${spec.icon ?? ""}|${spec.dest ?? ""}|${installed ?? ""}` : null;
+}
+
+/**
+ * Deletes the app's cached icon, so a key added again starts with a fresh lookup. A key that is not a safe file name
+ * deletes nothing (no path is built from it); a missing file is not an error.
+ */
+export function forgetIcon(key: string, paths: Paths): void {
+	if (KEY.test(key)) {
+		rmSync(join(paths.cache, "icons", `${key}.json`), { force: true });
+	}
+}
+
 /** appIcon's work for one key: the cache when its stamp still holds, else the lookup, written back. */
 async function lookup(spec: AppSpec, dest: string | null, deps: IconDeps): Promise<string | null> {
 	const { paths } = deps;

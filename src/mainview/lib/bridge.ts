@@ -148,6 +148,8 @@ export async function getBridge(): Promise<Bridge | SigninReason> {
 			browserPort: BROWSER_PORTS.find((v) => v === query.get("browserport")),
 			newLink: query.get("newlink") === "fail" ? "fail" : undefined,
 			unticked: query.get("unticked")?.split(",").filter(Boolean),
+			icons: query.get("icons") === "none" ? "none" : undefined,
+			iconSwap: query.get("iconswap") === "cursor" ? "cursor" : undefined,
 		});
 	}
 

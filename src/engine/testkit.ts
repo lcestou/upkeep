@@ -120,6 +120,7 @@ export function appState(over: Partial<AppState> & { key: string }): AppState {
 		kind: "archive",
 		installed: null,
 		latest: null,
+		iconKey: null,
 		status: "fresh",
 		running: false,
 		restartToApply: false,
