@@ -988,5 +988,11 @@ describe("app icons", () => {
 		await m.askIcon({ ...zen, iconKey: "c" });
 		expect(m.icons.get("zen")?.iconKey).toBe("c");
 		expect(asked.length).toBe(5);
+
+		// A removed app's answer goes with it, so the same app added back is asked again.
+		m.apply({ type: "removed", key: "zen" });
+		expect(m.icons.has("zen")).toBe(false);
+		await m.askIcon({ ...zen, iconKey: "c" });
+		expect(asked.length).toBe(6);
 	});
 });

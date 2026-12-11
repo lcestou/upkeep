@@ -626,6 +626,14 @@ export class Model {
 				}
 
 				delete this.prior[e.key];
+				// The engine dropped its cached icon too, so an app added back under this key is asked afresh.
+				this.#askedIcon.delete(e.key);
+
+				if (this.icons.has(e.key)) {
+					const icons = new Map(this.icons);
+					icons.delete(e.key);
+					this.icons = icons;
+				}
 
 				return;
 			}
