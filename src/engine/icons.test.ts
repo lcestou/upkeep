@@ -225,6 +225,15 @@ test("an AppImage with no menu entry gives its own icon once; the second ask run
 	expect(again.calls).toEqual([]);
 });
 
+test("an AppImage whose extraction gives nothing is not cached as having no icon, so the next ask tries again", async () => {
+	const dest = image(join(p.home, "Apps/slow.AppImage"), {});
+	expect(await ask(spec("slow", { kind: "appimage" }), dest)).toBeNull();
+	expect(existsSync(join(p.cache, "icons", "slow.json"))).toBe(false);
+
+	images.set(dest, { "slow.desktop": "[Desktop Entry]\nExec=AppRun\nIcon=slow\n", "slow.png": png(14) });
+	expect(await ask(spec("slow", { kind: "appimage" }), dest)).toBe(pngUrl(png(14)));
+});
+
 test("a file that is not a type-2 AppImage is never run, and two asks at once share one lookup", async () => {
 	const plain = installed(join(p.home, "bin/plain"));
 	const r = runner();

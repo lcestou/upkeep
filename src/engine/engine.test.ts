@@ -2207,8 +2207,8 @@ test("setPause refuses an unknown key and a count that is not 1 to 365 days, and
 test("a paused row turns Ready on its own when its pause ends, without a check", async () => {
 	const engine = createEngine(await deps());
 	updateState(t.paths, (s) => {
-		// 1 s, not less: a check on a loaded machine outlasted a 150 ms pause and saw it already ended.
-		s.pause.fd = new Date(Date.now() + 1000).toISOString();
+		// 2 s, not less: a check on a loaded machine outlasted a 150 ms pause and saw it already ended.
+		s.pause.fd = new Date(Date.now() + 2000).toISOString();
 	});
 	await engine.check(["fd"]);
 	expect(engine.snapshot().apps.find((a) => a.key === "fd")?.status).toBe("held");

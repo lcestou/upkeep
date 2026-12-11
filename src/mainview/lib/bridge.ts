@@ -45,8 +45,16 @@ const SYSTEM_VARIANTS: Array<SystemVariant> = [
 	"snapshot-fail",
 ];
 
-// Requests that wait on real work (a download, a restore, a scan) get five minutes; the engine has its own step limits.
-const LONG: ReadonlySet<string> = new Set(["restore", "restartApp", "install", "suggest", "scan", "addApps"]);
+// Requests that wait on real work (a download, a restore, a scan, an icon pulled out of an AppImage) get five minutes; the engine has its own step limits.
+const LONG: ReadonlySet<string> = new Set([
+	"restore",
+	"restartApp",
+	"install",
+	"suggest",
+	"scan",
+	"addApps",
+	"appIcon",
+]);
 const SHORT_MS = 15_000;
 const LONG_MS = 300_000;
 

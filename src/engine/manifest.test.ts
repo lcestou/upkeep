@@ -782,6 +782,23 @@ test("a line break in a path field is refused; a note may wrap", () => {
 	expect(apps.map((a) => a.key)).toEqual(["b"]);
 });
 
+test("an icon line loads with the app, and a line break in it is refused", () => {
+	const { apps, errors } = parseManifest(
+		[
+			'[apps.a]\nname = "A"\nkind = "file"\nrepo = "a/b"\nasset = "x"\ndest = "~/a"\nicon = "~/Pictures/a.svg"\n',
+			'[apps.b]\nname = "B"\nkind = "file"\nrepo = "a/b"\nasset = "x"\ndest = "~/b"\nicon = "b\\nIcon=x"\n',
+			'[apps.c]\nname = "C"\nkind = "file"\nrepo = "a/b"\nasset = "x"\ndest = "~/c"\nicon = 7\n',
+		].join("\n"),
+		"apps",
+	);
+
+	expect(apps.find((a) => a.key === "a")?.icon).toBe("~/Pictures/a.svg");
+	expect(errors).toEqual([
+		"b: icon may not contain a line break or other control character",
+		"c: icon must be a string",
+	]);
+});
+
 test("bad_versions loads with its reason, is refused without one, and is written back", () => {
 	const file = join(dir, "apps.toml");
 

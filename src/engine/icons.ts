@@ -8,6 +8,7 @@ import { lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathS
 import { basename, dirname, join, resolve } from "node:path";
 import type { AppSpec } from "../shared/types";
 import { writeAtomic } from "./atomic";
+import { head, isAppImage } from "./discover";
 import { isRecord } from "./manifest";
 import { appImageParts, appsDir, execParts, imageExt, mainValue, sweep } from "./menu";
 import { str } from "./github";
@@ -100,18 +101,23 @@ async function lookup(spec: AppSpec, dest: string | null, deps: IconDeps): Promi
 		return cached.dataUrl;
 	}
 
-	const dataUrl =
+	const found =
 		(spec.icon ? firstLoaded(candidates(expandHome(spec.icon, paths.home), paths)) : null) ??
 		(dest ? (menuIcon(dest, spec.bins ?? [], paths) ?? (await imageIcon(dest, deps))) : null);
 
+	// undefined: an AppImage whose extraction gave nothing, maybe a timeout under load; not cached, so the next ask tries.
+	if (found === undefined) {
+		return null;
+	}
+
 	try {
 		mkdirSync(dirname(file), { recursive: true });
-		writeAtomic(file, JSON.stringify({ stamp, dataUrl } satisfies IconCache));
+		writeAtomic(file, JSON.stringify({ stamp, dataUrl: found } satisfies IconCache));
 	} catch {
 		// A cache that cannot be written costs a lookup next time, nothing more.
 	}
 
-	return dataUrl;
+	return found;
 }
 
 /**
@@ -336,9 +342,10 @@ function load(file: string): string | null {
 /**
  * For a type-2 AppImage, the icon inside it, extracted with the image's runtime into a temp folder under the cache
  * (menu's sweep clears one a crash leaves). Anything else gets null with nothing run: appImageParts checks the type
- * first. AppRun never runs.
+ * first. AppRun never runs. An AppImage that yields no menu entry at all (every one carries one at its top) counts as a
+ * failed extraction and gets undefined, so the answer is not cached; one that is truly broken is extracted on each ask.
  */
-async function imageIcon(dest: string, deps: IconDeps): Promise<string | null> {
+async function imageIcon(dest: string, deps: IconDeps): Promise<string | null | undefined> {
 	const cache = deps.paths.cache;
 	mkdirSync(cache, { recursive: true });
 	sweep(cache);
@@ -347,7 +354,11 @@ async function imageIcon(dest: string, deps: IconDeps): Promise<string | null> {
 	try {
 		const parts = await appImageParts(dest, tmp, deps.run);
 
-		return parts?.icon ? load(parts.icon) : null;
+		if (!parts) {
+			return isAppImage(head(dest, 16)) ? undefined : null;
+		}
+
+		return parts.icon ? load(parts.icon) : null;
 	} finally {
 		rmSync(tmp, { recursive: true, force: true });
 	}
