@@ -29,9 +29,9 @@
 	);
 </script>
 
-<!-- With no main action (History, Settings, Cleanup, an empty list) the bar is a slim row holding Show log; When done
-	shows on every view, so the bar keeps its full height while it speaks. -->
-<footer class="bar" class:slim={!controls && !running && !selectable && !model.systemPlan} bind:offsetHeight={height}>
+<!-- One height on every view, with or without a main action: the shell's grid gives the footer 64 px, so a shorter bar
+	left a dark strip under it. -->
+<footer class="bar" bind:offsetHeight={height}>
 	{#if model.systemPlan && model.view === "updates"}<SystemConfirm {model} plan={model.systemPlan} />{/if}
 	<div class="inner">
 	<div class="start">
@@ -72,9 +72,6 @@
 		background: var(--shell);
 		border-top: 1px solid oklch(0.12 0.03 160);
 		z-index: 3;
-	}
-	.bar.slim:not(:has(:global(.when), .hint)) {
-		height: 44px;
 	}
 	/* One inset with the header and the list at every width: no cap, no centring. */
 	.inner {

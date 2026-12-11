@@ -28,14 +28,18 @@ test("Kind shows on every row, By hand included, and Own updater does not echo A
 	await expect(page.getByTestId("row-wrangler").locator(".kind")).toHaveText("Own updater");
 });
 
-test("a held app with a security fix waiting says so in Status, keeping the chip, with no reason line", async ({
+test("a held row says who held it: the chip is the one security mark, and Upkeep's own hold says why", async ({
 	page,
 }) => {
 	await load(page, "fixture=problems");
-	await expect(page.getByTestId("status-fd")).toHaveText("Security fix waiting");
+	// Upkeep held fd: the file behind its tag changed. Status says who, the reason line says what to check.
+	await expect(page.getByTestId("status-fd")).toHaveText("Held by Upkeep");
 	await expect(page.getByTestId("status-fd")).toBeVisible();
 	await expect(page.getByTestId("row-fd").getByTestId("chip-security")).toHaveCount(1);
-	await expect(page.getByTestId("sentence-fd")).toHaveCount(0);
+	await expect(page.getByTestId("sentence-fd")).toHaveText(/^The file behind v10\.5\.2 changed/);
+	await expect(page.getByTestId("row-fd")).not.toContainText("Security fix waiting");
+	await expect(page.getByTestId("status-zen")).toHaveText("Skipping 1.24.1b");
+	// A hold the owner puts on says "Held by you": detail.spec.ts, Hold updates.
 });
 
 test("an empty list shows no check time, no Check again and no Install", async ({ page }) => {

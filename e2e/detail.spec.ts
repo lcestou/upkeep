@@ -18,7 +18,7 @@ test("Hold updates and Release hold", async ({ page }) => {
 	await load(page);
 	await page.getByTestId("open-zen").click();
 	await page.getByTestId("hold-zen").click();
-	await expect(page.getByTestId("status-zen")).toHaveText("Held");
+	await expect(page.getByTestId("status-zen")).toHaveText("Held by you");
 	await expect(page.getByTestId("hold-zen")).toHaveText("Release hold");
 	await page.getByTestId("hold-zen").click();
 	await expect(page.getByTestId("status-zen")).toHaveText("Ready");

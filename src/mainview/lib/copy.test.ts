@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import type { AppState, RunResult, RunState } from "../../shared/types";
 import {
+	canRestoreTo,
 	READER,
 	READER_PROBLEM,
 	readerBy,
@@ -190,6 +191,7 @@ test("status text", () => {
 	expect(statusText(app({ status: "rolled_back", installed: "10.5.1" }))).toBe("Rolled back to 10.5.1");
 	expect(statusText(app({ status: "held", skipped: "10.5.2" }))).toBe("Skipping 10.5.2");
 	expect(statusText(app({ status: "held" }))).toBe("Held");
+	expect(canRestoreTo("1.4.3")).toBe("Can restore 1.4.3");
 	// The day reads in the window's locale: "Nov 27" or "27 Nov".
 	expect(statusText(app({ status: "held", settles: "2026-11-27T12:00:00.000Z" }))).toMatch(
 		/^Offered from (Nov 27|27 Nov)$/,

@@ -1,5 +1,14 @@
 import { describe, expect, test } from "bun:test";
-import { clockTime, formatBytes, formatDuration, formatRunTime, middle, plural, relativeTime } from "./format";
+import {
+	clockTime,
+	formatBytes,
+	formatDuration,
+	formatRunTime,
+	middle,
+	plural,
+	relativeTime,
+	shortPaths,
+} from "./format";
 
 describe("formatBytes", () => {
 	test.each([
@@ -80,5 +89,21 @@ describe("middle", () => {
 		expect(middle("157.0.8103.50-1", 9)).toHaveLength(9);
 		expect(middle("1.0.168", 9)).toBe("1.0.168");
 		expect(middle("123456789", 9)).toBe("123456789");
+	});
+});
+
+describe("shortPaths", () => {
+	test("cuts a long path to its last segment and keeps the words after it", () => {
+		expect(shortPaths("Version probe failed: usr/share/metainfo/lrcget.metainfo.xml names no version.")).toBe(
+			"Version probe failed: …/lrcget.metainfo.xml names no version.",
+		);
+		expect(shortPaths("Not found: /home/someone/.local/share/apps/thing/bin/thing. Try again.")).toBe(
+			"Not found: …/thing. Try again.",
+		);
+	});
+	test("leaves short paths, trailing slashes and plain words alone", () => {
+		expect(shortPaths("Wrote ~/bin/fd, done.")).toBe("Wrote ~/bin/fd, done.");
+		expect(shortPaths("See /very/long/path/that/ends/in/a/slash/")).toBe("See /very/long/path/that/ends/in/a/slash/");
+		expect(shortPaths("No path here at all")).toBe("No path here at all");
 	});
 });

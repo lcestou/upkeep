@@ -6,8 +6,9 @@ test("?fixture=empty: nothing to install, and the two apps with a sign since the
 	await load(page, "fixture=empty", { wait: "sentence" });
 	await expect(sentence(page)).toHaveText("2 need a look");
 	await expect(page.getByTestId("all-fresh")).toHaveCount(0);
-	await expect(page.getByTestId("status-bun")).toHaveText("Needs a look");
-	await expect(page.getByTestId("status-fzf")).toHaveText("Needs a look");
+	// Each has a restore point, so Status says the way out.
+	await expect(page.getByTestId("status-bun")).toHaveText("Can restore 1.4.3");
+	await expect(page.getByTestId("status-fzf")).toHaveText("Can restore 0.67.0");
 });
 
 test("?fixture=calm shows Everything is fresh", async ({ page }) => {

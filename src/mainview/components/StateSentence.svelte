@@ -25,6 +25,11 @@
 	const parts = $derived(model.run.phase === "summary" ? model.sentence.split(", ") : null);
 	const failed = $derived(model.run.phase === "summary" ? failedPart(model.run.results) : null);
 	const restart = $derived(model.restarts);
+
+	// After a run whose apps Upkeep can restart, the footer's Restart button says it: the subline keeps the summary
+	// alone instead of a second "Restart ... to finish".
+	const footerRestarts = $derived(model.run.phase === "summary" && restart.some((a) => a.canRestart));
+	const restarting = $derived(restart.length > 0 && !footerRestarts);
 	const manual = $derived(model.apps.filter((a) => a.status === "manual").length);
 
 	// Only the app's name may give way: "Installing", ", 1 of 4" and the like stay whole.
@@ -40,7 +45,7 @@
 
 	const subline = $derived(
 		model.notice ??
-			(restart.length > 0
+			(restarting
 				? restartLine(restart)
 				: checked && model.run.phase === "idle"
 					? [...(manual > 0 ? [byHandLine(manual)] : []), checked].join(" · ")
@@ -68,7 +73,7 @@
 		<span class="lead-in" aria-hidden="true"></span>
 		{#if model.notice}
 			<span class="checked" data-testid="notice">{model.notice}</span>
-		{:else if restart.length > 0}
+		{:else if restarting}
 			<span class="checked restart" data-testid="restart-line">{restartLine(restart)}</span>
 		{:else if checked && model.run.phase === "idle"}
 			<!-- The by-hand count leads: it is work waiting, so when the line runs short the check time wraps away, not it. -->
