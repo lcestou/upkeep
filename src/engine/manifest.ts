@@ -30,6 +30,7 @@ const STRING_FIELDS = [
 	"run",
 	"process",
 	"note",
+	"icon",
 	"bad_reason",
 	"health",
 ] as const;

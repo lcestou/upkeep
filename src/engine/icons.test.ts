@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { AppSpec } from "../shared/types";
-import { appIcon } from "./icons";
+import { appIcon, forgetIcon, iconKey } from "./icons";
 import type { Paths } from "./paths";
 import { ok, recordingRun, tempHome } from "./testkit";
 
@@ -249,4 +249,30 @@ test("a file that is not a type-2 AppImage is never run, and two asks at once sh
 		["--appimage-extract", "*.desktop"],
 		["--appimage-extract", ".DirIcon"],
 	]);
+});
+
+test("iconKey is null with neither an override nor a dest, and changes with the override, the dest and the version", () => {
+	expect(iconKey({}, "1.0")).toBeNull();
+	expect(iconKey({ icon: "", dest: "" }, null)).toBeNull();
+	const base = iconKey({ dest: "~/bin/a" }, "1.0");
+	expect(base).toBe("|~/bin/a|1.0");
+	expect(iconKey({ icon: "a" }, null)).toBe("a||");
+	expect(
+		new Set([
+			base,
+			iconKey({ dest: "~/bin/a" }, "1.1"),
+			iconKey({ dest: "~/bin/b" }, "1.0"),
+			iconKey({ icon: "x", dest: "~/bin/a" }, "1.0"),
+		]).size,
+	).toBe(4);
+});
+
+test("forgetIcon deletes the key's cache file, and a key that is not a safe name deletes nothing", () => {
+	const file = put(join(p.cache, "icons", "a.json"), "{}");
+	const outside = put(join(p.cache, "b.json"), "{}");
+	forgetIcon("../b", p);
+	forgetIcon("missing", p);
+	expect(existsSync(outside)).toBe(true);
+	forgetIcon("a", p);
+	expect(existsSync(file)).toBe(false);
 });
