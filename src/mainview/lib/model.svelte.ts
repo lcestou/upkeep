@@ -1072,7 +1072,7 @@ export class Model {
 
 	/**
 	 * Asks the engine for the app's icon once per (key, iconKey), never when iconKey is null. An answer for an iconKey
-	 * that has changed since is dropped; a rejected request stores nothing and is asked again when the row next asks.
+	 * that has changed since is dropped; a rejected request stores nothing and is asked again when the pane next asks.
 	 */
 	async askIcon(app: AppState): Promise<void> {
 		const { key, iconKey } = app;

@@ -56,6 +56,22 @@ test("a changed icon reaches an open pane with no reload", async ({ page }) => {
 	await expect(page.locator("body")).toHaveAttribute("data-stay", "yes");
 });
 
+test.describe("at 760 by 520", () => {
+	test.use({ viewport: { width: 760, height: 520 } });
+
+	test("a long name on a row ends in an ellipsis on its one line", async ({ page }) => {
+		await load(page);
+		// The fixture has no long-named app, so the name's words grow in place; the CSS is what is tested.
+		const name = page.locator("#name-zen");
+		await name.evaluate((el) => {
+			el.textContent = "Zen Browser Twilight Nightly Developer Edition With A Very Long Name Indeed";
+		});
+		await expect(name).toHaveCSS("text-overflow", "ellipsis");
+		await expect(name).toHaveCSS("white-space", "nowrap");
+		expect(await name.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+	});
+});
+
 test("axe finds nothing in a pane with an icon", async ({ page }) => {
 	await load(page);
 	await page.getByTestId("open-zen").click();
