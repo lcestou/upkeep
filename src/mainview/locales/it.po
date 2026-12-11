@@ -518,11 +518,6 @@ msgstr "In pausa"
 msgid "Updated to {0}"
 msgstr "Aggiornata a {0}"
 
-#. 0: app.installed ?? ""
-#: src/mainview/lib/copy.ts
-msgid "Rolled back to {0}"
-msgstr "Tornata a {0}"
-
 #. 0: ((total * pct) / 100 / scale).toFixed(1); 1: whole
 #: src/mainview/lib/copy.ts
 msgid "{0} of {1}"
@@ -554,7 +549,6 @@ msgstr "Download {0}"
 msgid "Downloading {0}%"
 msgstr "Download {0}%"
 
-#: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
 msgid "# updated"
 msgid_plural "# updated"
@@ -4019,6 +4013,7 @@ msgid "Your system's own updates, when you turn them on"
 msgstr "Gli aggiornamenti del sistema stesso, se li attivi"
 
 #: src/mainview/lib/copy.ts
+#: src/mainview/lib/copy.ts
 msgid "# put back"
 msgid_plural "# put back"
 msgstr[0] "# rimessa a posto"
@@ -4158,3 +4153,8 @@ msgstr "Gli aggiornamenti vengono di nuovo proposti come sempre."
 #: src/mainview/lib/copy.ts
 msgid "Updates are offered again now."
 msgstr "Gli aggiornamenti vengono di nuovo proposti da subito."
+
+#. 0: app.installed ?? ""
+#: src/mainview/lib/copy.ts
+msgid "Put back {0}"
+msgstr "Rimessa a posto su {0}"

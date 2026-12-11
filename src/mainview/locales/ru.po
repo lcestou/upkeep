@@ -526,11 +526,6 @@ msgstr "Приостановлено"
 msgid "Updated to {0}"
 msgstr "Обновлено до {0}"
 
-#. 0: app.installed ?? ""
-#: src/mainview/lib/copy.ts
-msgid "Rolled back to {0}"
-msgstr "Откачено до {0}"
-
 #. 0: ((total * pct) / 100 / scale).toFixed(1); 1: whole
 #: src/mainview/lib/copy.ts
 msgid "{0} of {1}"
@@ -562,7 +557,6 @@ msgstr "Загрузка {0}"
 msgid "Downloading {0}%"
 msgstr "Загрузка {0}%"
 
-#: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
 msgid "# updated"
 msgid_plural "# updated"
@@ -4046,6 +4040,7 @@ msgid "Your system's own updates, when you turn them on"
 msgstr "Обновления самой системы, если вы их включите"
 
 #: src/mainview/lib/copy.ts
+#: src/mainview/lib/copy.ts
 msgid "# put back"
 msgid_plural "# put back"
 msgstr[0] "# возвращено"
@@ -4187,3 +4182,8 @@ msgstr "Обновления снова предлагаются как обыч
 #: src/mainview/lib/copy.ts
 msgid "Updates are offered again now."
 msgstr "Обновления снова предлагаются с этого момента."
+
+#. 0: app.installed ?? ""
+#: src/mainview/lib/copy.ts
+msgid "Put back {0}"
+msgstr "Возвращено к {0}"

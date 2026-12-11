@@ -510,11 +510,6 @@ msgstr "Held"
 msgid "Updated to {0}"
 msgstr "Updated to {0}"
 
-#. 0: app.installed ?? ""
-#: src/mainview/lib/copy.ts
-msgid "Rolled back to {0}"
-msgstr "Rolled back to {0}"
-
 #. 0: ((total * pct) / 100 / scale).toFixed(1); 1: whole
 #: src/mainview/lib/copy.ts
 msgid "{0} of {1}"
@@ -546,7 +541,6 @@ msgstr "Downloading {0}"
 msgid "Downloading {0}%"
 msgstr "Downloading {0}%"
 
-#: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
 msgid "# updated"
 msgid_plural "# updated"
@@ -3992,6 +3986,7 @@ msgid "Your system's own updates, when you turn them on"
 msgstr "Your system's own updates, when you turn them on"
 
 #: src/mainview/lib/copy.ts
+#: src/mainview/lib/copy.ts
 msgid "# put back"
 msgid_plural "# put back"
 msgstr[0] "# put back"
@@ -4129,3 +4124,8 @@ msgstr "Updates are offered again as usual."
 #: src/mainview/lib/copy.ts
 msgid "Updates are offered again now."
 msgstr "Updates are offered again now."
+
+#. 0: app.installed ?? ""
+#: src/mainview/lib/copy.ts
+msgid "Put back {0}"
+msgstr "Put back {0}"

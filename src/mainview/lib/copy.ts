@@ -993,7 +993,7 @@ export function statusText(app: AppState): string {
 		case "failed":
 			return "Failed";
 		case "rolled_back":
-			return `Rolled back to ${app.installed ?? ""}`;
+			return `Put back ${app.installed ?? ""}`;
 		case "stopped":
 			return "Stopped";
 		default:
@@ -1038,9 +1038,16 @@ const failedCount = (n: number) => plural(n, ["# failed", "# failed"]);
 
 /** The failed part of a run's summary as resultCounts words it, or null when nothing failed. */
 export function failedPart(results: ReadonlyArray<{ result: RunResult["result"] }>): string | null {
-	const failed = results.filter((r) => r.result === "failed" || r.result === "rolled_back").length;
+	const failed = results.filter((r) => r.result === "failed").length;
 
 	return failed === 0 ? null : failedCount(failed);
+}
+
+/** The put back part of a run's summary ("1 put back"), or null when no app was put back on its old version. */
+export function putBackPart(results: ReadonlyArray<{ result: RunResult["result"] }>): string | null {
+	const n = results.filter((r) => r.result === "rolled_back").length;
+
+	return n === 0 ? null : plural(n, ["# put back", "# put back"]);
 }
 
 /**
@@ -1049,17 +1056,13 @@ export function failedPart(results: ReadonlyArray<{ result: RunResult["result"] 
  */
 export const aboutManifest = (failure: string | null | undefined) => Boolean(failure?.includes("apps.toml"));
 
-/** "3 updated, 1 failed": the run summary sentence in the header, where an app put back counts as failed. */
+/** "3 updated, 1 put back, 1 failed": the run summary sentence in the header, worded as History words the run. */
 export function resultCounts(results: ReadonlyArray<{ result: RunResult["result"] }>): string {
-	const ok = results.filter((r) => r.result === "updated").length;
-	const failed = results.filter((r) => r.result === "failed" || r.result === "rolled_back").length;
-	const updated = plural(ok, ["# updated", "# updated"]);
-
-	return failed === 0 ? updated : `${updated}, ${failedCount(failed)}`;
+	return historyCounts(results);
 }
 
-/** "3 updated, 1 put back, 1 failed": a History run's counts. An app put back safely on its old version is counted
- * apart from a failure, as its History row says Put back; the live run header still counts both as failed. */
+/** "3 updated, 1 put back, 1 failed": a run's counts, in History and the live header alike. An app put back safely on
+ * its old version is counted apart from a failure, as its row says Put back. */
 export function historyCounts(results: ReadonlyArray<{ result: RunResult["result"] }>): string {
 	const count = (r: RunResult["result"]) => results.filter((x) => x.result === r).length;
 	const parts = [plural(count("updated"), ["# updated", "# updated"])];

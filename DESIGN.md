@@ -363,7 +363,7 @@ Every row has the same set of cells in every state. Beside the open pane (the li
 | held        | `frost`       | pause                                                              | "Skipping 1.24.1b", "Paused until …", "Offered from …"; a plain hold says "Held by you", or "Held by Upkeep" with its reason line when Upkeep held it (a release's file or repository changed). The Security fix chip is the row's one security mark |
 | problem     | `rust`        | warning triangle                                                   | "Needs a look" for screen readers only; the reason sentence under the name says it. A row watched since its update that has a restore point says "Can restore 1.4.3" in `rust` |
 | failed      | `fail`        | cross                                                              | "Failed" in fail, the new version neutral (red only on the glyph, band and status word)                                           |
-| rolled_back | `fail`        | cross                                                              | "Rolled back to 3.29.9" in fail                                                    |
+| rolled_back | `fail`        | cross                                                              | "Put back 3.29.9" in fail                                                    |
 
 A fresh app with a sign since its update (crashes, a failing unit or health address) sits in Needs a look and is drawn as a problem row: rust band, warning triangle, with the sign ("Crashed since update") as its reason line under the name, never shrunk to a glyph. The header counts the whole group, and such an app keeps the list on screen instead of the all-fresh view.
 
@@ -443,7 +443,7 @@ Sources: `HeaderBar.svelte`, `WindowButtons.svelte`, `src/bun/index.ts`, `src/bu
 
 Every string is in `src/mainview/lib/copy.ts`, and each has a `data-testid` the specs assert on.
 
-- Name the app, the version and the step: "Installing Zen Browser, 2 of 4", "Updated to 10.5.2", "Rolled back to 3.29.9", "Downloading 12.1 of 30 MB".
+- Name the app, the version and the step: "Installing Zen Browser, 2 of 4", "Updated to 10.5.2", "Put back 3.29.9", "Downloading 12.1 of 30 MB".
 - Counts are plain sentences: "7 updates ready", "3 updated, 1 failed", "All 32 apps are up to date.", "Everything is fresh".
 - Buttons are verbs with their object: "Install 7 updates", "Retry 1 failed", "Stop after this one", "Restore 1.24b", "Remove from Upkeep".
 - Explain a refusal or a missing thing in one sentence: "Tick an update to install.", "Upkeep cannot keep a copy of an app that updates itself.", "Remove fd from the list? The app itself stays installed.", "Could not write apps.toml:" with the reason, then "Nothing was changed."
