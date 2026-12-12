@@ -31,12 +31,15 @@ const str = (r: Record<string, unknown>, k: string): string => (typeof r[k] === 
 /**
  * Every (plugin, install) pair in the registry, in its order. A missing scope is "user"; a project or local entry
  * runs in its project's folder, as claude plugin update needs, else in home. An unreadable registry gives none.
+ * Claude Code records a local install for each folder whose settings turn a plugin on and keeps it after the folder
+ * is renamed or deleted (a removed worktree leaves one each time). Those are left out with one log line for all, since
+ * no update can run in a folder that is gone (the spawn fails with ENOENT naming the command).
  */
-function entries(file: string, home: string): Array<Entry> {
+function entries(file: string, home: string, log: (line: string) => void): Array<Entry> {
 	const reg = readJson(file);
 	const plugins = isRecord(reg) && isRecord(reg.plugins) ? reg.plugins : {};
 
-	return Object.entries(plugins).flatMap(([id, list]) =>
+	const all = Object.entries(plugins).flatMap(([id, list]) =>
 		(Array.isArray(list) ? list : []).filter(isRecord).map((e) => ({
 			id,
 			scope: str(e, "scope") || "user",
@@ -45,6 +48,22 @@ function entries(file: string, home: string): Array<Entry> {
 			sha: str(e, "gitCommitSha"),
 		})),
 	);
+
+	const gone = all.filter((e) => !existsSync(e.cwd));
+
+	if (gone.length > 0) {
+		log(
+			`Skipped ${gone.length} install(s) whose project folder is gone: ${gone.map((e) => label(e, home)).join(", ")}. ` +
+				"To drop one, make its folder again and run claude plugin uninstall <plugin> --scope <scope> in it.",
+		);
+	}
+
+	return all.filter((e) => !gone.includes(e));
+}
+
+/** A plugin's id, with its scope and folder when it is not the one in home, so two installs of one plugin read apart. */
+function label(e: Entry, home: string): string {
+	return e.cwd === home ? e.id : `${e.id} (${e.scope}, ${e.cwd})`;
 }
 
 /** Where a marketplace's clone lives: its installLocation in known_marketplaces.json, else Claude Code's default folder. */
@@ -158,7 +177,7 @@ export async function checkClaudePlugins(ctx: KindCtx): Promise<Checked | null> 
 		return null;
 	}
 
-	const list = entries(file, ctx.paths.home);
+	const list = entries(file, ctx.paths.home, ctx.log);
 	await refreshMarkets(ctx, list);
 
 	const rows = list.map((e) => {
@@ -187,7 +206,7 @@ export async function checkClaudePlugins(ctx: KindCtx): Promise<Checked | null> 
 
 	for (const { e, offer } of behind) {
 		ctx.log(
-			`${e.id}: ${offer && "version" in offer ? `${e.version} to ${offer.version}` : "new commits"} in its marketplace`,
+			`${label(e, ctx.paths.home)}: ${offer && "version" in offer ? `${e.version} to ${offer.version}` : "new commits"} in its marketplace`,
 		);
 	}
 
@@ -244,7 +263,7 @@ function outcomeOf(stdout: string, stderr: string): PluginOutcome {
 export async function installClaudePlugins(ctx: KindCtx): Promise<Outcome> {
 	const clock = stageClock(ctx);
 	clock.start("install", 0);
-	const list = entries(join(ctx.paths.home, REGISTRY), ctx.paths.home);
+	const list = entries(join(ctx.paths.home, REGISTRY), ctx.paths.home, ctx.log);
 	await refreshMarkets(ctx, list);
 	const failed: Array<string> = [];
 	let updated = 0;
@@ -267,12 +286,12 @@ export async function installClaudePlugins(ctx: KindCtx): Promise<Outcome> {
 			: outcomeOf(r.stdout, r.stderr);
 
 		if (out.kind === "up_to_date") {
-			ctx.log(`${e.id} is up to date`);
+			ctx.log(`${label(e, ctx.paths.home)} is up to date`);
 		} else if (out.kind === "updated") {
 			updated += 1;
-			ctx.log(out.message || `${e.id} updated`);
+			ctx.log(out.message || `${label(e, ctx.paths.home)} updated`);
 		} else {
-			ctx.log(`${e.id} update failed: ${out.message}`);
+			ctx.log(`${label(e, ctx.paths.home)} update failed: ${out.message}`);
 			failed.push(e.id);
 		}
 
@@ -287,7 +306,7 @@ export async function installClaudePlugins(ctx: KindCtx): Promise<Outcome> {
 			installed: null,
 			detail:
 				failed.length > 0
-					? MESSAGES.couldNotUpdatePlugins(failed.join(", "))
+					? MESSAGES.couldNotUpdatePlugins([...new Set(failed)].join(", "))
 					: updated > 0
 						? MESSAGES.pluginsUpdated(updated)
 						: undefined,
@@ -300,7 +319,7 @@ export async function installClaudePlugins(ctx: KindCtx): Promise<Outcome> {
 		return {
 			result: "failed",
 			installed: null,
-			detail: MESSAGES.couldNotUpdatePlugins(failed.join(", ")),
+			detail: MESSAGES.couldNotUpdatePlugins([...new Set(failed)].join(", ")),
 			restartToApply: false,
 			stages,
 		};

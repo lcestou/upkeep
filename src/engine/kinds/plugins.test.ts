@@ -70,8 +70,16 @@ test("no registry leaves the row out; one with no plugins pulls no marketplace a
 });
 
 test("a plugin whose marketplace holds a newer version, or new commits in its own folder, makes the row ready by name", async () => {
+	const proj = join(t.paths.home, "p");
+	const gone = join(t.paths.home, "gone");
+	mkdirSync(proj);
 	registry({
-		"new@m": [{ version: "1.0.0" }, { scope: "project", projectPath: "/p", version: "1.0.0" }],
+		"new@m": [
+			{ version: "1.0.0" },
+			{ scope: "project", projectPath: proj, version: "1.0.0" },
+			// A deleted project's install stays in Claude Code's registry and is left out.
+			{ scope: "local", projectPath: gone, version: "1.0.0" },
+		],
 		"same@m": [{ version: "2.0.0" }],
 		"entry@m": [{ version: "1.0.0" }],
 		"remote@m": [{ version: "1.0.0" }],
@@ -118,6 +126,11 @@ test("a plugin whose marketplace holds a newer version, or new commits in its ow
 	});
 	expect(lines).toContain("Marketplace m refresh failed.");
 	expect(lines).toContain("new@m: 1.0.0 to 1.1.0 in its marketplace");
+	expect(lines).toContain(`new@m (project, ${proj}): 1.0.0 to 1.1.0 in its marketplace`);
+	expect(lines).toContain(
+		`Skipped 1 install(s) whose project folder is gone: new@m (local, ${gone}). To drop one, make its folder again and run claude plugin uninstall <plugin> --scope <scope> in it.`,
+	);
+	expect(lines.filter((l) => l.includes(gone))).toHaveLength(1);
 	expect(lines).toContain("sha@c: new commits in its marketplace");
 	// git is asked only about a plugin versioned by commit that records the commit it came from, and only its folder.
 	expect(calls.filter((c) => c.argv[3] === "diff").map((c) => c.argv.join(" "))).toEqual([
@@ -210,11 +223,15 @@ test("a clone named in known_marketplaces.json is read there; a git that cannot 
 });
 
 test("each install is updated in its own scope and folder, never with -y; one bad answer fails the row by name", async () => {
+	const proj = join(t.paths.home, "work/proj");
+	const gone = join(t.paths.home, "work/gone");
+	mkdirSync(proj, { recursive: true });
 	registry({
 		"a@m": [{ scope: "user" }],
 		"b@m": [{}],
-		"c@m": [{ scope: "local", projectPath: "/work/proj" }],
-		"d@m": [{ scope: "user" }],
+		"c@m": [{ scope: "local", projectPath: proj }],
+		// Two installs of d both fail; the row names d once. The one in a deleted folder is never run.
+		"d@m": [{ scope: "user" }, { scope: "local", projectPath: proj }, { scope: "local", projectPath: gone }],
 		"e@m": [{ scope: "user" }],
 	});
 
@@ -240,14 +257,19 @@ test("each install is updated in its own scope and folder, never with -y; one ba
 		["update m", t.paths.home],
 		["a@m --scope user --json", t.paths.home],
 		["b@m --scope user --json", t.paths.home],
-		["c@m --scope local --json", "/work/proj"],
+		["c@m --scope local --json", proj],
 		["d@m --scope user --json", t.paths.home],
+		["d@m --scope local --json", proj],
 		["e@m --scope user --json", t.paths.home],
 	]);
 	expect(lines).toContain("Marketplace m refresh failed.");
 	expect(lines).toContain("a@m is up to date");
 	expect(lines).toContain("b@m updated to 2.0");
 	expect(lines).toContain("d@m update failed: not json at all");
+	expect(lines).toContain(`d@m (local, ${proj}) update failed: not json at all`);
+	expect(lines.find((l) => l.startsWith("Skipped"))).toStartWith(
+		`Skipped 1 install(s) whose project folder is gone: d@m (local, ${gone}).`,
+	);
 	expect(lines).toContain("e@m update failed: Error: plugin e@m not found in marketplace");
 });
 
