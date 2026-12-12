@@ -3,6 +3,6 @@
 name = "Oracles"
 kind = "appimage"
 repo = "kirby-letsgo/oracles-decomp"
-asset = '^Oracles-linux-x86_64\.AppImage$'
+asset = '^Oracles-(v[0-9.]+-)?linux-x86_64\.AppImage$'
 dest = "~/.local/bin/oracles.AppImage"
 probe = false

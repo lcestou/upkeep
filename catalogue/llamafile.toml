@@ -2,7 +2,7 @@
 [apps.llamafile]
 name = "llamafile"
 kind = "file"
-repo = "Mozilla-Ocho/llamafile"
+repo = "mozilla-ai/llamafile"
 asset = '^llamafile-[0-9.]+$'
 dest = "~/.local/bin/llamafile"
 probe = false

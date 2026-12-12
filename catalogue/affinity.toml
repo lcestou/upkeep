@@ -1,0 +1,8 @@
+# The installer project dropped its separate optimized build; this follows the one AppImage it ships now.
+[apps.affinity]
+name = "Affinity"
+kind = "appimage"
+repo = "ryzendew/Linux-Affinity-Installer"
+asset = '^Affinity-[0-9.-]+-x86_64\.AppImage$'
+dest = "~/.local/bin/affinity.AppImage"
+probe = false

@@ -1,0 +1,9 @@
+# Stable releases only: the weekly and release-candidate AppImages carry words in their version and do not match.
+[apps.freecad]
+name = "FreeCAD"
+kind = "appimage"
+repo = "FreeCAD/FreeCAD"
+asset = '^FreeCAD_[0-9.]+-Linux-x86_64\.AppImage$'
+asset_aarch64 = '^FreeCAD_[0-9.]+-Linux-aarch64\.AppImage$'
+dest = "~/.local/bin/freecad.AppImage"
+meta_path = "usr/share/metainfo/org.freecad.FreeCAD.metainfo.xml"

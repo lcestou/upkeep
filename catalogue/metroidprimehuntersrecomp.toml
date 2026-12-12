@@ -1,4 +1,4 @@
-# Drafted from mstan/MetroidPrimeHuntersRecomp's v0.7.14-alpha release; its version is the one Upkeep installed.
+# Some releases are Windows-only, so this reads the newest release that has the AppImage.
 [apps.metroidprimehuntersrecomp]
 name = "MetroidPrimeHuntersRecomp"
 kind = "appimage"
@@ -6,3 +6,4 @@ repo = "mstan/MetroidPrimeHuntersRecomp"
 asset = '^MetroidPrimeHuntersRecomp-linux-.*-x86_64\.AppImage$'
 dest = "~/.local/bin/metroidprimehuntersrecomp.AppImage"
 probe = false
+prerelease = true

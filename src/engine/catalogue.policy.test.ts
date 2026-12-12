@@ -37,6 +37,9 @@ const FIELDS: ReadonlySet<string> = new Set<keyof AppSpec>([
 	// bad_versions only takes an offer away, and runs nothing; bad_reason is the sentence the row shows for it.
 	"bad_versions",
 	"bad_reason",
+	// prerelease only changes which release is read: the newest of the forge's list that holds the asset. It runs
+	// nothing and writes nothing; it fixes a repo whose latest release is another product or has no Linux file.
+	"prerelease",
 ]);
 
 // A catalogue app may restart only its own service, through systemctl, which asks for a password itself.

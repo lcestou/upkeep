@@ -2,7 +2,7 @@
 [apps.godothub]
 name = "GodotHub"
 kind = "appimage"
-repo = "Rykode/GodotHub"
+repo = "Rykode/Golem"
 asset = '^GodotHub-.*-linux-amd64\.AppImage$'
 dest = "~/.local/bin/godothub.AppImage"
 probe = false

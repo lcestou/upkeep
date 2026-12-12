@@ -1,0 +1,8 @@
+# Vibe Assistant, renamed HiveDock with its repo.
+[apps.hivedock]
+name = "HiveDock"
+kind = "appimage"
+repo = "Zafer-Liu/hivedock"
+asset = '^HiveDock_.*_amd64\.AppImage$'
+dest = "~/.local/bin/hivedock.AppImage"
+probe = false

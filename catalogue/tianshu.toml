@@ -2,7 +2,7 @@
 [apps.tianshu]
 name = "Tianshu"
 kind = "appimage"
-repo = "huiliyi37/Tianshu-harness"
+repo = "Primordial-Order/Tianshu-harness"
 asset = '^Tianshu_.*_amd64\.AppImage$'
 asset_aarch64 = '^Tianshu_.*_aarch64\.AppImage$'
 dest = "~/.local/bin/tianshu.AppImage"

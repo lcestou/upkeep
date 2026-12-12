@@ -3,6 +3,6 @@
 name = "Bambu Studio"
 kind = "appimage"
 repo = "bambulab/BambuStudio"
-asset = '^BambuStudio_ubu22[-_].*\.AppImage$'
+asset = '^BambuStudio_ubu(ntu)?22(\.04)?[-_].*\.AppImage$'
 dest = "~/.local/bin/bambu-studio-win.AppImage"
 meta_path = "BambuStudio.desktop"

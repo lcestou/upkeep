@@ -1,4 +1,4 @@
-# Drafted from RexaDB/RexaDB's v1.3.35 release; its version is the one Upkeep installed.
+# GitHub marks a rolling native-latest tag as latest, so this reads the newest numbered release.
 [apps.rexadb]
 name = "RexaDB"
 kind = "appimage"
@@ -6,3 +6,4 @@ repo = "RexaDB/RexaDB"
 asset = '^RexaDB_.*_x86_64\.AppImage$'
 dest = "~/.local/bin/rexadb.AppImage"
 probe = false
+prerelease = true

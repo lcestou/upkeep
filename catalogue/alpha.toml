@@ -2,7 +2,7 @@
 [apps.alpha]
 name = "Alpha"
 kind = "appimage"
-repo = "xunchahaha/alpha-releases"
+repo = "Alpha-zua/alpha-releases"
 asset = '^Alpha-.*-x64\.AppImage$'
 dest = "~/.local/bin/alpha.AppImage"
 meta_path = "alpha.desktop"

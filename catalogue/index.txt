@@ -23,7 +23,7 @@ aeroftp
 aether-gui
 aethersdr
 affine-stable
-affinity-optimized
+affinity
 afx
 age
 age-plugin-se
@@ -39,7 +39,6 @@ agentica
 agenticos
 agentkib
 agento11y
-agentrq
 agentskills
 agentspeed
 agg
@@ -153,7 +152,6 @@ asciidoctor-revealjs
 asciigraph
 asciinema
 asdf
-ashub
 aspire
 assh
 ast-grep
@@ -243,7 +241,6 @@ berglas
 better-crewlink
 betterleaks
 bforartists
-bible-song-pro-studio
 bigquery-emulator
 bilibili
 bilibilivideodownload
@@ -258,7 +255,6 @@ bk
 black
 blanc
 blank
-blaze
 bleachbit
 blink1control2
 blinkdisk
@@ -288,7 +284,6 @@ boxplayer
 bpftop
 braincup
 breaktimer
-brewmate
 brickstore
 bridgeclip
 brig
@@ -326,7 +321,6 @@ canexplorer
 canvastty
 capacity-tester
 capptivo
-capri
 caprine
 car
 carapace
@@ -382,7 +376,6 @@ chatless
 chatmcp
 checkip
 checkmake
-checkov
 cherry-studio
 cherrybomb
 cherrytree
@@ -412,7 +405,6 @@ claude-code-provider-gateway-lin
 claude-code-studio
 claude-code-telegram
 claude-code-tool-manager
-claude-code-trace
 claude-devtools
 claude-squad
 claude-usage-widget
@@ -898,7 +890,7 @@ franz
 freac
 freebox
 freebuddy
-freecad-py311
+freecad
 freecontrol
 freecrawl-seo-tool
 freedom-guard
@@ -1176,7 +1168,6 @@ heroic
 heronite
 herta
 hetty
-hexoeditor
 hexwalk
 hexyl
 hey
@@ -1191,6 +1182,7 @@ hilbish
 himalaya
 hishtory
 hive
+hivedock
 hk
 hl
 hledger
@@ -1248,7 +1240,6 @@ imgo
 imgpkg
 imhex
 immich-go-gui
-impactor
 imthemes
 infinite
 infisical
@@ -1493,7 +1484,6 @@ lan-mouse
 lap
 lapce
 laravel-kit
-lastwave
 lattice
 laya
 layerive
@@ -1525,7 +1515,7 @@ lepton
 leshade
 libre-calculator
 librelane-devshell
-libreremoteplay-x11
+libreremoteplay
 librescore
 librespeed-cli
 libresprite
@@ -1592,7 +1582,6 @@ luau
 lug-helper
 lumi
 lumi-ai
-lumina-note
 lunatask
 lutris
 lux
@@ -1623,7 +1612,6 @@ manager
 mandelbulber
 manga-tui
 mangajanaigui
-mangayomi
 mangodisk
 mangojuice
 mani
@@ -1794,7 +1782,6 @@ multiplane
 multizen
 murmur
 murmure
-muse
 museeks
 musescore-studio
 music-assistant
@@ -1900,7 +1887,6 @@ nu
 nub
 nuclear
 nuclei
-nucleusdemo
 nudelta
 nufmt
 nugget-doom
@@ -1925,12 +1911,10 @@ obby
 obdium
 obliqoro
 obsidian
-octet-draw
 octo
 octocov
 octomind
 odinsphereleifthrasirpc
-oh-dsh-tui
 oha
 ohmymeme
 okta-aws-cli
@@ -2267,7 +2251,6 @@ qemby
 qgroundcontrol
 qhot
 qlog
-qopy
 qownnotes
 qpdf
 qplayer
@@ -2316,7 +2299,6 @@ rbac-tool
 rbw
 rclip
 rclone
-rclone-manager
 rclone-ui
 reach
 readany
@@ -2536,7 +2518,6 @@ slopus
 sloth
 slothclash
 slp
-slsa-verifier
 slumber
 smap
 smart-connect
@@ -2665,7 +2646,6 @@ super-productivity
 supercell-wx
 superfile
 superhtml
-supermarioworldrecomp
 superpaper
 supersonic
 surf
@@ -2893,7 +2873,6 @@ typst
 typstyle
 ubi
 ubports
-ueli
 uhk-agent
 ultimate64manager
 ultragrid
@@ -2956,7 +2935,6 @@ vexctl
 vfox
 vhs
 vial
-vibe-assistant
 vibearound
 vibetree
 vibex
@@ -3062,7 +3040,6 @@ wireless-microphone-analyzer
 wisp-science
 wispterm
 witness
-witnote
 witr
 wj-markdown-editor
 wkg
@@ -3121,7 +3098,6 @@ xremap
 xstreaming
 xtool
 yaak
-yaegi
 yagua
 yakc
 yakit

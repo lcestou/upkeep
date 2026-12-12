@@ -143,3 +143,24 @@ test("a listed version that is not the latest costs no list request, and a missi
 	const missing = await checkRelease(tool({ dest: "~/.local/bin/absent", install_if_missing: true }), ctx());
 	expect(missing).toMatchObject({ installed: null, status: "problem", detail: PASSED });
 });
+
+test("a table that follows its release list takes the newest release holding its file, past another product's and a file-less one", async () => {
+	installed("2.3.0");
+	// The forge's latest is another product's release, and the newest of the app's own shipped no Linux file.
+	latest = "plugin-v9.0.0";
+	list = [
+		{ tag: "plugin-v9.0.0", file: "plugin-linux" },
+		{ tag: "v2.5.0", file: "tool-windows.exe" },
+		{ tag: "v2.4.0" },
+		{ tag: "v2.3.0" },
+	];
+	const spec = tool({ prerelease: true, bad_versions: undefined, bad_reason: undefined });
+
+	expect(await checkRelease(spec, ctx())).toMatchObject({
+		latest: "2.4.0",
+		status: "ready",
+		target: { tag: "v2.4.0" },
+	});
+	// Without it the check follows the forge's latest: the other product's release and its version.
+	expect(await checkRelease({ ...spec, prerelease: undefined }, ctx())).toMatchObject({ latest: "9.0.0" });
+});
