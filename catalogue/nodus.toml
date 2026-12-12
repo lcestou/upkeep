@@ -2,7 +2,7 @@
 [apps.nodus]
 name = "Nodus"
 kind = "appimage"
-repo = "jorgepb96/nodus"
+repo = "jorgepb96/nodus-research"
 asset = '^Nodus-x86_64\.AppImage$'
 dest = "~/.local/bin/nodus.AppImage"
 meta_path = "nodus.desktop"

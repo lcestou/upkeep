@@ -3,7 +3,7 @@
 name = "Slack Cli"
 kind = "archive"
 repo = "slackapi/slack-cli"
-asset = '^slack_cli_dev_linux_amd64\.tar\.gz$'
-asset_aarch64 = '^slack_cli_dev_linux_arm64\.tar\.gz$'
+asset = '^slack_cli_[0-9.]+_linux_amd64\.tar\.gz$'
+asset_aarch64 = '^slack_cli_[0-9.]+_linux_arm64\.tar\.gz$'
 dest = "~/.local/bin/slack"
 bins = ["bin/slack"]

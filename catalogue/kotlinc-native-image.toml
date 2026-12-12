@@ -3,7 +3,7 @@
 name = "kotlin"
 kind = "archive"
 repo = "JetBrains/kotlin"
-asset = '^kotlin-native-image-linux-x86_64-.*\.tar\.gz$'
+asset = '^kotlin-compiler-graalvm-native-image-linux-x86_64-[0-9.]+\.tar\.gz$'
 dest = "~/.local/bin/kotlinc-native-image"
 folder = "~/.local/share/kotlinc-native-image"
 bins = ["bin/kotlinc-native-image"]

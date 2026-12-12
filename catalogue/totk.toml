@@ -3,6 +3,6 @@
 name = "TotK"
 kind = "appimage"
 repo = "valentderah/totk-pc-recomp"
-asset = '^TotK-Setup-[0-9.]+-x86_64\.AppImage$'
+asset = '^TotK-Setup-[0-9.]+-x86_64(-pgo)?\.AppImage$'
 dest = "~/.local/bin/totk.AppImage"
 probe = false

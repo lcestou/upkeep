@@ -2,7 +2,7 @@
 [apps.quiverlauncher]
 name = "QuiverLauncher"
 kind = "appimage"
-repo = "tgeorgiadis/quiver-launcher"
+repo = "QuiverLauncher/quiver-launcher"
 asset = '^QuiverLauncher_.*_amd64\.AppImage$'
 dest = "~/.local/bin/quiverlauncher.AppImage"
 probe = false

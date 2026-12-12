@@ -1,4 +1,4 @@
-# Drafted from 31Carlton7/realm's v2.13.1 release.
+# Release 3.0.4 shipped no files, so this reads the newest release that has the AppImage.
 [apps.realm]
 name = "Realm"
 kind = "appimage"
@@ -6,3 +6,4 @@ repo = "31Carlton7/realm"
 asset = '^Realm-.*\.AppImage$'
 dest = "~/.local/bin/realm.AppImage"
 meta_path = "realm.desktop"
+prerelease = true

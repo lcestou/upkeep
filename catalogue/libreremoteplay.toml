@@ -1,0 +1,9 @@
+# One binary since 0.10.1; the x11, wayland and libei builds were merged.
+[apps.libreremoteplay]
+name = "LibreRemotePlay"
+kind = "file"
+repo = "PiterWeb/LibreRemotePlay"
+asset = '^LibreRemotePlay-amd64$'
+asset_aarch64 = '^LibreRemotePlay-arm64$'
+dest = "~/.local/bin/libreremoteplay"
+probe = false
