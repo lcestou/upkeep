@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.11, 2026-12-11
 
 - The catalogue is checked against today's releases: 24 tables whose repo is gone, archived, no longer ships a Linux build, or now updates itself are removed (HexoEditor, LastWave, RClone Manager and Bible Song Pro Studio among them); 11 follow renamed files (FreeCAD, Affinity, Bambu Studio, Slack CLI, Rclone UI, Kotlin, LibreRemotePlay, Vibe Assistant now HiveDock, and more); 8 read the newest release that holds their file when the repo also releases another product or a Windows-only patch (cloudquery, watchexec, BitBox, Zoo Design Studio, Anytype alpha); and 12 point at the new home of a repo that moved.
 - Claude Code plugins no longer fail on a plugin install whose project folder was renamed or deleted (Claude Code keeps one for every folder a plugin was turned on in, worktrees included): Upkeep skips those and names them in one log line with how to drop them. Log lines for a plugin installed in a project name its scope and folder, so two installs of one plugin read apart, and a failed plugin is named once.
