@@ -127,7 +127,9 @@ test("a plugin whose marketplace holds a newer version, or new commits in its ow
 	expect(lines).toContain("Marketplace m refresh failed.");
 	expect(lines).toContain("new@m: 1.0.0 to 1.1.0 in its marketplace");
 	expect(lines).toContain(`new@m (project, ${proj}): 1.0.0 to 1.1.0 in its marketplace`);
-	expect(lines).toContain(`new@m (local, ${gone}) skipped: its project folder is gone`);
+	expect(lines).toContain(
+		`Skipped 1 install(s) whose project folder is gone: new@m (local, ${gone}). To drop one, make its folder again and run claude plugin uninstall <plugin> --scope <scope> in it.`,
+	);
 	expect(lines.filter((l) => l.includes(gone))).toHaveLength(1);
 	expect(lines).toContain("sha@c: new commits in its marketplace");
 	// git is asked only about a plugin versioned by commit that records the commit it came from, and only its folder.
@@ -265,7 +267,9 @@ test("each install is updated in its own scope and folder, never with -y; one ba
 	expect(lines).toContain("b@m updated to 2.0");
 	expect(lines).toContain("d@m update failed: not json at all");
 	expect(lines).toContain(`d@m (local, ${proj}) update failed: not json at all`);
-	expect(lines).toContain(`d@m (local, ${gone}) skipped: its project folder is gone`);
+	expect(lines.find((l) => l.startsWith("Skipped"))).toStartWith(
+		`Skipped 1 install(s) whose project folder is gone: d@m (local, ${gone}).`,
+	);
 	expect(lines).toContain("e@m update failed: Error: plugin e@m not found in marketplace");
 });
 

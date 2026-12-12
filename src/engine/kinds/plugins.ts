@@ -31,32 +31,34 @@ const str = (r: Record<string, unknown>, k: string): string => (typeof r[k] === 
 /**
  * Every (plugin, install) pair in the registry, in its order. A missing scope is "user"; a project or local entry
  * runs in its project's folder, as claude plugin update needs, else in home. An unreadable registry gives none.
- * Claude Code keeps an install after its project folder is deleted; such an install is logged once and left out,
- * since no update can run in a folder that is gone (the spawn fails with ENOENT naming the command).
+ * Claude Code records a local install for each folder whose settings turn a plugin on and keeps it after the folder
+ * is renamed or deleted (a removed worktree leaves one each time). Those are left out with one log line for all, since
+ * no update can run in a folder that is gone (the spawn fails with ENOENT naming the command).
  */
 function entries(file: string, home: string, log: (line: string) => void): Array<Entry> {
 	const reg = readJson(file);
 	const plugins = isRecord(reg) && isRecord(reg.plugins) ? reg.plugins : {};
 
-	return Object.entries(plugins)
-		.flatMap(([id, list]) =>
-			(Array.isArray(list) ? list : []).filter(isRecord).map((e) => ({
-				id,
-				scope: str(e, "scope") || "user",
-				cwd: str(e, "projectPath") || home,
-				version: str(e, "version"),
-				sha: str(e, "gitCommitSha"),
-			})),
-		)
-		.filter((e) => {
-			if (existsSync(e.cwd)) {
-				return true;
-			}
+	const all = Object.entries(plugins).flatMap(([id, list]) =>
+		(Array.isArray(list) ? list : []).filter(isRecord).map((e) => ({
+			id,
+			scope: str(e, "scope") || "user",
+			cwd: str(e, "projectPath") || home,
+			version: str(e, "version"),
+			sha: str(e, "gitCommitSha"),
+		})),
+	);
 
-			log(`${label(e, home)} skipped: its project folder is gone`);
+	const gone = all.filter((e) => !existsSync(e.cwd));
 
-			return false;
-		});
+	if (gone.length > 0) {
+		log(
+			`Skipped ${gone.length} install(s) whose project folder is gone: ${gone.map((e) => label(e, home)).join(", ")}. ` +
+				"To drop one, make its folder again and run claude plugin uninstall <plugin> --scope <scope> in it.",
+		);
+	}
+
+	return all.filter((e) => !gone.includes(e));
 }
 
 /** A plugin's id, with its scope and folder when it is not the one in home, so two installs of one plugin read apart. */
