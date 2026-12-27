@@ -16,8 +16,9 @@ die() {
 	exit 1
 }
 for tool in bun gh zstd tar python3; do command -v "$tool" >/dev/null || die "needs $tool"; done
-# A folder of its own for the logs and the notes, so no fixed name in a shared /tmp is ever written through.
-OUT=$(mktemp -d /tmp/upkeep-release.XXXXXX) || die "cannot make a folder for the logs"
+# The logs and the notes of the last run only, in this checkout: a folder in /tmp for each run would pile up.
+OUT=$PWD/node_modules/.cache/release
+rm -rf "$OUT" && mkdir -p "$OUT" || die "cannot make a folder for the logs"
 
 # The trial's switches bake a local address or another version into a build. Never into a release.
 [ -z "${UPKEEP_RELEASE_BASE_URL:-}" ] || die "UPKEEP_RELEASE_BASE_URL is set; that is for the trial only. Unset it."
