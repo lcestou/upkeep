@@ -72,8 +72,12 @@ import type { Inline } from '../lib/notes';
 
 	const pending = $derived(app.latest !== null && app.latest !== app.installed && !app.versionless);
 
-	// The engine keeps a problem in sight when the installed copy itself cannot be read, so there is no release to skip.
-	const skippable = $derived(pending && !(app.status === "problem" && app.installed === null));
+	// Skip shows only where the engine heeds it: not on a problem with no installed version known, which stays in sight,
+	// nor on a row with nothing on offer (the installed copy is newer than the latest).
+	const skippable = $derived(
+		pending && app.status !== "fresh" && !(app.status === "problem" && app.installed === null),
+	);
+
 	const lines = $derived(model.log.filter((l) => l.key === app.key));
 
 	// A window started after the app's last run has none of its lines, so the pane reads that run's log file. Read once

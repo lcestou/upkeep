@@ -27,13 +27,14 @@ import { expandHome } from "../paths";
 import { probeAppImageMeta, probeCommand, probeVersion, rememberedProbe } from "../probe";
 import type { ProbeResult } from "../probe";
 import { asRoot, installAside, SUDO_PASSWORD, sudoNeedsPassword } from "../run";
-import type { ProcessResult } from "../run";
 import { isRunning } from "../running";
 import { clearInflight, stampedVersion, stampInstalled, writeInflight } from "../store";
-import { isNewer } from "../version";
+import { isNewer, isPrerelease } from "../version";
+import { machineAssets } from "../discover";
 import { isPackage, PACKAGE_TOOL, packageInstall } from "./package";
 import { cuttableRun, fromRelease, probeProblem, stageClock, stopPressed, stoppedOutcome } from "./context";
 import type { Checked, KindCtx, Outcome, Target } from "./context";
+import { binName, installedFiles, unpackProblem } from "./files";
 
 /**
  * Whether an install of this app keeps a restore point. A file kind copies its files; a .deb or .rpm keeps the installed
@@ -55,33 +56,6 @@ export function canRestore(spec: Pick<AppSpec, "kind" | "dir" | "stage" | "resto
 /** The app's dest with a leading ~ expanded to the home in paths; an app with no dest gives an empty path. */
 export function destOf(spec: AppSpec, ctx: Pick<KindCtx, "paths">): string {
 	return expandHome(spec.dest ?? "", ctx.paths.home);
-}
-
-/** Every file an install of this app writes: the dest itself, or each of an archive's bins beside it, after a folder app's folder. */
-export function installedFiles(spec: AppSpec, dest: string, home: string): Array<string> {
-	if (spec.kind !== "archive") {
-		return [dest];
-	}
-
-	const bins = (spec.bins ?? []).map((b) => join(dirname(dest), binName(b, dest)));
-
-	return spec.folder ? [expandHome(spec.folder, home), ...bins] : bins;
-}
-
-/** The name a bin installs under: its base name, or dest's for one with a * in it (ipatool-*-linux-amd64 is ipatool). */
-function binName(bin: string, dest: string): string {
-	return basename(bin).includes("*") ? basename(dest) : basename(bin);
-}
-
-/**
- * Why tar or unzip could not open an archive, as a sentence: the program it hands xz, bzip2 or zstd to is missing on a minimal
- * system (Ubuntu's cloud image has no xz), which GNU tar reports as "xz: Cannot exec"; unpacker itself (unzip, tar)
- * missing is exit 127 from the runner. Anything else is couldNotExtract.
- */
-export function unpackProblem(asset: string, r: ProcessResult, unpacker: string): string {
-	const tool = r.code === 127 ? unpacker : /(\w+): Cannot exec/.exec(r.stderr)?.[1];
-
-	return tool ? MESSAGES.archiveNeedsTool(asset, tool) : MESSAGES.couldNotExtract(asset);
 }
 
 /** Whether an archive file name is the bin's base name, where a * stands for any run of characters (a version). */
@@ -240,6 +214,14 @@ export function isBad(spec: Pick<AppSpec, "bad_versions">, release: Pick<Release
 }
 
 /**
+ * Whether a release may be offered in place of from to someone who follows stable releases. The forge's own mark is not
+ * enough: GitLab has none, and a project may forget it, so a version that reads like a pre-release counts as one, unless
+ * from, which the project calls its latest, reads like one too.
+ */
+const stable = (r: Pick<Release, "version" | "prerelease">, from: string | null) =>
+	r.prerelease !== true && (!isPrerelease(r.version ?? "") || isPrerelease(from ?? ""));
+
+/**
  * When the table lists release as bad: the newest release of its forge's list that is not listed, holds a version and
  * (with needAsset) a file the table's pattern matches, and is a pre-release only when the table follows them; null
  * when none is, and the list's failure when it cannot be read, so no row claims a pass it never made. Undefined when
@@ -269,7 +251,7 @@ export async function passBad(
 	}
 
 	const good = (needAsset ? fitting(list, spec, ctx) : list).filter(
-		(r) => !isBad(spec, r) && (spec.prerelease === true || r.prerelease !== true),
+		(r) => !isBad(spec, r) && (spec.prerelease === true || stable(r, release.version)),
 	);
 
 	return newestOf(good);
@@ -279,7 +261,7 @@ export async function passBad(
  * When the project's latest release holds no file for this machine (a Windows-only one): the newest stable release of
  * its forge's list that does and is not listed as bad, null when none is, or the list's failure. One the project ranks
  * above its latest is left out: it did not call that one ready. Undefined when latest has its file, or names no version
- * to rank by. The file may also be missing because the project renamed it, so the row always says what was passed over.
+ * to rank by.
  */
 async function passFileless(
 	spec: AppSpec,
@@ -301,7 +283,7 @@ async function passFileless(
 
 	return newestOf(
 		fitting(list, spec, ctx).filter(
-			(r) => r.version && !isNewer(version, r.version) && r.prerelease !== true && !isBad(spec, r),
+			(r) => r.version && !isNewer(version, r.version) && stable(r, version) && !isBad(spec, r),
 		),
 	);
 }
@@ -360,11 +342,17 @@ export async function checkRelease(spec: AppSpec, ctx: KindCtx, needAsset = true
 		return listFailed(installed, passed);
 	}
 
-	const older = passed === undefined && needAsset ? await passFileless(spec, ctx, first, pattern ?? "") : undefined;
+	const found = passed === undefined && needAsset ? await passFileless(spec, ctx, first, pattern ?? "") : undefined;
 
-	if (older && isFailure(older)) {
-		return listFailed(installed, older);
+	if (found && isFailure(found)) {
+		return listFailed(installed, found);
 	}
+
+	// With nothing newer to offer, a latest that does run on this machine has most likely renamed its file: the row keeps
+	// the problem, or the app would look up to date for good while its table needs a new pattern.
+	const { candidates, unopened } = machineAssets(first.assets, [], ctx.arch);
+	const renamed = candidates.length > 0 || unopened;
+	const older = found?.version && renamed && !isNewer(installed, found.version) ? null : found;
 
 	const named = first.version ?? first.tag;
 

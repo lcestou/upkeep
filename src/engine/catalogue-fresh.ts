@@ -12,7 +12,7 @@ import { canList } from "./kinds/release";
 
 /**
  * security: the owner's name is free, so whoever registers it decides what the table installs. broken: a check would
- * offer nothing. notice: works today but wants a look. unchecked: GitHub did not answer for it.
+ * not offer the latest release. notice: works today but wants a look. unchecked: GitHub did not answer for it.
  */
 export type Grade = "security" | "broken" | "notice" | "unchecked";
 

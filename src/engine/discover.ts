@@ -23,7 +23,7 @@ import { isFailure, parseRepoSearch, repoText, rootNames } from "./github";
 import type { Asset, FetchLike, Release, RepoHit } from "./github";
 import { isPackage, PACKAGE_TOOL, readOnlyUsr } from "./kinds/package";
 import type { PackageKind } from "./kinds/package";
-import { installedFiles, unpackProblem } from "./kinds/release";
+import { installedFiles, unpackProblem } from "./kinds/files";
 import { listTools, toolSpec, toolKey } from "./managers";
 import { keyFrom, parseManifest } from "./manifest";
 import { expandHome, tilde } from "./paths";

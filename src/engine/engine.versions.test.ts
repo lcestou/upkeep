@@ -477,6 +477,25 @@ test("skipping a release with no file for this machine rests the row until a new
 	expect(loadState(t.paths).skip).toEqual({});
 });
 
+test("skipping still works after another version was tried on the row and failed", async () => {
+	const { engine, row } = await setup();
+	engine.setPrerelease("tool", true);
+	await engine.idle();
+	listed = [{ tag: "v3.0.0", file: "cli-linux" }];
+	await engine.check(["tool"]);
+	expect(await engine.installVersion("tool", "v0.9.5")).toEqual({ started: true });
+	await engine.idle();
+	engine.dismissSummary();
+	const failed = row()?.detail;
+	expect(failed).not.toBe(MESSAGES.noAssetMatches("tool-linux$"));
+	// A hold keeps the line that says the last try failed; the skip rests the row.
+	engine.setHold("tool", true);
+	expect(row()).toMatchObject({ status: "problem", held: true, detail: failed });
+	engine.setHold("tool", false);
+	engine.setSkip("tool", "3.0.0");
+	expect(row()).toMatchObject({ status: "held", skipped: "3.0.0" });
+});
+
 test("a skip never hides an installed copy that cannot be read", async () => {
 	const { engine, row } = await setup();
 	script(join(t.paths.home, ".local/bin/tool"), "exit 1");

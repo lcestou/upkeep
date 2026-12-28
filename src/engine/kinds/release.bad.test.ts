@@ -173,12 +173,13 @@ test("a latest release with no file for this machine is passed over for the newe
 	const spec = tool({ bad_versions: ["2.3.5"] });
 	const why = MESSAGES.releaseWithoutFile("2.4.1", "tool-linux$");
 	latestFile = "tool-windows.exe";
-	// Newer than the one the project calls latest, a pre-release, one with no file and a listed one are never taken.
+	// Newer than the one the project calls latest, a pre-release (marked, or only named like one), one with no file and a listed one are never taken.
 	list = [
 		{ tag: "v3.0.0" },
 		{ tag: "v2.4.1", file: "tool-windows.exe" },
 		{ tag: "v2.4.0", file: "tool-windows.exe" },
 		{ tag: "v2.4.0-rc.1", prerelease: true },
+		{ tag: "v2.3.6-rc.1" },
 		{ tag: "v2.3.5" },
 		{ tag: "v2.3.0" },
 		{ tag: "v2.2.0" },
@@ -195,6 +196,28 @@ test("a latest release with no file for this machine is passed over for the newe
 	// A copy newer than every release that has a file is never offered an older one.
 	installed("2.4.0");
 	expect(await checkRelease(spec, ctx())).toMatchObject({ installed: "2.4.0", status: "fresh", detail: why });
+});
+
+test("a latest release that renamed its file keeps the problem once nothing newer is left to offer", async () => {
+	const spec = tool({ bad_versions: undefined, bad_reason: undefined });
+	latestFile = "tool2-linux-x86_64";
+	list = [{ tag: "v2.4.1", file: "tool2-linux-x86_64" }, { tag: "v2.4.0" }];
+	installed("2.3.0");
+	expect(await checkRelease(spec, ctx())).toMatchObject({ latest: "2.4.0", status: "ready" });
+	installed("2.4.0");
+	expect(await checkRelease(spec, ctx())).toMatchObject({
+		latest: "2.4.1",
+		status: "problem",
+		detail: MESSAGES.noAssetMatches("tool-linux$"),
+	});
+});
+
+test("a project whose every version reads like a pre-release still has one offered", async () => {
+	latest = "v1.0.0-beta.3";
+	latestFile = "tool-windows.exe";
+	list = [{ tag: "v1.0.0-beta.3", file: "tool-windows.exe" }, { tag: "v1.0.0-beta.2" }];
+	installed("1.0.0-beta.1");
+	expect(await checkRelease(tool(), ctx())).toMatchObject({ latest: "1.0.0-beta.2", status: "ready" });
 });
 
 test("a latest release with no file, and none in the list that has one, keeps the problem; an unread list says so", async () => {
