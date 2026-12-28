@@ -4,12 +4,14 @@
 # started correctly installed, running, and holding the person's app list?
 #
 # Run it before a release, on a clean tree:   bash scripts/self-update-trial/trial.sh
-# One case again, reusing the builds:         UPKEEP_TRIAL_DIR=/tmp/upkeep-trial.XXXX bash scripts/self-update-trial/trial.sh T8
+# To keep the builds (about 5 GB) for one case again, name a folder for both runs:
+#                                             UPKEEP_TRIAL_DIR=<folder> bash scripts/self-update-trial/trial.sh T8
 #
 # It needs Xvfb, dbus-run-session, xdotool, python3 and unshare, and port 8765 free on 127.0.0.1 (UPKEEP_TRIAL_PORT
 # names another; a rerun on kept builds needs the port they were built with). It builds six
 # versions (about five minutes), then runs the cases (about six). It never touches the real home: the installs, the
-# homes and the logs are under its work folder, which it leaves in place for a look afterwards.
+# homes and the logs are under its work folder. That folder goes when the trial ends, however it ends; the logs move to
+# node_modules/.cache/self-update-trial. A folder named with UPKEEP_TRIAL_DIR stays as it is.
 #
 # In this checkout it changes three things. Each build replaces `artifacts/` and `build/`. And a faulty build is this
 # same source with one line added near the top of src/bun/index.ts, taken out again when that build ends (and by the
@@ -400,6 +402,24 @@ mkdir -p "$WORK"/{builds,serve,homes,rt,logs,unpack}
 echo "work folder: $WORK"
 SERVER=""
 XVFB=""
+# keep_logs: moves this run's logs to KEPT_LOGS, with the full log of each case's installs and updates. A run that ended
+# before it wrote one leaves the logs of the run before it. Fails when the copy does, and then the work folder stays.
+# shellcheck disable=SC2317 # called by the trap
+keep_logs() {
+	[ -n "$(ls -A "$WORK/logs" 2>/dev/null)" ] || return 0
+	(
+		cd "$WORK/homes" && find . -type f \( -name self-update.log -o -name installer.log \) | while read -r f; do
+			mkdir -p "$WORK/logs/$(dirname "$f")" && cp "$f" "$WORK/logs/$f"
+		done
+	)
+	if rm -rf "$KEPT_LOGS" && mkdir -p "$(dirname "$KEPT_LOGS")" && cp -r "$WORK/logs" "$KEPT_LOGS"; then
+		echo "logs: $KEPT_LOGS"
+	else
+		echo "the logs could not be copied to $KEPT_LOGS; they are still in $WORK"
+		return 1
+	fi
+}
+
 # shellcheck disable=SC2317 # called by the trap
 stop_helpers() {
 	[ -n "$SERVER" ] && kill "$SERVER" 2>/dev/null
@@ -409,8 +429,19 @@ stop_helpers() {
 		echo "taking the trial's line out of src/bun/index.ts"
 		(cd "$REPO" && python3 -I -c 'p="src/bun/index.ts"; l=open(p).read().split("\n"); open(p,"w").write("\n".join(x for x in l if not x.endswith("// TRIAL FAULT")))')
 	fi
+
+	if [ -z "${UPKEEP_TRIAL_DIR:-}" ]; then
+		# Folders the installs or a case closed to their owner would stop the copy or the removal half way.
+		chmod -R u+rwX "$WORK" 2>/dev/null
+		keep_logs || return
+		rm -rf "${WORK:?}"
+	fi
 }
+KEPT_LOGS=$REPO/node_modules/.cache/self-update-trial
 trap stop_helpers EXIT
+# Bash waits for the running case before it runs these, so the work folder never goes while a case still writes in it.
+trap 'exit 143' TERM
+trap 'exit 129' HUP
 
 python3 -I "$HERE/server.py" "$WORK/serve" "$PORT" &
 SERVER=$!
@@ -489,7 +520,7 @@ for c in $CASES; do
 	if timeout $((3 * UPDATE_WAIT + 180)) dbus-run-session -- "${wrap[@]}" bash "$0" --case "$c" "$WORK" >"$WORK/logs/$c.log" 2>&1; then
 		echo "   pass"
 	else
-		echo "   FAIL (see $WORK/logs/$c.log)"
+		echo "   FAIL ($c.log)"
 		grep -E "FAIL|no such case" "$WORK/logs/$c.log" | head -8
 		failed="$failed $c"
 	fi

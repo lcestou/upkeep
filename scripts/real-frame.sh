@@ -14,6 +14,7 @@ state="${XDG_STATE_HOME:-$HOME/.local/state}/upkeep/state.json"
 frame=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1])).get('settings',{}).get('frame','own'))" "$state" 2>/dev/null || echo own)
 other=$([ "$frame" = own ] && echo system || echo own)
 out=$(mktemp -d)
+trap 'rm -rf "$out"' EXIT
 # Each switch rebuilds the window, which must come back on Settings; the corner controls exist only with Upkeep's own frame.
 python3 - "$frame" "$other" >"$out/steps.json" <<'PY'
 import json, sys
@@ -42,5 +43,4 @@ done
 for p in $(pgrep -x launcher); do
 	case "$(tr '\0' ' ' <"/proc/$p/cmdline")" in *"$PWD/build/dev-linux-x64"*) kill "$p" ;; esac
 done
-rm -rf "$out"
 exit $fail
