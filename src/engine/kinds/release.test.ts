@@ -100,7 +100,9 @@ const fakeFetch: FetchLike = async (url) => {
 	}
 
 	if (url.startsWith("https://api.github.com/")) {
-		return Response.json(release, { headers: { "x-ratelimit-limit": "5000", "x-ratelimit-remaining": "4999" } });
+		return Response.json(url.includes("/releases?") ? [release] : release, {
+			headers: { "x-ratelimit-limit": "5000", "x-ratelimit-remaining": "4999" },
+		});
 	}
 
 	const name = url.replace("https://dl.test/", "");
