@@ -2,7 +2,7 @@
 // writes its folder again after it was removed, and a run that is killed removes nothing.
 import { afterAll } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { existsSync, lstatSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -24,7 +24,10 @@ function removeKilled(root: string): void {
 
 		if (pid && !existsSync(`/proc/${pid}`)) {
 			try {
-				removeAll(join(root, name));
+				// Never through a link: chmod would follow it and open up what it points to.
+				if (lstatSync(join(root, name)).isDirectory()) {
+					removeAll(join(root, name));
+				}
 			} catch {
 				// Another person's on a shared computer, or taken by a second run that starts now.
 			}

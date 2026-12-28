@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -74,4 +74,16 @@ test("the folder of a killed run goes with the next run, and one of a run that s
 	await killed.exited;
 	expect(await run("void made;").exited).toBe(0);
 	expect(new Set(readdirSync(tmp))).toEqual(new Set([goes, "upkeep-test-mine"]));
+});
+
+test("a link named like a killed run's folder is left alone, and so is what it points to", async () => {
+	const mine = join(dir, "mine");
+	mkdirSync(mine);
+	writeFileSync(join(mine, "key"), "");
+	chmodSync(join(mine, "key"), 0o400);
+	const link = `upkeep-test-${2 ** 30}-abcdef`;
+	symlinkSync(mine, join(tmp, link));
+	expect(await run("void made;").exited).toBe(0);
+	expect(readdirSync(tmp)).toEqual([link]);
+	expect(statSync(join(mine, "key")).mode & 0o777).toBe(0o400);
 });

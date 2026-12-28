@@ -16,9 +16,6 @@ die() {
 	exit 1
 }
 for tool in bun gh zstd tar python3; do command -v "$tool" >/dev/null || die "needs $tool"; done
-# The logs and the notes of the last run only, in this checkout: a folder in /tmp for each run would pile up.
-OUT=$PWD/node_modules/.cache/release
-rm -rf "$OUT" && mkdir -p "$OUT" || die "cannot make a folder for the logs"
 
 # The trial's switches bake a local address or another version into a build. Never into a release.
 [ -z "${UPKEEP_RELEASE_BASE_URL:-}" ] || die "UPKEEP_RELEASE_BASE_URL is set; that is for the trial only. Unset it."
@@ -37,13 +34,18 @@ if [ -n "$LATEST" ]; then
 fi
 grep -q "^## $VERSION" CHANGELOG.md || die "CHANGELOG.md has no section for $VERSION"
 
+# The logs and the notes of the last run only, in this checkout: a folder in /tmp for each run would pile up.
+# Only now, so a run refused above leaves the logs and notes of the one before it.
+OUT=$PWD/node_modules/.cache/release
+rm -rf "$OUT" && mkdir -p "$OUT" || die "cannot make a folder for the logs"
+
 echo "release: the gate"
 # Three browser workers, not twelve: twelve run the RAM out beside a large local model. Bun hands the flag to the
 # gate's last step, the browser specs.
-bun run validate --workers=3 >$OUT/validate.log 2>&1 || die "the gate failed; see $OUT/validate.log"
+bun run validate --workers=3 >"$OUT/validate.log" 2>&1 || die "the gate failed; see $OUT/validate.log"
 
 echo "release: the build"
-bun run build >$OUT/build.log 2>&1 || die "the build failed; see $OUT/build.log"
+bun run build >"$OUT/build.log" 2>&1 || die "the build failed; see $OUT/build.log"
 ARCH=$(ls artifacts | sed -n 's/^stable-\(linux-[a-z0-9]*\)-update-v2\.json$/\1/p' | head -1)
 [ -n "$ARCH" ] || die "the build wrote no update document"
 ARCHIVE=$(ls artifacts/stable-"$ARCH"-*.tar.zst | head -1)
@@ -55,9 +57,9 @@ echo "$BAKED" | grep -q "\"baseUrl\":\"$WANT_URL\"" || die "the build's update a
 grep -q "\"version\":\"$VERSION\"" "artifacts/stable-$ARCH-update-v2.json" || die "the update document is not version $VERSION"
 
 echo "release: the self-update trial"
-bash scripts/self-update-trial/trial.sh >$OUT/trial.log 2>&1 || die "the self-update trial failed; see $OUT/trial.log"
+bash scripts/self-update-trial/trial.sh >"$OUT/trial.log" 2>&1 || die "the self-update trial failed; see $OUT/trial.log"
 # The trial builds its own versions; build the release again so artifacts/ holds the release and nothing else.
-bun run build >$OUT/build.log 2>&1 || die "the build failed; see $OUT/build.log"
+bun run build >"$OUT/build.log" 2>&1 || die "the build failed; see $OUT/build.log"
 
 NOTES=$OUT/notes-$VERSION.md
 python3 -I - "$VERSION" >"$NOTES" <<'PY'
@@ -75,4 +77,4 @@ echo "Notes: $NOTES"
 echo
 echo "An arm64 release needs the same build on an arm64 machine; attach its files to the same release."
 echo "To publish, run:"
-echo "  gh release create $TAG artifacts/* --title \"Upkeep $VERSION\" --notes-file $NOTES"
+echo "  gh release create $TAG artifacts/* --title \"Upkeep $VERSION\" --notes-file \"$NOTES\""

@@ -402,6 +402,24 @@ mkdir -p "$WORK"/{builds,serve,homes,rt,logs,unpack}
 echo "work folder: $WORK"
 SERVER=""
 XVFB=""
+# keep_logs: moves this run's logs to KEPT_LOGS, with the full log of each case's installs and updates. A run that ended
+# before it wrote one leaves the logs of the run before it. Fails when the copy does, and then the work folder stays.
+# shellcheck disable=SC2317 # called by the trap
+keep_logs() {
+	[ -n "$(ls -A "$WORK/logs" 2>/dev/null)" ] || return 0
+	(
+		cd "$WORK/homes" && find . -type f \( -name self-update.log -o -name installer.log \) | while read -r f; do
+			mkdir -p "$WORK/logs/$(dirname "$f")" && cp "$f" "$WORK/logs/$f"
+		done
+	)
+	if rm -rf "$KEPT_LOGS" && mkdir -p "$(dirname "$KEPT_LOGS")" && cp -r "$WORK/logs" "$KEPT_LOGS"; then
+		echo "logs: $KEPT_LOGS"
+	else
+		echo "the logs could not be copied to $KEPT_LOGS; they are still in $WORK"
+		return 1
+	fi
+}
+
 # shellcheck disable=SC2317 # called by the trap
 stop_helpers() {
 	[ -n "$SERVER" ] && kill "$SERVER" 2>/dev/null
@@ -413,14 +431,17 @@ stop_helpers() {
 	fi
 
 	if [ -z "${UPKEEP_TRIAL_DIR:-}" ]; then
-		rm -rf "$KEPT_LOGS" && mkdir -p "$(dirname "$KEPT_LOGS")" && cp -r "$WORK/logs" "$KEPT_LOGS" && echo "logs: $KEPT_LOGS"
-		# Folders the installs or a case closed to their owner would stop the removal half way.
+		# Folders the installs or a case closed to their owner would stop the copy or the removal half way.
 		chmod -R u+rwX "$WORK" 2>/dev/null
+		keep_logs || return
 		rm -rf "${WORK:?}"
 	fi
 }
 KEPT_LOGS=$REPO/node_modules/.cache/self-update-trial
 trap stop_helpers EXIT
+# Bash waits for the running case before it runs these, so the work folder never goes while a case still writes in it.
+trap 'exit 143' TERM
+trap 'exit 129' HUP
 
 python3 -I "$HERE/server.py" "$WORK/serve" "$PORT" &
 SERVER=$!
