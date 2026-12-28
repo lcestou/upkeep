@@ -11,6 +11,7 @@ import {
 	fetchRelease,
 	fetchReleases,
 	isFailure,
+	isoAt,
 	parseRelease,
 	parseReleases,
 	record,
@@ -292,7 +293,7 @@ async function forgeGet<T extends object>(
 		return {
 			failure: "rate",
 			detail: MESSAGES.forgeRateLimit(f.host),
-			resetAt: reset > 1e9 ? new Date(reset * 1000).toISOString() : undefined,
+			resetAt: reset > 1e9 ? isoAt(reset * 1000) : undefined,
 		};
 	}
 
@@ -439,7 +440,8 @@ export function zsyncHeader(text: string): Map<string, string> {
  * file is called (Filename, which holds the version) and where it is (URL, relative to the .zsync file). One release
  * with that one file, its size from Length. The address never changes from version to version, so there is no older
  * release to ask for: the source is for AppImages only, whose restore point is the old file itself. Only the first
- * 8 kB is asked for, and a server that sends the whole file still has its header read.
+ * 8 kB is asked for, and a server that sends the whole file still has its header read. One that does not answer within
+ * 10 s is given up, since a scan reads its files one after another.
  */
 export async function zsyncRelease(address: string, fetch: ReleaseOpts["fetch"]): Promise<Release | Failure> {
 	if (!httpsUrl(address)) {
@@ -450,7 +452,10 @@ export async function zsyncRelease(address: string, fetch: ReleaseOpts["fetch"])
 	let text: string;
 
 	try {
-		res = await fetch(address, { headers: { Range: "bytes=0-8191", "User-Agent": "upkeep" } });
+		res = await fetch(address, {
+			headers: { Range: "bytes=0-8191", "User-Agent": "upkeep" },
+			signal: AbortSignal.timeout(10_000),
+		});
 		text = res.ok ? new TextDecoder("latin1").decode((await res.arrayBuffer()).slice(0, 8192)) : "";
 	} catch (error) {
 		return {

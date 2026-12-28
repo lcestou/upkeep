@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { FetchLike, ReleaseOpts } from "./github";
 import { guardRepo } from "./repoid";
@@ -62,6 +63,10 @@ test("another repository under the same name holds the app and keeps the id firs
 	await guard(false);
 	answer = { name: "o/tool", id: 9, owner: 90 };
 	await guard(true);
+	// On disk at once: a hold that waited would be lost with a crash or a failed write.
+	expect(JSON.parse(readFileSync(join(t.paths.state, "state.json"), "utf8")).swapped).toEqual({
+		tool: "github.com/o/tool",
+	});
 	expect(loadState(t.paths).swapped).toEqual({ tool: "github.com/o/tool" });
 	expect(loadState(t.paths).origin.tool?.id).toBe(7);
 	expect(lines).toEqual(["github.com/o/tool answers with repository id 9; Upkeep first saw id 7. Held."]);

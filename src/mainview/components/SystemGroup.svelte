@@ -123,7 +123,7 @@
 					data-testid="group-system-toggle"
 					onclick={toggle}
 				>
-					<svg class="chev" class:open={shown} viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"
+					<svg class={['chev', { open: shown }]} viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"
 						><path d="M4.5 2.5 8 6l-3.5 3.5" /></svg
 					>
 					<span data-testid="group-system">{SYS.group}</span>
@@ -176,7 +176,7 @@
 					{#each results as o (o.id)}
 						<li data-testid="sys-result-{o.id}">
 							<span class="rname">{o.name}</span>
-							<span class="rstate" class:failed={o.status === "failed"} data-testid="sys-result-state">{SYS.state[o.status]}</span>
+							<span class={['rstate', { failed: o.status === "failed" }]} data-testid="sys-result-state">{SYS.state[o.status]}</span>
 							{#if o.detail}<span class="rdetail" data-testid="sys-result-detail">{say(o.detail)}</span>{/if}
 						</li>
 					{/each}
@@ -368,7 +368,7 @@
 	}
 	/* Narrow (a phone's browser): the heading wraps, its fold is a 44 px target, and the line under it takes the
 	   full width. A window dragged under 760 px gets it too (app.css). */
-	@media (max-width: 759px) {
+	@media (max-width: 47.4375rem) {
 		.ghead {
 			flex-wrap: wrap;
 			align-items: center;

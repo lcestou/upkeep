@@ -13,10 +13,15 @@ export const ENGINE_COPY = {
 	packageCouldNotPutBack: (v0: string, v1: string) => `${v0} could not put ${v1} back. See the log.`,
 	couldNotRestoreFile: (v0: string, v1: string) => `Could not restore ${v0}: ${v1}`,
 	couldNotUnpackPoint: (v0: string, v1: string) => `Could not unpack the ${v0} restore point: ${v1}`,
+	pointNotWhole: (v0: string) =>
+		`The restore point of ${v0} is damaged: a file in it is missing or cut short. Upkeep did not use it.`,
+	restoredNoAnswer: (v0: string) =>
+		`The files of ${v0} are back. It has not answered yet, so Upkeep cannot say whether it starts. Check again later.`,
+	restoredNotStarting: (v0: string, v1: string) => `The files of ${v0} are back, but it does not start: ${v1}`,
 	badInput: () =>
 		`Give an app's name, a repo like owner/name or gitlab.com/group/name, a GitHub, GitLab or Codeberg link, or a file path.`,
 	catalogueOnlineWhy: () => `From Upkeep's catalogue online: a table added after this version of Upkeep came out.`,
-	catalogueWhy: () => `From Upkeep's catalogue of tested apps.`,
+	catalogueWhy: () => `From Upkeep's catalogue.`,
 	noPublishedRelease: (v0: string) => `${v0} has no published release.`,
 	latestNotComparable: (v0: string) => `The latest tag ${v0} is not a version Upkeep can compare.`,
 	noAssetForMachine: (v0: string) => `No asset of ${v0}'s latest release runs on this machine.`,
@@ -31,9 +36,23 @@ export const ENGINE_COPY = {
 	foundInstalledAt: (v0: string) => `Found it installed at ${v0}.`,
 	nothingInstalledAt: (v0: string) => `Nothing is installed at ${v0} yet, so Install will put it there.`,
 	patternNeedsWidening: () => `The pattern is this release's exact asset name and will need widening.`,
-	couldNotReadVersion: () => `Could not read the installed version with --version.`,
+	couldNotReadVersion: () => `Could not read the installed version from the program.`,
 	installedWith: (v0: string) => `Installed with ${v0}. Upkeep updates it the same way.`,
 	alreadyInList: (v0: string) => `${v0} is already in the list.`,
+	movedHere: (v0: string, v1: string) =>
+		`${v0} is in the list, but its file is not at ${v1} any more. This file comes from the same source.`,
+	movedOther: (v0: string, v1: string) =>
+		`${v0} is in the list, but its file is not at ${v1} any more. This file does not name the same source, so the path stays as it is. To use this file, remove ${v0} from the list first.`,
+	movedUnclear: (v0: string) =>
+		`This file may be ${v0}: it comes from the same source, but the file does not say so for certain. The path in the list stays as it is. If you know which app it is, write this file's path as dest in apps.toml.`,
+	movedLink: (v0: string, v1: string) =>
+		`This file is ${v0}, but ${v1} is a link or in a folder that is one. The path in the list stays as it is. Give Add app the file itself, at the path the link leads to.`,
+	savedElsewhere: (v0: string, v1: string) =>
+		`This version was saved from ${v0}, and the app is now at ${v1}. Nothing was changed. To restore it, move the app back and set dest in apps.toml to the old path.`,
+	noCopyOf: (v0: string) =>
+		`There is already a file at ${v0}, and Upkeep could not keep a copy of it. Nothing was changed. Move that file away, then restore again.`,
+	missingFile: (v0: string) => `Not found at ${v0}.`,
+	missingFolder: (v0: string) => `The folder ${v0} is not there. A drive may not be connected.`,
 	alsoFlatpak: (v0: string, v1: string) =>
 		`${v0} is also installed as a Flatpak (${v1}), which updates on its own: two copies, each with its own menu entry.`,
 	alsoSnap: (v0: string, v1: string) => `${v0} is also installed as a Snap (${v1}), which updates on its own.`,
@@ -60,7 +79,19 @@ export const ENGINE_COPY = {
 	noFileAt: (v0: string) => `There is no file at ${v0}.`,
 	notTrackable: (v0: string) => `${v0} is not a program Upkeep can track (it is not a compiled binary or an AppImage).`,
 	appImageNamesSource: () => `The AppImage names its own release source.`,
-	guessedFromFileName: (v0: string) => `Guessed from the file name. Check that ${v0} is the right project.`,
+	sourceOfAnotherName: (v0: string) =>
+		`The AppImage gives ${v0} as its source, which does not match its name. Check that it is the right project.`,
+	searchesUsedUp: () =>
+		`GitHub allows only a few searches a minute, so some of these have no source yet. Scan again in a minute to look up the rest.`,
+	alsoFoundAt: (v0: string) => `Scan found this app at ${v0} too. Add only the one you use.`,
+	needsAdmin: () => `Updating it needs administrator rights.`,
+	lockedFolder: (v0: string) =>
+		`You cannot change files in ${v0}. Move the AppImage to a folder of your own, such as ~/AppImages, and scan again.`,
+	namedLikeCatalogue: (v0: string) => `Its name matches ${v0} in Upkeep's catalogue. Check that it is the same app.`,
+	scanLimited: () => `GitHub's request limit is used up, so some of these have no source yet. Scan again later.`,
+	scanLimitedSignedOut: () =>
+		`GitHub's request limit is used up, so some of these have no source yet. Scan again later, or paste a GitHub token in Settings to raise the limit.`,
+	guessedFromFileName: (v0: string) => `Guessed from its name. Check that ${v0} is the right project.`,
 	downloadHttpFailed: (v0: string) => `Download failed: the server answered ${v0}.`,
 	downloadStalled: () => `Download stalled.`,
 	downloadSizeMismatch: (v0: string, v1: string) => `Download is ${v0} bytes, expected ${v1}.`,
@@ -85,6 +116,10 @@ export const ENGINE_COPY = {
 	reasonNothing: () => `Nothing to install.`,
 	reasonStopping: () => `The run stops after the current app, so nothing more can join it.`,
 	interruptedRestoreFromRow: (v0: string) => `An update was interrupted. Restore ${v0} from this row.`,
+	putBackWaits: (v0: string, v1: string) =>
+		`Move ${v0} away, then press Restore ${v1} here: it is in the way of putting ${v1} back. If it is a mounted disk, unmount it. No app installs until then.`,
+	putBackHalf: (v0: string, v1: string) =>
+		`Move ${v0} away, then press Restore ${v1} here: it is in the way of putting ${v1} back. If it is a mounted disk, unmount it. No app installs until then. The app's files are back at ${v1}, its source is not.`,
 	interruptedCheckStarts: (v0: string) => `An update was interrupted. Check that ${v0} still starts.`,
 	noUpdateToInstall: (v0: string) => `${v0} has no update to install. Check again.`,
 	cannotInstallHere: (v0: string) => `${v0} cannot be installed here.`,
@@ -94,6 +129,7 @@ export const ENGINE_COPY = {
 	stoppedWontStart: (v0: string, v1: string) => `Stopped. ${v0} does not start now: ${v1}`,
 	waitingThenPutBack: (v0: string, v1: string) => `Waiting for ${v0} to finish, then putting ${v1} back.`,
 	waitingFor: (v0: string) => `Waiting for ${v0} to finish.`,
+	waitingForDisk: () => `Waiting for the disk to finish writing, other programs' files included.`,
 	noApp: (v0: string) => `No app ${v0}.`,
 	alreadyRestarting: (v0: string) => `${v0} is already restarting.`,
 	noAppInList: (v0: string) => `No app ${v0} in the list.`,
@@ -177,6 +213,16 @@ export const ENGINE_COPY = {
 	couldNotExtract: (v0: string) => `Could not extract ${v0}.`,
 	folderNotOurs: (v0: string) =>
 		`${v0} is already there and Upkeep did not make it, so it is left alone. Move it, or point the table's folder somewhere new.`,
+	folderLinkGone: (v0: string, v1: string) =>
+		`${v0} is a link to ${v1}, which is not there, so nothing was changed. If it is on another disk, connect that disk, then try again.`,
+	folderBesideLocked: (v0: string, v1: string) =>
+		`${v0} cannot be replaced: Upkeep has no permission to write in ${v1}. Nothing was changed.`,
+	entryInNewVersion: (v0: string, v1: string) =>
+		`${v0} holds ${v1}, which you or the app itself put there, and the new version brings its own ${v1}. Nothing was changed. Move or rename the one that is there, then install again.`,
+	entriesKeptBeside: (v0: string, v1: string) =>
+		`The app had updated itself, and the new version brings its own ${v0}. The old ones are kept in ${v1} with .upkeep-kept after their names.`,
+	programInTheWay: (v0: string) =>
+		`${v0} is already there, and this install would replace it without a copy, so nothing was installed. Move or rename it, then install again.`,
 	cannotRunLoader: (v0: string, v1: string, v2: string) =>
 		`${v0} ${v1} needs ${v2}, which this system does not have, so nothing was installed.`,
 	cannotRunGlibc: (v0: string, v1: string, v2: string, v3: string) =>
@@ -293,7 +339,7 @@ export const ENGINE_COPY = {
 	noRestartHow: (v0: string) => `${v0}'s table does not say how to restart it.`,
 	didNotClose: (v0: string) => `${v0} did not close. Close it, then open it again.`,
 	closedNotStarted: (v0: string, v1: string) => `${v0} closed, but could not be started again: ${v1}`,
-	sudoPassword: () => `sudo needs a password here. Run the update from a terminal.`,
+	sudoPassword: () => `sudo needs a password here. Let it run this step without one, or install this update yourself.`,
 	sizeDiffersAfterCopy: () => `size differs after copy`,
 	importNotJson: (v0: string) => `not JSON: ${v0}`,
 	importNotObject: () => `not an Upkeep export: the file is not an object`,
@@ -317,12 +363,12 @@ export const ENGINE_COPY = {
 	systemSudo: () =>
 		`sudo needs a password here, so nothing was installed. Install these from the system's own updater.`,
 	systemAptBusy: () =>
-		`Update Manager or another installer is using the package system, so nothing was installed. Try again when it finishes.`,
+		`Another installer is using the package system, so nothing was installed. Try again when it finishes.`,
 	systemPolkit: () => `Flatpak would ask for a password here, so nothing was installed.`,
 	systemTrialNamesRestart: (v0: string) =>
-		`A trial run would also change ${v0}, which Update Manager installs with a restart, so nothing was installed.`,
+		`A trial run would also change ${v0}, which needs a restart, so nothing was installed. Use the system's own updater for it.`,
 	systemTrialRemoves: (v0: string) =>
-		`The trial run would remove ${v0}, so nothing was installed. Update Manager can install this one.`,
+		`The trial run would remove ${v0}, so nothing was installed. The system's own updater can install this one.`,
 	systemTrialFailed: (v0: string) => `The trial run failed, so nothing was installed: ${v0}`,
 	systemListChanged: () => `The system's list changed since you looked. Look at it again, then install.`,
 	systemNothing: () => `None of these is a system update Upkeep installs.`,

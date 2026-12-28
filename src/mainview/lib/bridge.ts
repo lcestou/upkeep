@@ -2,6 +2,7 @@ import type { Bridge, EngineEvent, Requests } from "../../shared/types";
 import type { FixtureVariant } from "./fixture";
 import type { SystemVariant } from "./fixture-system";
 import { SIGNIN_KEY } from "../../shared/browser";
+import { requestTime, SHORT_MS } from "./request-time";
 import { SIGNIN_REASONS } from "./signin";
 import type { SigninReason } from "./signin";
 import type { WebPage } from "./web-bridge";
@@ -12,7 +13,17 @@ export type UpkeepRPC = {
 	webview: { requests: Record<string, never>; messages: { event: EngineEvent } };
 };
 
-const VARIANTS: Array<FixtureVariant> = ["default", "empty", "checking", "problems", "many", "built", "none", "calm"];
+const VARIANTS: Array<FixtureVariant> = [
+	"default",
+	"empty",
+	"checking",
+	"problems",
+	"many",
+	"built",
+	"none",
+	"calm",
+	"waits",
+];
 
 const SELF_PHASES = [
 	"available",
@@ -25,6 +36,7 @@ const SELF_PHASES = [
 	"managed",
 ] as const;
 
+const SCANS = ["unknown", "also", "appimages", "limited", "refused", "twice", "empty"] as const;
 const RATES = ["out", "signed", "soon"] as const;
 const BROWSER_PORTS = ["taken", "failed", "starting"] as const;
 
@@ -44,20 +56,6 @@ const SYSTEM_VARIANTS: Array<SystemVariant> = [
 	"firmware",
 	"snapshot-fail",
 ];
-
-// Requests that wait on real work (a download, a restore, a scan, an icon pulled out of an AppImage) get five minutes; the engine has its own step limits.
-const LONG: ReadonlySet<string> = new Set([
-	"restore",
-	"restartApp",
-	"install",
-	"suggest",
-	"scan",
-	"addApps",
-	"appIcon",
-]);
-
-const SHORT_MS = 15_000;
-const LONG_MS = 300_000;
 
 /** Copies text in a page that may be plain http, where the clipboard API is missing; iOS copies only a selected range. */
 async function copyText(text: string): Promise<boolean> {
@@ -102,6 +100,12 @@ function realPage(): WebPage {
 		languages: () => navigator.languages,
 		location,
 		clearHash: () => history.replaceState(null, "", location.pathname + location.search),
+		onShown: (fn) =>
+			document.addEventListener("visibilitychange", () => {
+				if (document.visibilityState === "visible") {
+					fn();
+				}
+			}),
 	};
 }
 
@@ -116,7 +120,7 @@ export async function getBridge(): Promise<Bridge | SigninReason> {
 	if (document.querySelector('meta[name="upkeep-place"][content="browser"]')) {
 		const { openWeb } = await import("./web-bridge");
 
-		return openWeb(realPage(), (name) => (LONG.has(name) ? LONG_MS : SHORT_MS));
+		return openWeb(realPage(), requestTime);
 	}
 
 	const query = new URLSearchParams(location.search);
@@ -143,12 +147,13 @@ export async function getBridge(): Promise<Bridge | SigninReason> {
 			noHistory: query.get("history") === "none",
 			system,
 			cleanup: query.get("cleanup") === "on" ? "on" : undefined,
-			scan: query.get("scan") === "unknown" ? "unknown" : query.get("scan") === "also" ? "also" : undefined,
+			scan: SCANS.find((v) => v === query.get("scan")),
 			self: SELF_PHASES.find((v) => v === query.get("self")),
 			selfTestFails: query.get("selftest") === "fail",
 			rate: RATES.find((r) => r === query.get("rate")),
 			token: query.get("token") === "refused" ? "refused" : undefined,
 			webhook: query.get("webhook") === "import" ? "import" : undefined,
+			hold: query.has("hold"),
 			quiet: query.get("quiet") === "cut" ? "cut" : query.get("quiet") === "root" ? "root" : undefined,
 			notes: query.get("notes") === "long" ? "long" : undefined,
 			reader: (["on", "none", "fail"] as const).find((r) => r === query.get("reader")),
@@ -159,6 +164,7 @@ export async function getBridge(): Promise<Bridge | SigninReason> {
 			unticked: query.get("unticked")?.split(",").filter(Boolean),
 			icons: query.get("icons") === "none" ? "none" : undefined,
 			iconSwap: query.get("iconswap") === "cursor" ? "cursor" : undefined,
+			gone: (["file", "folder", "drops"] as const).find((g) => g === query.get("gone")),
 		});
 	}
 
@@ -187,7 +193,7 @@ export async function getBridge(): Promise<Bridge | SigninReason> {
 				options: { maxRequestTime: number },
 			) => Promise<Requests[K]["response"]>;
 
-			return call(params, { maxRequestTime: LONG.has(name) ? LONG_MS : SHORT_MS });
+			return call(params, { maxRequestTime: requestTime(name) });
 		},
 		onEvent(listener) {
 			listeners.add(listener);

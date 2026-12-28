@@ -1,10 +1,12 @@
 import type { AppState, SecurityFix, Snapshot, Watch } from "../shared/types";
+import { printable } from "./printable";
 
 /**
  * How many apps rest in each state, as `upkeep status`, its metrics and a sent notice count them. ready is what
  * Install would take, as the window and the tray count it; manual is an update the person runs by hand, which the
  * window shows in a group of its own. unchecked is an app in apps.toml with no row (added since the last check, or
- * found not installed); apps counts every one of them.
+ * found not installed); apps counts every one of them. An app whose file is gone has a row that says so, and counts as
+ * unchecked all the same: nothing about it failed, and a script reads the same numbers as before it had one.
  */
 export type Counts = {
 	apps: number;
@@ -82,11 +84,13 @@ function bucket(a: AppState): "upToDate" | "ready" | "manual" | "held" | "failin
  * Every row counts in apps, whatever its state. The one count status, its metrics and a notice all use.
  */
 export function countsOf(apps: Array<AppState>, listed: Array<{ key: string }> = []): Counts {
-	const known = new Set(apps.map((a) => a.key));
-	const unchecked = listed.filter((a) => !known.has(a.key)).length;
+	const rows = apps.filter((a) => a.status !== "missing");
+	const known = new Set(rows.map((a) => a.key));
+	const gone = apps.filter((a) => a.status === "missing");
+	const unchecked = new Set([...gone, ...listed].flatMap((a) => (known.has(a.key) ? [] : [a.key]))).size;
 
 	const counts: Counts = {
-		apps: apps.length + unchecked,
+		apps: rows.length + unchecked,
 		upToDate: 0,
 		ready: 0,
 		manual: 0,
@@ -181,7 +185,7 @@ export function statusOf(
 	listed: Array<{ key: string; name: string }> = [],
 ): Status {
 	const of = (b: ReturnType<typeof bucket>) => snapshot.apps.filter((a) => bucket(a) === b);
-	const known = new Set(snapshot.apps.map((a) => a.key));
+	const known = new Set(snapshot.apps.filter((a) => a.status !== "missing").map((a) => a.key));
 	const unchecked = listed.flatMap((a) => (known.has(a.key) ? [] : [{ key: a.key, name: a.name }]));
 
 	return {
@@ -274,7 +278,7 @@ export function watchLine(a: Pick<StatusApp, "name" | "installed"> & { watch: Wa
 
 /** A Prometheus label value: backslash, double quote and newline escaped, as the text format requires. */
 const label = (v: string) =>
-	v
+	printable(v)
 		.replaceAll("\\", String.raw`\\`)
 		.replaceAll('"', String.raw`\"`)
 		.replaceAll("\n", String.raw`\n`);

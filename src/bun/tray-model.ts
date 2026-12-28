@@ -207,6 +207,13 @@ export function failedNotice(name: string, code: LanguageCode = "en"): string {
 	return TRAY_TEXT[code].failed.replace("{name}", name);
 }
 
+/**
+ * A notification's text for the desktop, which reads its body as markup, so a name shows as written. Only for the
+ * body; the tray's lines and a sent notice are plain text.
+ */
+export const noticeBody = (text: string): string =>
+	text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+
 /** A result that counts as a failure for the tray and the notices: neither updated nor stopped by the person. */
 const failedResult = (r: Pick<RunResult, "result">) => r.result !== "updated" && r.result !== "stopped";
 

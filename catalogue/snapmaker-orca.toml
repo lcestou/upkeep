@@ -1,0 +1,8 @@
+# Drafted from Snapmaker/OrcaSlicer's v2.4.3 release.
+[apps.snapmaker-orca]
+name = "Snapmaker Orca"
+kind = "appimage"
+repo = "Snapmaker/OrcaSlicer"
+asset = '^Snapmaker_Orca_Linux_ubuntu_V.*_x86_64\.AppImage$'
+dest = "~/.local/bin/snapmaker-orca.AppImage"
+probe = false

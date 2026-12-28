@@ -5,6 +5,7 @@ import type { AppSpec } from "../../shared/types";
 import { isFailure, latestFromSource } from "../github";
 import { probeCommand } from "../probe";
 import { runsAsRoot } from "../run";
+import { clearInflight, writeInflight } from "../store";
 import { isNewer } from "../version";
 import { isBad } from "./release";
 import { fill } from "./tree";
@@ -105,7 +106,26 @@ export async function installCommand(spec: AppSpec, target: Target, ctx: KindCtx
 		clock.start("backup");
 		const tag = tagOf(target, target.from);
 		const command = spec.restore.map((a) => fill(a, { version: target.from ?? "", tag }));
-		await takePoint(ctx.paths, spec, target.from, { command, tag }, (ctx.now?.() ?? new Date()).toISOString(), ctx.log);
+
+		try {
+			await takePoint(
+				ctx.paths,
+				spec,
+				target.from,
+				{ command, tag },
+				(ctx.now?.() ?? new Date()).toISOString(),
+				ctx.log,
+				ctx.run,
+			);
+		} catch (error) {
+			// Stop now ended the wait for the disk; nothing had changed.
+			if (stopPressed(ctx)) {
+				return { ...stoppedOutcome(target.from), stages: clock.stop() };
+			}
+
+			throw error;
+		}
+
 		point = target.from;
 		ctx.log(`Restore point ${target.from} taken`);
 	}
@@ -114,6 +134,8 @@ export async function installCommand(spec: AppSpec, target: Target, ctx: KindCtx
 		return { ...stoppedOutcome(target.from), stages: clock.stop() };
 	}
 
+	// The manager takes the old copy away before the new one is there: a kill between the two is told at the next start.
+	writeInflight(ctx.paths, { key: spec.key, dest: "", backupVersion: point });
 	clock.start("install");
 	// The update's own lines say when it refused over the Python the tool runs on.
 	const said: Array<string> = [];
@@ -155,11 +177,18 @@ export async function installCommand(spec: AppSpec, target: Target, ctx: KindCtx
 
 	const stages = clock.stop();
 
+	// Only a tool that is gone keeps the marker: without it the next check would find it not installed and drop its row.
+	if (!("state" in after) || after.state !== "absent") {
+		clearInflight(ctx.paths);
+	}
+
 	if (!("version" in after)) {
 		// The update and the check ran the new version, which may have rewritten its settings: they go back too.
-		const back = point ? await restoreBackup(ctx.paths, spec, point, ctx.run, spec.keep_with_restore) : null;
+		const back = point ? await restoreBackup(ctx.paths, spec, point, ctx.run, spec.keep_with_restore, ctx.log) : null;
 
 		if (back?.ok) {
+			clearInflight(ctx.paths);
+
 			return {
 				result: "rolled_back",
 				installed: point,
@@ -226,9 +255,18 @@ async function stoppedAfterCut(
 	ran = false,
 ): Promise<Outcome> {
 	if (point) {
-		const back = await restoreBackup(ctx.paths, spec, point, ctx.run, ran ? spec.keep_with_restore : undefined);
+		const back = await restoreBackup(
+			ctx.paths,
+			spec,
+			point,
+			ctx.run,
+			ran ? spec.keep_with_restore : undefined,
+			ctx.log,
+		);
 
 		if (back.ok) {
+			clearInflight(ctx.paths);
+
 			return { ...stoppedOutcome(point), stages };
 		}
 
@@ -239,6 +277,8 @@ async function stoppedAfterCut(
 	const now = await probeCommand(spec.check ?? [], { run: ctx.run });
 
 	if ("version" in now) {
+		clearInflight(ctx.paths);
+
 		return {
 			result: "stopped",
 			installed: now.version,

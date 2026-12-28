@@ -3,7 +3,7 @@
 name = "dra"
 kind = "archive"
 repo = "devmatteini/dra"
-asset = '^dra-.*-x86_64-unknown-linux-gnu\.tar\.gz$'
+asset = '^dra-.*-x86_64-unknown-linux-musl\.tar\.gz$'
 asset_aarch64 = '^dra-.*-aarch64-unknown-linux-gnu\.tar\.gz$'
 dest = "~/.local/bin/dra"
-bins = ["dra-0.10.3-x86_64-unknown-linux-gnu/dra"]
+bins = ["dra-0.10.3-x86_64-unknown-linux-musl/dra"]

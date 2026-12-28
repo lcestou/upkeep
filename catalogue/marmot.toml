@@ -1,9 +1,9 @@
-# Drafted from maxpert/marmot's v2.8.0 release; its version is the one Upkeep installed.
+# Drafted from maxpert/marmot's v2.8.0 release.
 [apps.marmot]
 name = "marmot"
 kind = "archive"
 repo = "maxpert/marmot"
-asset = '^marmot-.*-linux-amd64\.tar\.gz$'
+asset = '^marmot-.*-linux-amd64-static\.tar\.gz$'
 asset_aarch64 = '^marmot-.*-linux-arm64\.tar\.gz$'
 dest = "~/.local/bin/marmot"
 folder = "~/.local/share/marmot"

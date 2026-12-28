@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { mountUnder } from "../engine/drop";
 import { removeMenuFiles } from "../engine/menu";
 import type { Paths } from "../engine/paths";
 import { loadState } from "../engine/store";
@@ -11,8 +12,12 @@ import { SELF_FILES } from "./self-shim";
 // for itself: the login entry, the menu entry it rewrote, the upkeep command, the menu entries it wrote for
 // AppImages, the start script and the copies a self-update keeps. This removes those first, then hands the rest to a detached shell that waits for Upkeep to quit.
 
-/** An install root Upkeep will hand to rm: absolute and made of plain characters only (…/dev.afk.upkeep/stable). */
-const ROOT = /^\/[A-Za-z0-9._/+@-]+\/[A-Za-z0-9._+@-]+\/[A-Za-z0-9._+@-]+$/;
+/**
+ * An install root Upkeep will hand to rm: absolute and made of plain characters only (…/dev.afk.upkeep/stable). The
+ * part above it is the person's home folder, which may hold a space or a letter of any alphabet (/home/josé); the
+ * finish quotes every path.
+ */
+const ROOT = /^\/[\p{L}\p{M}\p{N}._/+@ -]+\/[A-Za-z0-9._+@-]+\/[A-Za-z0-9._+@-]+$/u;
 
 /**
  * The detached finish: wait for Upkeep's process ($1) to end, for at most a minute, run the framework's uninstaller,
@@ -48,6 +53,8 @@ export type UninstallCtx = {
 	paths: Paths;
 	/** Also delete settings, the app list, history, restore points and the cache. */
 	purge: boolean;
+	/** The mount table, for tests. A data folder with a mount in it is left: rm would empty what is mounted. */
+	mounts?: string;
 	spawnDetached: (argv: Array<string>) => void;
 };
 
@@ -111,7 +118,9 @@ export function uninstallUpkeep(c: UninstallCtx): boolean {
 	}
 
 	const data = c.purge
-		? [c.paths.config, c.paths.state, c.paths.cache, c.paths.data].filter((p) => ownData(p, home))
+		? [c.paths.config, c.paths.state, c.paths.cache, c.paths.data].filter(
+				(p) => ownData(p, home) && !mountUnder(p, c.mounts),
+			)
 		: [];
 
 	c.spawnDetached(["sh", "-c", LAUNCH, "upkeep-uninstall", FINISH, c.root, String(c.pid), ...data]);

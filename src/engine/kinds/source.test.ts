@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { AppSpec } from "../../shared/types";
 import type { FetchLike } from "../github";
 import type { Run } from "../run";
+import { readInflight } from "../store";
 import { ok, recordingRun, script, tempHome, withCancel } from "../testkit";
 import { nonInteractive } from "./context";
 import type { KindCtx } from "./context";
@@ -203,7 +204,7 @@ test("a failing step stops the build, and sudo in a step never prompts", async (
 	});
 	expect(await installSource(tmux(dest, ["true", "sudo make install"]), target, ctx(run))).toMatchObject({
 		result: "failed",
-		detail: "sudo needs a password here. Run the update from a terminal.",
+		detail: "sudo needs a password here. Let it run this step without one, or install this update yourself.",
 	});
 	expect(calls.some((x) => x.argv[2] === "sudo -n make install")).toBe(true);
 });
@@ -340,4 +341,23 @@ test("Stop now pressed during the clone ends the install before any build step",
 
 	expect(outcome).toMatchObject({ result: "stopped", installed: "3.6", detail: "Stopped. 3.6 is back in place." });
 	expect(calls.map((c) => c.argv[0])).toEqual(["git"]);
+});
+
+test("a build cut off or failed after it took the old copy away leaves the marker that keeps the app's row", async () => {
+	const dest = join(t.paths.home, ".local/bin/tmux");
+	const seen = join(t.dir, "seen.json");
+	const marker = { key: "tmux", dest: "", backupVersion: null };
+	const build = [`cp "${t.paths.state}/inflight.json" "${seen}"; rm "${dest}"`, "exit 1"];
+	script(dest, "echo tmux 3.5a");
+
+	const run = () =>
+		installSource(tmux(dest, build), { from: "3.5a", version: "3.6a", tag: "3.6a" }, ctx(cloneFake(t).run));
+
+	expect(await run()).toMatchObject({ result: "failed" });
+	expect(JSON.parse(readFileSync(seen, "utf8"))).toEqual(marker);
+	expect(readInflight(t.paths)).toEqual(marker);
+	build[0] = "true";
+	script(dest, "echo tmux 3.5a");
+	expect(await run()).toMatchObject({ result: "failed" });
+	expect(readInflight(t.paths)).toBeNull();
 });

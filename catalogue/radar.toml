@@ -6,3 +6,4 @@ repo = "skyhook-io/radar"
 asset = '^radar-desktop_.*_linux_amd64\.AppImage$'
 dest = "~/.local/bin/radar.AppImage"
 probe = false
+prerelease = true

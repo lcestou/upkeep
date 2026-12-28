@@ -1,4 +1,4 @@
-import { expect, load, sentence, test } from "./helpers";
+import { AIMED, expect, load, sentence, test } from "./helpers";
 
 test("with reduced motion every state is still reached", async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: "reduce" });
@@ -21,7 +21,7 @@ test("with reduced motion every state is still reached", async ({ page }) => {
 	await expect(sentence(page)).toHaveText("3 updated, 1 failed", { timeout: 20_000 });
 	await page.getByTestId("retry-one").click();
 	await expect(sentence(page)).toHaveText("4 updated", { timeout: 10_000 });
-	await page.getByTestId("done").click();
+	await page.getByTestId("done").click(AIMED);
 	// LRCGET, BUN and FZF: the header counts the whole Needs a look group.
 	await expect(sentence(page)).toHaveText("3 need a look");
 });

@@ -206,12 +206,13 @@ export function lift(key: string, table: Record<string, unknown>): AppSpec | str
 	}
 
 	// An install swaps the whole folder out: never home itself, a folder holding others (~/.local/share), one outside
-	// home, or one an install as root would write. Under a dot folder it sits three deep (~/.local/share/<app>).
+	// home, or one an install as root would write. Under a dot folder it sits three deep (~/.local/share/<app>), and a . part,
+	// which counts as a folder there and names none, is refused with the .. ones.
 	if (
 		spec.folder !== undefined &&
 		(spec.sudo ||
 			!/^~\/(?:\.[^/]+\/[^/]+\/[^/]+|[^./][^/]*\/[^/]+)/.test(spec.folder) ||
-			/(^|\/)\.\.(\/|$)/.test(spec.folder))
+			/(^|\/)\.\.?(\/|$)/.test(spec.folder))
 	) {
 		return MESSAGES.liftFolderPlace(key);
 	}
@@ -1132,6 +1133,36 @@ export function tomlTable(spec: AppSpec): string {
 	return `${lines.join("\n")}\n`;
 }
 
+/**
+ * The file's text with the [apps.<key>] table's dest set to dest, every other character as it was, or null when the
+ * table or a one-line dest in it is not found. The caller reads the result back: a line of a multi-line string can
+ * look like a dest.
+ */
+export function withDest(text: string, key: string, dest: string): string | null {
+	const lines = text.split("\n");
+
+	const start = lines.findIndex((l) => {
+		const h = headerOf(l);
+
+		return h?.key === key && h.main;
+	});
+
+	const next = lines.findIndex((l, i) => i > start && headerOf(l) !== null);
+	const line = /^(\s*dest\s*=\s*)(?:"(?:[^"\\]|\\.)*"|'[^']*')/;
+	const at = lines.findIndex((l, i) => i > start && (next < 0 || i < next) && line.test(l));
+
+	if (start < 0 || at < 0) {
+		return null;
+	}
+
+	return lines
+		.with(
+			at,
+			(lines[at] ?? "").replace(line, (_all, head: string) => head + basic(dest)),
+		)
+		.join("\n");
+}
+
 /** Writes text to file as writeAtomic does (synced before and after the rename), keeping the old file as <file>.bak. */
 export function replaceManifest(file: string, text: string): void {
 	copyFileSync(file, `${file}.bak`);
@@ -1139,24 +1170,63 @@ export function replaceManifest(file: string, text: string): void {
 }
 
 /**
- * The file's text with the [apps.<key>] table cut out, up to the next line that starts with "[", or null when
- * there is none. Comment lines right above the next table belong to it and stay.
+ * The app a table header line belongs to, and whether it is that app's main table; null for any other line. TOML reads
+ * it, so spaces, quotes and a comment are fine, and [apps."node.js"] is the app node.js, never a sub-table of node.
+ */
+function headerOf(line: string): { key: string; main: boolean } | null {
+	if (!line.trimStart().startsWith("[")) {
+		return null;
+	}
+
+	try {
+		const doc: unknown = Bun.TOML.parse(line.trim());
+		const [key, table] = isRecord(doc) && isRecord(doc.apps) ? (Object.entries(doc.apps)[0] ?? []) : [];
+
+		return key === undefined ? null : { key, main: isRecord(table) && Object.keys(table).length === 0 };
+	} catch {
+		return null;
+	}
+}
+
+/** Whether these lines read as TOML on their own; a multi-line string or list still open at the end does not. */
+function readsWhole(lines: Array<string>): boolean {
+	try {
+		Bun.TOML.parse(lines.join("\n"));
+
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+/**
+ * The file's text with the [apps.<key>] table cut out, up to the next table's header, or null when there is none. A
+ * line that starts with "[" inside a multi-line string (a script's own test) is no header. Comment lines right above
+ * the next table belong to it and stay.
  */
 export function cutTable(text: string, key: string): string | null {
 	const lines = text.split("\n");
-	const start = lines.findIndex((l) => l.trim() === `[apps.${key}]`);
+
+	const start = lines.findIndex((l) => {
+		const h = headerOf(l);
+
+		return h?.key === key && h.main;
+	});
 
 	if (start < 0) {
 		return null;
 	}
 
-	let end = start + 1;
 	// The app's own [[apps.<key>.serve]] and other sub-tables go with it; the next app's table ends the cut.
-	const own = (l: string) => l.startsWith(`[apps.${key}.`) || l.startsWith(`[[apps.${key}.`);
+	const own = (l: string) => {
+		const h = headerOf(l);
 
-	while (end < lines.length && (!(lines[end] ?? "").startsWith("[") || own(lines[end] ?? ""))) {
-		end++;
-	}
+		return h?.key === key && !h.main;
+	};
+
+	const ends = lines.flatMap((l, i) => (i > start && l.trimStart().startsWith("[") && !own(l) ? [i] : []));
+	// A table that never reads (a hand edit's typo) is cut at the first line that looks like the next one.
+	let end = ends.find((i) => readsWhole(lines.slice(start, i))) ?? ends[0] ?? lines.length;
 
 	if (end < lines.length) {
 		while (end - 1 > start && (lines[end - 1] ?? "").startsWith("#")) {

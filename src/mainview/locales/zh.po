@@ -12,7 +12,7 @@ msgstr ""
 #: src/mainview/components/SuggestionCard.svelte
 #: src/mainview/components/Versions.svelte
 msgid "to"
-msgstr "→"
+msgstr "改为"
 
 #: src/mainview/components/SuggestionCard.svelte
 msgid "Name"
@@ -141,8 +141,8 @@ msgid "Auto"
 msgstr "自动"
 
 #: src/mainview/lib/copy.ts
-msgid "Installed without asking when Upkeep checks in the background."
-msgstr "Upkeep 在后台检查时直接安装，不再询问。"
+msgid "Installed without asking when Upkeep starts in the tray at login."
+msgstr "Upkeep 在登录时于托盘中启动后直接安装，不再询问。"
 
 #: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
@@ -497,7 +497,7 @@ msgstr "已暂缓"
 msgid "Updated to {0}"
 msgstr "已更新到 {0}"
 
-#. 0: ((total * pct) / 100 / scale).toFixed(1); 1: whole
+#. 0: oneDecimal((total * pct) / 100 / scale); 1: whole
 #: src/mainview/lib/copy.ts
 msgid "{0} of {1}"
 msgstr "{0} / {1}"
@@ -623,10 +623,6 @@ msgstr "正在扫描"
 #: src/mainview/lib/copy.ts
 msgid "Looking at the latest release"
 msgstr "正在查看最新发布"
-
-#: src/mainview/lib/copy.ts
-msgid "Looking through ~/.local/bin, ~/Applications and ~/bin"
-msgstr "正在查看 ~/.local/bin、~/Applications 和 ~/bin"
 
 #: src/mainview/lib/copy.ts
 msgid "Asset"
@@ -924,7 +920,7 @@ msgstr "每天一次"
 msgid "Only when I ask"
 msgstr "仅在我要求时"
 
-#. 0: s.toFixed(1)
+#. 0: oneDecimal(s)
 #. 0: Math.round(s)
 #: src/mainview/lib/format.ts
 #: src/mainview/lib/format.ts
@@ -1007,8 +1003,8 @@ msgid "Could not restore {0}: {1}"
 msgstr "无法还原 {0}：{1}"
 
 #: src/mainview/lib/engine-text.ts
-msgid "From Upkeep's catalogue of tested apps."
-msgstr "来自 Upkeep 的已测试应用目录。"
+msgid "From Upkeep's catalogue."
+msgstr "来自 Upkeep 的目录。"
 
 #. 0: v0
 #: src/mainview/lib/engine-text.ts
@@ -1060,8 +1056,8 @@ msgid "The pattern is this release's exact asset name and will need widening."
 msgstr "该匹配模式是此发布的确切资源文件名，之后需要放宽。"
 
 #: src/mainview/lib/engine-text.ts
-msgid "Could not read the installed version with --version."
-msgstr "无法用 --version 读取已安装的版本。"
+msgid "Could not read the installed version from the program."
+msgstr "无法从程序读取已安装的版本。"
 
 #. 0: v0
 #: src/mainview/lib/engine-text.ts
@@ -1100,11 +1096,6 @@ msgstr "{0} 不是 Upkeep 能跟踪的程序（它不是编译后的二进制文
 #: src/mainview/lib/engine-text.ts
 msgid "The AppImage names its own release source."
 msgstr "该 AppImage 自带其发布来源。"
-
-#. 0: v0
-#: src/mainview/lib/engine-text.ts
-msgid "Guessed from the file name. Check that {0} is the right project."
-msgstr "根据文件名猜测。请确认 {0} 是正确的项目。"
 
 #. 0: v0
 #: src/mainview/lib/engine-text.ts
@@ -1740,8 +1731,8 @@ msgid "{0} closed, but could not be started again: {1}"
 msgstr "{0} 已关闭，但无法再次启动：{1}"
 
 #: src/mainview/lib/engine-text.ts
-msgid "sudo needs a password here. Run the update from a terminal."
-msgstr "sudo 在此需要密码。请在终端中运行更新。"
+msgid "sudo needs a password here. Let it run this step without one, or install this update yourself."
+msgstr "sudo 在此需要密码。请允许此步骤免密码运行，或自行安装此更新。"
 
 #: src/mainview/lib/engine-text.ts
 msgid "size differs after copy"
@@ -1981,8 +1972,8 @@ msgid "sudo needs a password here, so nothing was installed. Install these from 
 msgstr "这里的 sudo 需要密码，因此没有安装任何内容。请用系统自带的更新工具安装。"
 
 #: src/mainview/lib/engine-text.ts
-msgid "Update Manager or another installer is using the package system, so nothing was installed. Try again when it finishes."
-msgstr "更新管理器或其他安装程序正在使用软件包系统，因此没有安装任何内容。请在它完成后重试。"
+msgid "Another installer is using the package system, so nothing was installed. Try again when it finishes."
+msgstr "其他安装程序正在使用软件包系统，因此没有安装任何内容。请在它完成后重试。"
 
 #: src/mainview/lib/engine-text.ts
 msgid "Flatpak would ask for a password here, so nothing was installed."
@@ -1990,8 +1981,8 @@ msgstr "这里的 Flatpak 会要求输入密码，因此没有安装任何内容
 
 #. 0: v0
 #: src/mainview/lib/engine-text.ts
-msgid "A trial run would also change {0}, which Update Manager installs with a restart, so nothing was installed."
-msgstr "试运行还会更改 {0}，这需要由更新管理器安装并重启，因此没有安装任何内容。"
+msgid "A trial run would also change {0}, which needs a restart, so nothing was installed. Use the system's own updater for it."
+msgstr "试运行还会更改 {0}，这需要重启，因此没有安装任何内容。请用系统自带的更新程序来安装它。"
 
 #. 0: v0
 #: src/mainview/lib/engine-text.ts
@@ -2026,8 +2017,8 @@ msgstr "已更新。重启它以使用新版本。"
 
 #. 0: v0
 #: src/mainview/lib/engine-text.ts
-msgid "The trial run would remove {0}, so nothing was installed. Update Manager can install this one."
-msgstr "试运行会移除 {0}，因此未安装任何内容。此更新可以通过更新管理器安装。"
+msgid "The trial run would remove {0}, so nothing was installed. The system's own updater can install this one."
+msgstr "试运行会移除 {0}，因此未安装任何内容。此更新可以通过系统自带的更新程序安装。"
 
 #: src/mainview/lib/copy.ts
 msgid "Cleanup"
@@ -2227,16 +2218,16 @@ msgid "Downloaded Python packages for pip."
 msgstr "为 pip 下载的 Python 软件包。"
 
 #: src/mainview/lib/copy.ts
-msgid "Cleared at every restart, and the system removes anything untouched for 30 days."
-msgstr "每次重启都会清空，系统也会删除 30 天未动过的内容。"
+msgid "The system clears this folder by itself, on most systems at every restart."
+msgstr "系统会自行清空此文件夹，大多数系统在每次重启时清空。"
 
 #: src/mainview/lib/copy.ts
 msgid "The system keeps these under the size its journald setting allows."
 msgstr "系统会将其保持在 journald 设置允许的大小以内。"
 
 #: src/mainview/lib/copy.ts
-msgid "Remove older ones in Update Manager under View, Linux kernels."
-msgstr "在更新管理器的“查看 > Linux 内核”中删除旧内核。"
+msgid "Remove older ones with the system's own updater. On Linux Mint: Update Manager, View, Linux kernels."
+msgstr "请用系统自带的更新程序删除旧内核。在 Linux Mint 上：更新管理器的“查看 > Linux 内核”。"
 
 #: src/mainview/lib/copy.ts
 msgid "Timeshift and its own schedule manage these. Delete one from Timeshift."
@@ -2522,12 +2513,12 @@ msgid "Uninstall Upkeep"
 msgstr "卸载 Upkeep"
 
 #: src/mainview/lib/copy.ts
-msgid "Uninstall Upkeep? Its menu entry, its login entry and the upkeep command go with it. The apps it keeps up to date stay installed."
-msgstr "要卸载 Upkeep 吗？它的菜单项、登录启动项和 upkeep 命令会一起删除。它保持更新的应用仍会保留。"
+msgid "Uninstall Upkeep? Its menu entry, its login entry and the upkeep command go with it. The apps it keeps up to date stay installed, but the menu entries it made for AppImages go too."
+msgstr "要卸载 Upkeep 吗？它的菜单项、登录启动项和 upkeep 命令会一起删除。它保持更新的应用仍会保留，但它为 AppImage 创建的菜单项也会删除。"
 
 #: src/mainview/lib/copy.ts
-msgid "Also delete Upkeep's settings, app list, history and restore points"
-msgstr "同时删除 Upkeep 的设置、应用列表、历史记录和还原点"
+msgid "Also delete Upkeep's settings, app list, history, restore points and saved source edits"
+msgstr "同时删除 Upkeep 的设置、应用列表、历史记录、还原点和保存的源代码改动"
 
 #: src/mainview/lib/copy.ts
 msgid "Uninstall"
@@ -3368,8 +3359,8 @@ msgid "Open the sign-in link from Upkeep's Settings, under Browser access, on th
 msgstr "在运行 Upkeep 的电脑上，打开 Upkeep 设置中“浏览器访问”下的登录链接。该链接会让此浏览器登录。"
 
 #: src/mainview/lib/copy.ts
-msgid "Too many wrong links in a row. Upkeep takes no sign-ins for 10 minutes. Browsers already signed in keep working."
-msgstr "连续错误的链接太多。Upkeep 在 10 分钟内不接受登录。已经登录的浏览器可以继续使用。"
+msgid "Too many wrong links in 10 minutes. Upkeep takes no sign-ins for 10 minutes. Browsers already signed in keep working."
+msgstr "10 分钟内错误的链接太多。Upkeep 在 10 分钟内不接受登录。已经登录的浏览器可以继续使用。"
 
 #: src/mainview/lib/copy.ts
 msgid "Upkeep does not accept sign-ins at this address. Use the link from Settings, or add this address in Settings, Browser access, Address through a proxy."
@@ -3821,8 +3812,8 @@ msgid "Upkeep builds this app fresh each time, so it keeps no copy to go back to
 msgstr "Upkeep 每次都从头构建此应用，因此没有可退回的副本。"
 
 #: src/mainview/lib/copy.ts
-msgid "Upkeep cannot keep a copy of an app that updates itself."
-msgstr "对于自行更新的应用，Upkeep 无法保留副本。"
+msgid "This app updates itself, and its table has no command that brings an old version back."
+msgstr "此应用自行更新，它的配置表中没有恢复旧版本的命令。"
 
 #: src/mainview/lib/copy.ts
 msgid "Waiting, downloaded"
@@ -4101,7 +4092,201 @@ msgid "Retry # app"
 msgid_plural "Retry # apps"
 msgstr[0] "重试 # 个应用"
 
+#: src/mainview/lib/copy.ts
+msgid "report a bug"
+msgstr "报告问题"
+
+#: src/mainview/lib/copy.ts
+msgid "uv cache"
+msgstr "uv 缓存"
+
+#: src/mainview/lib/copy.ts
+msgid "bun cache"
+msgstr "bun 缓存"
+
+#: src/mainview/lib/copy.ts
+msgid "npm cache"
+msgstr "npm 缓存"
+
+#: src/mainview/lib/copy.ts
+msgid "pip cache"
+msgstr "pip 缓存"
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep does not open this app to test an update. If a new version does not open, restore the old one here."
+msgstr "Upkeep 不会打开此应用来测试更新。如果新版本打不开，请在这里恢复旧版本。"
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "{0} is already there, and this install would replace it without a copy, so nothing was installed. Move or rename it, then install again."
+msgstr "{0} 已存在，此次安装会直接替换它而不保留副本，因此未安装任何内容。请将其移走或重命名，然后重新安装。"
+
+#: src/mainview/lib/copy.ts
+#: src/mainview/lib/copy.ts
+msgid "Not found"
+msgstr "未找到"
+
+#: src/mainview/lib/copy.ts
+msgid "Correct the path"
+msgstr "更正路径"
+
+#. 0: name
+#: src/mainview/lib/copy.ts
+msgid "Remove {0} from the list?"
+msgstr "从列表中移除 {0}？"
+
+#. 0: name
+#: src/mainview/lib/copy.ts
+msgid "Corrected the path of {0}."
+msgstr "已更正 {0} 的路径。"
+
+#. 0: v0; 1: v1; 2: v0
+#: src/mainview/lib/engine-text.ts
+msgid "{0} is in the list, but its file is not at {1} any more. This file does not name the same source, so the path stays as it is. To use this file, remove {2} from the list first."
+msgstr "{0} 在列表中，但其文件已不在 {1}。此文件标明的来源不同，因此路径保持不变。要使用此文件，请先从列表中移除 {2}。"
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "Not found at {0}."
+msgstr "在 {0} 处未找到。"
+
+#: src/mainview/lib/copy.ts
+msgid "Once the file is back, the next check shows the app as before."
+msgstr "文件恢复后，下次检查会照常显示该应用。"
+
+#: src/mainview/lib/copy.ts
+msgid "If you moved or renamed it, give Add app the file where it is now. A file that does not say which project it comes from is refused."
+msgstr "如果你移动或重命名了它，请在“添加应用”中选择文件现在的位置。没有标明来自哪个项目的文件会被拒绝。"
+
+#. 0: v0; 1: v1
+#: src/mainview/lib/engine-text.ts
+msgid "{0} is in the list, but its file is not at {1} any more. This file comes from the same source."
+msgstr "{0} 在列表中，但其文件已不在 {1}。此文件来自同一来源。"
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "The folder {0} is not there. A drive may not be connected."
+msgstr "文件夹 {0} 不存在。可能有驱动器未连接。"
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "This file may be {0}: it comes from the same source, but the file does not say so for certain. The path in the list stays as it is. If you know which app it is, write this file's path as dest in apps.toml."
+msgstr "此文件可能属于 {0}：来源相同，但从文件本身无法确定。列表中的路径保持不变。如果你知道是哪个应用，请在 apps.toml 中把此文件的路径写为 dest。"
+
+#. 0: v0; 1: v1
+#: src/mainview/lib/engine-text.ts
+msgid "This file is {0}, but {1} is a link or in a folder that is one. The path in the list stays as it is. Give Add app the file itself, at the path the link leads to."
+msgstr "此文件是 {0}，但 {1} 是链接，或位于链接文件夹中。列表中的路径保持不变。请在“添加应用”中提供文件本身，即链接指向的路径。"
+
+#. 0: v0; 1: v1
+#: src/mainview/lib/engine-text.ts
+msgid "This version was saved from {0}, and the app is now at {1}. Nothing was changed. To restore it, move the app back and set dest in apps.toml to the old path."
+msgstr "此版本保存自 {0}，而应用现在位于 {1}。未做任何更改。要恢复它，请把应用移回原处，并在 apps.toml 中把 dest 设为旧路径。"
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "There is already a file at {0}, and Upkeep could not keep a copy of it. Nothing was changed. Move that file away, then restore again."
+msgstr "{0} 处已有一个文件，而 Upkeep 无法保留它的副本。未做任何更改。请把该文件移到别处，然后再次恢复。"
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "The restore point of {0} is damaged: a file in it is missing or cut short. Upkeep did not use it."
+msgstr "还原点 {0} 已损坏：其中有文件缺失或不完整。Upkeep 没有使用它。"
+
+#. 0: v0; 1: v1
+#: src/mainview/lib/engine-text.ts
+msgid "The files of {0} are back, but it does not start: {1}"
+msgstr "{0} 的文件已恢复，但无法启动：{1}"
+
+#. 0: v0; 1: v1
+#: src/mainview/lib/engine-text.ts
+msgid "{0} is a link to {1}, which is not there, so nothing was changed. If it is on another disk, connect that disk, then try again."
+msgstr "{0} 是指向 {1} 的链接，但那里没有内容，因此未做任何更改。如果它在另一块磁盘上，请连接该磁盘，然后重试。"
+
+#. 0: v0; 1: v1
+#: src/mainview/lib/engine-text.ts
+msgid "{0} cannot be replaced: Upkeep has no permission to write in {1}. Nothing was changed."
+msgstr "无法替换 {0}：Upkeep 没有写入 {1} 的权限。未做任何更改。"
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "The files of {0} are back. It has not answered yet, so Upkeep cannot say whether it starts. Check again later."
+msgstr "{0} 的文件已恢复。应用尚未响应，因此 Upkeep 无法判断它能否启动。请稍后再次检查。"
+
+#: src/mainview/lib/engine-text.ts
+msgid "Waiting for the disk to finish writing, other programs' files included."
+msgstr "正在等待磁盘完成写入，其中也包括其他程序的文件。"
+
+#. 0: v0; 1: v1; 2: v1
+#: src/mainview/lib/engine-text.ts
+msgid "{0} holds {1}, which you or the app itself put there, and the new version brings its own {2}. Nothing was changed. Move or rename the one that is there, then install again."
+msgstr "{0} 中有 {1}，是您或应用自己放进去的，而新版本自带 {2}。未做任何更改。请移走或重命名现有的那份，然后重新安装。"
+
+#. 0: v0; 1: v1
+#: src/mainview/lib/engine-text.ts
+msgid "The app had updated itself, and the new version brings its own {0}. The old ones are kept in {1} with .upkeep-kept after their names."
+msgstr "应用此前自行更新过，而新版本自带 {0}。旧的保留在 {1} 中，名称末尾加上了 .upkeep-kept。"
+
+#. 0: v0; 1: v1; 2: v1
+#: src/mainview/lib/engine-text.ts
+msgid "Move {0} away, then press Restore {1} here: it is in the way of putting {2} back. If it is a mounted disk, unmount it. No app installs until then."
+msgstr "请移走 {0}，再点按“还原到 {1}”：它挡住了还原到 {2}。如果是已挂载的磁盘，请卸载它。在此之前不会安装任何应用。"
+
+#. 0: v0; 1: v1; 2: v1; 3: v1
+#: src/mainview/lib/engine-text.ts
+msgid "Move {0} away, then press Restore {1} here: it is in the way of putting {2} back. If it is a mounted disk, unmount it. No app installs until then. The app's files are back at {3}, its source is not."
+msgstr "请移走 {0}，再点按“还原到 {1}”：它挡住了还原到 {2}。如果是已挂载的磁盘，请卸载它。在此之前不会安装任何应用。应用的文件已还原到 {3}，源代码尚未还原。"
+
 #. 0: v0; 1: v1
 #: src/mainview/lib/engine-text.ts
 msgid "{0} has no file that matches {1}, so Upkeep takes the newest release that has one."
 msgstr "{0} 没有与 {1} 匹配的文件，因此 Upkeep 采用含有该文件的最新版本。"
+
+#: src/mainview/lib/copy.ts
+msgid "Looking through ~/.local/bin, ~/Applications, ~/bin, ~/AppImages and your menu entries, and asking uv, pipx, npm and cargo"
+msgstr "正在查看 ~/.local/bin、~/Applications、~/bin、~/AppImages 和菜单项，并查询 uv、pipx、npm 和 cargo"
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "The AppImage gives {0} as its source, which does not match its name. Check that it is the right project."
+msgstr "该 AppImage 注明的来源是 {0}，与其名称不符。请确认这是正确的项目。"
+
+#: src/mainview/lib/engine-text.ts
+msgid "GitHub allows only a few searches a minute, so some of these have no source yet. Scan again in a minute to look up the rest."
+msgstr "GitHub 每分钟只允许少量搜索，因此其中一些还没有来源。请在一分钟后重新扫描，以查找其余项目。"
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "Guessed from its name. Check that {0} is the right project."
+msgstr "根据名称猜测。请确认 {0} 是正确的项目。"
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep looked in ~/.local/bin, ~/Applications, ~/bin and ~/AppImages, at the AppImages your menu entries start, and at what uv, pipx, npm and cargo installed. An AppImage kept anywhere else can be dropped on this window."
+msgstr "Upkeep 查看了 ~/.local/bin、~/Applications、~/bin 和 ~/AppImages、菜单项启动的 AppImage，以及 uv、pipx、npm 和 cargo 安装的内容。放在其他位置的 AppImage 可以拖放到此窗口。"
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "Scan found this app at {0} too. Add only the one you use."
+msgstr "此应用在 {0} 也有一份。请只添加你使用的那一个。"
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "Its name matches {0} in Upkeep's catalogue. Check that it is the same app."
+msgstr "名称与 Upkeep 目录中的 {0} 一致。请确认是同一个应用。"
+
+#: src/mainview/lib/engine-text.ts
+msgid "GitHub's request limit is used up, so some of these have no source yet. Scan again later."
+msgstr "GitHub 的请求次数已用完，因此部分应用暂时没有来源。请稍后再扫描。"
+
+#: src/mainview/lib/engine-text.ts
+msgid "GitHub's request limit is used up, so some of these have no source yet. Scan again later, or paste a GitHub token in Settings to raise the limit."
+msgstr "GitHub 的请求次数已用完，因此部分应用暂时没有来源。请稍后再扫描，或在设置中粘贴 GitHub 令牌以提高上限。"
+
+#: src/mainview/lib/engine-text.ts
+msgid "Updating it needs administrator rights."
+msgstr "更新它需要管理员权限。"
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "You cannot change files in {0}. Move the AppImage to a folder of your own, such as ~/AppImages, and scan again."
+msgstr "您无法更改 {0} 中的文件。请将 AppImage 移到自己的文件夹（例如 ~/AppImages），然后重新扫描。"

@@ -7,6 +7,7 @@ once as a test beside this one; only then does Restart now appear, and only the 
 <script lang="ts">
 	import { say } from "../lib/engine-say";
 	import { SELF, WIN, selfRolledBack, selfUpdated } from "../lib/copy";
+	import { keepFocus } from "../lib/focus";
 	import type { Model } from "../lib/model.svelte";
 	import Glyph from "./Glyph.svelte";
 
@@ -77,9 +78,7 @@ once as a test beside this one; only then does Restart now appear, and only the 
 
 {#if self.phase !== "none" && self.phase !== "managed"}
 	<div
-		class="self"
-		class:bad
-		class:working
+		class={['self', { bad, working }]}
 		data-testid="self-row"
 		data-phase={self.phase}
 		style:--band={care.band}
@@ -115,16 +114,21 @@ once as a test beside this one; only then does Restart now appear, and only the 
 			{#if action}
 				<button
 					type="button"
-					class="btn small"
-					class:primary={!bad}
+					class={['btn small', { primary: !bad }]}
 					data-testid={action.id}
 					disabled={model.selfBusy}
 					title={model.selfBusy ? SELF.busy : undefined}
-					onclick={() => model.send(action.request, {})}>{action.label}</button
+					onclick={async () => {
+						await model.send(action.request, {});
+						await keepFocus("state-sentence");
+					}}>{action.label}</button
 				>
 			{/if}
 			{#if dismissable}
-				<button type="button" class="btn small quiet" data-testid="self-dismiss" onclick={() => model.send("selfDismiss", {})}
+				<button type="button" class="btn small quiet" data-testid="self-dismiss" onclick={async () => {
+						await model.send("selfDismiss", {});
+						await keepFocus("state-sentence");
+					}}
 					>{SELF.dismiss}</button
 				>
 			{/if}
@@ -197,5 +201,21 @@ once as a test beside this one; only then does Restart now appear, and only the 
 	.elsewhere {
 		font-size: var(--fs-12);
 		color: var(--text-3);
+	}
+	/* A phone has no room beside the versions: the sentence and the buttons take lines of their own, under the name. */
+	@media (max-width: 47.4375rem) {
+		.self {
+			flex-wrap: wrap;
+			row-gap: var(--s1);
+			padding-block: var(--s3);
+		}
+		.sentence,
+		.actions {
+			flex: 1 0 100%;
+			padding-left: 28px;
+		}
+		.actions {
+			justify-content: flex-start;
+		}
 	}
 </style>

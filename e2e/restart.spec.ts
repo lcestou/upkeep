@@ -1,12 +1,12 @@
 import type { Page } from "playwright/test";
-import { expect, load, sentence, test } from "./helpers";
+import { AIMED, expect, load, sentence, test } from "./helpers";
 
 /** Runs the fixture's ticked updates and leaves Zen Browser waiting on a restart. */
 async function updateZen(page: Page) {
 	await load(page, "fixture&speed=4");
 	await page.getByTestId("install").click();
 	await expect(sentence(page)).toHaveText(/updated/, { timeout: 20_000 });
-	await page.getByTestId("done").click();
+	await page.getByTestId("done").click(AIMED);
 	await expect(page.getByTestId("restart-line")).toHaveText("Restart Zen Browser to finish.");
 	// The list settles once the run's group has gone; a click before that can land mid-reflow.
 	await expect(page.getByTestId("group-run")).toHaveCount(0);

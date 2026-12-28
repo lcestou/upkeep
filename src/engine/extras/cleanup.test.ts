@@ -1,19 +1,24 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import {
+	chmodSync,
 	existsSync,
 	linkSync,
 	lstatSync,
 	mkdirSync,
 	readFileSync,
+	readdirSync,
+	realpathSync,
+	renameSync,
+	rmSync,
 	symlinkSync,
 	utimesSync,
 	writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import { realpathSync, renameSync } from "node:fs";
 import { MESSAGES } from "../../shared/messages";
 import type { CleanupItem } from "../../shared/types";
 import type { ProcessResult } from "../run";
+import { readMeta } from "../backup";
 import { claimLock, readHistory, releaseLock, writeInflight } from "../store";
 import { failure, ok, strictRun, tempHome } from "../testkit";
 import {
@@ -152,6 +157,8 @@ test("sizes read the way journalctl and flatpak write them", () => {
 	expect(parseSize("901.9 MB", 1000)).toBe(901_900_000);
 	expect(parseSize("163.8 kB", 1000)).toBe(163_800);
 	expect(parseSize("nothing", 1000)).toBeNull();
+	// Flatpak in a language that writes the decimal point as a comma.
+	expect(parseSize("1,5 GB", 1000)).toBe(1_500_000_000);
 });
 
 test("the symlink canary: a link inside the root is removed itself, and what it points at outside survives", async () => {
@@ -631,6 +638,29 @@ test("removeTree re-checks each entry against the real root: a tree outside it i
 	expect(existsSync(file)).toBe(true);
 });
 
+test("a restore point whose delete stops partway is no longer one to go back to, and Cleanup still lists what is left", async () => {
+	const backups = join(t.dir, "data", "upkeep", "backups");
+	const point = join(backups, "srv", "1.0.0");
+	const locked = Array.from({ length: 12 }, (_, i) => join(point, `part-${i}`));
+
+	for (const dir of locked) {
+		put(join(dir, "file"), 4);
+		chmodSync(dir, 0o555);
+	}
+
+	writeFileSync(join(point, "meta.json"), JSON.stringify({ version: "1.0.0", at: "2026-01-01", files: [] }));
+	expect(readMeta(point)?.version).toBe("1.0.0");
+	expect(await removeBelow(backups, point)).toStartWith("Could not delete");
+	expect(readMeta(point)).toBeNull();
+	const left = itemOf((await measure(ctxOf(box().run))).items, "restore-points")?.parts;
+
+	for (const dir of locked) {
+		chmodSync(dir, 0o755);
+	}
+
+	expect(left?.map((p) => p.id)).toEqual(["srv/1.0.0"]);
+});
+
 test("a root that is itself a link is refused, and so is a path through a linked folder; nothing is deleted", async () => {
 	const outside = join(t.dir, "outside");
 	const canary = put(join(outside, "canary.txt"), 7);
@@ -761,4 +791,32 @@ test("a cache or data folder given as a relative path is never looked in", async
 
 test("a size that reads as no finite number is no size", () => {
 	expect(parseSize("1.2.3 GB", 1000)).toBeNull();
+});
+
+test("a trashed file dated in the future does not hide what is trashed after the review", async () => {
+	const files = join(t.dir, "data", "Trash", "files");
+	const later = new Date("2040-01-01");
+	put(join(files, "a"), 4);
+	utimesSync(join(files, "a"), later, later);
+	const ctx = ctxOf(box().run);
+	const m = await measure(ctx);
+	// The kernel stamps a change once per clock tick, up to 10 ms: a change in the review's own tick looks like none.
+	await Bun.sleep(20);
+	put(join(files, "b"), 4);
+	utimesSync(join(files, "b"), later, later);
+	rmSync(join(files, "a"));
+	expect(await clean([{ id: "trash", partIds: ["all"] }], m, ctx, () => undefined)).toMatchObject([
+		{ id: "trash", status: "skipped" },
+	]);
+	expect(readdirSync(files)).toEqual(["b"]);
+});
+
+test("a trashed folder with a mount still in it is left, with what is mounted there", async () => {
+	const root = join(t.dir, "data", "Trash");
+	const at = join(root, "files/chroot/home");
+	put(join(at, "thesis.txt"), 4);
+	const table = join(t.dir, "mountinfo");
+	writeFileSync(table, `36 35 8:2 /home/u/Work ${at} rw - ext4 /dev/sda2 rw\n`);
+	expect(await removeBelow(root, join(root, "files/chroot"), table)).toBe(MESSAGES.cleanRefusedPath(at));
+	expect(readdirSync(at)).toEqual(["thesis.txt"]);
 });

@@ -82,6 +82,11 @@ test("every catalogue table keeps to what a catalogue app may do", () => {
 			broken.push(`${a.key}: sudo for an install inside home`);
 		}
 
+		// jjui-0.9.10-linux-amd64 cut one character late: the person types jjui and finds nothing.
+		if (/[-_.]$/.test(a.dest ?? "") || /[-_.]$/.test(a.key)) {
+			broken.push(`${a.key}: installs as ${a.dest}`);
+		}
+
 		// One level below a folder in home, so an install never swaps out ~/.local or ~/.config itself.
 		if (a.folder !== undefined && (a.sudo || !/^~\/[^/]+\/[^/]+\/[^/]+$/.test(a.folder))) {
 			broken.push(`${a.key}: folder ${a.folder}`);
@@ -254,4 +259,10 @@ test("Cursor's table carries its new name, Grok Build, and keeps the key cursor,
 	const { apps } = loadCatalogue(join(import.meta.dir, "../../catalogue"));
 
 	expect(apps.find((a) => a.key === "cursor")?.name).toBe("Grok Build");
+});
+
+test("no command names a git tag as ?rev=, which uv drops without a word and then installs the newest code", () => {
+	const { apps } = loadCatalogue(join(import.meta.dir, "../../catalogue"));
+
+	expect(apps.filter((a) => commands(a).some(([, c]) => c.includes("?rev="))).map((a) => a.key)).toEqual([]);
 });

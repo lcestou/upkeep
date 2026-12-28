@@ -3,7 +3,7 @@
 name = "fend"
 kind = "archive"
 repo = "printfn/fend"
-asset = '^fend-.*-linux-x86_64-gnu\.zip$'
+asset = '^fend-.*-linux-x86_64-musl\.zip$'
 asset_aarch64 = '^fend-.*-linux-aarch64-gnu\.zip$'
 dest = "~/.local/bin/fend"
 bins = ["fend"]

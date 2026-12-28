@@ -58,8 +58,8 @@ test("group names and the restore column", async ({ page }) => {
 	await expect(page.getByTestId("group-ready")).toHaveText("Ready to install");
 	await expect(page.getByTestId("group-manual")).toHaveText("By hand");
 	await expect(page.getByTestId("group-problem")).toHaveText("Needs a look");
-	await expect(page.getByTestId("row-fd").locator(".restore")).toHaveText("10.5.0");
-	await expect(page.getByTestId("row-wrangler").locator(".restore .sr-only")).toHaveText("None");
+	await expect(page.getByTestId("row-fd").locator(".restore")).toHaveText("Restore point 10.5.0");
+	await expect(page.getByTestId("row-wrangler").locator(".restore .sr-only")).toHaveText(["Restore point", "None"]);
 	await expect(page.getByTestId("status-strata")).toHaveText("strata-update");
 	await expect(page.getByTestId("row-zen").getByTestId("chip-running")).toHaveText("In use");
 	await expect(page.getByTestId("row-zen").getByTestId("chip-running")).toHaveAttribute(

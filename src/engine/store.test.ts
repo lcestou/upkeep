@@ -1,5 +1,15 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { chmodSync, mkdirSync, readdirSync, readFileSync, statSync, utimesSync, writeFileSync } from "node:fs";
+import {
+	chmodSync,
+	existsSync,
+	mkdirSync,
+	readdirSync,
+	readFileSync,
+	rmSync,
+	statSync,
+	utimesSync,
+	writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import type { HistoryRow } from "../shared/types";
 import {
@@ -9,6 +19,7 @@ import {
 	lockHeld,
 	clearInflight,
 	DEFAULT_SETTINGS,
+	flushState,
 	loadRows,
 	loadState,
 	PER_APP,
@@ -25,6 +36,7 @@ import {
 	stageWeights,
 	startTime,
 	updateState,
+	updateStateSoon,
 	writeInflight,
 	writeBrowserToken,
 	writeModelKey,
@@ -241,6 +253,7 @@ test("state defaults, and updateState merges one change into what is on disk", (
 		swapped: {},
 		probation: {},
 		security: {},
+		left: {},
 	});
 	updateState(t.paths, (s) => {
 		s.skip.fd = "10.5.2";
@@ -299,6 +312,38 @@ test("the run lock is exclusive, and a dead or reused pid is taken over", () => 
 	expect(claimLock(t.paths, 11, proc)).toBe(true);
 });
 
+test("processes that claim the run lock at the same moment never both get it, a stale lock included", async () => {
+	mkdirSync(t.paths.state, { recursive: true });
+	const log = join(t.dir, "claims");
+	const child = join(t.dir, "claim.ts");
+	writeFileSync(
+		child,
+		`import { appendFileSync, writeFileSync } from "node:fs";
+import { claimLock, releaseLock } from ${JSON.stringify(join(import.meta.dir, "store.ts"))};
+const paths = { state: ${JSON.stringify(t.paths.state)} };
+const [who, start] = [process.argv[2], Number(process.argv[3])];
+for (let i = 0; i < 300; i++) {
+	while (Date.now() < start + i * 4);
+	if (who === "a" && i % 2 === 0) {
+		try { writeFileSync(paths.state + "/run.lock", "999999999 1", { flag: "wx" }); } catch {}
+	}
+	if (claimLock(paths)) {
+		appendFileSync(${JSON.stringify(log)}, "in\\n");
+		Bun.sleepSync(1);
+		appendFileSync(${JSON.stringify(log)}, "out\\n");
+		releaseLock(paths);
+	}
+}
+`,
+	);
+	const start = String(Date.now() + 700);
+	const kids = ["a", "b", "c"].map((who) => Bun.spawn([process.execPath, child, who, start]));
+	expect(await Promise.all(kids.map((k) => k.exited))).toEqual([0, 0, 0]);
+	const seen = readFileSync(log, "utf8").trim().split("\n");
+	expect(seen.length).toBeGreaterThan(100);
+	expect(seen.filter((s, i) => s !== (i % 2 === 0 ? "in" : "out"))).toEqual([]);
+});
+
 test("inflight marker round trip", () => {
 	expect(readInflight(t.paths)).toBeNull();
 	writeInflight(t.paths, { key: "zen", dest: "/h/zen", backupVersion: "1.0" });
@@ -346,6 +391,13 @@ test("the run log writes one line per event and reads back", () => {
 		{ at: "10:15:04", key: null, text: "Run done fine" },
 	]);
 	expect(readRunLog(t.paths, "../state")).toEqual([]);
+});
+
+test("a run log shows a control character of a file name or a tool, and never holds it", () => {
+	const log = openRunLog(t.paths, "20261110-101500-ac");
+	const at = new Date(2026, 10, 10, 10, 15, 3).toISOString();
+	log.write({ at, key: "fd", text: "Downloading a\u001b[2K\u202eb" });
+	expect(readFileSync(log.file, "utf8")).toBe(String.raw`[10:15:03] [fd] Downloading a\u001b[2K\u202eb` + "\n");
 });
 
 test("pruneLogs keeps the newest", () => {
@@ -457,4 +509,64 @@ test("the model-server key is kept 0600, read back, refused with white space and
 	expect(readModelKey(t.paths)).toBe("sk-1");
 	expect(writeModelKey(t.paths, null)).toBe(true);
 	expect(readModelKey(t.paths)).toBeNull();
+});
+
+test("a change kept for later is read at once, goes in with the next write, and is made on the file as it is then", () => {
+	updateStateSoon(t.paths, (s) => {
+		s.changed.fd = "v2";
+	});
+	expect(loadState(t.paths).changed).toEqual({ fd: "v2" });
+	const file = join(t.paths.state, "state.json");
+	expect(existsSync(file)).toBe(false);
+	// Another Upkeep writes meanwhile: neither change is lost.
+	mkdirSync(t.paths.state, { recursive: true });
+	writeFileSync(file, JSON.stringify({ hold: { bat: true } }));
+	flushState(t.paths);
+	expect(JSON.parse(readFileSync(file, "utf8"))).toMatchObject({ hold: { bat: true }, changed: { fd: "v2" } });
+	rmSync(file);
+	expect(loadState(t.paths).changed).toEqual({});
+	// One that cannot be written waits for the next write instead of being lost.
+	updateStateSoon(t.paths, (s) => {
+		s.changed.fd = "v3";
+	});
+	mkdirSync(join(file, "in-the-way"), { recursive: true });
+	expect(() => flushState(t.paths)).toThrow();
+	expect(loadState(t.paths).changed).toEqual({ fd: "v3" });
+	rmSync(file, { recursive: true });
+	flushState(t.paths);
+	expect(JSON.parse(readFileSync(file, "utf8"))).toMatchObject({ changed: { fd: "v3" } });
+});
+
+test("a history row with a field missing or of another type is read without it, and a result no view knows is left out", () => {
+	const good = row("fd", "2", "updated", { download: 1, backup: 1, install: 1, verify: 1 });
+	mkdirSync(t.paths.data, { recursive: true });
+
+	const lines = [
+		good,
+		{ runId: "r", at: "3", key: "bat", result: "updated" },
+		{
+			...good,
+			key: "eza",
+			name: 5,
+			from: {},
+			to: [],
+			detail: { a: 1 },
+			ms: "x",
+			checked: "later",
+			stages: null,
+			freed: "9",
+		},
+		{ ...good, key: "jq", result: "a-later-word" },
+	];
+
+	writeFileSync(join(t.paths.data, "history.jsonl"), lines.map((l) => `${JSON.stringify(l)}\n`).join(""));
+	const rows = readHistory(t.paths, 10);
+	const bare = { from: null, to: null, result: "updated" as const, ms: 0, stages: {} };
+	expect(rows).toEqual([
+		{ ...bare, runId: good.runId, at: "2", key: "eza", name: "eza" },
+		{ ...bare, runId: "r", at: "3", key: "bat", name: "bat" },
+		good,
+	]);
+	// A check works out every app's stage widths from these rows, so one without its times ended the check for all.
+	expect(stageWeights(rows, "bat", "archive")).toEqual(stageWeights([], "bat", "archive"));
 });

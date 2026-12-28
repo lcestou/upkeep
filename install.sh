@@ -40,7 +40,20 @@ main() {
 	tar -xzf "$tmp/setup.tar.gz" -C "$tmp" || fail "the download is not a readable archive."
 	[ -f "$tmp/installer" ] && [ -x "$tmp/installer" ] || fail "the archive holds no installer."
 	(cd "$tmp" && ./installer </dev/null) || fail "the installer stopped. Its output is above."
-	echo "Upkeep is installed. Open it from your app menu."
+
+	# Without this library the menu entry starts nothing and shows no reason. A system with no ldconfig is not judged.
+	libs=$(PATH="$PATH:/usr/sbin:/sbin" ldconfig -p 2>/dev/null) || libs=
+	case "$libs" in
+	"" | *libwebkit2gtk-4.1.so.0*) echo "Upkeep is installed. Open it from your app menu." ;;
+	*)
+		echo "Upkeep is installed, but its window needs WebKitGTK 4.1, which this system does not have yet."
+		echo "Install it with your package manager, then open Upkeep from your app menu:"
+		echo "  Debian, Ubuntu   libwebkit2gtk-4.1-0"
+		echo "  Fedora           webkit2gtk4.1"
+		echo "  Arch             webkit2gtk-4.1"
+		echo "  openSUSE         libwebkit2gtk-4_1-0"
+		;;
+	esac
 }
 
 main "$@"

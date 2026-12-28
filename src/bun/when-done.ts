@@ -16,6 +16,10 @@ export type WhenDonePorts = {
 	raise: () => void;
 	/** Ends Upkeep the way the tray's Quit does. */
 	quit: () => void;
+	/** Whether an app run, a restore or a System install runs. */
+	installing: () => boolean;
+	/** Ends with the restore that runs; null with none. */
+	restoring: () => Promise<void> | null;
 	/** Every change of state, for the window and the tray. */
 	tell: (state: WhenDoneState) => void;
 	/** One English line for the run log's console. */
@@ -45,6 +49,8 @@ export function createWhenDone(ports: WhenDonePorts) {
 	let systemWas: SystemState["phase"] | null = null;
 	// The countdown ended and logind is being asked: no countdown shows, but the action is under way.
 	let acting = false;
+	// A Quit that something running holds up. Used up by the quit, or by a power choice made after it.
+	let quitWaits = false;
 
 	/** Replaces the state and tells the window and the tray. */
 	const set = (next: Partial<WhenDoneState>) => {
@@ -63,9 +69,9 @@ export function createWhenDone(ports: WhenDonePorts) {
 		stopTimer = null;
 		set({ countdown: null });
 
-		// shortcut: a System install started while logind's own password ask is open still goes ahead; logind's call cannot be taken back.
-		if (systemWas === "installing") {
-			ports.log(`When done: ${action} cancelled, a System install is running`);
+		// shortcut: an install or a restore started while logind's own password ask is open still goes ahead; logind's call cannot be taken back.
+		if (systemWas === "installing" || ports.installing()) {
+			ports.log(`When done: ${action} cancelled, an install or a restore is running`);
 			set({ choice: "nothing" });
 
 			return;
@@ -91,6 +97,22 @@ export function createWhenDone(ports: WhenDonePorts) {
 		ports.raise();
 	};
 
+	/** Does a Quit that waits once nothing runs any more; one that a restore holds up is looked at again when that ends. */
+	const quitIfWaiting = (): void => {
+		if (!quitWaits) {
+			return;
+		}
+
+		if (!ports.installing()) {
+			quitWaits = false;
+			ports.quit();
+
+			return;
+		}
+
+		void ports.restoring()?.then(quitIfWaiting);
+	};
+
 	/** Asks logind which power actions it allows, so the choice offers only those. Never throws. */
 	const probe = async (): Promise<void> => {
 		const [suspend, poweroff] = await Promise.all([canPower(ports.run, "suspend"), canPower(ports.run, "poweroff")]);
@@ -104,7 +126,7 @@ export function createWhenDone(ports: WhenDonePorts) {
 		}
 	};
 
-	return {
+	const control = {
 		snapshot: (): WhenDoneState => state,
 
 		/**
@@ -115,6 +137,23 @@ export function createWhenDone(ports: WhenDonePorts) {
 			acting || state.countdown !== null || state.choice === "suspend" || state.choice === "poweroff",
 
 		probe,
+		quitIfWaiting,
+
+		/** Quits at once when nothing runs, else when what runs has ended. */
+		askQuit(): void {
+			quitWaits = true;
+			quitIfWaiting();
+		},
+
+		/**
+		 * Asks again once a Quit has waited for a run's last word to be sent, as a restore or a System install may have
+		 * begun meanwhile. A power action chosen for a run that came and went in that wait is the later word, and stays.
+		 */
+		askQuitAgain(): void {
+			if (!control.powerPending()) {
+				control.askQuit();
+			}
+		},
 
 		/** Picks the choice for this run. False for an unknown word, or a power action logind does not allow here. */
 		choose(choice: WhenDone): boolean {
@@ -189,15 +228,18 @@ export function createWhenDone(ports: WhenDonePorts) {
 		/**
 		 * A run ended. Returns "quit" when the caller should quit as the tray's Quit after this run does; a suspend or
 		 * power-off starts its countdown, or is cancelled with the reason. Either way the window is raised, and the
-		 * choice is used up.
+		 * choice is used up. A Quit that waited since before this run is taken too, when nothing else was chosen: the last
+		 * word counts.
 		 */
 		runEnded(run: RunState): "quit" | null {
 			const choice = state.choice;
 			const failedSystem = systemFailed;
+			const waited = quitWaits;
 			systemFailed = false;
+			quitWaits = false;
 
 			if (choice === "nothing") {
-				return null;
+				return waited ? "quit" : null;
 			}
 
 			set({ choice: "nothing" });
@@ -224,4 +266,6 @@ export function createWhenDone(ports: WhenDonePorts) {
 			return null;
 		},
 	};
+
+	return control;
 }

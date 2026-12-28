@@ -141,8 +141,8 @@ msgid "Auto"
 msgstr "Auto"
 
 #: src/mainview/lib/copy.ts
-msgid "Installed without asking when Upkeep checks in the background."
-msgstr "Si installa senza chiedere quando Upkeep controlla in background."
+msgid "Installed without asking when Upkeep starts in the tray at login."
+msgstr "Si installa senza chiedere quando Upkeep parte nell'area di notifica all'accesso."
 
 #: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
@@ -511,7 +511,7 @@ msgstr "In pausa"
 msgid "Updated to {0}"
 msgstr "Aggiornata a {0}"
 
-#. 0: ((total * pct) / 100 / scale).toFixed(1); 1: whole
+#. 0: oneDecimal((total * pct) / 100 / scale); 1: whole
 #: src/mainview/lib/copy.ts
 msgid "{0} of {1}"
 msgstr "{0} di {1}"
@@ -647,10 +647,6 @@ msgstr "Analisi"
 #: src/mainview/lib/copy.ts
 msgid "Looking at the latest release"
 msgstr "Controllo dell'ultima versione"
-
-#: src/mainview/lib/copy.ts
-msgid "Looking through ~/.local/bin, ~/Applications and ~/bin"
-msgstr "Ricerca in ~/.local/bin, ~/Applications e ~/bin"
 
 #: src/mainview/lib/copy.ts
 msgid "Asset"
@@ -956,7 +952,7 @@ msgstr "Una volta al giorno"
 msgid "Only when I ask"
 msgstr "Solo quando lo chiedo"
 
-#. 0: s.toFixed(1)
+#. 0: oneDecimal(s)
 #. 0: Math.round(s)
 #: src/mainview/lib/format.ts
 #: src/mainview/lib/format.ts
@@ -1041,8 +1037,8 @@ msgid "Could not restore {0}: {1}"
 msgstr "Impossibile ripristinare {0}: {1}"
 
 #: src/mainview/lib/engine-text.ts
-msgid "From Upkeep's catalogue of tested apps."
-msgstr "Dal catalogo di app collaudate di Upkeep."
+msgid "From Upkeep's catalogue."
+msgstr "Dal catalogo di Upkeep."
 
 #. 0: v0
 #: src/mainview/lib/engine-text.ts
@@ -1094,8 +1090,8 @@ msgid "The pattern is this release's exact asset name and will need widening."
 msgstr "Il pattern è il nome esatto del file di questa versione e andrà allargato."
 
 #: src/mainview/lib/engine-text.ts
-msgid "Could not read the installed version with --version."
-msgstr "Impossibile leggere la versione installata con --version."
+msgid "Could not read the installed version from the program."
+msgstr "Impossibile leggere la versione installata dal programma."
 
 #. 0: v0
 #: src/mainview/lib/engine-text.ts
@@ -1134,11 +1130,6 @@ msgstr "{0} non è un programma che Upkeep può seguire (non è un binario compi
 #: src/mainview/lib/engine-text.ts
 msgid "The AppImage names its own release source."
 msgstr "L'AppImage indica la propria fonte delle versioni."
-
-#. 0: v0
-#: src/mainview/lib/engine-text.ts
-msgid "Guessed from the file name. Check that {0} is the right project."
-msgstr "Dedotto dal nome del file. Controlla che {0} sia il progetto giusto."
 
 #. 0: v0
 #: src/mainview/lib/engine-text.ts
@@ -1774,8 +1765,8 @@ msgid "{0} closed, but could not be started again: {1}"
 msgstr "{0} si è chiusa, ma non è stato possibile riavviarla: {1}"
 
 #: src/mainview/lib/engine-text.ts
-msgid "sudo needs a password here. Run the update from a terminal."
-msgstr "sudo qui chiede una password. Esegui l'aggiornamento da un terminale."
+msgid "sudo needs a password here. Let it run this step without one, or install this update yourself."
+msgstr "sudo qui chiede una password. Consenti questo passaggio senza password o installa tu questo aggiornamento."
 
 #: src/mainview/lib/engine-text.ts
 msgid "size differs after copy"
@@ -2015,8 +2006,8 @@ msgid "sudo needs a password here, so nothing was installed. Install these from 
 msgstr "sudo qui richiede una password, quindi non è stato installato nulla. Installali con lo strumento di aggiornamento del sistema."
 
 #: src/mainview/lib/engine-text.ts
-msgid "Update Manager or another installer is using the package system, so nothing was installed. Try again when it finishes."
-msgstr "Il Gestore aggiornamenti o un altro programma di installazione sta usando il sistema dei pacchetti, quindi non è stato installato nulla. Riprova quando ha finito."
+msgid "Another installer is using the package system, so nothing was installed. Try again when it finishes."
+msgstr "Un altro programma di installazione sta usando il sistema dei pacchetti, quindi non è stato installato nulla. Riprova quando ha finito."
 
 #: src/mainview/lib/engine-text.ts
 msgid "Flatpak would ask for a password here, so nothing was installed."
@@ -2024,8 +2015,8 @@ msgstr "Flatpak qui chiederebbe una password, quindi non è stato installato nul
 
 #. 0: v0
 #: src/mainview/lib/engine-text.ts
-msgid "A trial run would also change {0}, which Update Manager installs with a restart, so nothing was installed."
-msgstr "Una prova cambierebbe anche {0}, che il Gestore aggiornamenti installa con un riavvio, quindi non è stato installato nulla."
+msgid "A trial run would also change {0}, which needs a restart, so nothing was installed. Use the system's own updater for it."
+msgstr "Una prova cambierebbe anche {0}, che richiede un riavvio, quindi non è stato installato nulla. Usa per questo il programma di aggiornamento del sistema."
 
 #. 0: v0
 #: src/mainview/lib/engine-text.ts
@@ -2060,8 +2051,8 @@ msgstr "Aggiornato. Riavvialo per usare la nuova versione."
 
 #. 0: v0
 #: src/mainview/lib/engine-text.ts
-msgid "The trial run would remove {0}, so nothing was installed. Update Manager can install this one."
-msgstr "La prova rimuoverebbe {0}, quindi non è stato installato nulla. Il Gestore aggiornamenti può installare questo."
+msgid "The trial run would remove {0}, so nothing was installed. The system's own updater can install this one."
+msgstr "La prova rimuoverebbe {0}, quindi non è stato installato nulla. Il programma di aggiornamento del sistema può installare questo."
 
 #: src/mainview/lib/copy.ts
 msgid "Cleanup"
@@ -2261,16 +2252,16 @@ msgid "Downloaded Python packages for pip."
 msgstr "Pacchetti Python scaricati per pip."
 
 #: src/mainview/lib/copy.ts
-msgid "Cleared at every restart, and the system removes anything untouched for 30 days."
-msgstr "Svuotata a ogni riavvio, e il sistema rimuove tutto ciò che non viene toccato da 30 giorni."
+msgid "The system clears this folder by itself, on most systems at every restart."
+msgstr "Il sistema svuota questa cartella da solo, nella maggior parte dei casi a ogni riavvio."
 
 #: src/mainview/lib/copy.ts
 msgid "The system keeps these under the size its journald setting allows."
 msgstr "Il sistema li mantiene sotto la dimensione consentita dalla sua impostazione di journald."
 
 #: src/mainview/lib/copy.ts
-msgid "Remove older ones in Update Manager under View, Linux kernels."
-msgstr "Rimuovi i più vecchi nel Gestore aggiornamenti, in Visualizza, Kernel Linux."
+msgid "Remove older ones with the system's own updater. On Linux Mint: Update Manager, View, Linux kernels."
+msgstr "Rimuovi i più vecchi con il programma di aggiornamento del sistema. Su Linux Mint: Gestore aggiornamenti, Visualizza, Kernel Linux."
 
 #: src/mainview/lib/copy.ts
 msgid "Timeshift and its own schedule manage these. Delete one from Timeshift."
@@ -2560,12 +2551,12 @@ msgid "Uninstall Upkeep"
 msgstr "Disinstalla Upkeep"
 
 #: src/mainview/lib/copy.ts
-msgid "Uninstall Upkeep? Its menu entry, its login entry and the upkeep command go with it. The apps it keeps up to date stay installed."
-msgstr "Disinstallare Upkeep? La sua voce di menu, la voce di avvio e il comando upkeep se ne vanno con lui. Le app che tiene aggiornate restano installate."
+msgid "Uninstall Upkeep? Its menu entry, its login entry and the upkeep command go with it. The apps it keeps up to date stay installed, but the menu entries it made for AppImages go too."
+msgstr "Disinstallare Upkeep? La sua voce di menu, la voce di avvio e il comando upkeep se ne vanno con lui. Le app che tiene aggiornate restano installate, ma se ne vanno anche le voci di menu create per le AppImage."
 
 #: src/mainview/lib/copy.ts
-msgid "Also delete Upkeep's settings, app list, history and restore points"
-msgstr "Elimina anche impostazioni, elenco app, cronologia e punti di ripristino di Upkeep"
+msgid "Also delete Upkeep's settings, app list, history, restore points and saved source edits"
+msgstr "Elimina anche impostazioni, elenco app, cronologia, punti di ripristino e modifiche al codice salvate di Upkeep"
 
 #: src/mainview/lib/copy.ts
 msgid "Uninstall"
@@ -3416,8 +3407,8 @@ msgid "Open the sign-in link from Upkeep's Settings, under Browser access, on th
 msgstr "Apri il link di accesso dalle Impostazioni di Upkeep, in Accesso dal browser, sul PC dove gira Upkeep. Il link fa accedere questo browser."
 
 #: src/mainview/lib/copy.ts
-msgid "Too many wrong links in a row. Upkeep takes no sign-ins for 10 minutes. Browsers already signed in keep working."
-msgstr "Troppi link errati di fila. Upkeep non accetta accessi per 10 minuti. I browser che hanno già effettuato l'accesso continuano a funzionare."
+msgid "Too many wrong links in 10 minutes. Upkeep takes no sign-ins for 10 minutes. Browsers already signed in keep working."
+msgstr "Troppi link errati in 10 minuti. Upkeep non accetta accessi per 10 minuti. I browser che hanno già effettuato l'accesso continuano a funzionare."
 
 #: src/mainview/lib/copy.ts
 msgid "Upkeep does not accept sign-ins at this address. Use the link from Settings, or add this address in Settings, Browser access, Address through a proxy."
@@ -3702,7 +3693,7 @@ msgstr "Le sue impostazioni restano come sono ora."
 
 #: src/mainview/lib/copy.ts
 msgid "Go back"
-msgstr "Torna indietro"
+msgstr "Ripristina"
 
 #: src/mainview/lib/copy.ts
 msgid "No longer in your list"
@@ -3873,8 +3864,8 @@ msgid "Upkeep builds this app fresh each time, so it keeps no copy to go back to
 msgstr "Upkeep ricompila questa app da zero ogni volta, quindi non tiene una copia a cui tornare."
 
 #: src/mainview/lib/copy.ts
-msgid "Upkeep cannot keep a copy of an app that updates itself."
-msgstr "Upkeep non può tenere una copia di un’app che si aggiorna da sola."
+msgid "This app updates itself, and its table has no command that brings an old version back."
+msgstr "Questa app si aggiorna da sola e la sua tabella non ha un comando che riporti una versione precedente."
 
 #: src/mainview/lib/copy.ts
 msgid "Waiting, downloaded"
@@ -4159,7 +4150,201 @@ msgstr[0] "Riprova # app"
 msgstr[1] "Riprova # app"
 msgstr[2] "Riprova # app"
 
+#: src/mainview/lib/copy.ts
+msgid "report a bug"
+msgstr "segnala un bug"
+
+#: src/mainview/lib/copy.ts
+msgid "uv cache"
+msgstr "Cache di uv"
+
+#: src/mainview/lib/copy.ts
+msgid "bun cache"
+msgstr "Cache di bun"
+
+#: src/mainview/lib/copy.ts
+msgid "npm cache"
+msgstr "Cache di npm"
+
+#: src/mainview/lib/copy.ts
+msgid "pip cache"
+msgstr "Cache di pip"
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep does not open this app to test an update. If a new version does not open, restore the old one here."
+msgstr "Upkeep non apre questa app per provare un aggiornamento. Se una nuova versione non si apre, ripristina qui la precedente."
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "{0} is already there, and this install would replace it without a copy, so nothing was installed. Move or rename it, then install again."
+msgstr "{0} esiste già e questa installazione lo sostituirebbe senza conservarne una copia, quindi non è stato installato nulla. Spostalo o rinominalo, poi installa di nuovo."
+
+#: src/mainview/lib/copy.ts
+#: src/mainview/lib/copy.ts
+msgid "Not found"
+msgstr "Non trovata"
+
+#: src/mainview/lib/copy.ts
+msgid "Correct the path"
+msgstr "Correggi il percorso"
+
+#. 0: name
+#: src/mainview/lib/copy.ts
+msgid "Remove {0} from the list?"
+msgstr "Rimuovere {0} dall'elenco?"
+
+#. 0: name
+#: src/mainview/lib/copy.ts
+msgid "Corrected the path of {0}."
+msgstr "Percorso di {0} corretto."
+
+#. 0: v0; 1: v1; 2: v0
+#: src/mainview/lib/engine-text.ts
+msgid "{0} is in the list, but its file is not at {1} any more. This file does not name the same source, so the path stays as it is. To use this file, remove {2} from the list first."
+msgstr "{0} è nell'elenco, ma il suo file non è più in {1}. Questo file non indica la stessa origine, quindi il percorso resta com'è. Per usare questo file, rimuovi prima {2} dall'elenco."
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "Not found at {0}."
+msgstr "Non trovata in {0}."
+
+#: src/mainview/lib/copy.ts
+msgid "Once the file is back, the next check shows the app as before."
+msgstr "Quando il file torna, il prossimo controllo mostra l'app come prima."
+
+#: src/mainview/lib/copy.ts
+msgid "If you moved or renamed it, give Add app the file where it is now. A file that does not say which project it comes from is refused."
+msgstr "Se lo hai spostato o rinominato, indica in Aggiungi app il file dove si trova ora. Un file che non dice da quale progetto viene è rifiutato."
+
+#. 0: v0; 1: v1
+#: src/mainview/lib/engine-text.ts
+msgid "{0} is in the list, but its file is not at {1} any more. This file comes from the same source."
+msgstr "{0} è nell'elenco, ma il suo file non è più in {1}. Questo file viene dalla stessa origine."
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "The folder {0} is not there. A drive may not be connected."
+msgstr "La cartella {0} non c'è. Forse un'unità non è collegata."
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "This file may be {0}: it comes from the same source, but the file does not say so for certain. The path in the list stays as it is. If you know which app it is, write this file's path as dest in apps.toml."
+msgstr "Questo file potrebbe essere di {0}: viene dalla stessa origine, ma il file non lo dice con certezza. Il percorso nell'elenco resta com'è. Se sai di quale app si tratta, scrivi il percorso di questo file come dest in apps.toml."
+
+#. 0: v0; 1: v1
+#: src/mainview/lib/engine-text.ts
+msgid "This file is {0}, but {1} is a link or in a folder that is one. The path in the list stays as it is. Give Add app the file itself, at the path the link leads to."
+msgstr "Questo file è {0}, ma {1} è un collegamento o si trova in una cartella che lo è. Il percorso nell'elenco resta com'è. Dai ad Aggiungi app il file stesso, nel percorso a cui porta il collegamento."
+
+#. 0: v0; 1: v1
+#: src/mainview/lib/engine-text.ts
+msgid "This version was saved from {0}, and the app is now at {1}. Nothing was changed. To restore it, move the app back and set dest in apps.toml to the old path."
+msgstr "Questa versione è stata salvata da {0} e ora l'app è in {1}. Non è stato modificato nulla. Per ripristinarla, rimetti l'app dov'era e imposta dest in apps.toml sul vecchio percorso."
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "There is already a file at {0}, and Upkeep could not keep a copy of it. Nothing was changed. Move that file away, then restore again."
+msgstr "C'è già un file in {0} e Upkeep non ha potuto conservarne una copia. Non è stato modificato nulla. Sposta quel file altrove, poi ripristina di nuovo."
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "The restore point of {0} is damaged: a file in it is missing or cut short. Upkeep did not use it."
+msgstr "Il punto di ripristino {0} è danneggiato: un file manca o è incompleto. Upkeep non lo ha usato."
+
+#. 0: v0; 1: v1
+#: src/mainview/lib/engine-text.ts
+msgid "The files of {0} are back, but it does not start: {1}"
+msgstr "I file di {0} sono stati ripristinati, ma non si avvia: {1}"
+
+#. 0: v0; 1: v1
+#: src/mainview/lib/engine-text.ts
+msgid "{0} is a link to {1}, which is not there, so nothing was changed. If it is on another disk, connect that disk, then try again."
+msgstr "{0} è un collegamento a {1}, che non c'è, quindi non è stato modificato nulla. Se si trova su un altro disco, collega quel disco e riprova."
+
+#. 0: v0; 1: v1
+#: src/mainview/lib/engine-text.ts
+msgid "{0} cannot be replaced: Upkeep has no permission to write in {1}. Nothing was changed."
+msgstr "{0} non può essere sostituito: Upkeep non ha il permesso di scrivere in {1}. Non è stato modificato nulla."
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "The files of {0} are back. It has not answered yet, so Upkeep cannot say whether it starts. Check again later."
+msgstr "I file di {0} sono stati ripristinati. L'app non ha ancora risposto, quindi Upkeep non può dire se si avvia. Controlla di nuovo più tardi."
+
+#: src/mainview/lib/engine-text.ts
+msgid "Waiting for the disk to finish writing, other programs' files included."
+msgstr "In attesa che il disco finisca di scrivere, compresi i file di altri programmi."
+
+#. 0: v0; 1: v1; 2: v1
+#: src/mainview/lib/engine-text.ts
+msgid "{0} holds {1}, which you or the app itself put there, and the new version brings its own {2}. Nothing was changed. Move or rename the one that is there, then install again."
+msgstr "{0} contiene {1}, che hai messo tu o l'app stessa, e la nuova versione porta il proprio {2}. Non è stato modificato nulla. Sposta o rinomina quello presente, poi installa di nuovo."
+
+#. 0: v0; 1: v1
+#: src/mainview/lib/engine-text.ts
+msgid "The app had updated itself, and the new version brings its own {0}. The old ones are kept in {1} with .upkeep-kept after their names."
+msgstr "L'app si era aggiornata da sola, e la nuova versione porta il proprio {0}. I vecchi sono conservati in {1} con .upkeep-kept alla fine del nome."
+
+#. 0: v0; 1: v1; 2: v1
+#: src/mainview/lib/engine-text.ts
+msgid "Move {0} away, then press Restore {1} here: it is in the way of putting {2} back. If it is a mounted disk, unmount it. No app installs until then."
+msgstr "Sposta {0}, poi premi «Ripristina {1}»: impedisce di ripristinare {2}. Se è un disco montato, smontalo. Fino ad allora non si installa nessuna app."
+
+#. 0: v0; 1: v1; 2: v1; 3: v1
+#: src/mainview/lib/engine-text.ts
+msgid "Move {0} away, then press Restore {1} here: it is in the way of putting {2} back. If it is a mounted disk, unmount it. No app installs until then. The app's files are back at {3}, its source is not."
+msgstr "Sposta {0}, poi premi «Ripristina {1}»: impedisce di ripristinare {2}. Se è un disco montato, smontalo. Fino ad allora non si installa nessuna app. I file dell'app sono tornati a {3}, il suo codice sorgente non ancora."
+
 #. 0: v0; 1: v1
 #: src/mainview/lib/engine-text.ts
 msgid "{0} has no file that matches {1}, so Upkeep takes the newest release that has one."
 msgstr "{0} non ha alcun file che corrisponda a {1}, quindi Upkeep prende la versione più recente che ne ha uno."
+
+#: src/mainview/lib/copy.ts
+msgid "Looking through ~/.local/bin, ~/Applications, ~/bin, ~/AppImages and your menu entries, and asking uv, pipx, npm and cargo"
+msgstr "Ricerca in ~/.local/bin, ~/Applications, ~/bin, ~/AppImages e nelle tue voci di menu, e tramite uv, pipx, npm e cargo"
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "The AppImage gives {0} as its source, which does not match its name. Check that it is the right project."
+msgstr "L'AppImage indica {0} come propria fonte, che non corrisponde al suo nome. Controlla che sia il progetto giusto."
+
+#: src/mainview/lib/engine-text.ts
+msgid "GitHub allows only a few searches a minute, so some of these have no source yet. Scan again in a minute to look up the rest."
+msgstr "GitHub consente solo poche ricerche al minuto, quindi alcune di queste app non hanno ancora una fonte. Ripeti l'analisi tra un minuto per controllare le altre."
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "Guessed from its name. Check that {0} is the right project."
+msgstr "Dedotto dal suo nome. Controlla che {0} sia il progetto giusto."
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep looked in ~/.local/bin, ~/Applications, ~/bin and ~/AppImages, at the AppImages your menu entries start, and at what uv, pipx, npm and cargo installed. An AppImage kept anywhere else can be dropped on this window."
+msgstr "Upkeep ha cercato in ~/.local/bin, ~/Applications, ~/bin e ~/AppImages, tra le AppImage avviate dalle tue voci di menu e in ciò che uv, pipx, npm e cargo hanno installato. Un'AppImage che si trova altrove può essere trascinata in questa finestra."
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "Scan found this app at {0} too. Add only the one you use."
+msgstr "Questa app si trova anche in {0}. Aggiungi solo quella che usi."
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "Its name matches {0} in Upkeep's catalogue. Check that it is the same app."
+msgstr "Il nome corrisponde a {0} nel catalogo di Upkeep. Controlla che sia la stessa app."
+
+#: src/mainview/lib/engine-text.ts
+msgid "GitHub's request limit is used up, so some of these have no source yet. Scan again later."
+msgstr "Il limite di richieste di GitHub è esaurito, quindi alcune non hanno ancora una fonte. Ripeti l'analisi più tardi."
+
+#: src/mainview/lib/engine-text.ts
+msgid "GitHub's request limit is used up, so some of these have no source yet. Scan again later, or paste a GitHub token in Settings to raise the limit."
+msgstr "Il limite di richieste di GitHub è esaurito, quindi alcune non hanno ancora una fonte. Ripeti l'analisi più tardi o incolla un token di GitHub nelle Impostazioni per alzare il limite."
+
+#: src/mainview/lib/engine-text.ts
+msgid "Updating it needs administrator rights."
+msgstr "Per aggiornarla servono i diritti di amministratore."
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "You cannot change files in {0}. Move the AppImage to a folder of your own, such as ~/AppImages, and scan again."
+msgstr "Non puoi modificare i file in {0}. Sposta l'AppImage in una tua cartella, come ~/AppImages, e ripeti l'analisi."

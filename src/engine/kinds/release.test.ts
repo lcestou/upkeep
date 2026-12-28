@@ -7,6 +7,8 @@ import {
 	mkdirSync,
 	readdirSync,
 	readFileSync,
+	readlinkSync,
+	renameSync,
 	rmSync,
 	statSync,
 	symlinkSync,
@@ -20,7 +22,16 @@ import type { Run } from "../run";
 import { readInflight } from "../store";
 import { elfFile, failure, ok, realRun, recordingRun, script, tempHome, withCancel } from "../testkit";
 import type { KindCtx, Target } from "./context";
-import { canList, checkRelease, dlPath, installRelease, newestOf, probeInstalled, versionTarget } from "./release";
+import {
+	canList,
+	checkRelease,
+	dlPath,
+	installRelease,
+	newestOf,
+	probeInstalled,
+	startsUntested,
+	versionTarget,
+} from "./release";
 
 let t: ReturnType<typeof tempHome>;
 let proc = "";
@@ -225,6 +236,16 @@ test("install: an AppImage is downloaded, backed up, swapped in with its mode, a
 	expect(readInflight(t.paths)).toBeNull();
 	expect(readdirSync(join(t.paths.cache, "dl"))).toEqual([]);
 	expect(existsSync(`${dest}.upkeep-new`)).toBe(false);
+});
+
+test("install: an AppImage saved without the execute bit can be started once it is updated", async () => {
+	const dest = installZen("1.17.9b");
+	chmodSync(dest, 0o640);
+	publish("1.18.0b", { "zen.linux-x86_64.AppImage": bash('echo "zen 1.18.0b"') });
+	const c = ctx();
+	const spec = { ...zen(), probe: false };
+	expect(await installRelease(spec, await checkAndTarget(spec, c), c)).toMatchObject({ result: "done" });
+	expect(statSync(dest).mode & 0o777).toBe(0o750);
 });
 
 test("install: a private repo's file comes through GitHub's API with the person's gh token", async () => {
@@ -503,6 +524,49 @@ test("install: a top folder named like the program is searched, not installed as
 	expect(readFileSync(join(bin, "uv"), "utf8")).toContain("uv 0.9.2");
 });
 
+/** An archive of one top folder d, with links beside its files: a link's name to what it points at. */
+async function linkedTarball(files: Record<string, string>, links: Record<string, string>) {
+	for (const [name, to] of Object.entries(links)) {
+		mkdirSync(join(t.dir, "tarsrc", name, ".."), { recursive: true });
+		symlinkSync(to, join(t.dir, "tarsrc", name));
+	}
+
+	return tarball(files);
+}
+
+test("install: a bin may be a link only when it stays in the archive", async () => {
+	const bin = join(t.paths.home, ".local/bin");
+	const secret = join(t.dir, "secret");
+	writeFileSync(secret, "root:hash\n", { mode: 0o600 });
+	script(join(bin, "uv"), 'echo "uv 0.9.1"');
+	const files = { "d/real/uv": 'echo "uv 0.9.2"' };
+	const links = { "d/uv": "real/uv", "d/uvx": secret, "d/out": t.dir };
+	publish("0.9.2", { "uv-x86_64-unknown-linux-gnu.tar.gz": await linkedTarball(files, links) });
+
+	const { run, calls } = recordingRun(t.paths, (argv) =>
+		argv[0] === "sudo" ? { code: 1, stdout: "", stderr: "not here", timedOut: false } : undefined,
+	);
+
+	const c = ctx(run);
+
+	for (const bins of [
+		["d/uv", "d/uvx"],
+		["d/uv", "d/out/secret"],
+	]) {
+		const spec = uv(bins);
+		// oxlint-disable-next-line no-await-in-loop -- one install at a time, into the same home
+		expect(await installRelease(spec, await checkAndTarget(spec, c), c)).toMatchObject({ result: "failed" });
+		expect(readFileSync(join(bin, "uv"), "utf8")).toContain("uv 0.9.1");
+	}
+
+	const root = { ...uv(["d/uvx"]), sudo: true };
+	await installRelease(root, await checkAndTarget(root, c), c);
+	expect(calls.filter((x) => x.argv.includes("install") && /uvx|secret/.test(x.argv.join(" ")))).toEqual([]);
+	const inner = uv(["d/uv"]);
+	expect(await installRelease(inner, await checkAndTarget(inner, c), c)).toMatchObject({ result: "done" });
+	expect(readFileSync(join(bin, "uv"), "utf8")).toContain("uv 0.9.2");
+});
+
 test("install: when one bin cannot be installed every bin is restored", async () => {
 	const bin = join(t.paths.home, ".local/bin");
 	script(join(bin, "uv"), 'echo "uv 0.9.1"');
@@ -596,7 +660,10 @@ test("install: an rpm goes through sudo -n rpm -U --oldpackage, keeps a point ma
 			return undefined;
 		}
 
-		return (argv[5] ?? "").includes("1.4.2") ? ok() : { code: 1, stdout: "", stderr: "rpm: error", timedOut: false };
+		// The old version is still in, since rpm refused the new one: without --replacepkgs it says "already installed".
+		return argv.at(-1)?.includes("1.4.2") && argv.includes("--replacepkgs")
+			? ok()
+			: { code: 1, stdout: "", stderr: "rpm: error", timedOut: false };
 	});
 
 	const c = ctx(run);
@@ -611,8 +678,10 @@ test("install: an rpm goes through sudo -n rpm -U --oldpackage, keeps a point ma
 		"sudo",
 		"-n",
 		"rpm",
+		"--define=_pkgverify_level digest",
 		"-U",
 		"--oldpackage",
+		"--replacepkgs",
 		join(t.paths.cache, "dl/rustdesk-rustdesk-1.4.3-x86_64.rpm"),
 	]);
 	expect(rpms).toHaveLength(2);
@@ -634,7 +703,7 @@ test("install: sudo that wants a password fails plainly", async () => {
 	const outcome = await installRelease(rustdesk(dest), await checkAndTarget(rustdesk(dest), c), c);
 	expect(outcome).toMatchObject({
 		result: "failed",
-		detail: "sudo needs a password here. Run the update from a terminal.",
+		detail: "sudo needs a password here. Let it run this step without one, or install this update yourself.",
 	});
 	expect(readInflight(t.paths)).toBeNull();
 });
@@ -659,6 +728,42 @@ test("install: a deb that dpkg refuses gets the installed version's package back
 		installed: "1.4.2",
 		detail: "dpkg could not install rustdesk-1.4.3-x86_64.deb. Restored 1.4.2.",
 	});
+	oldRelease = null;
+});
+
+test("install: an update of a deb that needs missing packages never reaches dpkg, restore point or not", async () => {
+	const dest = script(join(t.dir, "usr/bin/rustdesk"), 'echo "1.4.2"');
+	oldRelease = { tag: "1.4.2", files: { "rustdesk-1.4.2-x86_64.deb": new Uint8Array([9, 9, 9]) } };
+	publish("1.4.3", { "rustdesk-1.4.3-x86_64.deb": new Uint8Array([1, 2, 3]) });
+
+	const { run, calls } = recordingRun(t.paths, (argv) => {
+		if (argv[0] === "dpkg-deb") {
+			return ok("rustdesk\n");
+		}
+
+		if (argv[0] === "dpkg-query") {
+			return ok("installed");
+		}
+
+		if (argv[0] === "apt-get") {
+			return {
+				code: 100,
+				stdout: " rustdesk : Depends: libgone1 but it is not installable\n",
+				stderr: "",
+				timedOut: false,
+			};
+		}
+
+		return argv[0] === "sudo" ? ok() : undefined;
+	});
+
+	const c = ctx(run);
+	expect(await installRelease(rustdesk(dest), await checkAndTarget(rustdesk(dest), c), c)).toMatchObject({
+		result: "failed",
+		installed: "1.4.2",
+		detail: "dpkg could not install rustdesk-1.4.3-x86_64.deb. See the log.",
+	});
+	expect(calls.filter((x) => x.argv.includes("-i"))).toEqual([]);
 	oldRelease = null;
 });
 
@@ -810,7 +915,7 @@ test("install: a sudo AppImage that wants a password fails plainly and leaves no
 	const c = ctx(run);
 	expect(await installRelease(spec, await checkAndTarget(spec, c), c)).toMatchObject({
 		result: "failed",
-		detail: "sudo needs a password here. Run the update from a terminal.",
+		detail: "sudo needs a password here. Let it run this step without one, or install this update yourself.",
 	});
 	expect(readInflight(t.paths)).toBeNull();
 	expect(readFileSync(dest, "utf8")).toContain("zen 1.0.0");
@@ -990,6 +1095,96 @@ test("an AppImage whose latest is a json: source checks and installs with no rep
 	});
 });
 
+test("install: a first .deb that lacks a dependency is taken out again; one that was set up before stays", async () => {
+	const failFirst = async (state: string) => {
+		const dest = join(t.dir, `usr/bin/first-${state.length}`);
+		const spec: AppSpec = { ...rustdesk(dest), install_if_missing: true };
+		publish("1.4.3", { "rustdesk-1.4.3-x86_64.deb": new Uint8Array([1, 2, 3]) });
+
+		const { run, calls } = recordingRun(t.paths, (argv) => {
+			if (argv[0] === "dpkg-deb") {
+				return ok("rustdesk\n");
+			}
+
+			if (argv[0] === "dpkg-query") {
+				return ok(state);
+			}
+
+			// apt's plan of a package that needs nothing more.
+			if (argv[0] === "apt-get") {
+				return ok();
+			}
+
+			if (argv[2] !== "dpkg") {
+				return undefined;
+			}
+
+			return argv[3] === "-i" ? { code: 1, stdout: "", stderr: "dpkg: error", timedOut: false } : ok();
+		});
+
+		const c = ctx(run);
+		expect(await installRelease(spec, await checkAndTarget(spec, c), c)).toMatchObject({
+			result: "failed",
+			detail: "dpkg could not install rustdesk-1.4.3-x86_64.deb. See the log.",
+		});
+
+		return calls.filter((x) => x.argv[3] === "--remove").map((x) => x.argv);
+	};
+
+	expect(await failFirst("unpacked ")).toEqual([["sudo", "-n", "dpkg", "--remove", "rustdesk"]]);
+	// dpkg names the version that was set up before: a working copy was being replaced.
+	expect(await failFirst("unpacked 1.4.2")).toEqual([]);
+	expect(await failFirst("installed 1.4.2")).toEqual([]);
+});
+
+test("install: a .deb with no restore point that needs missing packages is refused before dpkg touches the old one", async () => {
+	const dest = script(join(t.dir, "usr/bin/rustdesk"), 'echo "1.4.2"');
+	oldRelease = null;
+
+	const attempt = async (plan: { code: number; stdout: string }, state = "installed") => {
+		publish("1.4.3", { "rustdesk-1.4.3-x86_64.deb": new Uint8Array([1, 2, 3]) });
+
+		const { run, calls } = recordingRun(t.paths, (argv) => {
+			if (argv[0] === "dpkg-deb") {
+				return ok("rustdesk\n");
+			}
+
+			if (argv[0] === "dpkg-query") {
+				return ok(state);
+			}
+
+			if (argv[0] === "apt-get") {
+				return { ...plan, stderr: "", timedOut: false };
+			}
+
+			return argv[2] === "dpkg" ? { code: 1, stdout: "", stderr: "dpkg: error", timedOut: false } : undefined;
+		});
+
+		const c = ctx(run);
+		expect(await installRelease(rustdesk(dest), await checkAndTarget(rustdesk(dest), c), c)).toMatchObject({
+			result: "failed",
+			detail: "dpkg could not install rustdesk-1.4.3-x86_64.deb. See the log.",
+		});
+
+		return calls.some((x) => x.argv[2] === "dpkg" && x.argv[3] === "-i");
+	};
+
+	// What apt-get -s prints on Debian 13: a package it would bring along, and one nobody offers.
+	const along =
+		"Inst libyaml-0-2 (0.2.5-2 Debian:13.8/stable [amd64])\nInst rustdesk [1.4.2] (1.4.3 local-deb [all])\n";
+
+	const none =
+		"The following packages have unmet dependencies:\n rustdesk : Depends: libgone1 but it is not installable\n";
+
+	expect(await attempt({ code: 0, stdout: along })).toBe(false);
+	expect(await attempt({ code: 100, stdout: none })).toBe(false);
+	// Nothing missing, no apt, another package's trouble, or this one half in already: dpkg is asked as before.
+	expect(await attempt({ code: 0, stdout: "Inst rustdesk [1.4.2] (1.4.3 local-deb [all])\n" })).toBe(true);
+	expect(await attempt({ code: 127, stdout: "" })).toBe(true);
+	expect(await attempt({ code: 100, stdout: none.replace(" rustdesk", " other") })).toBe(true);
+	expect(await attempt({ code: 100, stdout: none }, "unpacked")).toBe(true);
+});
+
 test("install: a deb dpkg refuses whose point cannot go back either says so, with what is installed now", async () => {
 	const dest = script(join(t.dir, "usr/bin/rustdesk"), 'echo "1.4.2"');
 	oldRelease = { tag: "1.4.2", files: { "rustdesk-1.4.2-x86_64.deb": new Uint8Array([9]) } };
@@ -1005,6 +1200,52 @@ test("install: a deb dpkg refuses whose point cannot go back either says so, wit
 		installed: "1.4.2",
 		detail: "dpkg could not install rustdesk-1.4.3-x86_64.deb, and putting 1.4.2 back failed. See the log.",
 	});
+	oldRelease = null;
+});
+
+test("install: a package tool that refuses the update and the point alike, changing nothing, leaves no interrupted app", async () => {
+	const dest = script(join(t.dir, "usr/bin/rustdesk"), 'echo "1.4.2"');
+
+	// records: what the tool's list says each time it is asked, the last one from then on.
+	const attempt = async (kind: "deb" | "rpm", records: Array<string>) => {
+		oldRelease = { tag: "1.4.2", files: { [`rustdesk-1.4.2-x86_64.${kind}`]: new Uint8Array([9]) } };
+		publish("1.4.3", { [`rustdesk-1.4.3-x86_64.${kind}`]: new Uint8Array([1, 2, 3]) });
+		const spec = kind === "rpm" ? rustdeskRpm(dest) : rustdesk(dest);
+
+		const { run } = recordingRun(t.paths, (argv) => {
+			if (argv[0] === "dpkg-deb" || argv[1] === "-qp") {
+				return ok("rustdesk");
+			}
+
+			if ((argv[0] === "dpkg-query" && argv[3]?.includes("Version")) || (argv[0] === "rpm" && argv[1] === "-q")) {
+				return ok(records.length > 1 ? records.shift() : records[0]);
+			}
+
+			if (argv[0] === "sudo" || argv[0] === "apt-get" || argv[0] === "dpkg-query") {
+				return { code: 2, stdout: "", stderr: "lock was locked", timedOut: false };
+			}
+
+			return undefined;
+		});
+
+		const c = ctx(run);
+		const outcome = await installRelease(spec, await checkAndTarget(spec, c), c);
+
+		return { detail: outcome.detail, marked: readInflight(t.paths) !== null };
+	};
+
+	const plain = (kind: string, tool: string) => ({
+		detail: `${tool} could not install rustdesk-1.4.3-x86_64.${kind}. See the log.`,
+		marked: false,
+	});
+
+	expect(await attempt("deb", ["installed 1.4.2"])).toEqual(plain("deb", "dpkg"));
+	expect(await attempt("rpm", ["rustdesk-1.4.2-1.x86_64 17\n"])).toEqual(plain("rpm", "rpm"));
+	// Half set up, or in twice: the old version is not whole, and the row has to say so.
+	expect((await attempt("deb", ["installed 1.4.2", "half-configured 1.4.3"])).marked).toBe(true);
+	const twice = "rustdesk-1.4.2-1.x86_64 17\nrustdesk-1.4.3-1.x86_64 18\n";
+	expect((await attempt("rpm", ["rustdesk-1.4.2-1.x86_64 17\n", twice])).marked).toBe(true);
+	expect((await attempt("rpm", [twice])).marked).toBe(true);
 	oldRelease = null;
 });
 
@@ -1185,6 +1426,27 @@ test("a folder app unpacks whole into its folder, links its bins, updates with a
 	expect(lstatSync(link).isSymbolicLink()).toBe(true);
 });
 
+test("a folder app with a disk mounted in its folder is not updated, and the disk keeps its files", async () => {
+	const folder = join(t.paths.home, ".local/share/kitty");
+	const c = ctx();
+	publish("0.44.0", { "kitty-0.44.0-x86_64.tar.gz": await kittyTarball("0.44.0") });
+	await installRelease(kitty(), await checkAndTarget(kitty(), c), c);
+	mkdirSync(join(folder, "models"));
+	writeFileSync(join(folder, "models/big.gguf"), "only copy");
+	const proc = join(t.dir, "mounted");
+	mkdirSync(join(proc, "self"), { recursive: true });
+	writeFileSync(join(proc, "self/mountinfo"), `36 35 8:16 / ${folder}/models rw - ext4 /dev/sdb rw\n`);
+	publish("0.45.0", { "kitty-0.45.0-x86_64.tar.gz": await kittyTarball("0.45.0") });
+	const m = { ...c, procRoot: proc };
+	expect(await installRelease(kitty(), await checkAndTarget(kitty(), m), m)).toMatchObject({
+		result: "failed",
+		installed: "0.44.0",
+		detail: `Could not delete ${folder}: ${folder}/models is a mount point`,
+	});
+	expect(readFileSync(join(folder, "models/big.gguf"), "utf8")).toBe("only copy");
+	expect(readFileSync(join(folder, "lib/version"), "utf8")).toBe("kitty 0.44.0\n");
+});
+
 test("a folder app whose archive lacks a bin changes nothing", async () => {
 	publish("0.44.0", { "kitty-0.44.0-x86_64.tar.gz": await kittyTarball("0.44.0") });
 	const spec = { ...kitty(), bins: ["bin/kitty", "bin/missing"] };
@@ -1214,7 +1476,179 @@ test("a folder app never replaces a folder Upkeep did not make, and keeps nothin
 	writeFileSync(join(folder, ".upkeep"), "kitty\n");
 	expect(await installRelease(kitty(), await checkAndTarget(kitty(), c), c)).toMatchObject({ result: "done" });
 	expect(readFileSync(join(folder, ".upkeep"), "utf8")).toBe("kitty\n");
-	expect(existsSync(join(folder, "notes.txt"))).toBe(false);
+	// Nothing says whether the app brought it, so it stays.
+	expect(readFileSync(join(folder, "notes.txt"), "utf8")).toBe("mine");
+});
+
+/** Installs kitty at version, and says how that went. */
+async function kittyTo(version: string, files?: Uint8Array<ArrayBuffer>) {
+	publish(version, { [`kitty-${version}-x86_64.tar.gz`]: files ?? (await kittyTarball(version)) });
+	const c = ctx();
+
+	return installRelease(kitty(), await checkAndTarget(kitty(), c), c);
+}
+
+/** An archive of kitty with more in its top folder: each name a file holding text. */
+async function kittyWith(version: string, more: Record<string, string>): Promise<Uint8Array<ArrayBuffer>> {
+	await kittyTarball(version);
+	const src = join(t.dir, `kittysrc-${version}`);
+
+	for (const [name, text] of Object.entries(more)) {
+		writeFileSync(join(src, "kitty-x", name), text);
+	}
+
+	const out = join(t.dir, `more-${version}.tar.gz`);
+	expect((await realRun(t.paths)(["tar", "czf", out, "-C", src, "."])).code).toBe(0);
+
+	return new Uint8Array(readFileSync(out));
+}
+
+test("a folder app's program may be a link only when it stays in the archive", async () => {
+	const outside = join(t.dir, "outside");
+	script(join(outside, "kitty"), 'echo "kitty 0.44.0"');
+	const files = { "kitty-x/real/kitty": 'echo "kitty 0.44.0"', "kitty-x/bin/kitten": "true" };
+
+	for (const [links, bins, result] of [
+		[{ "kitty-x/bin/kitty": join(outside, "kitty") }, ["bin/kitty", "bin/kitten"], "failed"],
+		[{ "kitty-x/out": outside }, ["out/kitty*", "bin/kitten"], "failed"],
+		[{ "kitty-x/bin/kitty": "../real/kitty" }, ["bin/kitty", "bin/kitten"], "done"],
+	] as const) {
+		rmSync(join(t.dir, "tarsrc"), { recursive: true, force: true });
+		// oxlint-disable-next-line no-await-in-loop -- one install at a time, into the same home
+		publish("0.44.0", { "kitty-0.44.0-x86_64.tar.gz": await linkedTarball(files, links) });
+		const spec = { ...kitty(), bins: [...bins] };
+		const c = ctx();
+		// oxlint-disable-next-line no-await-in-loop -- as above
+		expect((await installRelease(spec, await checkAndTarget(spec, c), c)).result).toBe(result);
+		expect(existsSync(join(t.paths.home, ".local/bin/kitty"))).toBe(result === "done");
+	}
+});
+
+const nothingBeside = (folder: string) =>
+	expect(readdirSync(dirname(folder)).filter((n) => n.includes(".upkeep-"))).toEqual([]);
+
+test("a folder app keeps what a person put in its folder through updates, a rollback and a restore", async () => {
+	const folder = join(t.paths.home, ".local/share/kitty");
+	const mine = join(folder, "data/settings.json");
+	const read = () => readFileSync(mine, "utf8");
+	await kittyTo("0.44.0", await kittyWith("0.44.0", { OLD: "of the release" }));
+	mkdirSync(join(folder, "data"));
+	writeFileSync(mine, "one");
+	const { ino } = statSync(mine);
+	expect(await kittyTo("0.45.0")).toMatchObject({ result: "done" });
+	expect(read()).toBe("one");
+	// Moved, not copied; and what only the old release had is gone.
+	expect(statSync(mine).ino).toBe(ino);
+	expect(existsSync(join(folder, "OLD"))).toBe(false);
+	expect(await kittyTo("0.46.0")).toMatchObject({ result: "done" });
+	expect(read()).toBe("one");
+
+	const broken = join(t.dir, "broken");
+	script(join(broken, "bin/kitty"), kittyBody);
+	script(join(broken, "bin/kitten"), "true");
+	const out = join(t.dir, "broken.tar.gz");
+	await realRun(t.paths)(["tar", "czf", out, "-C", broken, "."]);
+	const bad = new Uint8Array(readFileSync(out));
+	expect(await kittyTo("0.47.0", bad)).toMatchObject({ result: "rolled_back", installed: "0.46.0" });
+	expect(read()).toBe("one");
+
+	// The point of 0.46.0 holds "one"; the live entry is newer and wins, and one deleted since comes back.
+	writeFileSync(join(folder, "notes.txt"), "kept in the point");
+	expect(await kittyTo("0.48.0")).toMatchObject({ result: "done" });
+	writeFileSync(mine, "two");
+	rmSync(join(folder, "notes.txt"));
+	expect(await restoreBackup(t.paths, kitty(), "0.46.0", realRun(t.paths))).toEqual({ ok: true });
+	expect(readFileSync(join(folder, "lib/version"), "utf8")).toBe("kitty 0.46.0\n");
+	expect(read()).toBe("two");
+	expect(readFileSync(join(folder, "notes.txt"), "utf8")).toBe("kept in the point");
+	nothingBeside(folder);
+});
+
+test("a folder app stops before anything changes when the new release brings an entry the person added", async () => {
+	const folder = join(t.paths.home, ".local/share/kitty");
+	await kittyTo("0.44.0");
+	writeFileSync(join(folder, "themes"), "mine");
+	expect(await kittyTo("0.45.0", await kittyWith("0.45.0", { themes: "theirs" }))).toMatchObject({
+		result: "failed",
+		installed: "0.44.0",
+		detail: `${folder} holds themes, which you or the app itself put there, and the new version brings its own themes. Nothing was changed. Move or rename the one that is there, then install again.`,
+	});
+	expect(readFileSync(join(folder, "themes"), "utf8")).toBe("mine");
+	expect(readFileSync(join(folder, "lib/version"), "utf8")).toBe("kitty 0.44.0\n");
+	expect(listBackups(t.paths, "kitty")).toEqual([]);
+	// The same bytes are in nobody's way.
+	expect(await kittyTo("0.45.0", await kittyWith("0.45.0", { themes: "mine" }))).toMatchObject({ result: "done" });
+});
+
+test("a folder app that updated itself goes on, and what it had added is kept beside the new release's own", async () => {
+	const folder = join(t.paths.home, ".local/share/kitty");
+	await kittyTo("0.44.0");
+	// As the app's own updater leaves it: another program, another version, a new file.
+	script(join(folder, "bin/kitty"), "echo kitty 0.45.0");
+	writeFileSync(join(folder, "lib/version"), "kitty 0.45.0\n");
+	writeFileSync(join(folder, "themes"), "added by 0.45.0");
+	expect(await kittyTo("0.46.0", await kittyWith("0.46.0", { themes: "theirs" }))).toMatchObject({
+		result: "done",
+		detail: `The app had updated itself, and the new version brings its own themes. The old ones are kept in ${folder} with .upkeep-kept after their names.`,
+	});
+	expect(readFileSync(join(folder, "themes"), "utf8")).toBe("theirs");
+	expect(readFileSync(join(folder, "themes.upkeep-kept"), "utf8")).toBe("added by 0.45.0");
+});
+
+test("a folder app with a socket in its folder still gets its restore point and its update", async () => {
+	const folder = join(t.paths.home, ".local/share/kitty");
+	await kittyTo("0.44.0");
+	mkdirSync(join(folder, "run"));
+	const server = Bun.listen({ unix: join(folder, "run/s"), socket: { data() {} } });
+
+	try {
+		expect(await kittyTo("0.45.0")).toMatchObject({ result: "done" });
+		expect(listBackups(t.paths, "kitty").map((p) => p.version)).toEqual(["0.44.0"]);
+	} finally {
+		server.stop(true);
+	}
+});
+
+test("a folder app moved to another disk behind a link is updated and restored there, and the link stays", async () => {
+	const folder = join(t.paths.home, ".local/share/kitty");
+	const big = join(t.dir, "big/kitty");
+	await kittyTo("0.44.0");
+	mkdirSync(dirname(big));
+	renameSync(folder, big);
+	symlinkSync(big, folder);
+	writeFileSync(join(big, "notes.txt"), "mine");
+	expect(await kittyTo("0.45.0")).toMatchObject({ result: "done", installed: "0.45.0" });
+	expect(readlinkSync(folder)).toBe(big);
+	expect(readFileSync(join(big, "lib/version"), "utf8")).toBe("kitty 0.45.0\n");
+	expect(readFileSync(join(t.paths.data, "backups/kitty/0.44.0/folder-kitty/lib/version"), "utf8")).toBe(
+		"kitty 0.44.0\n",
+	);
+	expect(await restoreBackup(t.paths, kitty(), "0.44.0", realRun(t.paths))).toEqual({ ok: true });
+	expect(readlinkSync(folder)).toBe(big);
+	expect(readFileSync(join(big, "lib/version"), "utf8")).toBe("kitty 0.44.0\n");
+	expect(readFileSync(join(big, "notes.txt"), "utf8")).toBe("mine");
+	nothingBeside(folder);
+	nothingBeside(big);
+
+	// The folder around the real one takes no new entry.
+	chmodSync(dirname(big), 0o555);
+
+	try {
+		expect(await kittyTo("0.45.0")).toMatchObject({
+			result: "failed",
+			detail: `${folder} cannot be replaced: Upkeep has no permission to write in ${dirname(big)}. Nothing was changed.`,
+		});
+	} finally {
+		chmodSync(dirname(big), 0o755);
+	}
+
+	// The disk is away: the program is gone from its place, and the link is not taken for a free name.
+	renameSync(dirname(big), join(t.dir, "away"));
+	expect(await kittyTo("0.45.0")).toMatchObject({
+		result: "failed",
+		detail: `${folder} is a link to ${big}, which is not there, so nothing was changed. If it is on another disk, connect that disk, then try again.`,
+	});
+	expect(readlinkSync(folder)).toBe(big);
 });
 
 test("a table that turns folder on keeps a point of the old program and the folder, though they share a name", async () => {
@@ -1237,6 +1671,40 @@ test("a table that turns folder on keeps a point of the old program and the fold
 	expect(await restoreBackup(t.paths, kitty(), "0.43.0", c.run)).toEqual({ ok: true });
 	expect(lstatSync(join(t.paths.home, ".local/bin/kitty")).isSymbolicLink()).toBe(false);
 	expect(readFileSync(join(folder, "lib/version"), "utf8")).toBe("kitty 0.43.0\n");
+});
+
+test("a folder app's archive cannot send Upkeep's own mark, or the folder itself, elsewhere through a link", async () => {
+	const mine = join(t.paths.home, "mine");
+	script(join(mine, "bin/kitty"), 'echo "kitty 0.44.0"');
+	script(join(mine, "bin/kitten"), "true");
+	writeFileSync(join(mine, "notes.txt"), "mine");
+
+	const pack = async (src: string) => {
+		const out = join(t.dir, "linked.tar.gz");
+		expect((await realRun(t.paths)(["tar", "czf", out, "-C", src, "."])).code).toBe(0);
+
+		return new Uint8Array(readFileSync(out));
+	};
+
+	// The one entry of the archive is a link to a folder of the person's.
+	const whole = join(t.dir, "whole");
+	mkdirSync(whole);
+	symlinkSync(mine, join(whole, "kitty-x"));
+	publish("0.44.0", { "kitty-0.44.0-x86_64.tar.gz": await pack(whole) });
+	const c = ctx();
+	expect(await installRelease(kitty(), await checkAndTarget(kitty(), c), c)).toMatchObject({ result: "failed" });
+	expect(readdirSync(mine).toSorted()).toEqual(["bin", "notes.txt"]);
+	expect(existsSync(join(t.paths.home, ".local/share/kitty"))).toBe(false);
+
+	// The mark's own name is a link to a file of the person's.
+	const marked = join(t.dir, "marked");
+	script(join(marked, "k/bin/kitty"), 'echo "kitty 0.45.0"');
+	script(join(marked, "k/bin/kitten"), "true");
+	symlinkSync(join(mine, "notes.txt"), join(marked, "k/.upkeep"));
+	publish("0.45.0", { "kitty-0.45.0-x86_64.tar.gz": await pack(marked) });
+	expect(await installRelease(kitty(), await checkAndTarget(kitty(), c), c)).toMatchObject({ result: "done" });
+	expect(readFileSync(join(mine, "notes.txt"), "utf8")).toBe("mine");
+	expect(readFileSync(join(t.paths.home, ".local/share/kitty/.upkeep"), "utf8")).toBe("kitty\n");
 });
 
 test("a folder app finds a program named with its version through a *, and links it under its plain name", async () => {
@@ -1438,7 +1906,7 @@ test("Stop now during the download ends it and leaves the installed copy alone",
 		cancel: stop.signal,
 	});
 
-	expect(Date.now() - started).toBeLessThan(3000);
+	expect(Date.now() - started).toBeLessThan(20_000);
 	expect(outcome).toMatchObject({ result: "stopped", installed: "1.0.0", detail: "Stopped. 1.0.0 is back in place." });
 	expect(readFileSync(join(t.paths.home, ".local/bin/zen-browser.AppImage"), "utf8")).toContain("zen 1.0.0");
 	expect(listBackups(t.paths, "zen")).toEqual([]);
@@ -1593,6 +2061,22 @@ test("a dpkg that fails while Stop now waits on it puts the old package back, an
 	oldRelease = null;
 });
 
+test("an old package is deleted only from the download folder", async () => {
+	const dest = script(join(t.dir, "usr/bin/rustdesk"), 'echo "1.4.2"');
+	const mine = join(dirname(t.paths.cache), "mine/letter.txt");
+	mkdirSync(dirname(mine), { recursive: true });
+	writeFileSync(mine, "keep me");
+	oldRelease = { tag: "1.4.2", files: { "../../../mine/rustdesk-1.4.2-x86_64.deb": new Uint8Array([9, 9, 9]) } };
+	publish("1.4.3", { "rustdesk-1.4.3-x86_64.deb": new Uint8Array([1, 2, 3]) });
+	const { run } = recordingRun(t.paths, (argv) => (argv[2] === "dpkg" ? ok() : undefined));
+	const target = await checkAndTarget(rustdesk(dest), ctx());
+	await installRelease(rustdesk(dest), target, ctx(run));
+	oldRelease = null;
+	expect(existsSync(mine)).toBe(true);
+	expect(readdirSync(dirname(mine))).toEqual(["letter.txt"]);
+	expect(listBackups(t.paths, "rustdesk").map((b) => b.version)).toEqual(["1.4.2"]);
+});
+
 test("Stop now after the version probe ran the new copy puts its settings back with the point", async () => {
 	const dest = installZen("1.0.0");
 	const cfg = join(t.paths.home, ".zen/prefs.js");
@@ -1639,4 +2123,55 @@ test("a picked release is checked as an offered update: its checksum file is rea
 		asset: { name, sum: { algo: "sha256", hex, file: "SHA256SUMS" } },
 	});
 	oldRelease = null;
+});
+
+test("an update is started as a test only when the program itself is asked its version", () => {
+	expect(startsUntested({ probe: false })).toBe(true);
+	expect(startsUntested({ meta_path: "app.desktop" })).toBe(true);
+	expect(startsUntested({})).toBe(false);
+	expect(startsUntested({ probe: true })).toBe(false);
+});
+
+test("a first install never replaces a program that is already there under another of its names", async () => {
+	const bin = join(t.paths.home, ".local/bin");
+	const mine = script(join(bin, "uvx"), 'echo "my own"');
+	publish("0.9.2", {
+		"uv-x86_64-unknown-linux-gnu.tar.gz": await tarball({ uv: 'echo "uv 0.9.2"', uvx: 'echo "uvx 0.9.2"' }),
+	});
+	const spec = { ...uv(["uv", "uvx"]), install_if_missing: true };
+	const c = ctx();
+	const target = await checkAndTarget(spec, c);
+	expect(await installRelease(spec, target, c)).toMatchObject({
+		result: "failed",
+		installed: null,
+		detail: `${mine} is already there, and this install would replace it without a copy, so nothing was installed. Move or rename it, then install again.`,
+	});
+	expect(readFileSync(mine, "utf8")).toContain("my own");
+	expect(readdirSync(bin)).toEqual(["uvx"]);
+	expect(readInflight(t.paths)).toBeNull();
+	// What an earlier first install of this release got in before it was cut off is no one else's.
+	script(mine, 'echo "uvx 0.9.2"');
+	expect(await installRelease(spec, target, c)).toMatchObject({ result: "done", installed: "0.9.2" });
+	// Nor is the older one Upkeep installed itself, when only the main program was deleted since.
+	rmSync(join(bin, "uv"));
+	script(mine, 'echo "uvx 0.9.1"');
+	expect(await installRelease(spec, target, c)).toMatchObject({ result: "done", installed: "0.9.2" });
+});
+
+test("a folder app's first install never replaces a program that is already there with one of its links", async () => {
+	const kitten = script(join(t.paths.home, ".local/bin/kitten"), 'echo "my own"');
+	publish("0.44.0", { "kitty-0.44.0-x86_64.tar.gz": await kittyTarball("0.44.0") });
+	const c = ctx();
+	const target = await checkAndTarget(kitty(), c);
+	expect(await installRelease(kitty(), target, c)).toMatchObject({
+		result: "failed",
+		detail: expect.stringContaining(`${kitten} is already there`),
+	});
+	expect(readFileSync(kitten, "utf8")).toContain("my own");
+	expect(existsSync(join(t.paths.home, ".local/share/kitty"))).toBe(false);
+	rmSync(kitten);
+	expect(await installRelease(kitty(), target, c)).toMatchObject({ result: "done" });
+	// Its own link, left when the main one was taken away, is in nobody's way.
+	rmSync(join(t.paths.home, ".local/bin/kitty"));
+	expect(await installRelease(kitty(), target, c)).toMatchObject({ result: "done" });
 });

@@ -2,6 +2,7 @@
 	import { TEXT, installLabel, retryLabel, stoppingLabel, stoppingNowLabel } from "../lib/copy";
 	import type { Model } from "../lib/model.svelte";
 	import { ms } from "../lib/motion";
+	import { onePress } from "../lib/one-press";
 	import type { Attachment } from "svelte/attachments";
 	import { fly } from "svelte/transition";
 	import RestartAll from "./RestartAll.svelte";
@@ -60,7 +61,7 @@
 	};
 </script>
 
-<div class="controls" bind:this={root}>
+<div class="controls" bind:this={root} {@attach onePress}>
 	{#key phase === "installing" ? "run" : phase === "summary" ? "summary" : "idle"}
 		<div class="set" {@attach handoff} in:fly={{ y: 8, duration: ms(240), delay: ms(60) }} out:fly={{ y: -8, duration: ms(180) }}>
 			{#if phase === "installing"}
@@ -103,14 +104,13 @@
 				{/if}
 				<!-- Updated apps still running their old copy: restarting them is what finishes the run, short of Done. -->
 				<RestartAll apps={model.restarts} {model} footer />
-				<button type="button" class="btn" class:primary={model.notStarted === 0} data-testid="done" onclick={() => model.dismiss()}
+				<button type="button" class={['btn', { primary: model.notStarted === 0 }]} data-testid="done" onclick={() => model.dismiss()}
 					>{TEXT.done}</button
 				>
 			{:else}
 				<button
 					type="button"
-					class="btn"
-					class:primary={!model.adding}
+					class={['btn', { primary: !model.adding }]}
 					data-testid="install"
 					disabled={n === 0 ||
 						phase === "checking" ||
@@ -141,7 +141,7 @@
 		gap: var(--s2);
 	}
 	/* A phone's row of buttons wraps, so a question that opens among them takes a line of its own. */
-	@media (max-width: 759px) {
+	@media (max-width: 47.4375rem) {
 		.set {
 			flex-wrap: wrap;
 		}

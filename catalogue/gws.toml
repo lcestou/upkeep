@@ -3,7 +3,7 @@
 name = "Google Workspace CLI"
 kind = "archive"
 repo = "googleworkspace/cli"
-asset = '^google-workspace-cli-x86_64-unknown-linux-gnu\.tar\.gz$'
-asset_aarch64 = '^google-workspace-cli-aarch64-unknown-linux-gnu\.tar\.gz$'
+asset = '^google-workspace-cli-x86_64-unknown-linux-musl\.tar\.gz$'
+asset_aarch64 = '^google-workspace-cli-aarch64-unknown-linux-musl\.tar\.gz$'
 dest = "~/.local/bin/gws"
 bins = ["gws"]

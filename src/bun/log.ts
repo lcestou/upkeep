@@ -1,8 +1,10 @@
+import { printable } from "../engine/printable";
+
 // The one place the main process and the command line write to the console. Log lines stay English.
 
-/** Writes one line to standard output, where a terminal or the journal keeps it. */
+/** Writes one line to standard output, where a terminal or the journal keeps it, with nothing in it that acts there. */
 export function logLine(line: string): void {
-	console.log(line);
+	console.log(printable(line));
 }
 
 /**

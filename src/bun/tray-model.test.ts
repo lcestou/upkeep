@@ -5,6 +5,7 @@ import {
 	afterEvent,
 	createSettleWatch,
 	failedNotice,
+	noticeBody,
 	readyFingerprint,
 	readyNotice,
 	runNotices,
@@ -305,4 +306,9 @@ test("a removed app leaves the unticked list, so one added back under its key co
 	const away: ReadonlySet<string> = new Set(["fd", "zen"]);
 	expect([...afterEvent(away, { type: "removed", key: "fd" })]).toEqual(["zen"]);
 	expect(afterEvent(away, { type: "removed", key: "other" })).toBe(away);
+});
+
+test("a notice shows an app's name as written, never as a link or bold text of its own", () => {
+	const text = updatedNotice(['<a href="http://evil.example">Files</a>', "Q&A"]);
+	expect(noticeBody(text)).toBe('Updated &lt;a href="http://evil.example"&gt;Files&lt;/a&gt;, Q&amp;A');
 });

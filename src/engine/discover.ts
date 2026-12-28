@@ -1,16 +1,16 @@
 import {
-	closeSync,
+	accessSync,
+	constants,
 	existsSync,
 	lstatSync,
 	realpathSync,
 	mkdtempSync,
-	openSync,
 	readdirSync,
-	readSync,
+	readFileSync,
 	rmSync,
 	statSync,
 } from "node:fs";
-import { join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { MESSAGES } from "../shared/messages";
 import type { AppKind, AppSpec, Suggestion } from "../shared/types";
 import { assetField, assetFor } from "./arch";
@@ -19,16 +19,23 @@ import { download, signedIn, verifyAsset } from "./download";
 import { draftFor } from "./draft";
 import { forgeOf, forgeRelease, hostKind, hostOf, zsyncRelease } from "./forge";
 import type { ForgeKind } from "./forge";
-import { isFailure, parseRepoSearch, repoText, rootNames } from "./github";
+import { isFailure, parseRepoSearch, pickAsset, repoText, rootNames } from "./github";
 import type { Asset, FetchLike, Release, RepoHit } from "./github";
 import { isPackage, PACKAGE_TOOL, readOnlyUsr } from "./kinds/package";
 import type { PackageKind } from "./kinds/package";
+import { forArch, machineAssets, saysMachine } from "./assets";
+import type { Candidate } from "./assets";
+import { dlPath, releaseOf } from "./kinds/release";
 import { installedFiles, unpackProblem } from "./kinds/files";
+import { head, isAppImage, isElf } from "./magic";
 import { listTools, toolSpec, toolKey } from "./managers";
-import { keyFrom, parseManifest } from "./manifest";
+import { isRecord, keyFrom, parseManifest } from "./manifest";
+import { entryOwners, mainValue, realOf } from "./menu";
 import { expandHome, tilde } from "./paths";
 import type { Paths } from "./paths";
+import { builtElsewhere, cannotRun } from "./preflight";
 import { probeVersion } from "./probe";
+import { loadState } from "./store";
 import { aptRepoHas, copiesOf, readCopies } from "./extras/system";
 import type { SystemCopies } from "./extras/system";
 import type { Run } from "./run";
@@ -51,6 +58,8 @@ export type DiscoverCtx = {
 	usrLocal?: string;
 	/** The pause between two name searches during a scan. Default 300 ms. */
 	searchGapMs?: number;
+	/** What GitHub's name search answered, by name, so a scan after a refused one goes on where that one stopped. */
+	searched?: Map<string, Found>;
 	/** The machine's architecture, which decides the release files offered. Default x86_64. */
 	arch?: Arch;
 };
@@ -59,7 +68,7 @@ export const BAD_INPUT = MESSAGES.badInput();
 export const CATALOGUE_WHY = MESSAGES.catalogueWhy();
 
 /** The kinds whose table names a release asset, so a catalogue entry of one is looked up on GitHub for today's release. */
-const RELEASE_KINDS = new Set<AppKind>(["appimage", "archive", "file", "deb", "rpm"]);
+export const RELEASE_KINDS: ReadonlySet<AppKind> = new Set<AppKind>(["appimage", "archive", "file", "deb", "rpm"]);
 
 const SEGMENT = /^[A-Za-z0-9_.-]+$/;
 
@@ -137,7 +146,7 @@ export function readInput(
 }
 
 /** The self-hosted forges the tables already name, host to forge, so a link to one of them reads as a repo. */
-function forgeHosts(ctx: DiscoverCtx): Map<string, ForgeKind> {
+function forgeHosts(ctx: Pick<DiscoverCtx, "specs" | "catalogue">): Map<string, ForgeKind> {
 	const hosts = new Map<string, ForgeKind>();
 
 	for (const s of [...ctx.specs, ...(ctx.catalogue ?? [])]) {
@@ -151,147 +160,8 @@ function forgeHosts(ctx: DiscoverCtx): Map<string, ForgeKind> {
 	return hosts;
 }
 
-// "mac" only as a whole word: Caddy ships caddy_2.11.9_mac_amd64.tar.gz, and "mac" inside a name ("emacs") is no system.
-const OTHER_SYSTEM =
-	/darwin|macos|osx|apple|(?:^|[-_.])mac(?:[-_.]|$)|windows|win32|win64|\.exe$|\.msi$|\.dmg$|\.pkg$|android|freebsd|netbsd|openbsd/i;
-
-const OTHER_ARCH =
-	/arm64|aarch64|armv|arm-|armhf|armel|i[3-6]86|ia32|32-?bit|x86-32|x86(?![_.-]64)|[_-]386(?![0-9])|ppc64|riscv|s390x|loong|mips/i;
-
-// An asset that names this machine outright beats one that names no architecture.
-// DB Browser for SQLite spells it x86.64.
-const THIS_MACHINE = /x86[_.-]64|amd64|x64|64-?bit/i;
-
-// An aarch64 build always says so: a release names its x86_64 build only by leaving the architecture out. A Debian
-// package calls it arm64, an rpm aarch64.
-const ARM = /aarch64|arm64/i;
-
-// A package built for every architecture (a script, Python): it names none and runs on both.
-const ANY_ARCH = /[_.](all|noarch)\.(deb|rpm)$/i;
-const SIDE_FILE = /\.(sha256|sha512|sig|asc|zsync|sbom|json|txt|pem|minisig)$/i;
-
-// A source rpm installs only its sources into rpmbuild, never the program. An Arch package is a tarball for pacman.
-const OTHER_PACKAGE = /\.(apk|pacman|flatpak|snap|src\.rpm|pkg\.tar\.(zst|xz|gz))$/i;
-
-// GNU tar opens gzip, xz, bzip2 and zstd archives itself; a 7z needs a tool most systems lack.
-const UNOPENED = /\.7z$/i;
-const TARBALL = /\.(tar\.gz|tgz|tar\.xz|txz|tar\.bz2|tbz2?|tar\.zst)$/i;
-
-// A source tarball names no architecture, like most x86_64 builds, but holds no program (zen.source.tar.zst).
-const SOURCE = /(^|[-_.])(source|sources|src|orig)[-_.]/i;
-const TRIPLE = /x86_64-unknown-linux-(gnu|musl)$/i;
-
 // The files an Electron (electron-updater) or Tauri updater reads. Both replace only an AppImage, never a package or archive.
 const SELF_UPDATER = /^latest-linux(-arm64)?\.yml$|^latest\.json$|\.AppImage\.tar\.gz$/i;
-
-export type Candidate = { asset: Asset; kind: AppKind };
-
-/** The installable kind of an asset name, "unopened" for an archive the installer cannot open, null for anything else. */
-export function kindOf(name: string): AppKind | "unopened" | null {
-	const n = name.toLowerCase();
-
-	if (n.endsWith(".appimage")) {
-		return "appimage";
-	}
-
-	if (n.endsWith(".deb")) {
-		return "deb";
-	}
-
-	if (n.endsWith(".rpm")) {
-		return "rpm";
-	}
-
-	if (TARBALL.test(n) || n.endsWith(".zip")) {
-		return "archive";
-	}
-
-	if (UNOPENED.test(n)) {
-		return "unopened";
-	}
-
-	// A trailing ".3" is a version, not an extension; nor is an architecture (sops-v3.13.3.linux.amd64).
-	if (
-		!/\.[a-z][a-z0-9]*$/.test(n) ||
-		/\.(amd64|arm64|x86_64|aarch64)$/.test(n) ||
-		n.endsWith("-gh") ||
-		TRIPLE.test(n)
-	) {
-		return "file";
-	}
-
-	return null;
-}
-
-/** The kind order of the plan: AppImage, then gnu, musl and other archives, then a bare file, then a deb or rpm last. */
-function rank(c: Candidate): number {
-	const n = c.asset.name.toLowerCase();
-
-	if (c.kind === "appimage") {
-		return 0;
-	}
-
-	if (c.kind === "archive") {
-		return n.includes("gnu") ? 1 : n.includes("musl") ? 2 : 3;
-	}
-
-	return c.kind === "file" ? 4 : 5;
-}
-
-/**
- * Whether a release file built for some architecture runs on arch. On x86_64 a name that names no architecture counts,
- * since that is how most releases ship it; on aarch64 only a name that says aarch64 or arm64, or a package built for
- * every architecture, so an unnamed x86_64 build is never installed on an arm64 machine.
- */
-const forArch = (name: string, arch: Arch) =>
-	arch === "aarch64"
-		? (ARM.test(name) && !NOT_ARM64.test(name.replace(ARM, ""))) || ANY_ARCH.test(name)
-		: !OTHER_ARCH.test(name);
-
-/** Another architecture's token, read with the arm64 name taken out: a file naming arm64 and armv7 is no arm64 build. */
-// Whole tokens only: armv8 is arm64 itself, and "x64" or "x86" inside a longer word names no architecture.
-const NOT_ARM64 =
-	/armv[4-7]|armhf|armel|i[3-6]86|ia32|(?:^|[-_.])(?:x86_64|x86-64|amd64|x64|x86)(?:$|[-_.])|[_-]386(?![0-9])|ppc64|riscv|s390x|loong|mips/i;
-
-/** The release's assets that run on Linux on arch, best first; prefer puts kinds that match what is on disk ahead. */
-export function machineAssets(assets: Array<Asset>, prefer: Array<AppKind> = [], arch: Arch = "x86_64") {
-	const candidates: Array<Candidate> = [];
-	let unopened = false;
-
-	for (const asset of assets) {
-		const name = asset.name;
-
-		if (OTHER_SYSTEM.test(name) || !forArch(name, arch) || SIDE_FILE.test(name) || OTHER_PACKAGE.test(name)) {
-			continue;
-		}
-
-		if (SOURCE.test(name)) {
-			continue;
-		}
-
-		const kind = kindOf(name);
-
-		if (kind === "unopened") {
-			unopened = true;
-		} else if (kind) {
-			candidates.push({ asset, kind });
-		}
-	}
-
-	const preferred = (c: Candidate) => (prefer.includes(c.kind) ? 0 : 1);
-	const named = (c: Candidate) => ((arch === "aarch64" ? ARM : THIS_MACHINE).test(c.asset.name) ? 0 : 1);
-
-	// Within a rank the shortest name is the plain build; variants add words (sciter, unattended, musl).
-	const sorted = candidates.toSorted(
-		(a, b) =>
-			preferred(a) - preferred(b) ||
-			rank(a) - rank(b) ||
-			named(a) - named(b) ||
-			a.asset.name.length - b.asset.name.length,
-	);
-
-	return { candidates: sorted, unopened };
-}
 
 /** Escapes every regex metacharacter, so a file name is matched as plain text. */
 const escape = (s: string) => s.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
@@ -402,33 +272,6 @@ export function appName(shipped: string, repo: string): string {
 	return bin.length >= 2 && !GENERIC_REPO.has(bin) && !owner.toLowerCase().includes(bin) ? shipped : displayName(owner);
 }
 
-/** The first 64 kB of a file, or null when it cannot be read. */
-export function head(file: string, bytes = 65_536, at = 0): Buffer | null {
-	let fd: number | null = null;
-
-	try {
-		fd = openSync(file, "r");
-		const buf = Buffer.alloc(bytes);
-		const n = readSync(fd, buf, 0, bytes, at);
-
-		return buf.subarray(0, n);
-	} catch {
-		return null;
-	} finally {
-		if (fd !== null) {
-			closeSync(fd);
-		}
-	}
-}
-
-/** False for a null or short head, so an unreadable file is never taken for a program. */
-export const isElf = (b: Buffer | null) =>
-	b !== null && b.length >= 4 && b.subarray(0, 4).toString("latin1") === "\u007fELF";
-
-/** Checks the AppImage type-2 magic at byte 8 as well as the ELF header; a type-1 image does not count. */
-export const isAppImage = (b: Buffer | null) =>
-	isElf(b) && b !== null && b.length >= 11 && b.subarray(8, 11).toString("latin1") === "AI\u0002";
-
 /**
  * The sentence for a program the table would replace that is not one: a kind that installs a program (an AppImage, an
  * archive's bin, a bare file) finding a script or any other non-program at dest. Another tool with the same name (a
@@ -458,9 +301,12 @@ function otherAtDest(kind: AppKind, dest: string, home: string, folder?: string)
 	return isElf(head(dest, 4)) ? null : MESSAGES.otherProgramAtDest(tilde(dest, home));
 }
 
+/** The folders of the home folder people put programs in. ~/AppImages is where Gear Lever keeps them. */
+export const SCAN_DIRS = [".local/bin", "Applications", "bin", "AppImages"];
+
 /** The installed AppImage of a repo: a regular file in the owner's app folders named after it. */
 function findAppImage(ctx: DiscoverCtx, bin: string): string | null {
-	for (const dir of [".local/bin", "Applications", "bin"]) {
+	for (const dir of SCAN_DIRS) {
 		const root = join(ctx.paths.home, dir);
 		let names: Array<string>;
 
@@ -534,18 +380,22 @@ export type RepoOpts = {
 	destCheck?: boolean;
 	/** The forge of a repo on a self-hosted host, as its table or the link says. */
 	forge?: ForgeKind;
+	/** The catalogue table being added: a check picks its release (with prerelease, not the latest one), so adding asks for the same. */
+	table?: AppSpec;
 };
 
 export type RepoResult = { suggestion: Suggestion } | { problem: string; rate?: boolean };
 
 /** A suggestion from a repo's latest release. */
 export async function fromRepo(repo: string, ctx: DiscoverCtx, opts: RepoOpts = {}): Promise<RepoResult> {
-	const release = await forgeRelease(repo, opts.forge, {
-		cacheDir: join(ctx.paths.cache, "github"),
-		token: ctx.token,
-		fetch: ctx.fetch,
-		api: ctx.api,
-	});
+	const release = opts.table
+		? await releaseOf(opts.table, ctx)
+		: await forgeRelease(repo, opts.forge, {
+				cacheDir: join(ctx.paths.cache, "github"),
+				token: ctx.token,
+				fetch: ctx.fetch,
+				api: ctx.api,
+			});
 
 	if (isFailure(release)) {
 		if (release.failure === "http" && release.detail.includes(" 404 ")) {
@@ -567,12 +417,17 @@ export async function fromRepo(repo: string, ctx: DiscoverCtx, opts: RepoOpts = 
 	// ("rustdesk-unsigned"). A stem too short to mean anything falls back to the repo.
 	const shippedBy = (c: Candidate | undefined) => (c ? stem(c.asset.name, release) : "");
 
-	const stems = machineAssets(release.assets, [], ctx.arch)
-		.candidates.map((c) => shippedBy(c).toLowerCase())
+	const every = machineAssets(release.assets, [], ctx.arch).candidates;
+	// An archive that names no machine (sbom.tar.gz) names the app only when the release has nothing better.
+	const sure = every.filter((c) => c.kind !== "archive" || saysMachine(c.asset.name));
+
+	const stems = (sure.length > 0 ? sure : every)
+		.map((c) => shippedBy(c).toLowerCase())
 		.filter((x) => x.length >= 2)
 		.toSorted((x, y) => x.length - y.length);
 
-	const bin = stems[0] ?? repoName.toLowerCase();
+	// A build named exactly as the repo is the app itself, though another product beside it has a shorter name.
+	const bin = stems.find((x) => x === repoName.toLowerCase()) ?? stems[0] ?? repoName.toLowerCase();
 
 	// What is on disk decides which kinds lead, and where the app goes.
 	const image = opts.file ? null : findAppImage(ctx, bin);
@@ -589,7 +444,7 @@ export async function fromRepo(repo: string, ctx: DiscoverCtx, opts: RepoOpts = 
 		prefer = onPath.startsWith(`${home}/`) ? ["archive", "file"] : ["deb", "rpm"];
 	}
 
-	const { candidates, unopened } = machineAssets(release.assets, prefer, ctx.arch);
+	const { candidates, unopened } = machineAssets(release.assets, prefer, ctx.arch, repo);
 	// A package installs only through the system's own package tool. dpkg marks a Debian system: a .deb needs it, and
 	// an .rpm is refused there even when the rpm tool is installed, since its files would sit outside dpkg's records.
 	// A read-only /usr takes neither.
@@ -714,18 +569,58 @@ export async function fromRepo(repo: string, ctx: DiscoverCtx, opts: RepoOpts = 
 		const found = await programsIn(picked.asset, ctx, key);
 
 		if ("problem" in found) {
-			return { problem: found.problem };
+			// A source tarball that did not say so: the release's package or bare file is the app, else its source is drafted.
+			const other =
+				found.empty && !opts.asset && !given
+					? usable.find((c) => c.kind !== "archive" && saysMachine(c.asset.name))
+					: null;
+
+			if (other) {
+				return fromRepo(repo, ctx, { ...opts, asset: other.asset.name });
+			}
+
+			const drafted = found.empty && !opts.asset && !given ? await draftSource(repo, release, ctx, opts, bin) : null;
+
+			return drafted ?? { problem: found.problem };
+		}
+
+		// The default build needs a newer system than this one, or a loader it has not: the static one beside it starts anywhere.
+		const portable =
+			found.starts || opts.asset || given
+				? undefined
+				: usable.find((c) => c.kind === kind && c !== picked && /musl|static/i.test(c.asset.name));
+
+		if (portable) {
+			return fromRepo(repo, ctx, { ...opts, asset: portable.asset.name });
 		}
 
 		const want = opts.file ? (dest.split("/").at(-1) ?? bin) : bin;
 		const lead = found.programs.find((p) => baseOf(p) === want) ?? found.programs[0] ?? want;
 		bins = [lead, ...found.programs.filter((p) => p !== lead)];
 
-		if (!opts.file) {
-			dest = place(await which(ctx, baseOf(lead)), baseOf(lead));
+		const packed = baseOf(lead);
+		const short = stem(packed, release);
+		let programs = bins.map(baseOf);
+
+		// jjui-0.9.10-linux-amd64 has another name in the next release: the table asks for jjui-* and installs it as jjui.
+		if (
+			!opts.file &&
+			bins.length === 1 &&
+			short &&
+			packed.startsWith(short) &&
+			/^[-_.]/.test(packed.slice(short.length)) &&
+			(saysMachine(packed) || packed.includes(release.version))
+		) {
+			bins = [`${packed.slice(0, short.length + 1)}*`];
+			programs = [short];
 		}
 
-		installs = MESSAGES.itInstalls(bins.map(baseOf).join(", "));
+		if (!opts.file) {
+			const program = programs[0] ?? packed;
+			dest = place(await which(ctx, program), program);
+		}
+
+		installs = MESSAGES.itInstalls(programs.join(", "));
 
 		if (found.more) {
 			installs += MESSAGES.archiveHoldsMore(found.more, MAX_BINS);
@@ -747,6 +642,7 @@ export async function fromRepo(repo: string, ctx: DiscoverCtx, opts: RepoOpts = 
 	}
 
 	const exists = existsSync(dest);
+	const listed = ctx.specs.find((s) => s.key === key);
 
 	if (!exists) {
 		spec.install_if_missing = true;
@@ -771,7 +667,8 @@ export async function fromRepo(repo: string, ctx: DiscoverCtx, opts: RepoOpts = 
 	let installed: string | null = null;
 
 	// The system's copy is not the one Upkeep keeps, so its version is not "installed".
-	if (exists && opts.probe !== false && opts.askVersion !== false && !systemCopy) {
+	// Nor is a file started that is refused below: one of a listed app's key.
+	if (exists && opts.probe !== false && opts.askVersion !== false && !systemCopy && !(opts.file && listed)) {
 		const p = await probeVersion(dest, opts.versionArgs ?? ["--version"], { run: ctx.run });
 
 		if ("version" in p) {
@@ -801,8 +698,8 @@ export async function fromRepo(repo: string, ctx: DiscoverCtx, opts: RepoOpts = 
 		suggestion.also = [MESSAGES.updatesItself()];
 	}
 
-	if (ctx.specs.some((s) => s.key === key)) {
-		suggestion.problem = MESSAGES.alreadyInList(name);
+	if (listed) {
+		suggestion.problem = opts.file && opts.probe !== false ? refusal(listed, name, home) : MESSAGES.alreadyInList(name);
 	} else if (!opts.file && opts.destCheck !== false) {
 		const other = otherAtDest(kind, dest, home);
 
@@ -928,16 +825,39 @@ const MAX_BINS = 6;
 const baseOf = (p: string) => p.split("/").at(-1) ?? p;
 
 /**
- * The programs an archive holds, as archive paths: regular files with ELF magic and an execute bit. The
- * asset is downloaded and checked, listed, unpacked under cache/dl, read, and deleted again.
+ * Of the programs unpacked in dir, the ones a table can name: those for this machine's processor, and one per file name,
+ * since an install writes them all into one folder. An archive holding a build for each system
+ * (x86_64-unknown-linux-musl/broot, aarch64-unknown-linux-gnu/broot) would otherwise be refused at every install. Of one
+ * name the first that can start here is kept, else the first; with none for this processor all names stay, and the
+ * install says why it cannot run them.
+ */
+async function forThisMachine(programs: Array<string>, dir: string, ctx: DiscoverCtx): Promise<Array<string>> {
+	const native = programs.filter((p) => !builtElsewhere(join(dir, p), ctx.arch));
+	const byName = Map.groupBy(native.length > 0 ? native : programs, baseOf);
+
+	return Promise.all(
+		[...byName].map(async ([name, builds]) => {
+			const refused = await Promise.all(
+				builds.map((p) => (builds.length > 1 ? cannotRun([join(dir, p)], { name, version: "" }, ctx) : null)),
+			);
+
+			return builds[Math.max(0, refused.indexOf(null))] ?? name;
+		}),
+	);
+}
+
+/**
+ * The programs an archive holds that this machine can use (forThisMachine), as archive paths: regular files with ELF
+ * magic and an execute bit, or with none so marked, the ELF files that are no library; starts says whether the pre-flight would let them run here. The asset is downloaded and
+ * checked, listed, unpacked under cache/dl, read, and deleted again.
  */
 export async function programsIn(
 	asset: Asset,
 	ctx: DiscoverCtx,
 	key: string,
-): Promise<{ programs: Array<string>; more: number } | { problem: string }> {
+): Promise<{ programs: Array<string>; more: number; starts: boolean } | { problem: string; empty?: boolean }> {
 	const dl = join(ctx.paths.cache, "dl");
-	const file = join(dl, `discover-${key}-${asset.name}`);
+	const file = dlPath(ctx.paths, `discover-${key}`, asset.name);
 	let dir = "";
 
 	try {
@@ -971,23 +891,30 @@ export async function programsIn(
 			return { problem: MESSAGES.noProgramInArchive(asset.name) };
 		}
 
-		let programs = [...listed].filter((p) => {
+		const binaries = [...listed].filter((p) => {
 			const full = join(dir, p);
 
 			try {
-				const st = lstatSync(full);
-
-				return st.isFile() && (st.mode & 0o111) !== 0 && isElf(head(full, 4));
+				return lstatSync(full).isFile() && isElf(head(full, 4));
 			} catch {
 				return false;
 			}
 		});
 
+		let programs = binaries.filter((p) => (lstatSync(join(dir, p)).mode & 0o111) !== 0);
+
+		// Some makers pack without the execute bit (Grafana's zips); the install sets it. A library is still no program.
+		if (programs.length === 0) {
+			programs = binaries.filter((p) => !/\.(so|o|ko)(\.|$)/.test(baseOf(p)));
+		}
+
 		programs.sort((a, b) => a.split("/").length - b.split("/").length || a.localeCompare(b));
 
 		if (programs.length === 0) {
-			return { problem: MESSAGES.noProgramInArchive(asset.name) };
+			return { problem: MESSAGES.noProgramInArchive(asset.name), empty: true };
 		}
+
+		programs = await forThisMachine(programs, dir, ctx);
 
 		let more = 0;
 
@@ -1000,7 +927,13 @@ export async function programsIn(
 			programs = (kept.length > 0 ? kept : programs).slice(0, MAX_BINS);
 		}
 
-		return { programs, more };
+		const refused = await cannotRun(
+			programs.map((p) => join(dir, p)),
+			{ name: key, version: "" },
+			ctx,
+		);
+
+		return { programs, more, starts: refused === null };
 	} catch (error) {
 		return { problem: error instanceof Error ? error.message : String(error) };
 	} finally {
@@ -1016,9 +949,10 @@ const MB2 = 2 * 1024 * 1024;
 
 /**
  * What an AppImage's update information names: a release on a forge with the publisher's file pattern (asset, empty
- * when the string gives none), or a .zsync address on a host that is no forge.
+ * when the string gives none) and the release's tag, or a .zsync address on a host that is no forge. tag is "latest"
+ * for the forge's latest release, "latest-pre" or "latest-all" for one that may be a pre-release, else a tag's name.
  */
-export type UpdateInfo = { repo: string; forge?: ForgeKind; asset: string } | { zsync: string };
+export type UpdateInfo = { repo: string; forge?: ForgeKind; asset: string; tag: string } | { zsync: string };
 
 /** A file name pattern from update information, where * is a wildcard, as an anchored pattern without its .zsync. */
 const globPattern = (glob: string) =>
@@ -1029,23 +963,40 @@ const globPattern = (glob: string) =>
 		.join(".*")}$`;
 
 /**
+ * The release a forge's file address names: "latest" for the forge's own way of writing it, else the tag as written.
+ * On GitHub releases/download/latest/ is a tag someone called latest, which need not be the latest release, so it is
+ * kept apart as "tag latest".
+ */
+function tagIn(url: URL): string {
+	if (/\/releases\/(permalink\/)?latest\/downloads?\//.test(url.pathname)) {
+		return "latest";
+	}
+
+	const tag = /\/releases\/(?:download\/([^/]+)|([^/]+)\/downloads)\//.exec(url.pathname);
+	const name = tag?.[1] ?? tag?.[2] ?? "";
+
+	return name === "latest" && url.hostname === "github.com" ? "tag latest" : name;
+}
+
+/**
  * The update information string read: "gh-releases-zsync|owner|repo|tag|pattern" is a GitHub release, and
  * "zsync|<https address>" is the release it points into when that is a forge's release file (github.com,
  * gitlab.com, codeberg.org or a host in hosts, with /releases/ in its path), else the .zsync address itself. The tag
- * is not kept: a table follows the latest release, and a named tag such as "continuous" names no version to compare.
+ * tells one app's builds apart; a table made from the string follows the latest release whatever it says, since a named
+ * tag such as "continuous" names no version to compare.
  * The AppImage spec has no GitLab or Codeberg form of its own, and pling-v1-zsync names no release, so both are null.
  */
 export function readUpdateInfo(text: string, hosts: ReadonlyMap<string, ForgeKind> = new Map()): UpdateInfo | null {
 	const [transport, ...fields] = text.split("|");
 
 	if (transport === "gh-releases-zsync") {
-		const [owner = "", name = "", , glob = ""] = fields;
+		const [owner = "", name = "", tag = "", glob = ""] = fields;
 
 		if (!SEGMENT.test(owner) || !SEGMENT.test(name)) {
 			return null;
 		}
 
-		return { repo: `${owner}/${name}`, asset: glob ? globPattern(glob) : "" };
+		return { repo: `${owner}/${name}`, asset: glob ? globPattern(glob) : "", tag };
 	}
 
 	if (transport !== "zsync" || fields.length !== 1) {
@@ -1075,7 +1026,7 @@ export function readUpdateInfo(text: string, hosts: ReadonlyMap<string, ForgeKin
 			// a bad escape: the name as written
 		}
 
-		return { ...into, asset: file ? globPattern(file) : "" };
+		return { ...into, asset: file ? globPattern(file) : "", tag: tagIn(url) };
 	}
 
 	return { zsync: url.href };
@@ -1108,26 +1059,90 @@ export function updateInfo(file: string, hosts: ReadonlyMap<string, ForgeKind> =
 	return null;
 }
 
-/** A file's base name as a project name: no .AppImage, no -x86_64 or -linux, no version. */
+/**
+ * A file's base name as a project name: no .AppImage, no -x86_64 or -linux, no version, no " (1)" a browser gave a
+ * second download, and no checksum AppImageLauncher put after the name.
+ */
 export function bareName(file: string): string {
 	let n = (file.split("/").at(-1) ?? file).replace(/\.appimage$/i, "");
 
 	for (let prev = ""; prev !== n;) {
 		prev = n;
+		n = n.replace(/ ?\(\d+\)$|_[0-9a-f]{32}$/, "");
 		n = n.replace(/[-_.](x86_64|amd64|aarch64|arm64|linux)$/i, "").replace(/[-_.]?v?\d+(\.\d+)+[a-z0-9._-]*$/i, "");
 	}
 
 	return n;
 }
 
+/** A name as two people would both write it: lower case, letters and digits only ("LM Studio" and lm_studio are one). */
+const plain = (name: string) => name.toLowerCase().replaceAll(/[^\p{L}\p{N}]/gu, "");
+
+const NO_RELEASE = { tag: "", version: "" };
+
+/** Names spelled plainly, to compare by; one letter is no name. */
+const plainNames = (names: Array<string>) =>
+	new Set(
+		names.flatMap((name) => {
+			const n = plain(name);
+
+			return n.length >= 2 ? [n] : [];
+		}),
+	);
+
+/** What a publisher adds to a file's name for its release channel ("Krita-Stable"). */
+const CHANNEL = /[-_. ](stable|latest|release|nightly|continuous|beta|alpha)$/i;
+
+/**
+ * Whether update information is about the app the file is named after: the repo (its owner, for a repo called
+ * "desktop") or the published file has the very name the file or its menu entry has. Some builds carry the information
+ * of what they were packed with (linuxdeploy's, electron's), which would put that over the app; a name that only holds
+ * the other as a part of it (electronmail, electron) is no match.
+ */
+function namesThisApp(info: UpdateInfo, names: Set<string>): boolean {
+	const file = "zsync" in info ? (info.zsync.split("/").at(-1) ?? "") : info.asset.replaceAll(/\.\*|[\\^$]/g, "-");
+	const theirs = [stem(file.replace(/\.zsync$/, "").replace(/-+$/, ""), NO_RELEASE)];
+
+	if ("repo" in info) {
+		const [owner = "", repo = ""] = info.repo.split("/").slice(-2);
+		theirs.push(...(GENERIC_REPO.has(repo.toLowerCase()) ? [owner] : [repo, stem(repo, NO_RELEASE)]));
+	}
+
+	return theirs.some((n) => names.has(plain(n.replace(CHANNEL, ""))));
+}
+
+/**
+ * The catalogue's apps an AppImage may be, by name: a key or name it goes by, or an asset pattern its file name fits as
+ * downloaded. A pattern that starts with no name (x86_64\.AppImage$) fits any app's file, so it is not asked. Apps of
+ * every kind count, since two of one name cannot be told apart.
+ */
+function namedInCatalogue(base: string, names: Set<string>, ctx: DiscoverCtx): Array<AppSpec> {
+	return (ctx.catalogue ?? []).filter((e) => {
+		const pattern = e.kind === "appimage" ? assetFor(e, ctx.arch) : undefined;
+
+		return (
+			names.has(plain(e.key)) ||
+			names.has(plain(e.name)) ||
+			(pattern !== undefined && /^\^[\p{L}\p{N}]{2}/u.test(pattern) && new RegExp(pattern).test(base))
+		);
+	});
+}
+
 const MIN_STARS = 300;
 
-type Search = { repo: string } | { none: true } | { problem: string; rate: boolean };
+type Found = { repo: string } | { none: true };
+
+type Search = Found | { problem: string; rate: boolean };
 
 /** GitHub's repository search for a project named name; only an exact name match counts. */
 async function searchRepo(name: string, ctx: DiscoverCtx): Promise<Search> {
 	const api = ctx.api ?? "https://api.github.com";
 	const headers = new Headers({ Accept: "application/vnd.github+json", "User-Agent": "upkeep" });
+	const known = ctx.searched?.get(name.toLowerCase());
+
+	if (known) {
+		return known;
+	}
 
 	if (ctx.token && api === "https://api.github.com") {
 		headers.set("Authorization", `Bearer ${ctx.token}`);
@@ -1156,9 +1171,12 @@ async function searchRepo(name: string, ctx: DiscoverCtx): Promise<Search> {
 	}
 
 	let items: Array<RepoHit> = [];
+	let complete = false;
 
 	try {
-		items = parseRepoSearch(await res.json());
+		const body: unknown = await res.json();
+		items = parseRepoSearch(body);
+		complete = isRecord(body) && Array.isArray(body.items) && body.incomplete_results !== true;
 	} catch {
 		// not JSON: no match
 	}
@@ -1166,7 +1184,55 @@ async function searchRepo(name: string, ctx: DiscoverCtx): Promise<Search> {
 	// A wrong repo is worse than none: only an exact name with a following counts.
 	const hit = items.find((i) => i.name.toLowerCase() === name.toLowerCase() && i.stars >= MIN_STARS);
 
-	return hit ? { repo: hit.fullName } : { none: true };
+	const answer: Found = hit ? { repo: hit.fullName } : { none: true };
+
+	// A search GitHub cut short, or a page that is no answer, may say something else the next time.
+	if (complete) {
+		ctx.searched?.set(name.toLowerCase(), answer);
+	}
+
+	return answer;
+}
+
+/** The source the AppImage at path names for itself, read without starting it; null for any other file, or none there. */
+export function fileSource(path: string, known: Pick<DiscoverCtx, "specs" | "catalogue">): UpdateInfo | null {
+	return isAppImage(head(path)) ? updateInfo(path, forgeHosts(known)) : null;
+}
+
+/**
+ * Whether a listed app's release file is at its dest: "gone" when it was moved, renamed, deleted or never installed,
+ * "unread" when a folder on the way or the disk does not let anyone look, which says nothing about the file. Null for
+ * an app whose table names no release file.
+ */
+export function fileAt(s: AppSpec, home: string): "there" | "gone" | "unread" | null {
+	if (!RELEASE_KINDS.has(s.kind) || s.dest === undefined) {
+		return null;
+	}
+
+	try {
+		statSync(expandHome(s.dest, home));
+
+		return "there";
+	} catch (error) {
+		return error instanceof Error && "code" in error && (error.code === "ENOENT" || error.code === "ENOTDIR")
+			? "gone"
+			: "unread";
+	}
+}
+
+/** Whether a listed app's release file is certainly not at its dest. */
+export const isGone = (s: AppSpec, home: string): boolean => fileAt(s, home) === "gone";
+
+/**
+ * Whether the update information a file carries names the source a listed AppImage follows. Only what the file itself
+ * says counts, never its name: a file of the same name from anywhere would otherwise pass for the app.
+ */
+export function sameSource(info: UpdateInfo | null, s: AppSpec): boolean {
+	if (info === null || s.kind !== "appimage") {
+		return false;
+	}
+
+	return "zsync" in info ? s.latest === `zsync:${info.zsync}` : repoOf(s) === info.repo.toLowerCase();
 }
 
 /** A suggestion for a file whose source is unknown: the path is kept so the view can prefill a repo. */
@@ -1187,6 +1253,13 @@ function fileProblem(path: string, home: string, problem: string, source: Sugges
 	};
 }
 
+/** fileProblem for a file GitHub refused to look up. A scan says that once, over its list, so its row does not. */
+function refusedFile(path: string, problem: string, ctx: DiscoverCtx, source: Suggestion["source"]): Suggestion {
+	const own = source === "scan" ? MESSAGES.unknownSource(path.split("/").at(-1) ?? path) : problem;
+
+	return fileProblem(path, ctx.paths.home, own, source);
+}
+
 /**
  * A suggestion for an AppImage whose update information is a .zsync address on a host that is no forge: its table
  * follows that address (latest = "zsync:<address>"), whose header names the latest file. probe runs the AppImage for
@@ -1198,7 +1271,7 @@ async function fromZsync(
 	ctx: DiscoverCtx,
 	source: Suggestion["source"],
 	probe: boolean,
-): Promise<{ suggestion: Suggestion } | { problem: string }> {
+): Promise<RepoResult> {
 	const release = await zsyncRelease(address, ctx.fetch);
 
 	if (isFailure(release)) {
@@ -1207,11 +1280,23 @@ async function fromZsync(
 
 	const asset = release.assets[0];
 
+	const home = ctx.paths.home;
+
 	if (!release.version || !asset) {
-		return { problem: MESSAGES.latestNotComparable(release.tag) };
+		// Some name one fixed file for every release (LibreWolf.x86_64.AppImage): the catalogue's app of that name has its
+		// versions elsewhere, and follows them for this file where it is.
+		const named = bareName(release.tag).toLowerCase();
+		const entry = ctx.catalogue?.find((e) => e.kind === "appimage" && e.name.toLowerCase() === named);
+		// A listed app's file is refused below, so it is not started for a version nobody reads.
+		const ask = probe && !ctx.specs.some((s) => s.key === entry?.key);
+		const known = entry ? await fromCatalogue({ ...entry, dest: tilde(path, home) }, ctx, undefined, ask) : null;
+		const found = known?.suggestions[0];
+
+		return found
+			? { suggestion: { ...found, source, path } }
+			: { problem: known?.problem ?? MESSAGES.latestNotComparable(release.tag) };
 	}
 
-	const home = ctx.paths.home;
 	const shipped = stem(asset.name, release) || bareName(path);
 	const name = appName(shipped, shipped);
 
@@ -1226,8 +1311,9 @@ async function fromZsync(
 
 	const why = [MESSAGES.appImageNamesSource(), MESSAGES.matchedAsset(asset.name)];
 	let installed: string | null = null;
+	const listed = ctx.specs.find((x) => x.key === spec.key);
 
-	if (probe) {
+	if (probe && !listed) {
 		const p = await probeVersion(path, ["--version"], { run: ctx.run });
 
 		if ("version" in p) {
@@ -1249,19 +1335,200 @@ async function fromZsync(
 		why: why.join(" "),
 	};
 
-	if (ctx.specs.some((x) => x.key === spec.key)) {
-		suggestion.problem = MESSAGES.alreadyInList(name);
+	if (listed) {
+		suggestion.problem = probe ? refusal(listed, name, home) : MESSAGES.alreadyInList(name);
 	}
 
 	return { suggestion };
 }
 
-/** A suggestion for a file on disk. Never runs it; probe allows the version probe once a repo is known. */
+/** The Name= of the menu entry that starts the file at path, without a "(1.2.0)" after it, or null when no entry does. */
+function menuNameOf(path: string, owners: Map<string, string>): string | null {
+	const entry = owners.get(realOf(path));
+
+	try {
+		const name = entry ? mainValue(readFileSync(entry, "utf8"), "Name") : null;
+
+		return name?.replace(/\s*\([^)]*\)$/, "") || null;
+	} catch {
+		return null;
+	}
+}
+
+/** Which of GitHub's two limits refused: the name search's (a minute) or the one releases count against (an hour). */
+type Refusal = "search" | "releases";
+
+/**
+ * The refusal behind a release lookup's rate, when GitHub made it. Another forge's limit (GitLab's 429) says nothing
+ * about GitHub, so the scan goes on asking and its note does not name GitHub.
+ */
+function refusalOf(rate: boolean | undefined, repo: string | undefined): Refusal | undefined {
+	return rate && repo && !hostOf(repo) ? "releases" : undefined;
+}
+
+type FileResult = { suggestion: Suggestion; rate?: Refusal; searched: boolean } | { problem: string };
+
+/** Why a file of another source than a listed app of its key cannot be added: the app's own file is there, or is gone. */
+const refusal = (listed: AppSpec, name: string, home: string): string =>
+	isGone(listed, home) ? MESSAGES.movedOther(listed.name, String(listed.dest)) : MESSAGES.alreadyInList(name);
+
+/**
+ * The offer to correct a listed app's dest to the file at path: its own table with that dest, and nothing to add.
+ * doubt: why the file may be another app that only carries this one's source, said with the offer.
+ */
+function movedTo(s: AppSpec, path: string, home: string, doubt?: string): Suggestion {
+	return {
+		spec: { ...s, dest: tilde(path, home) },
+		installed: null,
+		latest: null,
+		asset: null,
+		alternatives: [],
+		source: "file",
+		path,
+		confidence: doubt ? "guess" : "sure",
+		why: [MESSAGES.movedHere(s.name, String(s.dest)), doubt].filter(Boolean).join(" "),
+		...(doubt ? { doubt } : null),
+		moved: s.dest,
+	};
+}
+
+/**
+ * Whether a publisher's file pattern starts with a name of its own: "*.AppImage" or "x86_64-*.AppImage" fits the file
+ * of any app in the repo.
+ */
+const namesApp = (pattern: string): boolean =>
+	(pattern.slice(1).split(".*")[0] ?? "")
+		.replaceAll("\\", "")
+		.toLowerCase()
+		.replaceAll(/x86_64|amd64|aarch64|arm64|x64/g, " ")
+		.match(/[a-z\d]+/g)
+		?.some((w) => !NOISE.has(w) && !/^v?\d{1,2}$/.test(w)) ?? false;
+
+/**
+ * Whether a file's update information names the very asset a listed app's table picks, or why that could not be looked
+ * up. The app's release is asked for as a check asks (the person's pre-release switch included). The file has to follow
+ * the same channel or that release's tag, its pattern has to match the asset picked, and neither its pattern nor the
+ * table's may match another app's file there. A name, of the file or of the app, never counts: a second app of the repo
+ * that is not in the list would pass for this one, and the next update would replace it.
+ */
+async function isItsFile(info: UpdateInfo, s: AppSpec, ctx: DiscoverCtx): Promise<boolean | { problem: string }> {
+	// The table follows this very address (sameSource).
+	if ("zsync" in info) {
+		return true;
+	}
+
+	const pattern = assetFor(s, ctx.arch);
+
+	if (!pattern || !namesApp(info.asset)) {
+		return false;
+	}
+
+	const prerelease = loadState(ctx.paths).prerelease[s.key] ?? s.prerelease ?? false;
+	const release = await releaseOf({ ...s, prerelease }, ctx);
+
+	if (isFailure(release)) {
+		return { problem: release.detail };
+	}
+
+	const channels = prerelease ? ["latest-pre", "latest-all"] : ["latest"];
+	const picked = pickAsset(release, pattern)?.asset.name;
+	const [own, table] = [new RegExp(info.asset), new RegExp(pattern)];
+
+	return (
+		(channels.includes(info.tag) || info.tag === release.tag) &&
+		picked !== undefined &&
+		own.test(picked) &&
+		!release.assets.some(
+			({ name }) =>
+				name !== picked &&
+				/\.appimage$/i.test(name) &&
+				forArch(name, ctx.arch ?? "x86_64") &&
+				(own.test(name) || table.test(name)),
+		)
+	);
+}
+
+/**
+ * Which of the listed apps that follow a file's source the file is, null when it does not say for certain, or why the
+ * release could not be read. same holds the apps whose file is there too: a second copy of one of those must never
+ * pass for the one that is gone, or the next update of one app would replace the other's file.
+ */
+async function whichApp(
+	info: UpdateInfo,
+	same: Array<AppSpec>,
+	ctx: DiscoverCtx,
+): Promise<AppSpec | null | { problem: string }> {
+	const answers = await Promise.all(same.map((s) => isItsFile(info, s, ctx)));
+	const failed = answers.find((a) => a !== true && a !== false);
+	const its = same.filter((_, i) => answers[i] === true);
+
+	return failed ?? (its.length === 1 ? (its[0] ?? null) : null);
+}
+
+/**
+ * A suggestion for a file on disk. A scan never runs it. One without the execute bit gets probe = false: it cannot be
+ * asked its version, and a check that tried would only report that. A file of a listed app that is gone from its dest
+ * is offered as that app's new path when it names the same source, and is not started for it: the person has not said
+ * yet that it is the app.
+ */
 export async function fromFile(
 	input: string,
 	ctx: DiscoverCtx,
-	opts: { asset?: string; scan?: boolean } = {},
-): Promise<{ suggestion: Suggestion; rate?: boolean; searched: boolean } | { problem: string }> {
+	opts: { asset?: string; scan?: boolean; owners?: Map<string, string> } = {},
+): Promise<FileResult> {
+	const r = await sourceOfFile(input, ctx, opts);
+
+	if ("problem" in r || r.suggestion.problem || !r.suggestion.path) {
+		return r;
+	}
+
+	const { path } = r.suggestion;
+	const spec = { ...r.suggestion.spec };
+
+	if (!allowed(path, constants.X_OK)) {
+		spec.probe = false;
+	}
+
+	return { ...r, suggestion: { ...r.suggestion, spec } };
+}
+
+/** Whether this person may do what mode asks (access(2)) with the file or folder at path. */
+function allowed(path: string, mode: number): boolean {
+	try {
+		accessSync(path, mode);
+
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+/**
+ * Whether the person with this uid may put another file in place of the one at path: the folder has to be writable, and
+ * in a sticky one (/tmp) only the owner of the file, or of the folder, may replace it.
+ */
+export function canReplace(path: string, uid: number | undefined = process.getuid?.()): boolean {
+	const dir = dirname(path);
+
+	if (!allowed(dir, constants.W_OK | constants.X_OK)) {
+		return false;
+	}
+
+	const folder = statSync(dir);
+
+	return (folder.mode & 0o1000) === 0 || uid === 0 || uid === folder.uid || uid === lstatSync(path).uid;
+}
+
+/**
+ * fromFile's answer. In order: the catalogue app that installs at this path, the file's own update information, the
+ * one catalogue app of its name, update information that names another app, GitHub's name search. Only the first two
+ * are sure.
+ */
+async function sourceOfFile(
+	input: string,
+	ctx: DiscoverCtx,
+	opts: { asset?: string; scan?: boolean; owners?: Map<string, string> },
+): Promise<FileResult> {
 	const home = ctx.paths.home;
 	let path = input.trim();
 
@@ -1295,27 +1562,122 @@ export async function fromFile(
 
 	const appimage = isAppImage(start);
 	const source = opts.scan ? "scan" : "file";
-	// A catalogue app found where its table installs it is that app: the tested table, and no name search.
-	const entry = (ctx.catalogue ?? []).find((e) => e.dest && expandHome(e.dest, home) === path);
 
-	if (entry) {
+	// An update puts a new file beside the old one. Upkeep never does that as root: the file may be a system package's.
+	// Only the real file's folder counts: an install writes through a link and leaves the link as it is.
+	const real = realOf(path);
+
+	if (appimage && !canReplace(real)) {
+		const problem = MESSAGES.lockedFolder(tilde(dirname(real), home));
+
+		return opts.scan
+			? { suggestion: { ...fileProblem(path, home, problem, source), locked: true }, searched: false }
+			: { problem };
+	}
+
+	// A catalogue app found where its table installs it is that app: the tested table, and no name search.
+	// Two apps that install there (VS Code and another "code") are not told apart by the path, and a wrong pick would
+	// replace one with the other.
+	const entries = (ctx.catalogue ?? []).filter((e) => e.dest && expandHome(e.dest, home) === path);
+	const entry = entries.length === 1 ? entries[0] : undefined;
+	const carried = fileSource(path, ctx);
+	const listed = opts.scan ? undefined : ctx.specs.find((s) => s.dest && expandHome(s.dest, home) === path);
+
+	// A listed app's own file, whichever other app of its source may be gone.
+	if (listed) {
+		return { suggestion: fileProblem(path, home, MESSAGES.alreadyInList(listed.name), source), searched: false };
+	}
+
+	const menu = menuNameOf(path, opts.owners ?? entryOwners(ctx.paths));
+	const bare = bareName(base);
+	const own = plainNames([bare, stem(bare, NO_RELEASE)]);
+	const inMenu = plainNames([menu ?? ""]);
+
+	/** Whether the file goes by the listed app's name; one that only carries its source may have been packed with it. */
+	const fitsApp = (s: AppSpec) => {
+		const names = [...own, ...inMenu];
+
+		return (
+			[...plainNames([s.key, s.name])].some((n) => names.includes(n)) ||
+			(carried !== null && namesThisApp(carried, new Set(names)))
+		);
+	};
+
+	// A scan never asks about the list's own apps.
+	const gone = opts.scan ? [] : ctx.specs.filter((s) => isGone(s, home));
+	const same = ctx.specs.filter((s) => sameSource(carried, s));
+
+	if (carried && same.some((s) => gone.includes(s))) {
+		const app = await whichApp(carried, same, ctx);
+
+		if (app && "problem" in app) {
+			return { suggestion: fileProblem(path, home, app.problem, source), searched: false };
+		}
+
+		// Behind a link the path names two places, and an update or a restore would have to guess which one is the app's.
+		if (app && gone.includes(app) && [path, dirname(path)].some((p) => lstatSync(p).isSymbolicLink())) {
+			const problem = MESSAGES.movedLink(app.name, tilde(path, home));
+
+			return { suggestion: fileProblem(path, home, problem, source), searched: false };
+		}
+
+		// Never started here: the person has not said yet that it is the app.
+		const suggestion =
+			app === null
+				? fileProblem(path, home, MESSAGES.movedUnclear(same.map((s) => s.name).join(", ")), source)
+				: gone.includes(app)
+					? movedTo(app, path, home, fitsApp(app) ? undefined : doubtOf(carried))
+					: fileProblem(path, home, MESSAGES.alreadyInList(app.name), source);
+
+		return { suggestion, searched: false };
+	}
+
+	const named = keyOf(bareName(base));
+	const lost = gone.find((s) => s.key === named || s.key === entry?.key);
+
+	// It names no source at all: its name is no proof, and neither is the place a catalogue table would install to.
+	if (lost && !carried) {
+		const problem = MESSAGES.movedOther(lost.name, String(lost.dest));
+
+		return { suggestion: fileProblem(path, home, problem, source), searched: false };
+	}
+
+	if (entry && !gone.some((s) => s.key === entry.key)) {
 		const r = await fromCatalogue(entry, ctx, opts.asset, !opts.scan);
 		const found = r.suggestions[0];
 
 		if (found) {
-			return { suggestion: { ...found, source, path }, searched: false };
+			return { suggestion: { ...found, source, path }, rate: refusalOf(r.rate, entry.repo), searched: false };
 		}
 
 		// A used-up rate limit is passed on, so a scan stops asking GitHub.
 		return {
 			suggestion: fileProblem(path, home, r.problem ?? MESSAGES.unknownSource(base), source),
-			rate: r.rate,
+			rate: refusalOf(r.rate, entry.repo),
 			searched: false,
 		};
 	}
 
 	const file = { path, appimage };
-	const info = appimage ? updateInfo(path, forgeHosts(ctx)) : null;
+	const info = carried && namesThisApp(carried, new Set([...own, ...inMenu])) ? carried : null;
+
+	if (appimage && !info) {
+		// A menu entry may start a program for something else (a browser's web app), so the file's own name goes first.
+		const byFile = namedInCatalogue(base, own, ctx);
+		const matches = byFile.length > 0 ? byFile : namedInCatalogue(base, inMenu, ctx);
+
+		if (matches.length > 1 && !carried) {
+			return { suggestion: fileProblem(path, home, MESSAGES.unknownSource(base), source), searched: false };
+		}
+
+		const guess =
+			(matches.length === 1 && matches[0] ? await fromNamed(matches[0], path, ctx, source, opts) : null) ??
+			(carried ? await fromDoubted(carried, path, menu, ctx, source, opts) : null);
+
+		if (guess) {
+			return { ...guess, searched: false };
+		}
+	}
 
 	if (info && "zsync" in info) {
 		const z = await fromZsync(info.zsync, path, ctx, source, !opts.scan);
@@ -1327,12 +1689,18 @@ export async function fromFile(
 	let repo = embedded;
 	let searched = false;
 
+	if (!repo && entries.length > 1) {
+		return { suggestion: fileProblem(path, home, MESSAGES.unknownSource(base), source), searched };
+	}
+
 	if (!repo) {
 		searched = true;
 		const s = await searchRepo(bareName(base), ctx);
 
 		if ("problem" in s) {
-			return { suggestion: fileProblem(path, home, s.problem, source), rate: s.rate, searched };
+			return s.rate
+				? { suggestion: refusedFile(path, s.problem, ctx, source), rate: "search", searched }
+				: { suggestion: fileProblem(path, home, s.problem, source), searched };
 		}
 
 		if ("none" in s) {
@@ -1355,21 +1723,122 @@ export async function fromFile(
 		forge: info?.forge,
 	};
 
-	// The publisher's own file pattern picks the file; one the latest release no longer matches is passed over.
-	let r = await fromRepo(repo, ctx, info?.asset ? { ...from, pattern: info.asset } : from);
-
-	if ("problem" in r && info?.asset && !r.rate) {
-		r = await fromRepo(repo, ctx, from);
-	}
+	const r = await fromPublished(repo, info?.asset, ctx, from);
 
 	if ("problem" in r) {
 		// A guessed repo without a release for this machine was not the right guess.
 		const problem = embedded || r.rate ? r.problem : MESSAGES.unknownSource(base);
 
-		return { suggestion: fileProblem(path, home, problem, source), rate: r.rate, searched };
+		return { suggestion: fileProblem(path, home, problem, source), rate: refusalOf(r.rate, repo), searched };
 	}
 
-	return { suggestion: r.suggestion, searched };
+	return { suggestion: embedded ? r.suggestion : { ...r.suggestion, doubt: from.found }, searched };
+}
+
+/**
+ * An AppImage as the one catalogue app of its name, its table pointed at the file where it is: always a guess, since a
+ * name proves nothing. Null when that app ships no AppImage for this machine.
+ */
+async function fromNamed(
+	entry: AppSpec,
+	path: string,
+	ctx: DiscoverCtx,
+	source: Suggestion["source"],
+	opts: { asset?: string; scan?: boolean },
+): Promise<{ suggestion: Suggestion; rate?: Refusal } | null> {
+	if (entry.kind !== "appimage") {
+		return null;
+	}
+
+	const doubt = MESSAGES.namedLikeCatalogue(entry.name);
+	const spec = { ...entry, dest: tilde(path, ctx.paths.home) };
+	const r = await fromCatalogue(spec, ctx, opts.asset, false, doubt);
+	const found = r.suggestions[0];
+
+	if (!found || found.spec.kind !== "appimage") {
+		return null;
+	}
+
+	const p =
+		opts.scan || entry.probe === false
+			? null
+			: await probeVersion(path, entry.version_args ?? ["--version"], { run: ctx.run });
+
+	const suggestion: Suggestion = {
+		...found,
+		installed: p && "version" in p ? p.version : null,
+		source,
+		path,
+		confidence: "guess",
+		doubt,
+	};
+
+	if (ctx.specs.some((s) => s.key === entry.key)) {
+		suggestion.problem = MESSAGES.alreadyInList(entry.name);
+	}
+
+	return { suggestion, rate: refusalOf(r.rate, entry.repo) };
+}
+
+/** fromRepo with the publisher's own file pattern to pick the file; one the latest release no longer matches is passed over. */
+async function fromPublished(
+	repo: string,
+	pattern: string | undefined,
+	ctx: DiscoverCtx,
+	from: RepoOpts,
+): Promise<RepoResult> {
+	const r = await fromRepo(repo, ctx, pattern ? { ...from, pattern } : from);
+
+	return "problem" in r && pattern && !r.rate ? fromRepo(repo, ctx, from) : r;
+}
+
+/** What is said of a file whose update information names another app than the file does. */
+const doubtOf = (info: UpdateInfo) => MESSAGES.sourceOfAnotherName("zsync" in info ? info.zsync : info.repo);
+
+/**
+ * What update information that names another app leads to, as a guess that says so; null when it leads nowhere, and a
+ * row without a source when GitHub refused to say. The row
+ * is called what the file is, by its menu entry (menu) or its own name, so nobody reads the other app's name as found.
+ */
+async function fromDoubted(
+	info: UpdateInfo,
+	path: string,
+	menu: string | null,
+	ctx: DiscoverCtx,
+	source: Suggestion["source"],
+	opts: { asset?: string; scan?: boolean },
+): Promise<{ suggestion: Suggestion; rate?: Refusal } | null> {
+	const doubt = doubtOf(info);
+
+	const r =
+		"zsync" in info
+			? await fromZsync(info.zsync, path, ctx, source, !opts.scan)
+			: await fromPublished(info.repo, info.asset, ctx, {
+					asset: opts.asset,
+					file: { path, appimage: true },
+					source,
+					probe: !opts.scan,
+					forge: info.forge,
+				});
+
+	if ("problem" in r) {
+		const rate = refusalOf(r.rate, "repo" in info ? info.repo : undefined);
+
+		// GitHub refused: the name search would only find a repo whose releases it refuses too.
+		return rate ? { suggestion: refusedFile(path, r.problem, ctx, source), rate } : null;
+	}
+
+	const why = `${doubt} ${r.suggestion.why.replace(`${MESSAGES.appImageNamesSource()} `, "")}`;
+
+	const name = menu ?? (displayName(bareName(path)) || r.suggestion.spec.name);
+	const listed = new Set(ctx.specs.map((s) => s.key));
+	// A name with no Latin letter or digit makes no key of its own, only the "app" every such name gets.
+	const keyed = [name, bareName(path)].find((n) => /[a-z0-9]/i.test(n));
+	const key = keyed ? keyOf(keyed) : freeKey(keyOf(name), listed);
+	const spec = { ...r.suggestion.spec, key, name };
+	const problem = listed.has(key) ? MESSAGES.alreadyInList(name) : undefined;
+
+	return { suggestion: { ...r.suggestion, spec, confidence: "guess", doubt, why, problem } };
 }
 
 /** Answers the owner's paste: a repo, a link to one, or a file; each suggestion says what else keeps the app up to date. */
@@ -1383,6 +1852,32 @@ export async function suggest(
 	return { ...r, suggestions: await withAlso(r.suggestions, ctx) };
 }
 
+/**
+ * The manager's own table (uv, pipx, npm, cargo) in place of a release table for a tool that manager installed: when
+ * dest is a link into the tool's folder, since an install writes through the link and would replace the program inside
+ * the manager's folder behind its back (uv would still list the old version, and its next upgrade undo the update); or
+ * when a bare name was typed, nothing is at dest and a manager has a tool of that name (pipx's httpie, not the desktop
+ * app the catalogue calls httpie). A repo, a link or a file still gets its release when nothing is in its way.
+ */
+async function managedInstead(input: string, spec: AppSpec, ctx: DiscoverCtx): Promise<Suggestion | null> {
+	if (!RELEASE_KINDS.has(spec.kind) || !spec.dest) {
+		return null;
+	}
+
+	const dest = expandHome(spec.dest, ctx.paths.home);
+	const there = existsSync(dest);
+	const linked = there && lstatSync(dest).isSymbolicLink() ? realpathSync(dest) : null;
+	const text = input.trim().toLowerCase();
+
+	if (there ? !linked : text.includes("/")) {
+		return null;
+	}
+
+	const tools = await managedSuggestions(ctx);
+
+	return tools.find((s) => (linked ? linked.includes(`/${s.spec.name}/`) : s.spec.name.toLowerCase() === text)) ?? null;
+}
+
 /** suggest's answer before the other copies are looked up. */
 async function suggestFor(
 	input: string,
@@ -1392,12 +1887,20 @@ async function suggestFor(
 	const entry = inCatalogue(input, ctx.catalogue ?? [], forgeHosts(ctx));
 
 	if (entry) {
-		return fromCatalogue(entry, ctx, asset);
+		const managed = await managedInstead(input, entry, ctx);
+
+		return managed ? { suggestions: [managed] } : fromCatalogue(entry, ctx, asset);
 	}
 
 	const online = await onlineEntry(input, ctx);
 
 	if (online) {
+		const managed = await managedInstead(input, online, ctx);
+
+		if (managed) {
+			return { suggestions: [managed] };
+		}
+
 		return fromCatalogue(online, ctx, asset, true, MESSAGES.catalogueOnlineWhy());
 	}
 
@@ -1414,7 +1917,11 @@ async function suggestFor(
 	if ("repo" in what) {
 		const r = await fromRepo(what.repo, ctx, { asset, forge: what.forge });
 
-		return "problem" in r ? { suggestions: [], problem: r.problem } : { suggestions: [r.suggestion] };
+		if ("problem" in r) {
+			return { suggestions: [], problem: r.problem };
+		}
+
+		return { suggestions: [(await managedInstead(input, r.suggestion.spec, ctx)) ?? r.suggestion] };
 	}
 
 	const r = await fromFile(what.file, ctx, { asset });
@@ -1422,8 +1929,11 @@ async function suggestFor(
 	return "problem" in r ? { suggestions: [], problem: r.problem } : { suggestions: [r.suggestion] };
 }
 
-// Leftovers: our own temp names, and the owner's backups ("llama-server.bak-20260508", "x.old", "x~").
-const SKIP_NAME = /\.backup-|\.upkeep-new$|\.tmp$|\.(bak|backup|old|orig|save|prev)([-._]|$)|~$/i;
+// Leftovers: our own temp names, half a download, AppImageUpdate's old copy, and the owner's backups ("llama-server.bak-20260508", "x.old", "x~").
+const SKIP_NAME =
+	/\.backup-|\.upkeep-new$|\.(tmp|part|crdownload|zs-old)$|\.(bak|backup|old|orig|save|prev)([-._]|$)|~$/i;
+
+/** How many programs that are no AppImage a scan looks at. AppImages are all listed. */
 const MAX_SCAN = 40;
 
 /** The GitHub repo a table names, in its repo field or as a github: latest source; empty when it names none. */
@@ -1609,6 +2119,7 @@ async function fromCatalogue(
 		askVersion: entry.probe !== false,
 		destCheck: false,
 		forge: entry.forge,
+		table: entry,
 		probe,
 	});
 
@@ -1623,6 +2134,13 @@ async function fromCatalogue(
 			if (!("problem" in other) && other.suggestion.spec.kind !== "source") {
 				return { suggestions: [other.suggestion] };
 			}
+		}
+
+		// A scan that GitHub refuses still has the tested table; the check after adding reads its latest release.
+		if (r.rate && !probe) {
+			const s: Suggestion = { spec: entry, installed: null, latest: null, asset: null, alternatives: [], ...sure };
+
+			return { suggestions: [s], rate: true };
 		}
 
 		return { suggestions: [], problem: r.problem, rate: r.rate };
@@ -1695,7 +2213,7 @@ async function managedSuggestions(ctx: DiscoverCtx): Promise<Array<Suggestion>> 
 	const out: Array<Suggestion> = [];
 	const seen = new Map<string, { s: Suggestion; manager: string }>();
 
-	for (const tool of await listTools(ctx.run, ctx.paths.home)) {
+	for (const tool of await listTools(ctx.run, ctx.paths)) {
 		const key = toolKey(tool.name);
 		const spec = toolSpec(tool, key);
 		const first = seen.get(key);
@@ -1743,8 +2261,12 @@ async function managedSuggestions(ctx: DiscoverCtx): Promise<Array<Suggestion>> 
 	return out;
 }
 
-/** Installed AppImages and binaries that are not in the list, and the tools uv, pipx, npm and cargo installed. Nothing found is ever run. */
-export async function scan(ctx: DiscoverCtx): Promise<{ suggestions: Array<Suggestion> }> {
+/**
+ * Installed AppImages and binaries that are not in the list, and the tools uv, pipx, npm and cargo installed. AppImages
+ * are also taken from where the person's menu entries start them. Nothing found is ever run or changed. A refusal by
+ * GitHub ends the asking, not the scan: every file is still listed, and note says why some have no source.
+ */
+export async function scan(ctx: DiscoverCtx): Promise<{ suggestions: Array<Suggestion>; note?: string }> {
 	const home = ctx.paths.home;
 	const listed = new Set<string>();
 	// Apps with no dest in the list (self-updating tools, by-hand ones) are known by name only.
@@ -1774,43 +2296,64 @@ export async function scan(ctx: DiscoverCtx): Promise<{ suggestions: Array<Sugge
 		}
 	}
 
-	const files: Array<string> = [];
+	const images: Array<string> = [];
+	const programs: Array<string> = [];
+	// By real path: a folder may be a link, and a menu entry may start a file one of the folders holds.
+	const seen = new Set([...listed].map(realOf));
 
-	for (const dir of [".local/bin", "Applications", "bin"]) {
-		const root = join(home, dir);
-		let names: Array<string>;
+	const take = (p: string, imagesOnly = false) => {
+		const n = basename(p);
 
-		try {
-			names = readdirSync(root).toSorted();
-		} catch {
-			continue;
+		if (SKIP_NAME.test(n) || listed.has(p) || known.has(n.replace(/\.appimage$/i, "").toLowerCase())) {
+			return;
 		}
 
-		for (const n of names) {
-			const p = join(root, n);
+		let runs: boolean;
 
-			if (SKIP_NAME.test(n) || listed.has(p) || known.has(n.replace(/\.appimage$/i, "").toLowerCase())) {
-				continue;
+		try {
+			const st = lstatSync(p);
+
+			if (!st.isFile()) {
+				return;
 			}
 
-			try {
-				const st = lstatSync(p);
+			runs = (st.mode & 0o111) !== 0;
+		} catch {
+			return;
+		}
 
-				if (!st.isFile() || (st.mode & 0o111) === 0) {
-					continue;
-				}
-			} catch {
-				continue;
-			}
+		const start = head(p, 16);
+		// A browser saves an AppImage without the execute bit; any other program without it is data.
+		const image = isAppImage(start);
 
-			if (isElf(head(p, 16))) {
-				files.push(p);
+		if (seen.has(realOf(p)) || (!image && (imagesOnly || !runs || !isElf(start)))) {
+			return;
+		}
+
+		seen.add(realOf(p));
+		(image ? images : programs).push(p);
+	};
+
+	for (const dir of SCAN_DIRS) {
+		const root = join(home, dir);
+
+		try {
+			for (const n of readdirSync(root).toSorted()) {
+				take(join(root, n));
 			}
+		} catch {
+			// not there
 		}
 	}
 
+	const owners = entryOwners(ctx.paths);
+
+	for (const p of [...owners.keys()].toSorted()) {
+		take(p, true);
+	}
+
 	// The other programs a found catalogue app's archive brings (uvx beside uv) are that app, not apps of their own.
-	const found = new Set(files);
+	const found = new Set([...images, ...programs]);
 	const bundled = new Set<string>();
 
 	for (const e of ctx.catalogue ?? []) {
@@ -1827,23 +2370,36 @@ export async function scan(ctx: DiscoverCtx): Promise<{ suggestions: Array<Sugge
 		bundled.delete(dest);
 	}
 
-	files.splice(0, files.length, ...files.filter((f) => !bundled.has(f)));
+	const others = programs.filter((f) => !bundled.has(f));
 
-	if (files.length > MAX_SCAN) {
-		ctx.log(`Found ${files.length} programs; looking at the first ${MAX_SCAN}.`);
+	if (others.length > MAX_SCAN) {
+		ctx.log(`Found ${others.length} programs; looking at the first ${MAX_SCAN}.`);
 	}
+
+	// Once GitHub refuses, it is not asked again: the refusal is repeated here, and each file gets what is known without it.
+	const refused = new Set<Refusal>();
+	const api = ctx.api ?? "https://api.github.com";
+
+	const asking: DiscoverCtx = {
+		...ctx,
+		fetch: async (url, init) =>
+			url.startsWith(api) && refused.has(url.includes("/search/") ? "search" : "releases")
+				? new Response('{"message":"API rate limit exceeded"}', { status: 403 })
+				: ctx.fetch(url, init),
+	};
 
 	const suggestions: Array<Suggestion> = [];
 	let searchedLast = false;
 
-	for (const f of files.slice(0, MAX_SCAN)) {
-		if (searchedLast) {
+	// AppImages first, so the few searches GitHub allows go to them.
+	for (const f of [...images, ...others.slice(0, MAX_SCAN)]) {
+		if (searchedLast && !refused.has("search")) {
 			// oxlint-disable-next-line no-await-in-loop -- name searches run one at a time, with a pause between
 			await Bun.sleep(ctx.searchGapMs ?? 300);
 		}
 
 		// oxlint-disable-next-line no-await-in-loop -- see above
-		const r = await fromFile(f, ctx, { scan: true });
+		const r = await fromFile(f, asking, { scan: true, owners });
 
 		if ("problem" in r) {
 			continue;
@@ -1853,8 +2409,7 @@ export async function scan(ctx: DiscoverCtx): Promise<{ suggestions: Array<Sugge
 		searchedLast = r.searched;
 
 		if (r.rate) {
-			ctx.log(r.suggestion.problem ?? "");
-			break;
+			refused.add(r.rate);
 		}
 	}
 
@@ -1868,22 +2423,109 @@ export async function scan(ctx: DiscoverCtx): Promise<{ suggestions: Array<Sugge
 		}
 
 		// oxlint-disable-next-line no-await-in-loop -- one release lookup at a time, as the file scan does
-		const r = await fromCatalogue(e, ctx, undefined, false);
+		const r = await fromCatalogue(e, asking, undefined, false);
 		const pkg = r.suggestions[0];
 
 		if (pkg) {
 			suggestions.push({ ...pkg, source: "scan", path: e.dest });
 		}
 
-		if (r.rate) {
-			break;
+		if (refusalOf(r.rate, e.repo)) {
+			refused.add("releases");
 		}
 	}
 
 	const managed = await managedSuggestions(ctx);
 	const keys = new Set(managed.filter((m) => m.spec.update?.[0] === "cargo").map((m) => m.spec.key));
 
-	return { suggestions: await withAlso([...suggestions.filter((x) => !keys.has(x.spec.key)), ...managed], ctx) };
+	const rows = [...suggestions.filter((x) => !keys.has(x.spec.key)), ...managed];
+
+	const all = ownKeys(
+		rows,
+		ctx.specs.map((s) => s.key),
+		home,
+	);
+
+	const note = refused.has("releases")
+		? ctx.token
+			? MESSAGES.scanLimited()
+			: MESSAGES.scanLimitedSignedOut()
+		: refused.has("search")
+			? MESSAGES.searchesUsedUp()
+			: undefined;
+
+	if (note) {
+		ctx.log(note);
+	}
+
+	return { suggestions: await withAlso(all, ctx), note };
+}
+
+/** key, or the first of key-2, key-3 and so on that taken does not hold. */
+function freeKey(key: string, taken: ReadonlySet<string>): string {
+	let free = key;
+
+	for (let n = 2; taken.has(free); n++) {
+		free = `${key}-${n}`;
+	}
+
+	return free;
+}
+
+/**
+ * Where a found file's app comes from, to tell copies by; undefined when that is not known. Update information that
+ * names another project (linuxdeploy's, left in by a publisher) is no source of its own: many apps carry the same one,
+ * so there the name must match too.
+ */
+function sourceKey({ spec, path, problem, doubt }: Suggestion): string | undefined {
+	const source = spec.repo?.toLowerCase() ?? spec.latest;
+
+	if (!path || !source || problem) {
+		return undefined;
+	}
+
+	const borrowed = doubt === MESSAGES.sourceOfAnotherName(spec.repo ?? source.replace(/^zsync:/, ""));
+
+	return JSON.stringify(borrowed ? [source, spec.key] : [source]);
+}
+
+/**
+ * Gives a key an earlier row or the list (listed) has a number, since a list holds each key once; a tool manager's row
+ * always keeps its own, which its records are checked by. Files with one source are copies of one app (two versions
+ * side by side), whatever their keys: each says where another is, so none starts ticked.
+ */
+function ownKeys(suggestions: Array<Suggestion>, listed: Array<string>, home: string): Array<Suggestion> {
+	const taken = new Set(suggestions.flatMap((s) => (s.path ? [] : [s.spec.key])));
+	const first = new Map<string, number>();
+	const out: Array<Suggestion> = [];
+
+	for (const [i, s] of suggestions.entries()) {
+		let { key } = s.spec;
+		let also = s.also;
+		const same = sourceKey(s);
+		const at = same === undefined ? undefined : first.get(same);
+		const other = at === undefined ? undefined : out[at];
+
+		if (at !== undefined && other?.path && s.path) {
+			out[at] = { ...other, also: [...(other.also ?? []), MESSAGES.alsoFoundAt(tilde(s.path, home))] };
+			also = [...(also ?? []), MESSAGES.alsoFoundAt(tilde(other.path, home))];
+		} else if (same !== undefined) {
+			first.set(same, i);
+		}
+
+		if (s.path) {
+			// A row that is refused because the list has its key keeps that key.
+			if (taken.has(key) || (!s.problem && listed.includes(key))) {
+				key = freeKey(key, new Set([...taken, ...listed]));
+			}
+
+			taken.add(key);
+		}
+
+		out.push({ ...s, spec: { ...s.spec, key }, also });
+	}
+
+	return out;
 }
 
 /**
@@ -1922,11 +2564,11 @@ export function alsoOf(spec: AppSpec, specs: Array<AppSpec>, copies: SystemCopie
 
 /**
  * Adds to each suggestion that can be added what else already keeps the app up to date: a Flatpak or Snap of it, an
- * apt repository for a package app, or a table in the list on the same repo or dest. Read-only; the lists are read
- * once. A warning only: the person may still add it, for two versions side by side.
+ * apt repository for a package app, or a table in the list on the same repo or dest; and that its update needs root,
+ * when it does. Read-only; the lists are read once. A warning only: the person may still add it, for two versions side by side.
  */
 async function withAlso(suggestions: Array<Suggestion>, ctx: DiscoverCtx): Promise<Array<Suggestion>> {
-	if (!suggestions.some((s) => !s.problem)) {
+	if (!suggestions.some((s) => !s.problem && !s.moved)) {
 		return suggestions;
 	}
 
@@ -1935,7 +2577,7 @@ async function withAlso(suggestions: Array<Suggestion>, ctx: DiscoverCtx): Promi
 	const out: Array<Suggestion> = [];
 
 	for (const s of suggestions) {
-		if (s.problem) {
+		if (s.problem || s.moved) {
 			out.push(s);
 			continue;
 		}
@@ -1947,6 +2589,11 @@ async function withAlso(suggestions: Array<Suggestion>, ctx: DiscoverCtx): Promi
 		// oxlint-disable-next-line no-await-in-loop -- only a package app asks apt, one at a time
 		if (isPackage(spec.kind) && (await aptRepoHas(ctx, spec.key))) {
 			also.push(MESSAGES.alsoAptRepo(spec.key));
+		}
+
+		// With a line of its own the row starts unticked, so nothing is set to run as root without a look.
+		if (spec.sudo || isPackage(spec.kind)) {
+			also.push(MESSAGES.needsAdmin());
 		}
 
 		out.push(also.length > 0 ? { ...s, also } : s);

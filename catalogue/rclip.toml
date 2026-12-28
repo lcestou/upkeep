@@ -1,8 +1,9 @@
-# Drafted from yurijmikhalevich/rclip's v4.1.2 release.
+# Drafted from yurijmikhalevich/rclip's v5.1.5 release.
 [apps.rclip]
 name = "rclip"
-kind = "appimage"
+kind = "archive"
 repo = "yurijmikhalevich/rclip"
-asset = '^rclip-.*-amd64\.AppImage$'
-dest = "~/.local/bin/rclip.AppImage"
-meta_path = "org.yurijmikhalevich.rclip.desktop"
+asset = '^rclip-x86_64-unknown-linux-gnu\.tar\.gz$'
+asset_aarch64 = '^rclip-aarch64-unknown-linux-gnu\.tar\.gz$'
+dest = "~/.local/bin/rclip"
+bins = ["rclip"]

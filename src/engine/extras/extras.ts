@@ -19,8 +19,9 @@ import { expandHome } from "../paths";
 import type { Paths } from "../paths";
 import { killGroup } from "../run";
 import type { Run } from "../run";
-import { appendHistory, claimLock, openRunLog, readInflight, releaseLock } from "../store";
+import { appendHistory, claimLock, openRunLog, readInflight, releaseLock, stateReadable } from "../store";
 import type { RunLog } from "../store";
+import { holdSleep, LOCK_LINES } from "../power";
 import { clean, measureCandidates, needsTyping, review, touchedBy, TYPE_WORD } from "./cleanup";
 import type { Measured } from "./cleanup";
 import { installable, outcomesAfter, planSteps, preflight, runSteps } from "./install";
@@ -42,6 +43,8 @@ export type Extras = {
 	snapshot(): ExtrasSnapshot;
 	subscribe(listener: (e: EngineEvent) => void): () => void;
 	setSettings(patch: Partial<ExtrasSettings>): ExtrasSettings;
+	/** Takes in the settings another process wrote; an install under way or a damaged file leaves them as they are. */
+	follow(): void;
 	/** Starts a read-only check unless one runs, an install runs, or the area is off. */
 	checkSystem(): { started: boolean };
 	/** The commands installing these rows would run now; nothing runs. */
@@ -309,7 +312,7 @@ export function createExtras(deps: ExtrasDeps): Extras {
 	}
 
 	/**
-	 * The install itself, once the lock is held: the read-only pre-checks, the snapshot when it is on, the steps, the
+	 * The install itself, once the lock is held: the read-only pre-checks, the sleep lock, the snapshot when it is on, the steps, the
 	 * list read again, then one history row per ticked row and one for the snapshot. Snapper's post snapshot follows
 	 * the steps even when they fail, and the snapshot's history row is written in finally when nothing after the steps
 	 * wrote it (a step that threw). The lock is given back in finally and only under this owner, so it never frees a
@@ -321,6 +324,7 @@ export function createExtras(deps: ExtrasDeps): Extras {
 		const started = Date.now();
 		// The snapshot taken (or failed or skipped) in this run, until its history row is written.
 		let unwritten: SnapshotResult | null = null;
+		let wake: Awaited<ReturnType<typeof holdSleep>> = null;
 
 		try {
 			const steps = planSteps(system.rows, ids, system.packages);
@@ -353,6 +357,17 @@ export function createExtras(deps: ExtrasDeps): Extras {
 				refuse(commands, refused);
 
 				return;
+			}
+
+			// Without the lock (no systemd-inhibit, logind refusing it) the install goes on, as an app run does.
+			try {
+				wake = await holdSleep(deps.run, process.pid, "Installing system updates");
+
+				if (wake) {
+					say(LOCK_LINES.held);
+				}
+			} catch (error) {
+				say(LOCK_LINES.failed(error instanceof Error ? error.message : String(error)));
 			}
 
 			const { snap, stop } = await snapshotFirst(say);
@@ -448,6 +463,7 @@ export function createExtras(deps: ExtrasDeps): Extras {
 			}
 
 			emit();
+			await wake?.();
 		}
 	}
 
@@ -645,6 +661,14 @@ export function createExtras(deps: ExtrasDeps): Extras {
 			}
 
 			return settings;
+		},
+		follow() {
+			const readable = stateReadable(deps.paths, "extras.json");
+
+			if (!installingNow && readable && !Bun.deepEquals(loadExtras(deps.paths), settings)) {
+				extras.setSettings({});
+				emit();
+			}
 		},
 		checkSystem: check,
 		planSystem(ids) {

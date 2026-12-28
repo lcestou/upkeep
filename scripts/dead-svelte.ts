@@ -18,8 +18,15 @@
  */
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import type { AST } from "svelte/compiler";
 import { parse } from "svelte/compiler";
-import ts from "typescript";
+
+/** One top-level statement of a script block, and the two kinds this check looks into. */
+type Statement = AST.Script["content"]["body"][number];
+
+type ImportDeclaration = Extract<Statement, { type: "ImportDeclaration" }>;
+
+type Expression = NonNullable<Extract<Statement, { type: "VariableDeclaration" }>["declarations"][number]["init"]>;
 
 /** A stretch of a file to delete, and the name it declares. */
 interface Cut {
@@ -50,58 +57,77 @@ function mentions(text: string, name: string): number {
 	return text.match(pattern)?.length ?? 0;
 }
 
+/** Whether a parsed node carries its offsets. Svelte's parser sets both, but the ESTree types it reuses leave them off. */
+function hasRange<T extends object>(node: T): node is T & { start: number; end: number } {
+	return "start" in node && "end" in node && Number.isInteger(node.start) && Number.isInteger(node.end);
+}
+
+/** Where a node starts and ends in the file; throws when the parser stops saying, so a cut is never guessed. */
+function rangeOf(node: object): { start: number; end: number } {
+	if (!hasRange(node)) {
+		throw new Error("Svelte's parser gave a node no start and end offsets.");
+	}
+
+	return node;
+}
+
+/** Whether an expression is `x as T` or `x satisfies T`, which the parser reports and the ESTree types do not know. */
+function isTypeWrapper(node: Expression): node is Expression & { expression: Expression } {
+	const type: string = node.type;
+
+	return type === "TSAsExpression" || type === "TSSatisfiesExpression";
+}
+
 /** Whether an initializer can be dropped without changing what runs. */
-function isInert(initializer: ts.Expression | undefined): boolean {
-	if (initializer === undefined) {
+function isInert(initializer: Expression | null | undefined, text: string): boolean {
+	if (!initializer) {
 		return true;
 	}
 
-	if (ts.isAsExpression(initializer) || ts.isSatisfiesExpression(initializer)) {
-		return isInert(initializer.expression);
+	if (isTypeWrapper(initializer)) {
+		return isInert(initializer.expression, text);
 	}
 
-	if (ts.isArrowFunction(initializer) || ts.isFunctionExpression(initializer)) {
-		return true;
+	switch (initializer.type) {
+		case "ArrowFunctionExpression":
+		case "FunctionExpression":
+		case "Literal":
+			return true;
+
+		case "TemplateLiteral":
+			return initializer.expressions.length === 0;
+
+		case "CallExpression": {
+			const { start, end } = rangeOf(initializer.callee);
+
+			return ["$state", "$state.raw", "$derived", "$derived.by"].includes(text.slice(start, end));
+		}
+
+		default:
+			return false;
 	}
-
-	if (ts.isStringLiteralLike(initializer) || ts.isNumericLiteral(initializer)) {
-		return true;
-	}
-
-	if (ts.isCallExpression(initializer)) {
-		const callee = initializer.expression.getText();
-
-		return ["$state", "$state.raw", "$derived", "$derived.by"].includes(callee);
-	}
-
-	return false;
 }
 
-/** Whether a statement carries the `export` keyword. */
-function isExported(statement: ts.Statement): boolean {
-	return (
-		ts.canHaveModifiers(statement) &&
-		(ts.getModifiers(statement) ?? []).some((m) => m.kind === ts.SyntaxKind.ExportKeyword)
-	);
-}
-
-/** The name a function or single-variable statement declares, when it is one this check covers. */
-function declaredName(statement: ts.Statement): string | undefined {
-	if (ts.isFunctionDeclaration(statement)) {
-		return statement.name?.text;
+/**
+ * The name a function or single-variable statement declares, when it is one this check covers. An exported one is
+ * wrapped in an export statement, so it has no name here and is left alone.
+ */
+function declaredName(statement: Statement, text: string): string | undefined {
+	if (statement.type === "FunctionDeclaration") {
+		return statement.id.name;
 	}
 
-	if (!ts.isVariableStatement(statement)) {
+	if (statement.type !== "VariableDeclaration") {
 		return undefined;
 	}
 
-	const [declaration, ...others] = statement.declarationList.declarations;
+	const [declaration, ...others] = statement.declarations;
 
-	if (!declaration || others.length > 0 || !ts.isIdentifier(declaration.name)) {
+	if (!declaration || others.length > 0 || declaration.id.type !== "Identifier") {
 		return undefined;
 	}
 
-	return isInert(declaration.initializer) ? declaration.name.text : undefined;
+	return isInert(declaration.init, text) ? declaration.id.name : undefined;
 }
 
 /** Where a statement starts once the comment lines directly above it are included. */
@@ -123,63 +149,38 @@ function startWithComments(text: string, start: number): number {
 	return lineStart;
 }
 
-/** The unused import bindings of one import statement, as cuts in file coordinates. */
-function deadImports(statement: ts.ImportDeclaration, text: string, offset: number): Array<Cut> {
-	const clause = statement.importClause;
+/** The unused import bindings of one import statement. An import kept for its side effect alone has none. */
+function deadImports(statement: ImportDeclaration, text: string): Array<Cut> {
+	const { start: from, end: to } = rangeOf(statement);
+	const own = text.slice(from, to);
+	const bindings = statement.specifiers;
+	const dead = bindings.filter(({ local }) => mentions(text, local.name) - mentions(own, local.name) === 0);
 
-	if (!clause) {
+	if (dead.length === 0) {
 		return [];
 	}
 
-	const own = statement.getText();
-	const isDead = (name: string) => mentions(text, name) - mentions(own, name) === 0;
-
-	const named =
-		clause.namedBindings && ts.isNamedImports(clause.namedBindings) ? [...clause.namedBindings.elements] : [];
-
-	const deadNamed = named.filter((element) => isDead(element.name.text));
-	const defaultDead = clause.name === undefined || isDead(clause.name.text);
-
-	const namespaceDead =
-		clause.namedBindings === undefined ||
-		!ts.isNamespaceImport(clause.namedBindings) ||
-		isDead(clause.namedBindings.name.text);
-
-	if (defaultDead && namespaceDead && deadNamed.length === named.length) {
-		const names = [clause.name?.text, ...named.map((element) => element.name.text)].filter(Boolean);
-
-		return [
-			{
-				start: offset + statement.getStart(),
-				end: offset + statement.end,
-				name: `import ${names.join(", ")}`,
-			},
-		];
+	if (dead.length === bindings.length) {
+		return [{ start: from, end: to, name: `import ${dead.map(({ local }) => local.name).join(", ")}` }];
 	}
 
-	return deadNamed.map((element) => {
-		// Take the binding together with the comma after it, or the one before when it is last.
-		let start = offset + element.getStart();
-		let end = offset + element.end;
-		const after = text.slice(end).match(/^\s*,[ \t]*/);
-		const before = text.slice(0, start).match(/,\s*$/);
+	// A default or namespace binding beside a used one stays: only a name inside the braces can be cut alone.
+	return dead
+		.filter((binding) => binding.type === "ImportSpecifier")
+		.map((binding) => {
+			// Take the binding together with the comma after it, or the one before when it is last.
+			let { start, end } = rangeOf(binding);
+			const after = text.slice(end).match(/^\s*,[ \t]*/);
+			const before = text.slice(0, start).match(/,\s*$/);
 
-		if (after) {
-			end += after[0].length;
-		} else if (before) {
-			start -= before[0].length;
-		}
+			if (after) {
+				end += after[0].length;
+			} else if (before) {
+				start -= before[0].length;
+			}
 
-		return { start, end, name: `import ${element.name.text}` };
-	});
-}
-
-/**
- * True when the parsed script body carries its own offsets, as whole numbers. Svelte's parser gives every node numeric start and end,
- * the script's Program included, but its types reuse ESTree's Program, which leaves them off.
- */
-function hasRange<T extends object>(node: T): node is T & { start: number; end: number } {
-	return "start" in node && "end" in node && Number.isInteger(node.start) && Number.isInteger(node.end);
+			return { start, end, name: `import ${binding.local.name}` };
+		});
 }
 
 /** Everything unused in one file's script blocks. */
@@ -192,35 +193,25 @@ function findDead(text: string): Array<Cut> {
 			continue;
 		}
 
-		// The parsed body's own range: searching for the tag's ">" would stop inside an attribute
-		// that holds one, such as generics="T extends Map<string, number>"
-		const content = script.content;
-
-		if (!hasRange(content)) {
-			throw new Error("Svelte's parser gave a script no start and end offsets.");
-		}
-
-		const offset = content.start;
-		const body = text.slice(offset, content.end);
-		const source = ts.createSourceFile("script.ts", body, ts.ScriptTarget.Latest, true);
-
-		for (const statement of source.statements) {
-			if (ts.isImportDeclaration(statement)) {
-				cuts.push(...deadImports(statement, text, offset));
+		for (const statement of script.content.body) {
+			if (statement.type === "ImportDeclaration") {
+				cuts.push(...deadImports(statement, text));
 				continue;
 			}
 
-			const name = isExported(statement) ? undefined : declaredName(statement);
+			const name = declaredName(statement, text);
 
 			if (name === undefined) {
 				continue;
 			}
 
-			if (mentions(text, name) - mentions(statement.getText(), name) > 0) {
+			const { start, end } = rangeOf(statement);
+
+			if (mentions(text, name) - mentions(text.slice(start, end), name) > 0) {
 				continue;
 			}
 
-			cuts.push({ start: offset + statement.getStart(), end: offset + statement.end, name });
+			cuts.push({ start, end, name });
 		}
 	}
 
@@ -230,11 +221,15 @@ function findDead(text: string): Array<Cut> {
 /** The file's text with the cuts taken out, whole lines where a cut leaves a line empty. */
 function applyCuts(text: string, cuts: Array<Cut>): string {
 	let result = text;
+	// Two unused names side by side both claim the comma between them; the one already cut has taken it.
+	let taken = text.length;
 
 	for (const cut of cuts.toSorted((a, b) => b.start - a.start)) {
 		const isImportBinding = cut.name.startsWith("import ") && result[cut.end] !== ";";
 		let start = isImportBinding ? cut.start : startWithComments(result, cut.start);
-		let end = cut.end;
+		let end = Math.min(cut.end, taken);
+
+		taken = cut.start;
 
 		if (result[end] === ";") {
 			end++;

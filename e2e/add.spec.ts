@@ -95,7 +95,9 @@ test("scan, add the two sure ones, the failed one stays with its reason", async 
 	await page.getByTestId("add-app").click();
 	await page.getByTestId("add-scan").click();
 	await expect(page.getByTestId("add-scan")).toHaveText("Scanning");
-	await expect(page.getByTestId("add-status")).toHaveText("Looking through ~/.local/bin, ~/Applications and ~/bin");
+	await expect(page.getByTestId("add-status")).toHaveText(
+		"Looking through ~/.local/bin, ~/Applications, ~/bin, ~/AppImages and your menu entries, and asking uv, pipx, npm and cargo",
+	);
 	const list = page.getByTestId("scan-results");
 	await expect(list.locator("h3")).toHaveText("Found 6 apps not in the list");
 	await expect(page.getByTestId("scan-tick-obsidian")).toBeChecked();
@@ -285,7 +287,7 @@ test("an app's name finds its tested table in the catalogue, and it adds like an
 	await page.getByTestId("add-input").fill("glow");
 	await page.keyboard.press("Enter");
 	const card = page.getByTestId("suggestion-glow");
-	await expect(card.getByTestId("sug-why")).toHaveText("From Upkeep's catalogue of tested apps.");
+	await expect(card.getByTestId("sug-why")).toHaveText("From Upkeep's catalogue.");
 	await expect(card.getByTestId("sug-dest")).toHaveValue("~/.local/bin/glow");
 	await card.getByTestId("sug-add").click();
 	await expect(page.getByTestId("added-note")).toHaveText("Added Glow.");
@@ -362,4 +364,80 @@ test("a scanned app that is also a Flatpak says so and starts unticked; the othe
 		"It can also update itself while it runs: its release carries its own updater.",
 	);
 	await expect(page.getByTestId("scan-tick-glow")).toBeChecked();
+});
+
+test("a scanned AppImage with a guessed source starts unticked and its row says why; a sure one is ticked", async ({
+	page,
+}) => {
+	await load(page, "fixture&scan=appimages");
+	await page.getByTestId("add-app").click();
+	await page.getByTestId("add-scan").click();
+	await expect(page.getByTestId("scan-tick-keepassxc")).toBeChecked();
+	// In a folder only root can change: no tick box, and no repo to paste, which would not help.
+	const locked = page.getByTestId("scan-results").getByRole("listitem").filter({ hasText: "/opt/krita" });
+	await expect(locked).toContainText(
+		"You cannot change files in /opt/krita. Move the AppImage to a folder of your own, such as ~/AppImages, and scan again.",
+	);
+	await expect(locked.getByRole("checkbox")).toHaveCount(0);
+	await expect(locked.getByRole("button")).toHaveCount(0);
+	await expect(page.getByTestId("scan-tick-lm-studio")).not.toBeChecked();
+	await expect(page.getByTestId("scan-doubt-lm-studio")).toHaveText(
+		"Its name matches LM Studio in Upkeep's catalogue. Check that it is the same app.",
+	);
+	await expect(page.getByTestId("scan-doubt-joplin")).toHaveText(
+		"Guessed from its name. Check that laurent22/joplin is the right project.",
+	);
+	// Named after the file, not after what its update information names.
+	await expect(page.getByTestId("scan-name-drawing")).toHaveText("Drawing");
+	await expect(page.getByTestId("scan-tick-drawing")).not.toBeChecked();
+	await expect(page.getByTestId("scan-doubt-drawing")).toHaveText(
+		"The AppImage gives linuxdeploy/linuxdeploy as its source, which does not match its name. Check that it is the right project.",
+	);
+	await expect(page.getByTestId("scan-limit")).toHaveCount(0);
+	await expect(page.getByTestId("scan-looked")).toHaveCount(0);
+});
+
+test("a scan GitHub cut short says once why some have no source, over the whole list", async ({ page }) => {
+	await load(page, "fixture&scan=limited");
+	await page.getByTestId("add-app").click();
+	await page.getByTestId("add-scan").click();
+	await expect(page.getByTestId("scan-limit")).toHaveText(
+		"GitHub allows only a few searches a minute, so some of these have no source yet. Scan again in a minute to look up the rest.",
+	);
+	await expect(page.getByTestId("scan-results").getByRole("listitem")).toHaveCount(9);
+});
+
+test("a scan that finds nothing names the folders it read", async ({ page }) => {
+	await load(page, "fixture&scan=empty");
+	await page.getByTestId("add-app").click();
+	await page.getByTestId("add-scan").click();
+	await expect(page.getByTestId("scan-results").getByRole("heading")).toHaveText("Nothing new found.");
+	await expect(page.getByTestId("scan-looked")).toHaveText(
+		"Upkeep looked in ~/.local/bin, ~/Applications, ~/bin and ~/AppImages, at the AppImages your menu entries start, and at what uv, pipx, npm and cargo installed. An AppImage kept anywhere else can be dropped on this window.",
+	);
+});
+
+test("no line on GitHub's limit over a scan whose every row has a source", async ({ page }) => {
+	await load(page, "fixture&scan=refused");
+	await page.getByTestId("add-app").click();
+	await page.getByTestId("add-scan").click();
+	await expect(page.getByTestId("scan-tick-keepassxc")).toBeChecked();
+	await expect(page.getByTestId("scan-limit")).toHaveCount(0);
+});
+
+test("a scanned app that is there twice keeps the line that says so when another download is picked", async ({
+	page,
+}) => {
+	await load(page, "fixture&scan=twice");
+	await page.getByTestId("add-app").click();
+	await page.getByTestId("add-scan").click();
+	const line = page.getByTestId("scan-also-btop");
+	await expect(line).toHaveText("Scan found this app at ~/bin/btop too. Add only the one you use.");
+	await expect(page.getByTestId("scan-tick-btop")).not.toBeChecked();
+	await expect(page.getByTestId("scan-tick-btop-2")).not.toBeChecked();
+	await page.getByTestId("scan-open-btop").click();
+	await page.getByTestId("sug-asset").selectOption("btop-x86_64-linux-gnu.tar.gz");
+	// The select changes at once; only the engine's answer brings this sentence, and with it the new row.
+	await expect(page.getByTestId("sug-why")).toContainText("Matched btop-x86_64-linux-gnu.tar.gz");
+	await expect(line).toBeVisible();
 });

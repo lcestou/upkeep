@@ -101,3 +101,59 @@ test("in a browser, Tab past the last control leaves the page for the browser's 
 	await load(page, "fixture&browser=on");
 	expect(await tabPastLast(page)).toBe(false);
 });
+
+/** Focuses a control and presses it from the keyboard. */
+async function key(page: Page, id: string, name = "Enter") {
+	await page.getByTestId(id).focus();
+	await page.keyboard.press(name);
+}
+
+test("Show releases hands focus to the first release, and installing one hands it back", async ({ page }) => {
+	await load(page);
+	await page.getByTestId("open-fd").click();
+	await key(page, "versions-show-fd");
+	const first = page.locator('[data-testid^="install-version-fd-"]').first();
+	await expect(first).toBeFocused();
+	await page.keyboard.press("Enter");
+	await expect(page.getByTestId("versions-show-fd")).toBeFocused();
+});
+
+test("Measure again keeps focus while it measures and after", async ({ page }) => {
+	await load(page, "fixture&cleanup=on&speed=0.1");
+	await page.getByTestId("tab-cleanup").click();
+	const measure = page.getByTestId("cleanup-measure");
+	await key(page, "cleanup-measure");
+	await expect(measure).toBeDisabled();
+	await expect(measure).toBeFocused();
+	await expect(measure).toBeEnabled();
+	await expect(measure).toBeFocused();
+});
+
+test("the notes reader's Test keeps focus while it asks and after", async ({ page }) => {
+	await load(page, "fixture&reader=on");
+	await page.getByTestId("tab-settings").click();
+	await key(page, "notes-reader-test");
+	await expect(page.getByTestId("notes-reader-status")).toBeVisible();
+	await expect(page.getByTestId("notes-reader-test")).toBeFocused();
+});
+
+test("a scroll that closes the language list hands focus back to its button and stays where it was", async ({
+	page,
+}) => {
+	await load(page);
+	await page.getByTestId("tab-settings").click();
+	await key(page, "setting-language");
+	await expect(page.getByTestId("setting-language-list")).toBeFocused();
+	const settings = page.getByTestId("settings");
+	await settings.evaluate((el) => el.scrollTo(0, 400));
+	await expect(page.getByTestId("setting-language-list")).toHaveCount(0);
+	await expect(page.getByTestId("setting-language")).toBeFocused();
+	expect(await settings.evaluate((el) => el.scrollTop)).toBe(400);
+});
+
+test("closing the GitHub limit bar hands focus to the list's state", async ({ page }) => {
+	await load(page, "fixture&rate=out");
+	await key(page, "rate-dismiss");
+	await expect(page.getByTestId("rate-bar")).toHaveCount(0);
+	await expect(sentence(page)).toBeFocused();
+});

@@ -2,6 +2,7 @@ import { lstat, readdir, realpath, rmdir, unlink } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, relative } from "node:path";
 import { MESSAGES } from "../../shared/messages";
 import type { CleanupId, CleanupItem, CleanupOutcome, CleanupPart, CleanupPick } from "../../shared/types";
+import { mountUnder } from "../drop";
 import { tilde } from "../paths";
 import type { Paths } from "../paths";
 import { nvidiaDriver } from "../preflight";
@@ -161,7 +162,8 @@ async function statOf(path: string) {
 }
 
 /**
- * The bytes of regular files below root that have one hard link, and the newest mtime of anything below it. Files
+ * The bytes of regular files below root that have one hard link, and the newest change (ctime, which no program sets, so a file dated
+ * in the future hides nothing) of anything below it. Files
  * that share an inode with something else free nothing when deleted, so they count zero: the figure is what a delete
  * gives back, never what du shows. It never follows a link and never enters a directory on another device. Each
  * directory is read and its entries stat'ed in batches on the thread pool, so a cache of two million files keeps the
@@ -176,10 +178,10 @@ export async function measureTree(root: string, live: () => boolean = always): P
 	}
 
 	if (!top.isDirectory()) {
-		return { bytes: top.isFile() && top.nlink === 1 ? top.size : 0, newest: top.mtimeMs };
+		return { bytes: top.isFile() && top.nlink === 1 ? top.size : 0, newest: top.ctimeMs };
 	}
 
-	const sig = { bytes: 0, newest: top.mtimeMs };
+	const sig = { bytes: 0, newest: top.ctimeMs };
 	const stack = [root];
 
 	for (let dir = stack.pop(); dir !== undefined && live(); dir = stack.pop()) {
@@ -205,8 +207,8 @@ export async function measureTree(root: string, live: () => boolean = always): P
 					continue;
 				}
 
-				if (s.mtimeMs > sig.newest) {
-					sig.newest = s.mtimeMs;
+				if (s.ctimeMs > sig.newest) {
+					sig.newest = s.ctimeMs;
 				}
 
 				if (s.isDirectory()) {
@@ -282,7 +284,10 @@ export async function removeTree(path: string, dev: number, realRoot: string): P
 		return;
 	}
 
-	for (const name of await readdir(path)) {
+	// A restore point is one to go back to while its meta.json is there: first, or a delete cut short leaves one with files missing.
+	const names = (await readdir(path)).toSorted((a, b) => Number(b === "meta.json") - Number(a === "meta.json"));
+
+	for (const name of names) {
 		// oxlint-disable-next-line no-await-in-loop -- one entry at a time is the point: the first failure stops the delete
 		await removeTree(join(path, name), dev, realRoot);
 	}
@@ -309,8 +314,15 @@ export function admits(
 }
 
 /** Deletes one path below root when admits allows it, never following a link. Returns a failure sentence, or null. */
-export async function removeBelow(root: string, path: string): Promise<string | null> {
+export async function removeBelow(root: string, path: string, table?: string): Promise<string | null> {
 	try {
+		// A folder thrown away with a mount still in it: deleting would empty what is mounted.
+		const mount = mountUnder(path, table);
+
+		if (mount) {
+			return MESSAGES.cleanRefusedPath(mount);
+		}
+
 		const top = await lstat(root);
 		const realRoot = await realpath(root);
 		const real = join(await realpath(dirname(path)), basename(path));
@@ -428,14 +440,15 @@ function commandTarget(
  * or as no finite number.
  */
 export function parseSize(text: string, base: number): number | null {
-	const m = /([\d.]+)\s*([kKMGT]?)i?B?/.exec(text);
+	const m = /([\d.,]+)\s*([kKMGT]?)i?B?/.exec(text);
 
 	if (!m?.[1]) {
 		return null;
 	}
 
 	const power = ["", "K", "M", "G", "T"].indexOf((m[2] ?? "").toUpperCase());
-	const n = Number(m[1]);
+	// Flatpak writes "1,5 GB" where that is the decimal point.
+	const n = Number(m[1].replace(",", "."));
 
 	// "1.2.3" matches the digits-and-dots run but is no number; NaN would pass a caller's ?? 0 into the total.
 	return Number.isFinite(n) ? Math.round(n * base ** Math.max(0, power)) : null;

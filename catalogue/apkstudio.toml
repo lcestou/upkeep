@@ -1,8 +1,8 @@
-# Drafted from vaibhavpandeyvpz/apkstudio's v6.3.0 release; its version is the one Upkeep installed.
+# Drafted from vaibhavpandeyvpz/apkstudio's v7.0.1 release.
 [apps.apkstudio]
 name = "ApkStudio"
 kind = "appimage"
 repo = "vaibhavpandeyvpz/apkstudio"
-asset = '^ApkStudio-.*-x86_64\.AppImage$'
+asset = '^ApkStudio-Linux-x64\.AppImage$'
 dest = "~/.local/bin/apkstudio.AppImage"
 probe = false

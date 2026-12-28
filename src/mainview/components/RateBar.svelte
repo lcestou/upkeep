@@ -6,6 +6,7 @@
 	 * hour that runs out shows it again. The parent shows it only while `out` holds.
 	 */
 	import { RATE, rateOutText } from "../lib/copy";
+	import { keepFocus } from "../lib/focus";
 	import { language } from "../lib/language.svelte";
 
 	let { resetAt, signedIn, ondismiss }: { resetAt: string; signedIn: boolean; ondismiss: () => void } = $props();
@@ -13,6 +14,12 @@
 	const time = $derived(
 		new Date(resetAt).toLocaleTimeString(language.locale, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }),
 	);
+
+	/** Hides the bar; focus goes to the sentence above it, as the button leaves with the bar. */
+	function dismiss() {
+		ondismiss();
+		void keepFocus("state-sentence");
+	}
 </script>
 
 <div class="bar" role="status" data-testid="rate-bar">
@@ -20,7 +27,7 @@
 		<span data-testid="rate-out">{rateOutText(time)}</span>
 		{#if !signedIn}<span data-testid="rate-signin">{RATE.signIn}</span>{/if}
 	</p>
-	<button type="button" class="close" aria-label={RATE.dismiss} title={RATE.dismiss} data-testid="rate-dismiss" onclick={ondismiss}>
+	<button type="button" class="close" aria-label={RATE.dismiss} title={RATE.dismiss} data-testid="rate-dismiss" onclick={dismiss}>
 		<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" /></svg>
 	</button>
 </div>

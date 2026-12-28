@@ -48,10 +48,7 @@
 </script>
 
 <div
-	class="stem s-{app.status}"
-	class:live
-	class:complete={app.status === "done"}
-	class:waits={app.status === "done" && app.restartToApply === true}
+	class={[`stem s-${app.status}`, { live, complete: app.status === "done", waits: app.status === "done" && app.restartToApply === true }]}
 	data-testid="stem-{app.key}"
 	role={live ? "progressbar" : undefined}
 	aria-label={live ? app.name : undefined}
@@ -62,7 +59,7 @@
 >
 	<div class="track">
 		{#each app.stages as s, i (s.id)}
-			{@const p = phase(i)}
+			{const p = $derived(phase(i))}
 			<!-- Equal spans, so the dots line up across rows; the stage weights still drive the percentage. -->
 			<span class="span {p}" title={STAGE_NAME[s.id]}>
 				<span class="rail">

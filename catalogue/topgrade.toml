@@ -1,9 +1,9 @@
-# Drafted from topgrade-rs/topgrade's v17.16.0 release.
+# Drafted from topgrade-rs/topgrade's v18.0.0 release.
 [apps.topgrade]
 name = "topgrade"
 kind = "archive"
 repo = "topgrade-rs/topgrade"
-asset = '^topgrade-.*-x86_64-unknown-linux-gnu\.tar\.gz$'
-asset_aarch64 = '^topgrade-.*-aarch64-unknown-linux-gnu\.tar\.gz$'
+asset = '^topgrade-.*-x86_64-unknown-linux-musl\.tar\.gz$'
+asset_aarch64 = '^topgrade-.*-aarch64-unknown-linux-musl\.tar\.gz$'
 dest = "~/.local/bin/topgrade"
 bins = ["topgrade"]

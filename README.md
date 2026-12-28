@@ -18,7 +18,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/platform-Linux-f4d340?style=flat&labelColor=0d3324&logo=linux&logoColor=white" alt="Linux" />
   <img src="https://img.shields.io/badge/arch-x86__64%20%C2%B7%20aarch64-f4d340?style=flat&labelColor=0d3324" alt="x86_64 and aarch64" />
-  <img src="https://img.shields.io/badge/catalogue-3172%20apps-f4d340?style=flat&labelColor=0d3324" alt="3172 apps in the catalogue" />
+  <img src="https://img.shields.io/badge/catalogue-3165%20apps-f4d340?style=flat&labelColor=0d3324" alt="3165 apps in the catalogue" />
   <img src="https://img.shields.io/badge/languages-10-f4d340?style=flat&labelColor=0d3324" alt="10 languages" />
   <img src="https://img.shields.io/badge/license-GPL--3.0-f4d340?style=flat&labelColor=0d3324" alt="GPL-3.0 or later" />
 </p>
@@ -41,11 +41,11 @@ Your distro's updater keeps its own packages current. Everything you installed y
 
 ## What it does
 
-- **One list, one decision.** Every app is checked together. Tick what you want, press Install and walk away: nothing asks a question once the run starts, and each row shows its own step and progress.
-- **A way back.** The version an update replaces is kept as a restore point. An update that will not start is undone on the spot, its old version put back, and any restore point can be put back later from the app's pane.
-- **It works out the details.** Type an app's name, paste a repo or a link, drop a file, or scan the computer. Upkeep finds the release file that fits this machine, where the app is installed and which version you have. 3172 apps come ready-made in its catalogue.
+- **One list, one decision.** Every app is checked together. Tick what you want, press Install and walk away: no app asks a question once the run starts, and each row shows its own step and progress. System updates, if you turn them on, can stop to ask when a snapshot fails or firmware needs your password.
+- **A way back.** The version an update replaces is kept as a restore point, where Upkeep can keep one (a tool with its own updater needs a `restore` command, and an app built in a fresh clone has none). Where an app can say its version, Upkeep runs the new one to ask, and one that will not run is undone on the spot. Many desktop apps would only open a window, so theirs is not started: if a new version does not open, **Restore** in the app's pane brings the old one back.
+- **It works out the details.** Type an app's name, paste a repo or a link, drop a file, or scan the computer. Upkeep finds the release file that fits this machine, where the app is installed and which version you have. 3165 apps come ready-made in its catalogue.
 - **It knows where apps come from.** Releases on GitHub, GitLab, Codeberg and self-hosted Gitea or Forgejo, plain download pages, and tools installed with uv, pipx, npm or cargo.
-- **Quiet.** It sits in the tray, can start at login, and shows one count and one notification, which it can also send to ntfy or a web address. No app installs on its own until you mark it automatic. A run keeps the computer awake, can wait for an unmetered connection and mains power, and can suspend or shut down when it ends.
+- **Quiet.** It sits in the tray, can start at login, and shows one count and one notification, which it can also send to ntfy or a web address. No app installs on its own until you mark it automatic; it then installs when Upkeep starts in the tray at login. A run keeps the computer awake, can wait for an unmetered connection and mains power, and can suspend or shut down when it ends.
 - **On your phone too.** Switch on Browser access and the same window opens in a browser on your network, from a sign-in link or its QR code.
 - **Light on the machine.** The window is drawn by the processor and holds no graphics card memory, unless you switch on hardware acceleration.
 - **Extras you switch on.** The system's own updates in the same list (Flatpak, Snap, Cinnamon spices, and packages from Linux Mint's Update Manager, apt, dnf, pacman or zypper), firmware updates through fwupd, a Timeshift or Snapper snapshot before system updates, and a Cleanup tab for caches and leftovers. All are off until you turn them on.
@@ -68,7 +68,7 @@ tar -xzf linux-x64-Upkeep-Setup.tar.gz
 ./installer
 ```
 
-It needs no root. Upkeep goes under `~/.local/share/dev.afk.upkeep/` with an entry in the menu. **Uninstall Upkeep** at the end of Settings removes it with its menu and login entries and the `upkeep` command, and can delete its settings and app list too; the apps it kept up to date stay. The window needs WebKitGTK 4.1, which the supported desktops already have.
+It needs no root. Upkeep goes under `~/.local/share/dev.afk.upkeep/` with an entry in the menu. **Uninstall Upkeep** at the end of Settings removes it with its menu and login entries and the `upkeep` command, and can delete its settings, app list, history, restore points and saved source edits too; the apps it kept up to date stay, without the menu entries Upkeep made for AppImages. The window needs WebKitGTK 4.1. Most desktops have it already; KDE ones such as Kubuntu may not, and `install.sh` then names the package to install.
 
 The list starts empty. Press **Scan this computer** to find what is already installed, or **Add app** to type a name or paste a repo or link.
 
@@ -90,7 +90,7 @@ Unpack that file and run `./installer`. [docs/develop.md](docs/develop.md) has t
 
 <p><img src="docs/media/detail.png" width="760" alt="The Updates tab with fd selected: four apps ready to install, three updated by hand, one that needs a look, and a pane showing fd's restore point, Skip, Hold and Install automatically, and the release notes"></p>
 
-Ready updates are ticked, apps you update yourself show the command you use, and anything Upkeep could not read says why. An app's pane has its release notes (every skipped release's, with any line that reads as a breaking change quoted on top) and its restore points, and lets you skip one version, hold the app where it is, or let it install on its own from now on. An app from GitHub, GitLab or Codeberg releases can also follow pre-releases, and Other versions lists its newest releases and installs the one you pick.
+Ready updates are ticked, apps you update yourself show the command you use, and anything Upkeep could not read says why. An app's pane has its release notes (for GitHub, GitLab and Codeberg, those of up to ten releases you skipped, with any line that reads as a breaking change quoted on top) and its restore points, and lets you skip one version, hold the app where it is, or let it install on its own each time Upkeep starts in the tray at login. An app from GitHub, GitLab or Codeberg releases can also follow pre-releases, and Other versions lists its newest releases and installs the one you pick.
 
 ### Add an app without writing a config
 
@@ -129,7 +129,7 @@ The Cleanup tab measures a fixed list of caches and leftovers, never a folder yo
 | An AppImage                                             | downloading the new one from its release and swapping it in                       |
 | A program from a release archive (`.tar.gz`, `.zip`)    | unpacking the programs the archive holds over the installed ones                  |
 | A single-file binary                                    | replacing the file                                                                |
-| A `.deb` or `.rpm` from a release page                  | installing it through `dpkg` or `rpm`                                             |
+| A `.deb` or `.rpm` from a release page                  | installing it through `dpkg` or `rpm`, with sudo                                  |
 | An app built from source                                | fetching the new tag, running your build steps beside the live copy, then testing |
 | A tool with its own updater (uv, pipx, npm, cargo, bun) | running that updater, and keeping a restore point where it can                    |
 | Claude Code plugins                                     | updating every installed plugin in one row                                        |
@@ -144,14 +144,15 @@ flowchart LR
   A[Download] --> B[Check size and SHA-256<br>against the forge or the<br>release's checksum file]
   B --> C[Save a<br>restore point]
   C --> D[Swap in the<br>new version]
-  D --> E{Does it<br>start?}
+  D --> E{Can it say<br>its version?}
   E -- yes --> F([Updated])
   E -- no --> G([Put back])
+  E -- not asked --> H([Updated,<br>start not tested])
 ```
 
 - The new file is written beside the old one and renamed into place, so a full disk or a cut connection leaves the old version whole.
 - A running app is not closed. It keeps working, and its row says to restart it when you are ready.
-- Steps that need root use `sudo -n`. Where sudo wants a password the app fails with a message and nothing is changed; Upkeep never asks for one in the middle of a run.
+- Steps that need root use `sudo -n`. Where sudo wants a password, as on most desktops, the app fails with a message and nothing is changed; Upkeep never asks for one in the middle of a run. `.deb` and `.rpm` apps need [a sudo rule](docs/how-an-install-works.md#when-sudo-wants-a-password) there; apps in your home folder need no root.
 - An update that was cut off midway is not forgotten: the app's row says so and points at its restore point. **Stop now** ends a run at once and puts the app in progress back.
 - An update that fixes a security problem wears a **Security fix** chip, found in the release notes, the GitHub repo's advisories and, for tools from PyPI, npm and crates.io, OSV.dev.
 - You choose how new a release must be: offered at once or after 1, 3 or 7 days, with versions you name skipped. A release whose file changed after Upkeep first saw it is held, with the reason.
@@ -226,6 +227,24 @@ The quickest way to help is to add an app you use: one small TOML file in `catal
 Found a bug, or an app Upkeep reads wrong? [Open an issue](../../issues) and include the row's message and the log from **Show log**.
 
 Upkeep is built with AI assistance, and contributions from AI coding agents are welcome.
+
+## If Upkeep stops being updated
+
+One person maintains Upkeep, so it is fair to ask. Your apps do not need Upkeep to run. They start without it, whether the project ends or you remove it.
+
+**If the project ends and you keep Upkeep**, it still checks, installs and restores your apps. It asks the place each app is released, not a server of ours. You can still add an app by its repo or link. What you would miss:
+
+- New versions of Upkeep, and new catalogue tables. If an app moved to another site or renamed its files, you would correct its entry yourself.
+- Fixes, also for security holes. Keep Browser access off then. In time a change to a release site or to Linux itself can break Upkeep, so look for another tool when you have a quiet moment.
+
+The license lets anyone continue the work.
+
+**If you uninstall Upkeep** (the button is at the end of Settings), your apps stay installed and you update them yourself. Before you do, know that:
+
+- The menu entries Upkeep made for AppImages go. The AppImages stay, and you can open them from your file manager.
+- If you want an older version of an app back, restore it first: only Upkeep puts restore points back.
+- The restore points in `~/.local/share/upkeep/backups/` and your app list, `~/.config/upkeep/apps.toml`, stay on disk. One box in the uninstall question deletes both. The list is a text file that says where each app comes from.
+- If you added [the sudo rule](docs/how-an-install-works.md#when-sudo-wants-a-password), it stays. `sudo rm /etc/sudoers.d/upkeep` removes it.
 
 ## License
 

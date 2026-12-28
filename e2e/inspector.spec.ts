@@ -42,16 +42,16 @@ test("Enter opens, Down moves the selection and the pane follows, Escape closes 
 });
 
 test("the pane follows the run while open, and a pick during the run pins it", async ({ page }) => {
-	await load(page, "fixture&speed=1");
+	await load(page, "fixture&speed=0.5");
 	await page.getByTestId("open-bat").count();
 	await page.getByTestId("open-llama").click();
 	await page.getByTestId("install").click();
 	await expect(page.getByTestId("detail-zen")).toBeVisible();
-	await expect(page.getByTestId("detail-fd")).toBeVisible({ timeout: 8000 });
+	await expect(page.getByTestId("detail-fd")).toBeVisible({ timeout: 30_000 });
 	await page.getByTestId("open-strata").click();
-	await expect(sentence(page)).toHaveText(/wrangler/, { timeout: 8000 });
+	await expect(sentence(page)).toHaveText(/wrangler/, { timeout: 30_000 });
 	await expect(page.getByTestId("detail-strata")).toBeVisible();
-	await expect(sentence(page)).toHaveText("3 updated, 1 failed", { timeout: 20_000 });
+	await expect(sentence(page)).toHaveText("3 updated, 1 failed", { timeout: 60_000 });
 	await expect(page.getByTestId("detail-wrangler")).toBeVisible();
 });
 

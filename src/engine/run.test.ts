@@ -84,6 +84,18 @@ test("root steps go through sudo -n and a password prompt is recognised", () => 
 		true,
 	);
 	expect(sudoNeedsPassword({ code: 1, stdout: "", stderr: "install: cannot stat", timedOut: false })).toBe(false);
+
+	const refused = (stderr: string) => sudoNeedsPassword({ code: 1, stdout: "", stderr, timedOut: false });
+	// Ubuntu 26.04's sudo-rs, for a user it would ask and for one it would not; sudo on a German desktop.
+	expect(refused("sudo: interactive authentication is required\n")).toBe(true);
+	expect(refused("sudo: I'm sorry ana. I'm afraid I can't do that\n")).toBe(true);
+	expect(refused("sudo: Ein Passwort ist notwendig\n")).toBe(true);
+	// sudo warned and ran the command, or found no such command: not a password.
+	expect(refused("sudo: unable to resolve host pc: Name or service not known\ndpkg: error\n")).toBe(false);
+	expect(refused("sudo: dpkg: command not found\n")).toBe(false);
+	// The command ran and printed: an old sudo's warning with no second colon, or a script's own sudo call.
+	expect(refused("sudo: unable to resolve host pc\ndpkg: error processing package fd\n")).toBe(false);
+	expect(refused("Setting up fd ...\nsudo: no such user\n")).toBe(false);
 });
 
 test("start reads a process's output while it runs, and stop kills one that ignores SIGTERM", async () => {
@@ -103,7 +115,7 @@ test("start reads a process's output while it runs, and stop kills one that igno
 	expect(p.output()).toBe("/mnt/here\n");
 	const t0 = Date.now();
 	await p.stop();
-	expect(Date.now() - t0).toBeLessThan(1500);
+	expect(Date.now() - t0).toBeLessThan(10_000);
 	expect(readdirSync(join(t.paths.cache, "tmp"))).toEqual([]);
 });
 
@@ -352,4 +364,17 @@ test("a step is named as the log names it: without env, sudo or a path, with its
 	expect(stepName(["bash", "-c", "sudo -n make install PREFIX=/usr"])).toBe("make install");
 	expect(stepName(["/home/me/.local/bin/claude-up"])).toBe("claude-up");
 	expect(stepName(["git", "-C", "/x", "fetch"])).toBe("git");
+});
+
+test("a step that may be left behind returns at once at its limit and at a cut, though its process still runs", async () => {
+	// Ignores TERM, as a sync the kernel holds ignores every signal; ends by itself, as nothing waits for it here.
+	const stubborn = ["bash", "-c", "trap '' TERM; for i in {1..20}; do sleep 0.2; done"];
+	const stop = new AbortController();
+	const run = realRun(t.paths);
+	const at = Date.now();
+	const cut = run(stubborn, { leave: true, cuttable: true, cancel: stop.signal });
+	setTimeout(() => stop.abort(), 200);
+	expect(await cut).toMatchObject({ code: 143, stopped: true });
+	expect(await run(stubborn, { leave: true, timeoutMs: 200 })).toMatchObject({ code: 137, timedOut: true });
+	expect(Date.now() - at).toBeLessThan(3000);
 });

@@ -1,4 +1,4 @@
-import { expect, load, sentence, test } from "./helpers";
+import { AIMED, expect, load, sentence, test } from "./helpers";
 
 // Chunk 8 of the native-builds plan: what a built app is behind by, its build stage, and how its failures read.
 
@@ -109,7 +109,7 @@ test("a put-back that failed stops the run there, and Install waits until that a
 		"Refused …/doc: a link inside it leads outside what this table may change. Nothing was changed.",
 	);
 	await expect(page.getByTestId("sentence-neovim")).toHaveAttribute("title", why);
-	await page.getByTestId("done").click();
+	await page.getByTestId("done").click(AIMED);
 	// The summary's controls, with their own Install for a not-started row, fade out while the list's fade in.
 	await expect(page.getByTestId("done")).toHaveCount(0);
 	await page.getByTestId("select-none").click();
@@ -119,7 +119,7 @@ test("a put-back that failed stops the run there, and Install waits until that a
 	await expect(sentence(page)).toHaveText("0 updated, 1 failed, 1 not started", { timeout: 20_000 });
 	await expect(page.getByTestId("sentence-btop")).toHaveText("Could not stop btop to put 1.4.3 back. See the log.");
 	await expect(page.getByTestId("row-neovim")).not.toContainText("Refused");
-	await page.getByTestId("done").click();
+	await page.getByTestId("done").click(AIMED);
 	// The summary's controls, with their own Install for a not-started row, fade out while the list's fade in.
 	await expect(page.getByTestId("done")).toHaveCount(0);
 	await expect(page.getByTestId("install")).toHaveCount(1);
@@ -136,3 +136,58 @@ test("a put-back that failed stops the run there, and Install waits until that a
 	await expect(page.getByTestId("refusal")).toHaveCount(0);
 	await expect(sentence(page)).toHaveText(/updated|failed/, { timeout: 20_000 });
 });
+
+for (const width of [1100, 390]) {
+	test(`a put-back that waits for a person names the path, and one press of Restore ends the wait, ${width} wide`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width, height: 844 });
+		await load(page, "fixture=waits");
+
+		const path =
+			"/home/you/src/btop/themes/my-own-themes-with-a-long-name-and-no-place-to-break-it/my-gruvbox-dark-theme-with-a-long-name.theme";
+
+		const waits = `Move ${path} away, then press Restore 1.4.3 here: it is in the way of putting 1.4.3 back. If it is a mounted disk, unmount it. No app installs until then.`;
+		await expect(page.getByTestId("sentence-btop")).toHaveAttribute("title", waits);
+		// What to press is on the row itself, above where its lines are cut.
+
+		const pressed = await page.getByTestId("sentence-btop").evaluate((e) => {
+			const text = e.firstChild;
+			const end = (text?.textContent ?? "").indexOf("1.4.3 here") + "1.4.3".length;
+			const range = document.createRange();
+
+			if (text) {
+				range.setStart(text, end - 1);
+				range.setEnd(text, end);
+			}
+
+			return range.getBoundingClientRect().bottom <= e.getBoundingClientRect().bottom + 1;
+		});
+
+		expect(pressed).toBe(true);
+		await page.getByTestId("install").click();
+		await expect(page.getByTestId("refusal")).toHaveText(
+			"An update was interrupted and could not be put back. Restore it from its row first.",
+		);
+		await page.getByTestId("open-btop").click();
+		const said = page.getByTestId("pane-detail");
+		await expect(said).toHaveText(waits);
+		// The long path wraps: nothing is cut and nothing pushes the window wide.
+		expect(await said.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+		expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+		// The row reads as 1.4.3 already, and its button is there all the same. Still in the way, then moved away.
+		await expect(page.getByTestId("restore-btop-1.4.3")).toHaveText("Restore 1.4.3");
+		await page.getByTestId("restore-btop-1.4.3").click();
+		await expect(page.getByTestId("restore-result")).toHaveText(waits);
+		await page.getByTestId("restore-btop-1.4.3").click();
+		await expect(page.getByTestId("restore-result")).toHaveText("Restored 1.4.3.");
+		await expect(page.getByTestId("pane-detail")).toHaveCount(0);
+		await expect(page.getByTestId("restore-btop-1.4.3")).toHaveCount(0);
+		await page.keyboard.press("Escape");
+		await expect(page.getByTestId("install")).toHaveCount(1);
+		await page.getByTestId("install").click();
+		await expect(page.getByTestId("refusal")).toHaveCount(0);
+		await expect(sentence(page)).toHaveText(/^Installing /);
+	});
+}

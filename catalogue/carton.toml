@@ -1,8 +1,8 @@
-# Drafted from 821869798/carton's v0.6.2 release.
+# Drafted from mio-proxy/carton's v0.6.2 release.
 [apps.carton]
 name = "carton"
 kind = "appimage"
-repo = "821869798/carton"
+repo = "mio-proxy/carton"
 asset = '^carton-.*-linux-x64\.AppImage$'
 asset_aarch64 = '^carton-.*-linux-arm64\.AppImage$'
 dest = "~/.local/bin/carton.AppImage"

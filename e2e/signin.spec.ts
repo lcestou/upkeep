@@ -14,7 +14,7 @@ const PAGES: Array<[string, string, string]> = [
 	[
 		"wait",
 		"Sign-ins are paused",
-		"Too many wrong links in a row. Upkeep takes no sign-ins for 10 minutes. Browsers already signed in keep working.",
+		"Too many wrong links in 10 minutes. Upkeep takes no sign-ins for 10 minutes. Browsers already signed in keep working.",
 	],
 	[
 		"signed-out",

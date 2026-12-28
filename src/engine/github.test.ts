@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from "bun:test";
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -142,6 +142,14 @@ test("a 403 with no budget left is a rate failure, never up to date", async () =
 	});
 });
 
+test("a limit that resets past the last date there is still says the limit is used up", async () => {
+	const far = async () =>
+		new Response("{}", { status: 403, headers: { "x-ratelimit-remaining": "0", "x-ratelimit-reset": "1e300" } });
+
+	const r = await fetchRelease("sharkdp/fd", { cacheDir: dir, fetch: far, api: api() });
+	expect(r).toEqual({ failure: "rate", detail: "GitHub's request limit is used up. Try again after it resets." });
+});
+
 test("a body that says the rate limit was exceeded is a rate failure", async () => {
 	mode = "rate-body";
 	const r = await fetchRelease("sharkdp/fd", { cacheDir: dir, fetch, api: api() });
@@ -152,6 +160,12 @@ test("a release whose notes quote the rate limit phrase is a release, and its ca
 	mode = "notes";
 	const r = await fetchRelease("sharkdp/fd", { cacheDir: dir, fetch, api: api() });
 	expect(isFailure(r)).toBe(false);
+	expect(readdirSync(dir)).toEqual(["sharkdp__fd.json"]);
+});
+
+test("an answer that cannot be cached, as on a full disk, is still the answer and leaves no half file", async () => {
+	mkdirSync(join(dir, "sharkdp__fd.json/in-the-way"), { recursive: true });
+	expect(await fetchRelease("sharkdp/fd", { cacheDir: dir, fetch, api: api() })).toMatchObject({ version: "10.5.2" });
 	expect(readdirSync(dir)).toEqual(["sharkdp__fd.json"]);
 });
 

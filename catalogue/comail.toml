@@ -1,8 +1,8 @@
-# Drafted from NextOSP/comail's v0.2.41 release; its version is the one Upkeep installed.
+# Drafted from NextOSP/comail's v0.2.70 release.
 [apps.comail]
-name = "Comail"
+name = "Slim Email"
 kind = "appimage"
 repo = "NextOSP/comail"
-asset = '^Comail_.*_amd64\.AppImage$'
+asset = '^Slim\.Email_.*_amd64\.AppImage$'
 dest = "~/.local/bin/comail.AppImage"
 probe = false

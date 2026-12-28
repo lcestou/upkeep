@@ -85,6 +85,8 @@
 		display: grid;
 		flex: 1;
 		min-width: 0;
+		/* The run bar leaves when the buttons of a long language take its room (RunBar.svelte). */
+		container: start / inline-size;
 	}
 	.slot {
 		grid-area: 1 / 1;
@@ -103,7 +105,7 @@
 	}
 	/* Narrow (a phone's browser): the selection or the run bar on top, then Show log and a full-width Install, Stop
 	   or Done within the thumb's reach, clear of the home indicator. A window dragged under 760 px gets it too (app.css). */
-	@media (max-width: 759px) {
+	@media (max-width: 47.4375rem) {
 		.bar {
 			height: auto;
 		}
@@ -138,8 +140,10 @@
 		.end:has(> :global(.when)) > :global(.controls) {
 			flex-basis: 100%;
 		}
-		.end :global(.controls .set > .btn) {
-			flex: 1;
+		/* From its own width up, never under it: from 0 the row put three buttons on one line and their words over each other. */
+		.end :global(.controls .set > .btn),
+		.end :global(.controls .set > .restart-all) {
+			flex: 1 1 auto;
 		}
 		.end :global(.controls .set > .btn.primary) {
 			min-height: 48px;

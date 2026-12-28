@@ -1,4 +1,4 @@
-import { expect, load, test } from "./helpers";
+import { AIMED, expect, load, test } from "./helpers";
 
 test("a working row that has printed nothing for 3 minutes says so, with its step's own limit", async ({ page }) => {
 	await load(page, "fixture&speed=2&quiet=cut");
@@ -17,7 +17,7 @@ test("Stop after this one escalates to Stop now, which puts the current app back
 	await load(page, "fixture&speed=0.5");
 	await page.getByTestId("install").click();
 	await expect(page.getByTestId("stop-now")).toHaveCount(0);
-	await page.getByTestId("stop").click();
+	await page.getByTestId("stop").click(AIMED);
 	await expect(page.getByTestId("stop")).toHaveText("Stopping after Zen Browser");
 	await expect(page.getByTestId("stop-now")).toHaveText("Stop now");
 	await page.getByTestId("stop-now").click();
@@ -42,7 +42,7 @@ test("Stop after this one escalates to Stop now, which puts the current app back
 test("once pressed, Stop now says what it is stopping and takes no second press", async ({ page }) => {
 	await load(page, "fixture&speed=1&quiet=root");
 	await page.getByTestId("install").click();
-	await page.getByTestId("stop").click();
+	await page.getByTestId("stop").click(AIMED);
 	await page.getByTestId("stop-now").click();
 	await expect(page.getByTestId("stop-now")).toHaveText("Stopping Zen Browser…");
 	await expect(page.getByTestId("stop-now")).toHaveAttribute("aria-disabled", "true");
@@ -72,7 +72,7 @@ test("a stopped app is not offered as Retry; the apps not started are, and after
 	await expect(page.getByTestId("done")).toBeVisible({ timeout: 10_000 });
 	await expect(page.getByTestId("retry")).toHaveCount(0);
 	await expect(page.getByTestId("install")).toHaveText("Install 3 updates");
-	await page.getByTestId("done").click();
+	await page.getByTestId("done").click(AIMED);
 	await expect(page.getByTestId("status-zen")).toHaveText("Ready");
 	await expect(page.getByTestId("sentence-zen")).toHaveText("Stopped. 1.24b is back in place.");
 	await expect(page.getByTestId("tick-zen")).toBeEnabled();
@@ -84,6 +84,8 @@ test("from the keyboard, Stop after this one leads to Stop now, and focus lands 
 	await load(page, "fixture&speed=0.5");
 	await page.getByTestId("install").click();
 	await expect(page.getByTestId("stop")).toBeFocused();
+	// The first Install fades out beside Stop: on a slow machine it was still there when the next one came.
+	await expect(page.getByTestId("install")).toHaveCount(0);
 	await page.keyboard.press("Enter");
 	await expect(page.getByTestId("stop-now")).toBeVisible();
 	// The row's own Stop now stays out of the tab order; the footer is the keyboard's way to it.
@@ -117,7 +119,7 @@ test("a row that carried a note when it started keeps its quiet line and its own
 	await load(page, "fixture&speed=2&quiet=cut");
 	await page.getByTestId("install").click();
 	await page.getByTestId("stop-now-zen").click();
-	await page.getByTestId("done").click();
+	await page.getByTestId("done").click(AIMED);
 	// Zen is ready again with the note from its last try; it starts the next run having had one.
 	await expect(page.getByTestId("sentence-zen")).toHaveText("Stopped. 1.24b is back in place.");
 	// The summary's Install fades out as the list's own comes in; press the list's.

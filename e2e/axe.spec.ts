@@ -1,6 +1,9 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import type { Page } from "playwright/test";
-import { expect, load, test } from "./helpers";
+import { AIMED, expect, load, test } from "./helpers";
+
+// A walk holds up to a dozen scans, and each takes WebKit 20 s and more on a busy machine: 180 s was too short for some.
+test.describe.configure({ timeout: 600_000 });
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
@@ -62,7 +65,7 @@ for (const locale of ["en-US", "de-DE"]) {
 					await page.getByTestId("open-zen").click();
 					await page.getByTestId("pane-quiet").waitFor();
 					found.push(...(await scan(page, "pane quiet")));
-					await page.getByTestId("stop").click();
+					await page.getByTestId("stop").click(AIMED);
 					await page.getByTestId("stop-now").waitFor();
 					found.push(...(await scan(page, "footer Stop now")));
 					await page.getByTestId("stop-now").click();

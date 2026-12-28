@@ -18,6 +18,7 @@ import {
 	DPKG_LOCK_CHECK,
 	installable,
 	KERNEL_AND_DRIVER_IGNORE,
+	outcomesAfter,
 	planSteps,
 	SUDO_CHECK,
 	trialArgv,
@@ -28,6 +29,7 @@ import {
 } from "./install";
 import { updateExtras } from "./state";
 import {
+	APT_HELD,
 	APT_LIST,
 	DNF_LIST,
 	DRIVER_GL,
@@ -40,6 +42,7 @@ import {
 	SOURCE_VERSIONS,
 	ZYPPER_LIST,
 } from "./system";
+import type { SystemCheck } from "./system";
 
 const fx = (name: string) => readFileSync(join(import.meta.dir, "fixtures", name), "utf8");
 const GLOBS = KERNEL_AND_DRIVER_IGNORE.join(",");
@@ -162,6 +165,27 @@ async function shown(run: ReturnType<typeof box>["run"]) {
 /** The command a System install would run for these rows, as the person is shown it. */
 const plan = (x: Awaited<ReturnType<typeof shown>>, ids: Array<string>) => x.planSystem(ids).commands;
 const isRootInstall = (argv: Array<string>) => argv[0] === "sudo" && argv[2] === "mintupdate-cli";
+
+test("a Flatpak step that failed for one app leaves the apps it did update as done", () => {
+	const rows = [
+		row("flatpak:app/a", "flatpak", "app"),
+		row("flatpak:app/b", "flatpak", "app"),
+		row("apt:perl", "apt", "security"),
+	];
+
+	const failed = new Map(rows.map((r) => [r.id, "exited 1"]));
+	const after = { rows: rows.slice(1, 2), problem: null, glMissing: null, packages: "mint" as const };
+	const status = (a: typeof after | SystemCheck) => outcomesAfter(rows, failed, a).map((o) => o.status);
+
+	// apt can leave a package half configured and off the list, so its row keeps the failure.
+	expect(status(after)).toEqual(["done", "failed", "failed"]);
+	// A list that could not be read proves nothing.
+	expect(status({ ...after, rows: [], problem: { code: "failed", command: "flatpak", detail: "x" } })).toEqual([
+		"failed",
+		"failed",
+		"failed",
+	]);
+});
 
 test("apt runs through mintupdate-cli as root, always with --keep-configuration and the kernel and driver globs in -i", () => {
 	const rows = [
@@ -564,6 +588,24 @@ test("on plain apt, the ticked packages install through apt-get --only-upgrade, 
 	expect(calls.some((c) => c.argv.join(" ") === aptGetArgv(UBUNTU_SPECS).join(" "))).toBe(true);
 });
 
+test("a package apt-mark holds is not offered, since apt then installs none of the ticked ones", async () => {
+	const list = `${UBUNTU_LIST}held/noble-updates 2 amd64 [upgradable from: 1]\nlibx/noble-updates 2 i386 [upgradable from: 1]\n`;
+
+	const { run } = ubuntu(
+		new Map([
+			[APT_LIST.join(" "), ok(list)],
+			[APT_HELD.join(" "), ok("held\nlibx:i386\n")],
+		]),
+	);
+
+	const x = await shown(run);
+	const ids = x.snapshot().system.rows.map((r) => r.id);
+	expect(ids).toEqual(["apt:less.amd64", "apt:tzdata.all"]);
+	x.installSystem(ids, plan(x, ids));
+	await x.idle();
+	expect(x.snapshot().system.install?.refused).toBeNull();
+});
+
 test("with no fuser to ask, the lock check steps aside: apt-get refuses a held lock itself", async () => {
 	const { run, calls } = ubuntu(new Map([[DPKG_LOCK_CHECK.join(" "), exit(1, "", "sudo: fuser: command not found")]]));
 	const x = await shown(run);
@@ -918,4 +960,37 @@ test("pacman rows, and kernel or NVIDIA rpm packages, are never installable", ()
 	expect(dnfTrialArgv(["a"]).slice(0, 5)).toEqual(["sudo", "-n", "env", "LC_ALL=C", "dnf"]);
 	expect(zypperTrialArgv(["a"]).slice(0, 5)).toEqual(["sudo", "-n", "env", "LC_ALL=C", "zypper"]);
 	expect(zypperNames(LEAP_TRIAL, /upgraded/)).toEqual(LEAP_PRINTED);
+});
+
+test("sleep is held from before the first step until a system install ends", async () => {
+	const b = box();
+	const seen: Array<string> = [];
+
+	const run = Object.assign(
+		(argv: Array<string>, opts?: RunOpts) => {
+			if (isRootInstall(argv)) {
+				seen.push("install");
+			}
+
+			return b.run(argv, opts);
+		},
+		{
+			start: (argv: Array<string>) => {
+				seen.push(argv[0] ?? "");
+
+				return {
+					output: () => "",
+					stop: async () => {
+						seen.push("released");
+					},
+				};
+			},
+		},
+	);
+
+	const x = await shown(run);
+	expect(x.installSystem(["apt:perl"], plan(x, ["apt:perl"]))).toEqual({ started: true });
+	await x.idle();
+	expect(seen).toEqual(["systemd-inhibit", "install", "released"]);
+	expect(x.snapshot().system.install?.outcomes.map((o) => o.status)).toEqual(["done"]);
 });

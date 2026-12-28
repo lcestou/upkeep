@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { match, say } from "../lib/engine-say";
 	import type { AppState } from "../../shared/types";
-	import { CHIP, KIND_LABEL, NOT_APPLICABLE, NO_RESTORE, TEXT, WATCH, canRestoreTo, quietLine, statusText } from "../lib/copy";
+	import { CHIP, COLUMN, KIND_LABEL, NOT_APPLICABLE, NO_RESTORE, TEXT, WATCH, canRestoreTo, quietLine, statusText } from "../lib/copy";
 	import { fitLine, fitWords } from "../lib/fit";
 	import { formatBytes, shortPaths } from "../lib/format";
 	import { IN_RUN } from '../lib/model.svelte';
@@ -40,7 +40,7 @@ import type { Model } from '../lib/model.svelte';
 
 	// A ready row may carry why its last try ended; it reads like any reason line.
 	const sentence = $derived(
-		app.detail && (upkeepHold || ["problem", "failed", "rolled_back", "stopped", "done", "ready"].includes(app.status))
+		app.detail && (upkeepHold || ["problem", "missing", "failed", "rolled_back", "stopped", "done", "ready"].includes(app.status))
 			? say(app.detail)
 			: null,
 	);
@@ -86,6 +86,7 @@ import type { Model } from '../lib/model.svelte';
 			shown === "ready" ||
 			(shown === "problem" && !(watched && restore)) ||
 			shown === "manual" ||
+			shown === "missing" ||
 			(fresh && app.restartToApply === true),
 	);
 
@@ -94,7 +95,7 @@ import type { Model } from '../lib/model.svelte';
 
 	// An empty size cell says why in its title: a fresh app has nothing to download, else its source gave no size.
 	const size = $derived(fresh ? null : (app.size ?? null));
-	const sizeWhy = $derived(fresh ? TEXT.nothingToDownload : TEXT.sizeUnknown);
+	const sizeWhy = $derived(fresh || app.status === "missing" ? TEXT.nothingToDownload : TEXT.sizeUnknown);
 
 	// The quiet line's clock ticks only while the row works; the newest log line is read only then too.
 	let now = $state(Date.now());
@@ -128,14 +129,18 @@ import type { Model } from '../lib/model.svelte';
 </script>
 
 <div
-	class="row ledger-cols s-{shown}"
-	class:fresh
-	class:said={sentence !== null || workLine !== null || watchLine !== null}
-	class:quiet={quiet !== null && !app.waiting && !model.run.stoppingNow}
-	class:wide={sentence !== null && noVersions}
-	class:open
-	class:back
-	class:dim={inRun && !IN_RUN.has(app.status)}
+	class={[
+		`row ledger-cols s-${shown}`,
+		{
+			fresh,
+			said: sentence !== null || workLine !== null || watchLine !== null,
+			quiet: quiet !== null && !app.waiting && !model.run.stoppingNow,
+			wide: sentence !== null && noVersions,
+			open,
+			back,
+			dim: inRun && !IN_RUN.has(app.status),
+		},
+	]}
 	data-testid="row-{app.key}"
 	style:--band={care.band}
 >
@@ -143,7 +148,7 @@ import type { Model } from '../lib/model.svelte';
 	<span class="cell tick">
 		<!-- The row being installed keeps its number too, so the gutter counts 1, 2, 3 down the run. -->
 		{#if (app.status === "queued" || app.status === "working") && place > 0}
-			<span class="place mono" class:now={app.status === "working"} data-testid="place-{app.key}">{place}</span>
+			<span class={['place mono', { now: app.status === "working" }]} data-testid="place-{app.key}">{place}</span>
 		{:else if look.status === "ready"}
 			<!-- The label widens the hit area past the 16 px box to 28 px; Space on the row ticks it from the keyboard. -->
 			<label class="tickhit">
@@ -201,7 +206,7 @@ import type { Model } from '../lib/model.svelte';
 					</span>
 				{/if}
 			</span>
-			{#if sentence}<span class="sentence" title={sentence} data-testid="sentence-{app.key}">{shortPaths(sentence)}</span>{/if}
+			{#if sentence}<span class="sentence" title={sentence} data-testid="sentence-{app.key}">{look.status === "missing" ? sentence : shortPaths(sentence)}</span>{/if}
 			{#if watchLine}<span class="sentence" title={WATCH.title} data-testid="chip-watch-{app.key}">{watchLine}</span>{/if}
 			{#if workLine}<span class="sentence" title={workLine} data-testid="{app.waiting ? 'wait' : 'quiet'}-{app.key}">{workLine}</span
 				>{/if}
@@ -214,6 +219,8 @@ import type { Model } from '../lib/model.svelte';
 				><span class="sr-only">{sizeWhy}</span>{/if}
 		</span>
 		<span class="cell restore">
+			<!-- The column's name is hidden from a screen reader, and a second version alone, or None, says nothing. -->
+			<span class="sr-only">{COLUMN.restore}</span>
 			{#key restore}
 				<span class="restore-in" in:fade={{ duration: ms(240) }}>
 					{#if restore}
@@ -243,13 +250,13 @@ import type { Model } from '../lib/model.svelte';
 					></span>
 				</span>
 			{:else}
-				<span class="status-text" class:sr-only={plainWord} title={statusWord || undefined} data-testid="status-{app.key}"
+				<span class={['status-text', { 'sr-only': plainWord }]} title={statusWord || undefined} data-testid="status-{app.key}"
 					>{statusWord}</span
 				>
 			{/if}
 		</span>
 		<!-- Always present and absolutely placed, so opening a row never changes the button's set of grid items. -->
-		<svg class="marker" class:shown={open} viewBox="0 0 8 14" aria-hidden="true"><path d="M8 0v14L1 7Z" /></svg>
+		<svg class={['marker', { shown: open }]} viewBox="0 0 8 14" aria-hidden="true"><path d="M8 0v14L1 7Z" /></svg>
 	</button>
 	{#if quiet !== null && !app.waiting && !model.run.stoppingNow}
 		<!-- Outside the row's own button: a quiet row carries its Stop now where the reason is read. The list stays one
@@ -284,13 +291,13 @@ import type { Model } from '../lib/model.svelte';
 			opacity 240ms ease-out,
 			background-color 100ms ease-out;
 	}
-	@container list (max-width: 899px) {
+	@container list (max-width: 56.1875rem) {
 		.kind,
 		.size {
 			display: none;
 		}
 	}
-	@container list (max-width: 639px) {
+	@container list (max-width: 39.9375rem) {
 		.restore {
 			display: none;
 		}
@@ -483,7 +490,8 @@ import type { Model } from '../lib/model.svelte';
 		flex-wrap: nowrap;
 		align-items: center;
 		column-gap: var(--s2);
-		height: 18px;
+		/* In rem, as the text in it: a person's larger text would lose the tops of its letters. */
+		height: 1.125rem;
 		overflow: hidden;
 		min-width: 0;
 	}
@@ -542,13 +550,14 @@ import type { Model } from '../lib/model.svelte';
 	}
 	.tag-name {
 		flex: none;
-		line-height: 18px;
+		line-height: 1.125rem;
 		max-width: 100%;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
-	.fresh .tag-name {
+	.fresh .tag-name,
+	.s-missing .tag-name {
 		font-weight: 560;
 		color: var(--text-2);
 	}
@@ -561,7 +570,7 @@ import type { Model } from '../lib/model.svelte';
 		display: inline-flex;
 		align-items: center;
 		gap: 5px;
-		height: 18px;
+		height: 1.125rem;
 		font-size: var(--fs-11);
 		font-weight: 540;
 		color: var(--text-2);
@@ -582,8 +591,14 @@ import type { Model } from '../lib/model.svelte';
 		line-clamp: 2;
 		overflow: hidden;
 		font-size: var(--fs-12);
-		line-height: 15px;
+		line-height: 0.9375rem;
 		color: var(--text-2);
+	}
+	/* The path is what this row says, so it shows whole and may break anywhere. */
+	.s-missing .sentence {
+		-webkit-line-clamp: 3;
+		line-clamp: 3;
+		overflow-wrap: anywhere;
 	}
 	.s-problem .sentence,
 	.s-rolled_back .sentence {
@@ -696,7 +711,7 @@ import type { Model } from '../lib/model.svelte';
 	/* The list narrowed beside the pane: a status or reason longer than its cell (German, a long hold reason) wraps
 	   instead of ending in an ellipsis. Rows keep their heights as minimums and grow only when their text needs it;
 	   a failed row in a run keeps its one line. */
-	@container list (max-width: 899px) {
+	@container list (max-width: 56.1875rem) {
 		.row {
 			height: auto;
 			min-height: 44px;
@@ -753,7 +768,7 @@ import type { Model } from '../lib/model.svelte';
 	   status on its own line under those, all on one left edge, so a long version never crowds the status and a long
 	   command has the card's width; kind, size and restore point live in the pane. A window dragged under 760 px gets
 	   it too (app.css). */
-	@media (max-width: 759px) {
+	@media (max-width: 47.4375rem) {
 		.row,
 		.row.said,
 		.row.said.s-failed,
@@ -804,10 +819,10 @@ import type { Model } from '../lib/model.svelte';
 			flex-wrap: wrap;
 			row-gap: var(--s1);
 			height: auto;
-			min-height: 22px;
+			min-height: 1.375rem;
 		}
 		.tag-name {
-			line-height: 22px;
+			line-height: 1.375rem;
 			white-space: normal;
 		}
 		.sentence {
@@ -835,7 +850,7 @@ import type { Model } from '../lib/model.svelte';
 			line-height: 1.3;
 		}
 		.chip-use {
-			height: 22px;
+			height: 1.375rem;
 		}
 		.marker {
 			display: none;

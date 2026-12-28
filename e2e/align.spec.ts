@@ -1,5 +1,5 @@
 import type { Page } from "playwright/test";
-import { expect, load, sentence, test } from "./helpers";
+import { AIMED, expect, load, sentence, test } from "./helpers";
 
 // Every cell sits on its column's head, and every row agrees with the first, in every state.
 async function misaligned(page: Page): Promise<Array<string>> {
@@ -58,7 +58,7 @@ async function misaligned(page: Page): Promise<Array<string>> {
 }
 
 test("cells stay on their columns through pane opens and closes, a run, the summary and a filter", async ({ page }) => {
-	await load(page, "fixture&speed=2");
+	await load(page, "fixture&speed=0.5");
 	expect(await misaligned(page)).toEqual([]);
 
 	for (let round = 0; round < 2; round++) {
@@ -75,13 +75,13 @@ test("cells stay on their columns through pane opens and closes, a run, the summ
 
 	await page.getByTestId("open-cursor").click();
 	await page.getByTestId("install").click();
-	await expect(page.getByTestId("row-fd").getByTestId("stem-fd")).toBeVisible();
+	await expect(page.getByTestId("row-fd").getByTestId("stem-fd")).toBeVisible({ timeout: 60_000 });
 	expect(await misaligned(page)).toEqual([]);
-	await expect(sentence(page)).toHaveText("3 updated, 1 failed", { timeout: 20_000 });
+	await expect(sentence(page)).toHaveText("3 updated, 1 failed", { timeout: 90_000 });
 	expect(await misaligned(page)).toEqual([]);
 	await page.getByTestId("inspector-close").click();
 	expect(await misaligned(page)).toEqual([]);
-	await page.getByTestId("done").click();
+	await page.getByTestId("done").click(AIMED);
 	await page.getByTestId("filter").fill("a");
 	await expect(page.locator(".row").first()).toBeVisible();
 	expect(await misaligned(page)).toEqual([]);

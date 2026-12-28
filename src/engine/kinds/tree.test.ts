@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import {
 	cpSync,
 	existsSync,
+	linkSync,
 	lstatSync,
 	mkdirSync,
 	readdirSync,
@@ -15,7 +16,7 @@ import {
 import { dirname, join } from "node:path";
 import type { AppSpec } from "../../shared/types";
 import type { RunOpts, ProcessResult } from "../run";
-import { failure, ok, strictRun, tempHome } from "../testkit";
+import { failure, ok, realRun, strictRun, tempHome } from "../testkit";
 import { expandGlob, notePlaced, restoreTree, revertFiles, safePath, takeTree } from "./tree";
 import type { TreeCtx } from "./tree";
 
@@ -71,7 +72,7 @@ function fakeBox() {
 			return done();
 		}
 
-		if (cmd === "ln" && rest[0] === "-sfn") {
+		if (cmd === "ln" && rest[0] === "-sfnT") {
 			rmSync(rest[2] ?? "", { force: true });
 			symlinkSync(rest[1] ?? "", rest[2] ?? "");
 
@@ -425,4 +426,79 @@ test("a source point carries keep_with_restore: revertFiles leaves settings alon
 			}),
 		),
 	).toContain("record upkeep-config: not a plain file name");
+});
+
+test("noting a placed folder replaces the point's record whole, so a write cut short cannot empty it", async () => {
+	const { run } = fakeBox();
+	const { point } = await takeTree(spec(), ctx(run), { version: "1.0", at: "x", vars: {} });
+	const meta = join(point, "meta.json");
+	const before = read(meta);
+	// A write in place would change the file under its second name too.
+	linkSync(meta, join(t.dir, "same-file"));
+	notePlaced(point, { to: join(t.paths.home, "share/pkg"), name: "placed-1" });
+	expect(read(join(t.dir, "same-file"))).toBe(before);
+	expect(read(meta)).toContain("placed-1");
+});
+
+test("a put-back never deletes through a disk mounted in the live folder since: it stops with nothing moved", async () => {
+	const pkg = join(t.paths.home, "share/pkg");
+	const { run } = fakeBox();
+
+	const { point } = await takeTree(spec({ place: [{ from: "{stage}/pkg", to: "~/share/pkg" }] }), ctx(run), {
+		version: "1.0",
+		at: "x",
+		vars: {},
+	});
+
+	changeEverything();
+	renameSync(pkg, join(point, "placed-0"));
+	notePlaced(point, { to: pkg, name: "placed-0" });
+	put(join(pkg, "disk/photo"), "mine");
+	const procRoot = join(t.dir, "proc");
+	mkdirSync(join(procRoot, "self"), { recursive: true });
+	writeFileSync(join(procRoot, "self/mountinfo"), `36 35 8:16 / ${pkg}/disk rw - ext4 /dev/sdb rw\n`);
+	const stopped = await restoreTree(point, ctx(run, { procRoot })).then(String, String);
+	expect(stopped).toContain(`${pkg}/disk is a mount point`);
+	expect(read(join(pkg, "disk/photo"))).toBe("mine");
+	writeFileSync(join(procRoot, "self/mountinfo"), "");
+	await restoreTree(point, ctx(run, { procRoot }));
+	expect(read(join(pkg, "index.js"))).toBe("pkg 1");
+});
+
+test("a source point with a kept file cut short is refused with nothing moved, and one that grew is used", async () => {
+	const box = fakeBox();
+	const ctx: TreeCtx = { paths: t.paths, run: box.run, log: () => undefined };
+	const { point } = await takeTree(spec(), ctx, { version: "1.0", at: "2026-11-10T00:00:00.000Z", vars: {} });
+	put(join(app, "engine/bin"), "engine 2");
+	const lib = join(point, "keep/.venv/lib.so");
+	writeFileSync(lib, "");
+	expect(await failure(restoreTree(point, ctx))).toContain("The restore point of 1.0 is damaged");
+	expect(read(join(app, "engine/bin"))).toBe("engine 2");
+	writeFileSync(lib, "venv 1 and more");
+	await restoreTree(point, ctx);
+	expect(read(join(app, "engine/bin"))).toBe("engine 1");
+	expect(read(join(app, ".venv/lib.so"))).toBe("venv 1 and more");
+});
+
+test("a kept link goes back over a real folder the new version made, with the real ln, and a failed ln puts the folder back", async () => {
+	const run = realRun(t.paths);
+	const link = join(app, "models");
+	mkdirSync(join(t.dir, "big"));
+	mkdirSync(app, { recursive: true });
+	symlinkSync(join(t.dir, "big"), link);
+	const only = spec({ keep: ["models"], hold: undefined, place: undefined, undo: undefined, dir: undefined });
+	const vars = { stage: join(app, "stage") };
+	const { point } = await takeTree({ ...only, keep: [link] }, ctx(run), { version: "1", at: "x", vars });
+	rmSync(link);
+	put(join(link, "new"), "of the new version");
+
+	const refuses: TreeCtx["run"] = (argv, o) =>
+		argv[0] === "ln" ? Promise.resolve({ ...ok(), code: 1, stderr: "ln: refused" }) : run(argv, o);
+
+	expect(await restoreTree(point, ctx(refuses)).then(() => "went through", String)).toContain("ln: refused");
+	expect(readdirSync(link)).toEqual(["new"]);
+	await restoreTree(point, ctx(run));
+	expect(readlinkSync(link)).toBe(join(t.dir, "big"));
+	expect(readdirSync(join(t.dir, "big"))).toEqual([]);
+	expect(readdirSync(app).filter((n) => n.includes(".upkeep-"))).toEqual([]);
 });

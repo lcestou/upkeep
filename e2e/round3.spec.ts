@@ -1,5 +1,5 @@
 import type { Page } from "playwright/test";
-import { expect, load, sentence, test } from "./helpers";
+import { AIMED, expect, load, sentence, test } from "./helpers";
 
 const centreY = (page: Page) =>
 	sentence(page).evaluate((el) => {
@@ -293,7 +293,7 @@ test("after Done a failed app is back in Ready to install with its last try's re
 	await expect(sentence(page)).toHaveText("3 updated, 1 failed", {
 		timeout: 20_000,
 	});
-	await page.getByTestId("done").click();
+	await page.getByTestId("done").click(AIMED);
 	const row = page.getByTestId("row-wrangler");
 	await expect(page.getByTestId("tick-wrangler")).toBeChecked();
 	await expect(page.getByTestId("sentence-wrangler")).toHaveText(/^Last try failed\. .+/);
@@ -322,9 +322,11 @@ test("an empty restore point is a dash whose title says why", async ({ page }) =
 	await expect(page.getByTestId("restore-na-zoxide")).toHaveAttribute("title", "No restore point yet.");
 	const na = page.getByTestId("restore-na-wrangler");
 	await expect(na).toHaveText("—");
-	await expect(na).toHaveAttribute("title", "Upkeep cannot keep a copy of an app that updates itself.");
-	await expect(page.getByTestId("row-wrangler").locator(".restore .sr-only")).toHaveText("None");
-	await expect(page.getByTestId("row-wrangler").locator(".restore .sr-only")).toHaveCount(1);
+	await expect(na).toHaveAttribute(
+		"title",
+		"This app updates itself, and its table has no command that brings an old version back.",
+	);
+	await expect(page.getByTestId("row-wrangler").locator(".restore .sr-only")).toHaveText(["Restore point", "None"]);
 });
 
 // 15. In use keeps its name when only its dot shows.
@@ -574,4 +576,57 @@ test("the checking dot's pulse low point measures 3:1 on its row", async ({ page
 
 	expect(res.low).toBeCloseTo(0.85, 2);
 	expect(res.ground).toBeGreaterThanOrEqual(3);
+});
+
+test("a first install that was stopped does not read as installed in History", async ({ page }) => {
+	await load(page, "fixture&speed=1");
+	await page.getByTestId("add-app").click();
+	await page.getByTestId("add-input").fill("BurntSushi/ripgrep");
+	await page.keyboard.press("Enter");
+	await page.getByTestId("suggestion-ripgrep").getByTestId("sug-add").click();
+	await page.keyboard.press("Escape");
+	await page.getByTestId("select-none").click();
+	await page.getByTestId("tick-ripgrep").check();
+	await page.getByTestId("install").click();
+	await page.getByTestId("stop").click(AIMED);
+	await page.getByTestId("stop-now").click();
+	await expect(page.getByTestId("done")).toBeVisible({ timeout: 20_000 });
+	await page.getByTestId("tab-history").click();
+	const row = page.getByTestId("history").locator("li", { hasText: "ripgrep" }).first();
+	await expect(row.getByTestId("history-result")).toHaveText("Stopped by you");
+	await expect(row.getByTestId("history-vers")).toContainText("15.2.0");
+	await expect(row.getByTestId("history-vers")).not.toContainText("Installed");
+});
+
+test("a failed command in a History reason wraps at phone width", async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 720 });
+	await load(page, "fixture");
+	await page.getByTestId("tab-history").click();
+	const history = page.getByTestId("history");
+	// The fixture's reasons are short; a failed system step names its command, with every package left out of it.
+	await history
+		.locator(".detail")
+		.first()
+		.evaluate(
+			(e) =>
+				(e.textContent =
+					"sudo -n mintupdate-cli upgrade -y --keep-configuration -i linux,linux-signed*,nvidia-graphics-drivers-*,curl,firefox,libgphoto2,libnfs,libsoup3,perl,python3.12,thunderbird,tzdata exited 1."),
+		);
+	expect(await history.evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0);
+});
+
+test("a run that holds the same app twice shows both rows, and History stays on screen", async ({ page }) => {
+	await load(page, "fixture");
+	await page.getByTestId("tab-history").click();
+	const rows = page.getByTestId("history").locator("li");
+	// A count reads once, and History may not be drawn yet.
+	await expect(rows.first()).toBeVisible();
+	const before = await rows.count();
+
+	// The second row lands in the same run as the first.
+	await page.evaluate(() => {
+		window.upkeepElsewhere?.("history");
+		window.upkeepElsewhere?.("history");
+	});
+	await expect(rows).toHaveCount(before + 2);
 });

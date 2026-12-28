@@ -1,0 +1,10 @@
+# Drafted from patrickdevivo/askgit's v1.2.0 release.
+[apps.askgit]
+name = "askgit"
+kind = "archive"
+repo = "patrickdevivo/askgit"
+asset = '^askgit-x86_64-unknown-linux-gnu\.tar\.gz$'
+asset_aarch64 = '^askgit-aarch64-unknown-linux-gnu\.tar\.gz$'
+dest = "~/.local/bin/askgit"
+bins = ["askgit"]
+probe = false

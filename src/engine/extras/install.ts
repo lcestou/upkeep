@@ -1,11 +1,14 @@
 import { MESSAGES } from "../../shared/messages";
 import type { SystemOutcome, SystemRow, SystemState } from "../../shared/types";
 import { onBattery } from "../power";
+import { sudoNeedsPassword } from "../run";
 import type { ProcessResult, Run } from "../run";
 import { FWUPD_UPDATES, fwupdArgv } from "./firmware";
 import {
+	APT_HELD,
 	APT_LIST,
 	DNF_LIST,
+	LIST_OPTS,
 	MINT_LIST,
 	parseAptList,
 	parseDnfList,
@@ -384,7 +387,7 @@ export async function preflight(steps: Array<Step>, rows: Array<SystemRow>, ctx:
 		const lock = await ctx.run(DPKG_LOCK_CHECK, opts);
 
 		// A sudoers rule can allow true and not fuser: that is sudo asking, not the package system being busy.
-		if (/password is required/i.test(lock.stderr)) {
+		if (sudoNeedsPassword(lock)) {
 			return MESSAGES.systemSudo();
 		}
 
@@ -476,13 +479,14 @@ export async function preflight(steps: Array<Step>, rows: Array<SystemRow>, ctx:
  * apt-get's simulation of the install fails on nothing, names no kernel or NVIDIA package and removes nothing.
  */
 async function aptGetPreflight(step: Step, rows: Array<SystemRow>, ctx: InstallCtx): Promise<string | null> {
-	const list = await ctx.run(APT_LIST, { timeoutMs: 60_000 });
+	const list = await ctx.run(APT_LIST, LIST_OPTS);
 
 	if (bad(list)) {
 		return MESSAGES.systemTrialFailed(firstLine(list));
 	}
 
-	const fresh = new Set(parseAptList(list.stdout).map((r) => r.id));
+	const held = await ctx.run(APT_HELD, LIST_OPTS);
+	const fresh = new Set(parseAptList(list.stdout, held.stdout).map((r) => r.id));
 	const shown = new Set(rows.flatMap((r) => (r.source === "apt" ? [r.id] : [])));
 
 	if (fresh.size !== shown.size || [...fresh].some((id) => !shown.has(id))) {
@@ -593,7 +597,7 @@ export function dnfReplaced(stdout: string): Array<string> {
  */
 async function rpmPreflight(step: Step, rows: Array<SystemRow>, ctx: InstallCtx): Promise<string | null> {
 	const dnf = step.kind === "dnf";
-	const list = await ctx.run(dnf ? DNF_LIST : ZYPPER_LIST, { timeoutMs: 60_000 });
+	const list = await ctx.run(dnf ? DNF_LIST : ZYPPER_LIST, LIST_OPTS);
 
 	// dnf check-update exits 100 when there are updates; zypper 106 when a repository could not be read.
 	if (list.timedOut || ![0, dnf ? 100 : 106].includes(list.code)) {
@@ -695,7 +699,8 @@ export async function runSteps(
 
 /**
  * Each ticked row's result, judged against the list read again afterwards: gone from it is done, still in it is
- * failed. A row whose step failed keeps that step's sentence. When its source's list could not be read again, a row
+ * failed. A row whose step failed keeps that step's sentence, except a Flatpak that left a list read without a problem:
+ * flatpak goes on past an app that fails and exits non-zero at the end, so the others did go in. When its source's list could not be read again, a row
  * missing from it is not known to be done, so it is failed with the read's problem rather than counted. snap's list
  * reports no problem when it fails, so a Snap row is judged by its own refresh's exit code and the list alone. A
  * firmware row is judged by its step alone: a flash that waits for the restart can still be listed until then. One
@@ -713,7 +718,7 @@ export function outcomesAfter(
 		const base = { id: row.id, name: row.name, from: row.installed, to: row.latest };
 		const why = failed.get(row.id);
 
-		if (why) {
+		if (why && !(row.source === "flatpak" && !still.has(row.id) && !unread)) {
 			return { ...base, status: "failed", detail: why };
 		}
 

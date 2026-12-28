@@ -3,7 +3,7 @@
 name = "lychee"
 kind = "archive"
 repo = "lycheeverse/lychee"
-asset = '^lychee-x86_64-unknown-linux-gnu\.tar\.gz$'
-asset_aarch64 = '^lychee-aarch64-unknown-linux-gnu\.tar\.gz$'
+asset = '^lychee-x86_64-unknown-linux-musl\.tar\.gz$'
+asset_aarch64 = '^lychee-aarch64-unknown-linux-musl\.tar\.gz$'
 dest = "~/.local/bin/lychee"
-bins = ["lychee-x86_64-unknown-linux-gnu/lychee"]
+bins = ["lychee-x86_64-unknown-linux-musl/lychee"]

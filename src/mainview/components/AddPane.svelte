@@ -2,7 +2,7 @@
 	import { MESSAGES } from "../../shared/messages";
 	import { say } from "../lib/engine-say";
 	import type { AppSpec, Suggestion } from "../../shared/types";
-	import { ADD, TEXT, aboutManifest, addApps, addedMany, addedOne, foundApps } from "../lib/copy";
+	import { ADD, TEXT, aboutManifest, addApps, addedMany, addedOne, foundApps, pathCorrected } from "../lib/copy";
 	import type { Model } from "../lib/model.svelte";
 	import { tick } from "svelte";
 	import { rangeClicks } from "../lib/range";
@@ -27,6 +27,9 @@
 	let openCard = $state<string | null>(null);
 	let failures = $state<Record<string, string>>({});
 	let scanNote = $state<string | null>(null);
+
+	/** Why some found files have no source: the engine's sentence when GitHub refused to answer. */
+	let scanLimit = $state<string | null>(null);
 
 	/** A file whose repo the owner is about to paste: a Find on that repo uses this file as dest. */
 	let pendingPath = $state<string | null>(null);
@@ -61,19 +64,29 @@
 		}
 	});
 
-	/** Runs one request; a rejection (a timeout, a lost window) says so and gives the field back. */
+	/** Counts the requests: a file dropped during a Find starts another, and only the last one's answer counts. */
+	let turn = 0;
+
+	/** Runs one request; an answer a later request overtook is dropped, except an add's, which happened. A rejection (a timeout, a lost window) says so and gives the field back. */
 	async function guard<T>(kind: "find" | "scan" | "pick" | "add", run: () => Promise<T>): Promise<T | null> {
+		const mine = ++turn;
 		busy = kind;
 		error = null;
 
 		try {
-			return await run();
+			const answer = await run();
+
+			return mine === turn || kind === "add" ? answer : null;
 		} catch {
-			error = ADD.slow;
+			if (mine === turn) {
+				error = ADD.slow;
+			}
 
 			return null;
 		} finally {
-			busy = null;
+			if (mine === turn) {
+				busy = null;
+			}
 		}
 	}
 
@@ -108,13 +121,18 @@
 		if (!next) {
 			error = res?.problem ?? ADD.slow;
 		} else {
-			scanned = list.map((x) => (x.spec.key === key ? next : x));
+			// The row keeps its key and what the scan said of another copy: a fresh look at one file knows neither.
+			const row = { ...next, spec: { ...next.spec, key }, also: s.also ?? next.also };
+			scanned = list.map((x) => (x.spec.key === key ? row : x));
 		}
 	}
 
-	/** Asks the engine what the field holds, naming `asset` when the owner picked another download. Empty text clears the last answer and asks nothing; a repo pasted for a scanned file keeps that file as dest. */
+	/** What the card on screen was found with: another asset is asked for that, not for what was typed since. */
+	let foundWith = "";
+
+	/** Asks the engine what the field holds, or for the found app with `asset` when the owner picked another download. Empty text clears the last answer and asks nothing; a repo pasted for a scanned file keeps that file as dest. */
 	async function find(asset?: string) {
-		const text = input.trim();
+		const text = asset === undefined ? input.trim() : foundWith;
 
 		// An empty Find clears what the last one said, so the hint reads alone again.
 		if (!text) {
@@ -134,6 +152,7 @@
 			return;
 		}
 
+		foundWith = text;
 		problem = res.problem ?? null;
 		const path = pendingPath;
 		// shortcut: a pasted repo for a scanned file keeps that file as dest; the engine does not see the path.
@@ -150,7 +169,7 @@
 
 		// A card is taller than the room under the field: bring its Add button clear of the pane's bottom fade.
 		await tick();
-		document.querySelector<HTMLElement>('[data-testid="add-pane"] [data-testid="sug-add"]')?.scrollIntoView({ block: "center" });
+		document.querySelector<HTMLElement>('[data-testid="add-pane"] :is([data-testid="sug-add"], [data-testid="sug-move"])')?.scrollIntoView({ block: "center" });
 	}
 
 	/** Opens the system file chooser and runs a Find on the chosen path; a cancelled chooser leaves the field alone. */
@@ -178,6 +197,7 @@
 		}
 
 		scanned = res.suggestions;
+		scanLimit = res.note ?? null;
 		// Something else already keeping an app up to date is a reason to look first: such a row starts unticked.
 		scanTicks = new Set(
 			res.suggestions.filter((s) => s.confidence === "sure" && !s.problem && !keptElsewhere(s)).map((s) => s.spec.key),
@@ -204,6 +224,27 @@
 		model.reveal++;
 		model.flash("added", addedOne(spec.name), spec.key);
 		await focusRow(spec.key);
+	}
+
+	/** Corrects a listed app's path to the found file, then shows its row as an add does. A refusal's reason shows on the card. */
+	async function correct(s: Suggestion) {
+		const { key, name } = s.spec;
+		const res = await guard("add", () => model.request("moveApp", { key, path: s.path ?? "" }));
+
+		if (!res) {
+			return;
+		}
+
+		if (!res.ok) {
+			failures = { ...failures, [key]: res.detail ?? ADD.slow };
+
+			return;
+		}
+
+		model.select(key);
+		model.reveal++;
+		model.flash("added", pathCorrected(name), key);
+		await focusRow(key);
 	}
 
 	/** Adds every ticked scan row in one request. Added rows leave the list, failed ones stay with their reason. */
@@ -341,6 +382,7 @@
 			failure={failures[s.spec.key] ?? null}
 			onadd={addOne}
 			onasset={(asset) => find(asset)}
+			onmove={correct}
 			onmanifest={model.inBrowser ? undefined : () => model.send("open", { what: "manifest" })}
 		/>
 	{/each}
@@ -349,9 +391,11 @@
 		<div class="scan" data-testid="scan-results">
 			<h3>{scanned.length === 0 ? ADD.nothingNew : foundApps(scanned.length)}</h3>
 			{#if scanNote}<p class="note" role="status" data-testid="scan-note">{scanNote}</p>{/if}
+			{#if scanLimit && scanned.some((s) => s.problem && !s.locked)}<p class="limit" data-testid="scan-limit">{say(scanLimit)}</p>{/if}
+			{#if scanned.length === 0 && !scanNote}<p class="limit" data-testid="scan-looked">{ADD.lookedIn}</p>{/if}
 			<ul>
 				{#each scanned as s (s.spec.key)}
-					<li class:problem-row={!!s.problem}>
+					<li class={{ 'problem-row': !!s.problem }}>
 						<div class="line">
 							<span class="tickcell">
 								{#if !s.problem}
@@ -379,6 +423,10 @@
 										>{/if}
 								{:else if s.problem}
 									<span class="why">{say(s.problem)}</span>
+								{:else if s.doubt}
+									<!-- The catalogue's sentence names the app only: its repo is what there is to check. -->
+									{#if s.spec.repo && !s.doubt.includes(s.spec.repo)}<span class="latin">{s.spec.repo}</span>{/if}
+									<span class="why" data-testid="scan-doubt-{s.spec.key}">{say(s.doubt)}</span>
 								{:else if s.spec.repo}
 									<span class="latin">{s.spec.repo}</span>
 								{/if}
@@ -388,7 +436,9 @@
 								{/if}
 							</span>
 							<span class="acts">
-								{#if s.problem}
+								{#if s.locked}
+									<!-- Its folder is the trouble: a repo pasted for it could not be installed there. -->
+								{:else if s.problem}
 									<button type="button" class="btn small" data-testid="paste-repo-{s.spec.key}" onclick={() => pasteRepo(s)}
 										>{ADD.pasteRepo}</button
 									>
@@ -401,7 +451,7 @@
 										data-testid="scan-open-{s.spec.key}"
 										onclick={() => (openCard = openCard === s.spec.key ? null : s.spec.key)}
 									>
-										<svg class="chev" class:open={openCard === s.spec.key} viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"
+										<svg class={['chev', { open: openCard === s.spec.key }]} viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"
 											><path d="M4.5 2.5 8 6l-3.5 3.5" /></svg
 										>
 									</button>
@@ -488,7 +538,7 @@
 	.backtext {
 		display: none;
 	}
-	@media (max-width: 899px) {
+	@media (max-width: 56.1875rem) {
 		.close {
 			order: -1;
 			margin-right: var(--s2);
@@ -502,7 +552,7 @@
 			display: inline;
 		}
 	}
-	@media (min-width: 900px) {
+	@media (min-width: 56.25rem) {
 		.backtext {
 			display: inline;
 			position: absolute;
@@ -641,9 +691,12 @@
 		overflow-wrap: normal;
 		word-break: keep-all;
 	}
-	.why {
+	.why,
+	.limit {
+		margin: 0;
 		font-size: var(--fs-12);
 		color: var(--text-2);
+		overflow-wrap: anywhere;
 	}
 	.also {
 		display: block;

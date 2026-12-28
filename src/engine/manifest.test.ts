@@ -1,8 +1,8 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { cutTable, ensureManifest, loadCatalogue, loadManifest, parseManifest, tomlTable } from "./manifest";
+import { cutTable, ensureManifest, loadCatalogue, loadManifest, parseManifest, tomlTable, withDest } from "./manifest";
 import { paths } from "./paths";
 
 const SEED = join(import.meta.dir, "../../manifest/apps.toml");
@@ -52,17 +52,17 @@ test("the source-build examples load with no errors", () => {
 	]);
 });
 
-test("the catalogue loads 3172 apps, one per file, none of them installing without asking", () => {
+test("the catalogue loads 3165 apps, one per file, none of them installing without asking", () => {
 	const { apps, errors } = loadCatalogue(CATALOGUE);
 	expect(errors).toEqual([]);
-	expect(apps.length).toBe(3172);
+	expect(apps.length).toBe(3165);
 	const counts: Record<string, number> = {};
 
 	for (const a of apps) {
 		counts[a.kind] = (counts[a.kind] ?? 0) + 1;
 	}
 
-	expect(counts).toEqual({ appimage: 1774, archive: 1131, file: 258, deb: 2, source: 2, command: 5 });
+	expect(counts).toEqual({ appimage: 1769, archive: 1129, file: 258, deb: 2, source: 2, command: 5 });
 	expect(apps.filter((a) => a.auto)).toEqual([]);
 	const fd = apps.find((a) => a.key === "fd");
 	expect(fd).toEqual({
@@ -415,6 +415,29 @@ kind = "file"
 	expect(cutTable('[apps.a]\nname = "A"\n[apps.b]\nname = "B"\n\n', "b")).toBe('[apps.a]\nname = "A"\n');
 });
 
+test("cutting a table takes that table and no other, however the file was written by hand", () => {
+	const next = '[apps.b]\nname = "B"\n';
+	const script = "[apps.a]\nupdate = '''\nif true; then\n[ -f x ] && echo hi\nfi\n'''\n\n";
+	expect(cutTable(script + next, "a")).toBe(next);
+	expect(cutTable(next + script, "b")).toBe(script);
+	expect(cutTable(`[apps.a]\nname = "A"\n  ${next}`, "a")).toBe(`  ${next}`);
+	// A table that does not read ends at the next header.
+	expect(cutTable(`[apps.a]\nname = \n${next}`, "a")).toBe(next);
+
+	for (const h of ["[apps.a] # mine", '[apps."a"]', "[ apps.a ]", "  [apps.a]"]) {
+		expect(cutTable(`${h}\nname = "A"\n${next}`, "a")).toBe(next);
+	}
+});
+
+test("a key with a dot in quotes is an app of its own, not part of the app named before the dot", () => {
+	const node = '[apps.node]\nname = "Node"\n';
+	const js = '[apps."node.js"]\nname = "Node.js"\n';
+	expect(cutTable(node + js, "node")).toBe(js);
+	expect(cutTable(js + node, "node.js")).toBe(node);
+	expect(cutTable(`${node}[[apps."node".serve]]\nname = "x"\n${js}`, "node")).toBe(js);
+	expect(cutTable((node + js).replaceAll("\n", "\r\n"), "node")).toBe(js.replaceAll("\n", "\r\n"));
+});
+
 test("a written table holds only the spec's fields and parses back to the same spec", () => {
 	const spec = {
 		key: "x",
@@ -633,7 +656,18 @@ test("a folder app's folder is a folder of its own under home, never home, a top
 	expect(one(...archive, 'folder = "~/Apps/x"')).toMatchObject({ folder: "~/Apps/x" });
 	const refused = "x: folder must be a folder of its own under home, such as ~/.local/share/x";
 
-	for (const bad of ["~", "~/", "~/.local", "~/.local/share", "/opt/x", "~/a/../../etc", "~/../other/x"]) {
+	for (const bad of [
+		"~",
+		"~/",
+		"~/.local",
+		"~/.local/share",
+		"/opt/x",
+		"~/a/../../etc",
+		"~/../other/x",
+		"~/.local/share/.",
+		"~/.local/./share",
+		"~/Music/.",
+	]) {
 		expect(one(...archive, `folder = "${bad}"`)).toBe(refused);
 	}
 
@@ -836,4 +870,36 @@ test("bad_versions loads with its reason, is refused without one, and is written
 
 	expect(tomlTable(ok)).toContain('bad_reason = "loses settings"');
 	expect(tomlTable(ok)).toContain('bad_versions = ["1.2.0", "1.2.1"]');
+});
+
+describe("withDest", () => {
+	test("changes the value alone: comments, quoting and every other table stay", () => {
+		const text = `# mine
+[apps.a]
+name = "A"
+  dest = '~/a' # here
+
+[apps.a.extra]
+dest = "~/not-this"
+
+[apps.b]
+dest = "~/b"
+`;
+
+		const changed = withDest(text, "a", '~/x "y"') ?? "";
+		expect(changed).toBe(text.replace("'~/a'", String.raw`"~/x \"y\""`));
+		expect(withDest(text, "b", "~/$&")).toBe(text.replace('"~/b"', () => '"~/$&"'));
+	});
+
+	test("answers null for a table that is not there, and for one with no dest of its own", () => {
+		const text = `[apps.a]
+name = "A"
+
+[apps.a.extra]
+dest = "~/not-this"
+`;
+
+		expect(withDest(text, "a", "~/x")).toBeNull();
+		expect(withDest(text, "z", "~/x")).toBeNull();
+	});
 });

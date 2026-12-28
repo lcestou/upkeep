@@ -1909,15 +1909,13 @@
 	},
 	"antigravity": {
 		"repo": "google-antigravity/antigravity-cli",
-		"tag": "1.5.9",
+		"tag": "1.6.3",
 		"assets": [
-			"agy_cli_linux_arm64_musl.tar.gz",
-			"agy_cli_linux_x64_musl.tar.gz",
+			"agy_cli_mac_arm64.tar.gz",
+			"agy_cli_linux_x64.tar.gz",
+			"agy_cli_windows_x64.zip",
 			"agy_cli_mac_x64.tar.gz",
 			"agy_cli_linux_arm64.tar.gz",
-			"agy_cli_linux_x64.tar.gz",
-			"agy_cli_mac_arm64.tar.gz",
-			"agy_cli_windows_x64.zip",
 			"agy_cli_windows_arm64.zip"
 		]
 	},
@@ -2307,8 +2305,8 @@
 	},
 	"apkstudio": {
 		"repo": "vaibhavpandeyvpz/apkstudio",
-		"tag": "v6.3.0",
-		"assets": ["ApkStudio-v6.3.0-x86_64.AppImage", "ApkStudio-macOS-x64.dmg", "ApkStudio-Windows-x64.zip"]
+		"tag": "v7.0.1",
+		"assets": ["ApkStudio-macOS-arm64.dmg", "ApkStudio-Linux-x64.AppImage", "ApkStudio-Windows-x64.zip"]
 	},
 	"apm": {
 		"repo": "microsoft/apm",
@@ -2524,6 +2522,25 @@
 			"Aquilum-0.3.28-1.x86_64.rpm",
 			"Aquilum-0.3.28-1.x86_64.rpm.sig",
 			"latest.json"
+		]
+	},
+	"arbitre": {
+		"repo": "jdx/arbitre",
+		"tag": "v3.1.0",
+		"assets": [
+			"arbitre_3.1.0_freebsd_amd64.tar.gz",
+			"arbitre_3.1.0_checksums.txt",
+			"arbitre_3.1.0_darwin_arm64.tar.gz",
+			"arbitre_3.1.0_darwin_amd64.tar.gz",
+			"arbitre_3.1.0_freebsd_386.tar.gz",
+			"arbitre_3.1.0_linux_386.tar.gz",
+			"arbitre_3.1.0_linux_amd64.tar.gz",
+			"arbitre_3.1.0_linux_arm64.tar.gz",
+			"arbitre_3.1.0_windows_386.zip",
+			"arbitre_3.1.0_linux_armv6.tar.gz",
+			"arbitre_3.1.0_windows_amd64.zip",
+			"arbitre_3.1.0_windows_arm64.zip",
+			"packslip.sigstore.json"
 		]
 	},
 	"arc": {
@@ -2942,6 +2959,21 @@
 			"asdf-v0.20.2-linux-amd64.tar.gz.md5",
 			"asdf-v0.20.2-linux-arm64.tar.gz",
 			"asdf-v0.20.2-linux-arm64.tar.gz.md5"
+		]
+	},
+	"askgit": {
+		"repo": "patrickdevivo/askgit",
+		"tag": "v1.2.0",
+		"assets": [
+			"askgit-aarch64-apple-darwin.tar.gz",
+			"askgit-x86_64-unknown-linux-gnu.tar.gz",
+			"askgit-aarch64-unknown-linux-gnu.tar.gz",
+			"askgit-x86_64-apple-darwin.tar.gz",
+			"askgit-aarch64-apple-darwin.tar.gz.sha256",
+			"askgit-aarch64-unknown-linux-gnu.tar.gz.sha256",
+			"askgit-x86_64-apple-darwin.tar.gz.sha256",
+			"askgit-x86_64-unknown-linux-gnu.tar.gz.sha256",
+			"checksums.txt"
 		]
 	},
 	"aspire": {
@@ -6727,7 +6759,7 @@
 		]
 	},
 	"carton": {
-		"repo": "821869798/carton",
+		"repo": "mio-proxy/carton",
 		"tag": "v0.6.2",
 		"assets": [
 			"carton-0.6.2-linux-x64.AppImage",
@@ -7878,28 +7910,6 @@
 			"cilium-linux-arm64.tar.gz"
 		]
 	},
-	"cinekive": {
-		"repo": "Gianluca-Improta/cinekive",
-		"tag": "v0.6.0",
-		"assets": [
-			"engine-win-x64.zip",
-			"engine-mac-arm64.zip",
-			"Cinekive-0.6.0-mac-arm64.zip",
-			"Cinekive-0.6.0-linux-x86_64.AppImage",
-			"Cinekive-0.6.0-win-x64.exe.blockmap",
-			"Cinekive-0.6.0-mac-arm64.dmg.blockmap",
-			"Cinekive-0.6.0-portable.exe",
-			"Cinekive-0.6.0-mac-x64.zip.blockmap",
-			"Cinekive-0.6.0-mac-x64.dmg",
-			"Cinekive-0.6.0-mac-x64.dmg.blockmap",
-			"latest.yml",
-			"Cinekive-0.6.0-mac-arm64.zip.blockmap",
-			"Cinekive-0.6.0-linux-amd64.deb",
-			"Cinekive-0.6.0-win-x64.exe",
-			"Cinekive-0.6.0-mac-x64.zip",
-			"Cinekive-0.6.0-mac-arm64.dmg"
-		]
-	},
 	"cinny-desktop": {
 		"repo": "cinnyapp/cinny-desktop",
 		"tag": "v4.12.8",
@@ -8994,21 +9004,24 @@
 			"codebook-lsp-x86_64-apple-darwin.tar.gz"
 		]
 	},
-	"codenomad-tauri": {
+	"codenomad": {
 		"repo": "NeuralNomadsAI/CodeNomad",
-		"tag": "v1.0.1",
+		"tag": "v2.0.7",
 		"assets": [
-			"CodeNomad-Tauri-windows-x64-1.0.1.exe",
-			"CodeNomad-Electron-linux-x64-1.0.1.deb",
-			"CodeNomad-Electron-windows-x64-1.0.1.zip",
-			"CodeNomad-Tauri-macos-arm64-1.0.1.app.tar.gz",
-			"CodeNomad-Tauri-macos-arm64-1.0.1.zip",
-			"CodeNomad-Tauri-linux-x64-1.0.1.AppImage",
-			"CodeNomad-Electron-macos-arm64-1.0.1.zip",
-			"CodeNomad-Electron-macos-x64-1.0.1.zip",
-			"CodeNomad-Tauri-macos-x64-1.0.1.app.tar.gz",
-			"CodeNomad-Tauri-macos-x64-1.0.1.zip",
-			"latest.json"
+			"CodeNomad-android-arm64-2.0.7.apk",
+			"CodeNomad-linux-x64-2.0.7.AppImage",
+			"CodeNomad-Server-linux-x64-2.0.7.tar.gz",
+			"CodeNomad-linux-arm64-2.0.7.AppImage",
+			"CodeNomad-Server-linux-arm64-2.0.7.tar.gz",
+			"CodeNomad-windows-x64-2.0.7-setup.exe",
+			"CodeNomad-Server-windows-x64-2.0.7.zip",
+			"CodeNomad-macos-arm64-2.0.7.app.tar.gz",
+			"CodeNomad-Server-macos-arm64-2.0.7.tar.gz",
+			"CodeNomad-macos-x64-2.0.7.app.tar.gz",
+			"CodeNomad-Server-macos-x64-2.0.7.tar.gz",
+			"CodeNomad-ios-2.0.7-unsigned.ipa",
+			"latest-rune.json",
+			"latest-rune.json.sig"
 		]
 	},
 	"codepilot": {
@@ -9547,13 +9560,13 @@
 	},
 	"comail": {
 		"repo": "NextOSP/comail",
-		"tag": "v0.2.41",
+		"tag": "v0.2.70",
 		"assets": [
-			"Comail_0.2.41_amd64.deb",
-			"Comail_0.2.41_amd64.AppImage",
-			"Comail_0.2.41_x64-setup.exe",
-			"Comail_0.2.41_universal.dmg",
-			"Comail_0.2.41_universal.app.tar.gz",
+			"Slim.Email_0.2.70_amd64.deb",
+			"Slim.Email_0.2.70_amd64.AppImage",
+			"Slim.Email_0.2.70_x64-setup.exe",
+			"Slim.Email_0.2.70_universal.dmg",
+			"Slim.Email_0.2.70_universal.app.tar.gz",
 			"latest.json"
 		]
 	},
@@ -9583,20 +9596,20 @@
 	},
 	"communique": {
 		"repo": "jdx/communique",
-		"tag": "v1.8.0",
+		"tag": "v1.11.0",
 		"assets": [
 			"communique-x86_64-unknown-linux-musl.tar.gz",
-			"communique-aarch64-unknown-linux-musl.tar.gz",
 			"communique-x86_64-unknown-linux-gnu.tar.gz",
+			"communique-aarch64-unknown-linux-musl.tar.gz",
 			"communique-aarch64-unknown-linux-gnu.tar.gz",
-			"communique-x86_64-pc-windows-msvc.zip",
 			"communique-aarch64-apple-darwin.tar.gz",
+			"communique-x86_64-pc-windows-msvc.zip",
 			"communique-aarch64-pc-windows-msvc.zip",
-			"communique.usage.kdl",
-			"communique.bash",
-			"communique.powershell",
 			"communique.fish",
 			"communique.zsh",
+			"communique.bash",
+			"communique.usage.kdl",
+			"communique.powershell",
 			"packslip.sigstore.json"
 		]
 	},
@@ -9829,19 +9842,6 @@
 			"container-structure-test-linux-arm64",
 			"checksums.txt",
 			"container-structure-test-linux-amd64"
-		]
-	},
-	"container-use": {
-		"repo": "dagger/container-use",
-		"tag": "v0.4.2",
-		"assets": [
-			"container-use_v0.4.2_linux_amd64.tar.gz",
-			"container-use_v0.4.2_darwin_amd64.tar.gz",
-			"container-use_v0.4.2_darwin_arm64.tar.gz",
-			"container-use_v0.4.2_linux_arm64.tar.gz",
-			"checksums.txt",
-			"container-use_v0.4.2_windows_arm64.tar.gz",
-			"container-use_v0.4.2_windows_amd64.tar.gz"
 		]
 	},
 	"containerd": {
@@ -11835,6 +11835,21 @@
 			"dbmate-macos-amd64"
 		]
 	},
+	"dbtpl": {
+		"repo": "xo/dbtpl",
+		"tag": "v1.4.1",
+		"assets": [
+			"dbtpl-1.4.1-linux-amd64.tar.bz2",
+			"dbtpl_static-1.4.1-linux-amd64.tar.bz2",
+			"dbtpl-1.4.1-linux-arm.tar.bz2",
+			"dbtpl_static-1.4.1-linux-arm64.tar.bz2",
+			"dbtpl-1.4.1-darwin-universal.tar.bz2",
+			"dbtpl-1.4.1-darwin-amd64.tar.bz2",
+			"dbtpl-1.4.1-linux-arm64.tar.bz2",
+			"dbtpl-1.4.1-windows-amd64.zip",
+			"dbtpl-1.4.1-darwin-arm64.tar.bz2"
+		]
+	},
 	"dbx": {
 		"repo": "t8y2/dbx",
 		"tag": "v0.6.70",
@@ -13672,16 +13687,17 @@
 	},
 	"docuum": {
 		"repo": "stepchowfun/docuum",
-		"tag": "v0.27.3",
+		"tag": "v0.27.5",
 		"assets": [
-			"docuum-aarch64-unknown-linux-gnu",
-			"docuum-aarch64-unknown-linux-musl",
-			"docuum-x86_64-apple-darwin",
-			"docuum-x86_64-unknown-linux-gnu",
 			"docuum-x86_64-unknown-linux-musl",
-			"docuum-aarch64-apple-darwin",
+			"docuum-x86_64-unknown-linux-gnu",
+			"docuum-x86_64-apple-darwin",
+			"docuum-aarch64-unknown-linux-musl",
+			"docuum-aarch64-unknown-linux-gnu",
 			"docuum-x86_64-pc-windows-msvc.exe",
-			"docuum-aarch64-pc-windows-msvc.exe"
+			"docuum-aarch64-apple-darwin",
+			"docuum-aarch64-pc-windows-msvc.exe",
+			"docuum.1"
 		]
 	},
 	"dodaios": {
@@ -15236,26 +15252,18 @@
 	},
 	"eezstudio": {
 		"repo": "eez-open/studio",
-		"tag": "v0.29.0",
+		"tag": "v0.30.0",
 		"assets": [
-			"EEZ-Studio-0.29.0.AppImage",
-			"eezstudio_0.29.0_amd64.deb",
-			"EEZ-Studio-Setup-0.29.0.exe.blockmap",
-			"EEZ-Studio-Setup-0.29.0.exe",
-			"latest.yml",
-			"eezstudio-0.29.0.x86_64.rpm",
+			"EEZ-Studio-0.30.0-arm64.AppImage",
+			"EEZ-Studio-0.30.0.AppImage",
+			"eezstudio_0.30.0_amd64.deb",
+			"eezstudio_0.30.0_arm64.deb",
+			"latest-linux-arm64.yml",
+			"eezstudio-0.30.0.x86_64.rpm",
+			"EEZ-Studio-Setup-0.30.0.exe",
+			"EEZ-Studio-Setup-0.30.0.exe.blockmap",
 			"latest-linux.yml",
-			"EEZ.Studio-0.29.0-arm64-mac.zip",
-			"EEZ.Studio-0.29.0-arm64-mac.zip.blockmap",
-			"EEZ.Studio-0.29.0-arm64.dmg",
-			"EEZ.Studio-0.29.0-arm64.dmg.blockmap",
-			"EEZ.Studio-0.29.0-arm64.pkg",
-			"EEZ.Studio-0.29.0-mac.zip",
-			"EEZ.Studio-0.29.0-mac.zip.blockmap",
-			"EEZ.Studio-0.29.0.dmg",
-			"EEZ.Studio-0.29.0.dmg.blockmap",
-			"EEZ.Studio-0.29.0.pkg",
-			"latest-mac.yml"
+			"latest.yml"
 		]
 	},
 	"effectcraft": {
@@ -15354,20 +15362,25 @@
 	},
 	"eglantine": {
 		"repo": "Eglantine-Community/Eglantine",
-		"tag": "v0.1.0-rc4",
+		"tag": "v1.1.0",
 		"assets": [
-			"eglantine-linux-aarch64.AppImage",
-			"eglantine-linux-aarch64-pgo.tar.gz",
-			"eglantine-linux-x86_64-pgo.AppImage",
-			"eglantine-linux-aarch64-pgo.AppImage",
-			"eglantine-linux-aarch64.tar.gz",
-			"eglantine-linux-x86_64-pgo.tar.gz",
-			"eglantine-linux-x86_64.AppImage",
-			"eglantine-linux-x86_64.tar.gz",
-			"eglantine-macos-arm64.dmg",
-			"eglantine-macos-arm64.zip",
-			"eglantine-windows-x86_64-pgo.zip",
-			"eglantine-windows-x86_64.zip"
+			"eglantine_v1.1.0_linux-aarch64-pgo.AppImage.zsync",
+			"eglantine_v1.1.0_linux-aarch64-pgo.tar.gz",
+			"eglantine_v1.1.0_linux-aarch64.AppImage",
+			"eglantine_v1.1.0_linux-aarch64-pgo.AppImage",
+			"eglantine_v1.1.0_android-arm64.apk",
+			"eglantine_v1.1.0_linux-aarch64.AppImage.zsync",
+			"eglantine_v1.1.0_linux-aarch64.tar.gz",
+			"eglantine_v1.1.0_linux-x86_64-pgo.AppImage",
+			"eglantine_v1.1.0_linux-x86_64-pgo.AppImage.zsync",
+			"eglantine_v1.1.0_linux-x86_64-pgo.tar.gz",
+			"eglantine_v1.1.0_linux-x86_64.AppImage.zsync",
+			"eglantine_v1.1.0_linux-x86_64.AppImage",
+			"eglantine_v1.1.0_linux-x86_64.tar.gz",
+			"eglantine_v1.1.0_macos-arm64.dmg",
+			"eglantine_v1.1.0_macos-arm64.zip",
+			"eglantine_v1.1.0_windows-x86_64-pgo.zip",
+			"eglantine_v1.1.0_windows-x86_64.zip"
 		]
 	},
 	"eidos-lite": {
@@ -18553,15 +18566,6 @@
 			"FreeDV-2.4.1.dmg"
 		]
 	},
-	"freefilesync-": {
-		"repo": "hkneptune/FreeFileSync",
-		"tag": "v14.13",
-		"assets": [
-			"FreeFileSync_14.13_Windows_Setup.exe",
-			"FreeFileSync_14.13_macOS.zip",
-			"FreeFileSync_14.13_Linux_x86_64.tar.gz"
-		]
-	},
 	"freelook": {
 		"repo": "eNkru/freelook",
 		"tag": "v2.0.3",
@@ -18976,15 +18980,15 @@
 	},
 	"froststrap": {
 		"repo": "Froststrap/Froststrap",
-		"tag": "v2.0.8",
+		"tag": "v2.0.12",
 		"assets": [
-			"Froststrap-macos-x64-Setup.pkg",
-			"Froststrap-linux-x64.AppImage",
-			"Froststrap-macos-arm64-Setup.pkg",
-			"Froststrap-linux-x64-archlinux.pkg.tar.zst",
-			"Froststrap-windows-x64.msi",
-			"Froststrap-linux-x64.deb",
-			"Froststrap-linux-x64.rpm"
+			"froststrap-linux-x86_64.AppImage",
+			"froststrap-macos-aarch64-Setup.pkg",
+			"froststrap-windows-x86_64.msi",
+			"froststrap-linux-x86_64-archlinux.pkg.tar.zst",
+			"froststrap-linux-x86_64.rpm",
+			"froststrap-linux-x86_64.deb",
+			"froststrap-macos-x86_64-Setup.pkg"
 		]
 	},
 	"frpc": {
@@ -22286,16 +22290,16 @@
 		"tag": "gping-v1.21.0",
 		"assets": [
 			"gping-Linux-androideabi-armv7.tar.gz",
-			"gping-Linux-gnu-arm64.tar.gz",
 			"gping-Linux-gnu-x86_64.tar.gz",
-			"gping-Linux-gnueabihf-armv7.tar.gz",
-			"gping-Linux-musl-arm64.tar.gz",
 			"gping-Linux-musl-x86_64.tar.gz",
 			"gping-Linux-musleabihf-armv7.tar.gz",
-			"gping-macOS-arm64.tar.gz",
-			"gping-macOS-x86_64.tar.gz",
 			"gping-Windows-msvc-x86_64.zip",
-			"gping.1"
+			"gping-macOS-x86_64.tar.gz",
+			"gping.1",
+			"gping-Linux-gnu-arm64.tar.gz",
+			"gping-Linux-gnueabihf-armv7.tar.gz",
+			"gping-Linux-musl-arm64.tar.gz",
+			"gping-macOS-arm64.tar.gz"
 		]
 	},
 	"gpt-image": {
@@ -22400,21 +22404,6 @@
 			"Gqrx-2.17.7-arm64.dmg",
 			"Gqrx-2.17.7-x86_64.dmg",
 			"Gqrx-2.17.7-Windows.zip"
-		]
-	},
-	"grafanactl": {
-		"repo": "grafana/grafanactl",
-		"tag": "v0.1.10",
-		"assets": [
-			"grafanactl_Windows_x86_64.zip",
-			"grafanactl_Linux_arm64.tar.gz",
-			"grafanactl_Linux_i386.tar.gz",
-			"grafanactl_Linux_x86_64.tar.gz",
-			"grafanactl_Windows_arm64.zip",
-			"grafanactl_Windows_i386.zip",
-			"grafanactl_Darwin_arm64.tar.gz",
-			"grafanactl_Darwin_x86_64.tar.gz",
-			"grafanactl_checksums.txt"
 		]
 	},
 	"grammarllm": {
@@ -23098,16 +23087,16 @@
 		"repo": "googleworkspace/cli",
 		"tag": "v0.22.5",
 		"assets": [
-			"google-workspace-cli-aarch64-apple-darwin.tar.gz",
-			"google-workspace-cli-aarch64-apple-darwin.tar.gz.sha256",
-			"google-workspace-cli-aarch64-unknown-linux-gnu.tar.gz",
 			"google-workspace-cli-aarch64-unknown-linux-gnu.tar.gz.sha256",
 			"google-workspace-cli-aarch64-unknown-linux-musl.tar.gz",
+			"google-workspace-cli-aarch64-unknown-linux-gnu.tar.gz",
+			"google-workspace-cli-aarch64-apple-darwin.tar.gz.sha256",
+			"google-workspace-cli-aarch64-apple-darwin.tar.gz",
 			"google-workspace-cli-aarch64-unknown-linux-musl.tar.gz.sha256",
 			"google-workspace-cli-x86_64-apple-darwin.tar.gz",
 			"google-workspace-cli-x86_64-apple-darwin.tar.gz.sha256",
-			"google-workspace-cli-x86_64-pc-windows-msvc.zip",
 			"google-workspace-cli-x86_64-pc-windows-msvc.zip.sha256",
+			"google-workspace-cli-x86_64-pc-windows-msvc.zip",
 			"google-workspace-cli-x86_64-unknown-linux-gnu.tar.gz",
 			"google-workspace-cli-x86_64-unknown-linux-gnu.tar.gz.sha256",
 			"google-workspace-cli-x86_64-unknown-linux-musl.tar.gz",
@@ -24725,22 +24714,6 @@
 			"hotspot-v1.6.0.zip"
 		]
 	},
-	"houdoku": {
-		"repo": "xgi/houdoku",
-		"tag": "v2.16.0",
-		"assets": [
-			"Houdoku-2.16.0.AppImage",
-			"latest-linux.yml",
-			"Houdoku-2.16.0-arm64.dmg",
-			"Houdoku-2.16.0-arm64.dmg.blockmap",
-			"latest-mac.yml",
-			"Houdoku-2.16.0-win.zip",
-			"Houdoku-Setup-2.16.0.exe",
-			"Houdoku-Setup-2.16.0.exe.blockmap",
-			"Houdoku-2.16.0.exe",
-			"latest.yml"
-		]
-	},
 	"howcode": {
 		"repo": "IgorWarzocha/howcode",
 		"tag": "v0.1.71",
@@ -25449,18 +25422,19 @@
 	},
 	"immich-go-gui": {
 		"repo": "shitan198u/immich-go-gui",
-		"tag": "v1.4.4",
+		"tag": "v1.7.0",
 		"assets": [
-			"Immich-Go-GUI-1.4.4-macOS-arm64.dmg",
-			"Immich-Go-GUI-1.4.4-macos-SHA256SUMS.txt",
-			"Immich-Go-GUI-1.4.4-linux-SHA256SUMS.txt",
-			"Immich-Go-GUI-1.4.4-Linux-x86_64.deb",
-			"Immich-Go-GUI-1.4.4-Linux-x86_64.rpm",
-			"Immich-Go-GUI-1.4.4-Linux-x86_64.AppImage",
-			"Immich-Go-GUI-1.4.4-Linux-x86_64-Portable.tar.gz",
-			"Immich-Go-GUI-1.4.4-windows-SHA256SUMS.txt",
-			"Immich-Go-GUI-1.4.4-Windows-x86_64-Setup.exe",
-			"Immich-Go-GUI-1.4.4-Windows-x86_64-Portable.zip"
+			"Immich-Go-GUI-1.7.0-macOS-arm64.dmg",
+			"Immich-Go-GUI-1.7.0-macos-SHA256SUMS.txt",
+			"Immich-Go-GUI-1.7.0-linux-SHA256SUMS.txt",
+			"Immich-Go-GUI-1.7.0-Linux-x86_64-Portable.tar.gz",
+			"Immich-Go-GUI-1.7.0-Linux-x86_64.rpm",
+			"Immich-Go-GUI-1.7.0-Linux-x86_64.deb",
+			"Immich-Go-GUI-1.7.0-Linux-x86_64.flatpak",
+			"Immich-Go-GUI-1.7.0-x86_64.AppImage",
+			"Immich-Go-GUI-1.7.0-windows-SHA256SUMS.txt",
+			"Immich-Go-GUI-1.7.0-Windows-x86_64-Setup.exe",
+			"Immich-Go-GUI-1.7.0-Windows-x86_64-Portable.zip"
 		]
 	},
 	"imthemes": {
@@ -26076,25 +26050,6 @@
 		"tag": "v0.8.1.3",
 		"assets": ["Jackify.AppImage", "SHA256SUMS"]
 	},
-	"jactionlint": {
-		"repo": "jdx/jactionlint",
-		"tag": "v2.6.0",
-		"assets": [
-			"jactionlint_2.6.0_freebsd_386.tar.gz",
-			"jactionlint_2.6.0_linux_amd64.tar.gz",
-			"jactionlint_2.6.0_linux_arm64.tar.gz",
-			"jactionlint_2.6.0_linux_386.tar.gz",
-			"jactionlint_2.6.0_freebsd_amd64.tar.gz",
-			"jactionlint_2.6.0_darwin_amd64.tar.gz",
-			"jactionlint_2.6.0_darwin_arm64.tar.gz",
-			"jactionlint_2.6.0_linux_armv6.tar.gz",
-			"jactionlint_2.6.0_windows_386.zip",
-			"jactionlint_2.6.0_windows_arm64.zip",
-			"jactionlint_2.6.0_windows_amd64.zip",
-			"jactionlint_2.6.0_checksums.txt",
-			"packslip.sigstore.json"
-		]
-	},
 	"james": {
 		"repo": "james-proxy/james",
 		"tag": "v2.1.2",
@@ -26422,7 +26377,7 @@
 			"jj-v0.47.1-x86_64-pc-windows-msvc.zip"
 		]
 	},
-	"jjui-": {
+	"jjui": {
 		"repo": "idursun/jjui",
 		"tag": "v0.10.13",
 		"assets": [
@@ -27184,15 +27139,25 @@
 	},
 	"kaf": {
 		"repo": "birdayz/kaf",
-		"tag": "v0.2.14",
+		"tag": "v1.0.0",
 		"assets": [
-			"kaf_0.2.14_Darwin_arm64.tar.gz",
-			"kaf_0.2.14_Windows_x86_64.tar.gz",
-			"kaf_0.2.14_Windows_arm64.tar.gz",
-			"kaf_0.2.14_Linux_x86_64.tar.gz",
-			"kaf_0.2.14_Linux_arm64.tar.gz",
-			"kaf_0.2.14_Darwin_x86_64.tar.gz",
-			"checksums.txt"
+			"kaf_v1.0.0_linux_arm64.tar.gz",
+			"kaf-desktop_v1.0.0.desktop",
+			"kaf_v1.0.0_linux_amd64.tar.gz",
+			"kaf_v1.0.0_darwin_universal.tar.gz",
+			"kaf_v1.0.0_windows_amd64.zip",
+			"kaf-desktop_v1.0.0.png",
+			"kaf-desktop_v1.0.0_darwin_universal.dmg",
+			"SHA256SUMS",
+			"SHA256SUMS.sigstore.json",
+			"kaf-desktop_v1.0.0_linux_amd64.AppImage",
+			"kaf.rb",
+			"kaf-desktop.rb",
+			"kaf-desktop-bin.PKGBUILD",
+			"kaf-bin.PKGBUILD",
+			"kaf.yaml",
+			"kaf-installer.sh",
+			"kaf-installer.ps1"
 		]
 	},
 	"kafkactl": {
@@ -33342,40 +33307,40 @@
 	},
 	"mcat": {
 		"repo": "Skardyy/mcat",
-		"tag": "v0.6.8",
+		"tag": "v0.7.0",
 		"assets": [
-			"mcat-0.6.8-1.x86_64.rpm",
-			"install.ps1",
-			"mcat-0.6.8-1.aarch64.rpm.sha256",
+			"mcat-0.7.0-1.x86_64.rpm",
 			"install.sh",
-			"mcat-0.6.8-1.aarch64.rpm",
-			"mcat-musl-0.6.8-1.aarch64.rpm",
-			"mcat-0.6.8-1.x86_64.rpm.sha256",
-			"mcat-musl-0.6.8-1.aarch64.rpm.sha256",
-			"mcat-musl-0.6.8-1.x86_64.rpm",
-			"mcat-musl_0.6.8_amd64.deb.sha256",
-			"mcat-musl_0.6.8_amd64.deb",
-			"mcat-musl-0.6.8-1.x86_64.rpm.sha256",
-			"mcat-musl_0.6.8_arm64.deb",
-			"mcat-musl_0.6.8_arm64.deb.sha256",
-			"mcat-v0.6.8-aarch64-apple-darwin.tar.xz",
-			"mcat-v0.6.8-aarch64-apple-darwin.tar.xz.sha256",
-			"mcat-v0.6.8-aarch64-unknown-linux-gnu.tar.xz",
-			"mcat-v0.6.8-aarch64-unknown-linux-gnu.tar.xz.sha256",
-			"mcat-v0.6.8-aarch64-unknown-linux-musl.tar.xz",
-			"mcat-v0.6.8-aarch64-unknown-linux-musl.tar.xz.sha256",
-			"mcat-v0.6.8-x86_64-apple-darwin.tar.xz.sha256",
-			"mcat-v0.6.8-x86_64-apple-darwin.tar.xz",
-			"mcat-v0.6.8-x86_64-pc-windows-msvc.zip",
-			"mcat-v0.6.8-x86_64-pc-windows-msvc.zip.sha256",
-			"mcat-v0.6.8-x86_64-unknown-linux-gnu.tar.xz",
-			"mcat-v0.6.8-x86_64-unknown-linux-gnu.tar.xz.sha256",
-			"mcat-v0.6.8-x86_64-unknown-linux-musl.tar.xz",
-			"mcat-v0.6.8-x86_64-unknown-linux-musl.tar.xz.sha256",
-			"mcat_0.6.8_amd64.deb",
-			"mcat_0.6.8_amd64.deb.sha256",
-			"mcat_0.6.8_arm64.deb",
-			"mcat_0.6.8_arm64.deb.sha256"
+			"mcat-0.7.0-1.aarch64.rpm.sha256",
+			"mcat-0.7.0-1.aarch64.rpm",
+			"install.ps1",
+			"mcat-0.7.0-1.x86_64.rpm.sha256",
+			"mcat-musl-0.7.0-1.aarch64.rpm",
+			"mcat-musl-0.7.0-1.aarch64.rpm.sha256",
+			"mcat-musl-0.7.0-1.x86_64.rpm",
+			"mcat-musl-0.7.0-1.x86_64.rpm.sha256",
+			"mcat-musl_0.7.0_amd64.deb",
+			"mcat-musl_0.7.0_amd64.deb.sha256",
+			"mcat-musl_0.7.0_arm64.deb",
+			"mcat-musl_0.7.0_arm64.deb.sha256",
+			"mcat-v0.7.0-aarch64-apple-darwin.tar.xz",
+			"mcat-v0.7.0-aarch64-apple-darwin.tar.xz.sha256",
+			"mcat-v0.7.0-aarch64-unknown-linux-gnu.tar.xz",
+			"mcat-v0.7.0-aarch64-unknown-linux-gnu.tar.xz.sha256",
+			"mcat-v0.7.0-aarch64-unknown-linux-musl.tar.xz",
+			"mcat-v0.7.0-aarch64-unknown-linux-musl.tar.xz.sha256",
+			"mcat-v0.7.0-x86_64-apple-darwin.tar.xz",
+			"mcat-v0.7.0-x86_64-apple-darwin.tar.xz.sha256",
+			"mcat-v0.7.0-x86_64-pc-windows-msvc.zip",
+			"mcat-v0.7.0-x86_64-pc-windows-msvc.zip.sha256",
+			"mcat-v0.7.0-x86_64-unknown-linux-gnu.tar.xz",
+			"mcat-v0.7.0-x86_64-unknown-linux-gnu.tar.xz.sha256",
+			"mcat-v0.7.0-x86_64-unknown-linux-musl.tar.xz.sha256",
+			"mcat-v0.7.0-x86_64-unknown-linux-musl.tar.xz",
+			"mcat_0.7.0_amd64.deb",
+			"mcat_0.7.0_amd64.deb.sha256",
+			"mcat_0.7.0_arm64.deb",
+			"mcat_0.7.0_arm64.deb.sha256"
 		]
 	},
 	"mcfly": {
@@ -33918,11 +33883,6 @@
 			"menyoki-1.8.0-x86_64-apple-darwin.tar.gz",
 			"menyoki-1.8.0-x86_64-pc-windows-gnu.zip"
 		]
-	},
-	"mergestat": {
-		"repo": "mergestat/mergestat-lite",
-		"tag": "v0.6.2",
-		"assets": ["mergestat-linux-amd64.tar.gz", "mergestat-macos-amd64.tar.gz"]
 	},
 	"mergiraf": {
 		"repo": "codeberg.org/mergiraf/mergiraf",
@@ -37025,25 +36985,25 @@
 	},
 	"neo": {
 		"repo": "hughhowey/neo",
-		"tag": "v1.6.5",
+		"tag": "v2.0.3",
 		"assets": [
-			"latest-linux.yml",
-			"NEO-1.6.5-arm64.AppImage",
 			"latest-linux-arm64.yml",
-			"NEO-1.6.5.AppImage",
+			"NEO-x86_64.AppImage",
+			"NEO-arm64.AppImage",
+			"latest-linux.yml",
 			"latest.yml",
-			"NEO-Setup-1.6.5.exe.blockmap",
-			"NEO-1.6.5-portable.exe",
-			"NEO-Setup-1.6.5.exe",
-			"NEO-1.6.5-mac.zip",
+			"NEO-Setup-2.0.3.exe",
+			"NEO-Setup-2.0.3.exe.blockmap",
+			"NEO-2.0.3-portable.exe",
+			"NEO-2.0.3-mac.zip",
+			"NEO-2.0.3.dmg",
+			"NEO-2.0.3-arm64.dmg",
+			"NEO-2.0.3-arm64-mac.zip",
 			"latest-mac.yml",
-			"NEO-1.6.5-arm64-mac.zip",
-			"NEO-1.6.5.dmg",
-			"NEO-1.6.5-arm64.dmg",
-			"NEO-1.6.5-arm64-mac.zip.blockmap",
-			"NEO-1.6.5-arm64.dmg.blockmap",
-			"NEO-1.6.5-mac.zip.blockmap",
-			"NEO-1.6.5.dmg.blockmap"
+			"NEO-2.0.3-arm64-mac.zip.blockmap",
+			"NEO-2.0.3-arm64.dmg.blockmap",
+			"NEO-2.0.3-mac.zip.blockmap",
+			"NEO-2.0.3.dmg.blockmap"
 		]
 	},
 	"neodisk": {
@@ -38224,22 +38184,6 @@
 			"notesnook_win_x64.exe",
 			"notesnook_win_x64.exe.blockmap",
 			"notesnook_win_x64_portable.exe"
-		]
-	},
-	"notion-electron": {
-		"repo": "anechunaev/notion-electron",
-		"tag": "v2.5.0",
-		"assets": [
-			"Notion_Electron-2.5.0-arm64.AppImage",
-			"Notion_Electron-2.5.0-x86_64.AppImage",
-			"Notion_Electron-2.5.0-x86_64.rpm",
-			"Notion_Electron-2.5.0-aarch64.rpm",
-			"Notion_Electron-2.5.0-amd64.deb",
-			"latest-linux.yml",
-			"Notion_Electron-2.5.0-arm64.deb",
-			"latest-linux-arm64.yml",
-			"Notion_Electron-2.5.0-aarch64.flatpak",
-			"Notion_Electron-2.5.0-x86_64.flatpak"
 		]
 	},
 	"noutube": {
@@ -39723,55 +39667,65 @@
 	},
 	"openbitfun": {
 		"repo": "openBitFun/OpenBitFun",
-		"tag": "v1.0.10",
+		"tag": "v2.0.0-preview",
 		"assets": [
-			"OpenBitFun_1.0.10_darwin-x86_64.app.tar.gz",
-			"OpenBitFun_1.0.10_aarch64.dmg",
-			"OpenBitFun_1.0.10_aarch64.dmg.sig",
-			"OpenBitFun_1.0.10_darwin-aarch64.app.tar.gz.sig",
-			"OpenBitFun_1.0.10_darwin-aarch64.app.tar.gz",
-			"OpenBitFun_1.0.10_darwin-x86_64.app.tar.gz.sig",
-			"OpenBitFun_1.0.10_linux-aarch64-deb.deb",
-			"OpenBitFun_1.0.10_linux-aarch64-deb.deb.sig",
-			"OpenBitFun_1.0.10_linux-aarch64-rpm.rpm",
-			"OpenBitFun_1.0.10_linux-aarch64-rpm.rpm.sig",
-			"OpenBitFun_1.0.10_linux-aarch64.AppImage",
-			"OpenBitFun_1.0.10_linux-aarch64.AppImage.sig",
-			"OpenBitFun_1.0.10_linux-x86_64-deb.deb",
-			"OpenBitFun_1.0.10_linux-x86_64-deb.deb.sig",
-			"OpenBitFun_1.0.10_linux-x86_64-rpm.rpm",
-			"OpenBitFun_1.0.10_linux-x86_64-rpm.rpm.sig",
-			"OpenBitFun_1.0.10_linux-x86_64.AppImage",
-			"OpenBitFun_1.0.10_linux-x86_64.AppImage.sig",
-			"OpenBitFun_1.0.10_windows-x86_64-installer.exe",
-			"OpenBitFun_1.0.10_windows-x86_64-installer.exe.sig",
-			"OpenBitFun_1.0.10_windows-x86_64-setup.exe",
-			"OpenBitFun_1.0.10_windows-x86_64-setup.exe.sig",
-			"OpenBitFun_1.0.10_x64.dmg",
-			"OpenBitFun_1.0.10_x64.dmg.sig",
+			"OpenBitFun-CLI-2.0.0-preview-linux-arm64.tar.gz.sig",
+			"OpenBitFun-CLI-2.0.0-preview-linux-arm64.tar.gz",
+			"OpenBitFun-CLI-2.0.0-preview-linux-arm64.tar.gz.sha256",
+			"OpenBitFun-CLI-2.0.0-preview-linux-x64.tar.gz",
+			"OpenBitFun-CLI-2.0.0-preview-linux-arm64.tar.gz.sha256.sig",
+			"OpenBitFun-CLI-2.0.0-preview-linux-x64.tar.gz.sha256.sig",
+			"OpenBitFun-CLI-2.0.0-preview-linux-x64.tar.gz.sig",
+			"OpenBitFun-CLI-2.0.0-preview-linux-x64.tar.gz.sha256",
+			"OpenBitFun-CLI-2.0.0-preview-macos-arm64.tar.gz",
+			"OpenBitFun-CLI-2.0.0-preview-macos-arm64.tar.gz.sha256",
+			"OpenBitFun-CLI-2.0.0-preview-macos-arm64.tar.gz.sha256.sig",
+			"OpenBitFun-CLI-2.0.0-preview-macos-arm64.tar.gz.sig",
+			"OpenBitFun-CLI-2.0.0-preview-macos-x64.tar.gz",
+			"OpenBitFun-CLI-2.0.0-preview-macos-x64.tar.gz.sha256",
+			"OpenBitFun-CLI-2.0.0-preview-macos-x64.tar.gz.sha256.sig",
+			"OpenBitFun-CLI-2.0.0-preview-macos-x64.tar.gz.sig",
+			"OpenBitFun-CLI-2.0.0-preview-windows-x64.zip",
+			"OpenBitFun-CLI-2.0.0-preview-windows-x64.zip.sha256",
+			"OpenBitFun-CLI-2.0.0-preview-windows-x64.zip.sha256.sig",
+			"OpenBitFun-CLI-2.0.0-preview-windows-x64.zip.sig",
+			"OpenBitFun-Desktop-2.0.0-preview-linux-arm64.AppImage",
+			"OpenBitFun-Desktop-2.0.0-preview-linux-arm64.AppImage.sig",
+			"OpenBitFun-Desktop-2.0.0-preview-linux-arm64.deb",
+			"OpenBitFun-Desktop-2.0.0-preview-linux-arm64.deb.sig",
+			"OpenBitFun-Desktop-2.0.0-preview-linux-arm64.rpm",
+			"OpenBitFun-Desktop-2.0.0-preview-linux-arm64.rpm.sig",
+			"OpenBitFun-Desktop-2.0.0-preview-linux-arm64.tar.gz",
+			"OpenBitFun-Desktop-2.0.0-preview-linux-arm64.tar.gz.sig",
+			"OpenBitFun-Desktop-2.0.0-preview-linux-x64.AppImage",
+			"OpenBitFun-Desktop-2.0.0-preview-linux-x64.deb",
+			"OpenBitFun-Desktop-2.0.0-preview-linux-x64.AppImage.sig",
+			"OpenBitFun-Desktop-2.0.0-preview-linux-x64.deb.sig",
+			"OpenBitFun-Desktop-2.0.0-preview-linux-x64.rpm",
+			"OpenBitFun-Desktop-2.0.0-preview-linux-x64.rpm.sig",
+			"OpenBitFun-Desktop-2.0.0-preview-linux-x64.tar.gz",
+			"OpenBitFun-Desktop-2.0.0-preview-linux-x64.tar.gz.sig",
+			"OpenBitFun-Desktop-2.0.0-preview-macos-arm64.app.tar.gz",
+			"OpenBitFun-Desktop-2.0.0-preview-macos-arm64.app.tar.gz.sig",
+			"OpenBitFun-Desktop-2.0.0-preview-macos-arm64.dmg",
+			"OpenBitFun-Desktop-2.0.0-preview-macos-arm64.dmg.sig",
+			"OpenBitFun-Desktop-2.0.0-preview-macos-x64.app.tar.gz",
+			"OpenBitFun-Desktop-2.0.0-preview-macos-x64.app.tar.gz.sig",
+			"OpenBitFun-Desktop-2.0.0-preview-macos-x64.dmg",
+			"OpenBitFun-Desktop-2.0.0-preview-macos-x64.dmg.sig",
+			"OpenBitFun-Desktop-2.0.0-preview-windows-x64-from-v1.exe",
+			"OpenBitFun-Desktop-2.0.0-preview-windows-x64-from-v1.exe.sig",
+			"OpenBitFun-Desktop-2.0.0-preview-windows-x64.exe.sig",
+			"OpenBitFun-Desktop-2.0.0-preview-windows-x64.exe",
+			"OpenBitFun-Desktop-2.0.0-preview-windows-x64.zip",
+			"OpenBitFun-Desktop-2.0.0-preview-windows-x64.zip.sig",
+			"SHA256SUMS",
+			"cli-binaries-v1.json",
 			"latest-v1.json",
 			"latest.json",
 			"linux-binaries-v1.json",
 			"linux-binaries.json",
-			"minisign.pub",
-			"openbitfun-cli-1.0.10-aarch64-unknown-linux-gnu.tar.gz",
-			"openbitfun-cli-1.0.10-aarch64-unknown-linux-gnu.tar.gz.sha256",
-			"openbitfun-cli-1.0.10-aarch64-unknown-linux-gnu.tar.gz.sha256.sig",
-			"openbitfun-cli-1.0.10-aarch64-unknown-linux-gnu.tar.gz.sig",
-			"openbitfun-cli-1.0.10-x86_64-unknown-linux-gnu.tar.gz",
-			"openbitfun-cli-1.0.10-x86_64-unknown-linux-gnu.tar.gz.sha256",
-			"openbitfun-cli-1.0.10-x86_64-unknown-linux-gnu.tar.gz.sha256.sig",
-			"openbitfun-cli-1.0.10-x86_64-unknown-linux-gnu.tar.gz.sig",
-			"openbitfun-relay-server-aarch64-unknown-linux-gnu.tar.gz.sha256",
-			"openbitfun-relay-server-aarch64-unknown-linux-gnu.tar.gz",
-			"openbitfun-relay-server-aarch64-unknown-linux-gnu.tar.gz.sha256.sig",
-			"openbitfun-relay-server-aarch64-unknown-linux-gnu.tar.gz.sig",
-			"openbitfun-relay-server-x86_64-unknown-linux-gnu.tar.gz",
-			"openbitfun-relay-server-x86_64-unknown-linux-gnu.tar.gz.sha256",
-			"openbitfun-relay-server-x86_64-unknown-linux-gnu.tar.gz.sha256.sig",
-			"openbitfun-relay-server-x86_64-unknown-linux-gnu.tar.gz.sig",
-			"relay-image.json",
-			"relay-image.json.sig"
+			"minisign.pub"
 		]
 	},
 	"opencadstudio": {
@@ -40336,7 +40290,7 @@
 		]
 	},
 	"openq4": {
-		"repo": "themuffinator/openQ4",
+		"repo": "DarkMatter-Productions/openQ4",
 		"tag": "v0.14.1",
 		"assets": [
 			"openq4-0.14.1-android-arm64-experimental.apk",
@@ -42783,20 +42737,22 @@
 	},
 	"pebble": {
 		"repo": "QingJ01/Pebble",
-		"tag": "v0.1.6",
+		"tag": "v0.3.1",
 		"assets": [
-			"Pebble-0.1.6-1.x86_64.rpm",
-			"Pebble-0.1.6-1.x86_64.rpm.sha256",
-			"Pebble_0.1.6_amd64.AppImage",
-			"Pebble_0.1.6_aarch64-arm64.dmg.sha256",
-			"Pebble_0.1.6_aarch64-arm64.dmg",
-			"Pebble_0.1.6_amd64.AppImage.sha256",
-			"Pebble_0.1.6_amd64.deb",
-			"Pebble_0.1.6_amd64.deb.sha256",
-			"Pebble_0.1.6_x64-setup.exe",
-			"Pebble_0.1.6_x64-setup.exe.sha256",
-			"Pebble_0.1.6_x64-x64.dmg",
-			"Pebble_0.1.6_x64-x64.dmg.sha256"
+			"Pebble_0.3.1_aarch64-arm64.dmg.sha256",
+			"Pebble_0.3.1_x64-setup.exe",
+			"Pebble_0.3.1_x64-portable.zip",
+			"Pebble_0.3.1_x64-portable.zip.sha256",
+			"Pebble_0.3.1_aarch64-arm64.dmg",
+			"Pebble_0.3.1_x64-setup.exe.sha256",
+			"Pebble_0.3.1_x64-x64.dmg",
+			"Pebble_0.3.1_x64-x64.dmg.sha256",
+			"pebble-mail-0.3.1-1.x86_64.rpm",
+			"pebble-mail-0.3.1-1.x86_64.rpm.sha256",
+			"pebble-mail_0.3.1_amd64.AppImage",
+			"pebble-mail_0.3.1_amd64.deb",
+			"pebble-mail_0.3.1_amd64.AppImage.sha256",
+			"pebble-mail_0.3.1_amd64.deb.sha256"
 		]
 	},
 	"peco": {
@@ -46949,25 +46905,29 @@
 	},
 	"rclip": {
 		"repo": "yurijmikhalevich/rclip",
-		"tag": "v4.1.2",
+		"tag": "v5.1.5",
 		"assets": [
-			"textual_image-0.14.1.tar.gz",
-			"rawpy-0.26.1-corresponding-source.tar.gz",
-			"rclip-4.1.2.tar.gz",
-			"rclip-4.1.2-py3-none-any.whl",
-			"rclip-4.1.2-amd64.snap",
-			"rclip-4.1.2-arm64.snap",
-			"rclip-4.1.2-amd64.AppImage",
-			"rclip-4.1.2.msi",
-			"rclip-windows.cdx.json",
-			"rclip-arm64-snap.cdx.json",
-			"rclip-amd64-snap.cdx.json",
-			"rclip-wheel.cdx.json",
-			"rclip-4.1.2-appimage.cdx.json",
-			"windows-compliance.json",
-			"snap-arm64-compliance.json",
-			"snap-amd64-compliance.json",
-			"appimage-compliance.json"
+			"rclip-5.1.5-py3-none-manylinux_2_28_x86_64.whl",
+			"rclip-5.1.5-py3-none-macosx_11_0_arm64.whl",
+			"rclip-5.1.5-py3-none-win_amd64.whl",
+			"LibRaw-0.22.3-source.tar.gz",
+			"rclip-5.1.5-py3-none-manylinux_2_28_aarch64.whl",
+			"rclip-5.1.5-py3-none-win_arm64.whl",
+			"rclip-aarch64-apple-darwin.cdx.json",
+			"rclip-aarch64-apple-darwin.tar.gz",
+			"rclip-aarch64-pc-windows-msvc.cdx.json",
+			"rclip-aarch64-pc-windows-msvc.zip",
+			"rclip-aarch64-unknown-linux-gnu.cdx.json",
+			"rclip-aarch64-unknown-linux-gnu.tar.gz",
+			"rclip-amd64.snap",
+			"rclip-arm64.msi",
+			"rclip-arm64.snap",
+			"rclip-x64.msi",
+			"rclip-x86_64-pc-windows-msvc.cdx.json",
+			"rclip-x86_64-pc-windows-msvc.zip",
+			"rclip-x86_64-unknown-linux-gnu.cdx.json",
+			"rclip-x86_64-unknown-linux-gnu.tar.gz",
+			"rclip.plg"
 		]
 	},
 	"rclone": {
@@ -48871,48 +48831,48 @@
 	},
 	"rustic": {
 		"repo": "rustic-rs/rustic",
-		"tag": "v0.11.4",
+		"tag": "v0.12.0",
 		"assets": [
-			"rustic-v0.11.4-x86_64-unknown-linux-musl.tar.gz.sha256",
-			"rustic-v0.11.4-x86_64-unknown-linux-gnu.tar.gz.sha256",
-			"rustic-v0.11.4-i686-unknown-linux-gnu.tar.gz.sig",
-			"rustic-v0.11.4-x86_64-pc-windows-msvc.tar.gz.sha256",
-			"rustic-v0.11.4-x86_64-apple-darwin.tar.gz.sha256",
-			"rustic-v0.11.4-x86_64-unknown-linux-musl.tar.gz.sig",
-			"rustic-v0.11.4-x86_64-pc-windows-gnu.tar.gz.sha256",
-			"rustic-v0.11.4-x86_64-apple-darwin.tar.gz.asc",
-			"rustic-v0.11.4-i686-unknown-linux-gnu.tar.gz",
-			"rustic-v0.11.4-x86_64-apple-darwin.tar.gz.sig",
-			"rustic-v0.11.4-x86_64-apple-darwin.tar.gz",
-			"rustic-v0.11.4-x86_64-unknown-linux-musl.tar.gz.asc",
-			"rustic-v0.11.4-aarch64-unknown-linux-musl.tar.gz.sig",
-			"rustic-v0.11.4-aarch64-unknown-linux-musl.tar.gz",
-			"rustic-v0.11.4-i686-unknown-linux-gnu.tar.gz.sha256",
-			"rustic-v0.11.4-x86_64-pc-windows-msvc.tar.gz.sig",
-			"rustic-v0.11.4-x86_64-pc-windows-msvc.tar.gz.asc",
-			"rustic-v0.11.4-aarch64-apple-darwin.tar.gz.asc",
-			"rustic-v0.11.4-aarch64-apple-darwin.tar.gz.sha256",
-			"rustic-v0.11.4-x86_64-pc-windows-gnu.tar.gz.sig",
-			"rustic-v0.11.4-x86_64-pc-windows-gnu.tar.gz",
-			"rustic-v0.11.4-x86_64-pc-windows-gnu.tar.gz.asc",
-			"rustic-v0.11.4-x86_64-unknown-linux-gnu.tar.gz",
-			"rustic-v0.11.4-aarch64-unknown-linux-gnu.tar.gz.sha256",
-			"rustic-v0.11.4-aarch64-unknown-linux-gnu.tar.gz.sig",
-			"rustic-v0.11.4-aarch64-unknown-linux-musl.tar.gz.sha256",
-			"rustic-v0.11.4-i686-unknown-linux-gnu.tar.gz.asc",
-			"rustic-v0.11.4-armv7-unknown-linux-gnueabihf.tar.gz",
-			"rustic-v0.11.4-armv7-unknown-linux-gnueabihf.tar.gz.sha256",
-			"rustic-v0.11.4-aarch64-unknown-linux-gnu.tar.gz.asc",
-			"rustic-v0.11.4-armv7-unknown-linux-gnueabihf.tar.gz.asc",
-			"rustic-v0.11.4-x86_64-unknown-linux-gnu.tar.gz.asc",
-			"rustic-v0.11.4-x86_64-unknown-linux-gnu.tar.gz.sig",
-			"rustic-v0.11.4-aarch64-unknown-linux-musl.tar.gz.asc",
-			"rustic-v0.11.4-aarch64-unknown-linux-gnu.tar.gz",
-			"rustic-v0.11.4-x86_64-unknown-linux-musl.tar.gz",
-			"rustic-v0.11.4-x86_64-pc-windows-msvc.tar.gz",
-			"rustic-v0.11.4-armv7-unknown-linux-gnueabihf.tar.gz.sig",
-			"rustic-v0.11.4-aarch64-apple-darwin.tar.gz",
-			"rustic-v0.11.4-aarch64-apple-darwin.tar.gz.sig"
+			"rustic-v0.12.0-x86_64-unknown-linux-gnu.tar.gz.sig",
+			"rustic-v0.12.0-x86_64-unknown-linux-musl.tar.gz.sig",
+			"rustic-v0.12.0-x86_64-unknown-linux-musl.tar.gz.asc",
+			"rustic-v0.12.0-x86_64-unknown-linux-musl.tar.gz.sha256",
+			"rustic-v0.12.0-x86_64-unknown-linux-gnu.tar.gz.sha256",
+			"rustic-v0.12.0-x86_64-pc-windows-msvc.tar.gz.sig",
+			"rustic-v0.12.0-x86_64-pc-windows-gnu.tar.gz.sig",
+			"rustic-v0.12.0-x86_64-pc-windows-msvc.tar.gz.sha256",
+			"rustic-v0.12.0-x86_64-unknown-linux-musl.tar.gz",
+			"rustic-v0.12.0-i686-unknown-linux-gnu.tar.gz.sha256",
+			"rustic-v0.12.0-x86_64-unknown-linux-gnu.tar.gz.asc",
+			"rustic-v0.12.0-i686-unknown-linux-gnu.tar.gz.sig",
+			"rustic-v0.12.0-x86_64-pc-windows-gnu.tar.gz.asc",
+			"rustic-v0.12.0-x86_64-apple-darwin.tar.gz.sig",
+			"rustic-v0.12.0-x86_64-unknown-linux-gnu.tar.gz",
+			"rustic-v0.12.0-x86_64-apple-darwin.tar.gz.sha256",
+			"rustic-v0.12.0-aarch64-unknown-linux-musl.tar.gz.sig",
+			"rustic-v0.12.0-x86_64-pc-windows-msvc.tar.gz.asc",
+			"rustic-v0.12.0-aarch64-unknown-linux-gnu.tar.gz.sig",
+			"rustic-v0.12.0-aarch64-unknown-linux-gnu.tar.gz.asc",
+			"rustic-v0.12.0-armv7-unknown-linux-gnueabihf.tar.gz.asc",
+			"rustic-v0.12.0-i686-unknown-linux-gnu.tar.gz.asc",
+			"rustic-v0.12.0-x86_64-apple-darwin.tar.gz.asc",
+			"rustic-v0.12.0-aarch64-unknown-linux-musl.tar.gz.asc",
+			"rustic-v0.12.0-i686-unknown-linux-gnu.tar.gz",
+			"rustic-v0.12.0-x86_64-pc-windows-gnu.tar.gz",
+			"rustic-v0.12.0-aarch64-apple-darwin.tar.gz.sig",
+			"rustic-v0.12.0-armv7-unknown-linux-gnueabihf.tar.gz.sha256",
+			"rustic-v0.12.0-x86_64-apple-darwin.tar.gz",
+			"rustic-v0.12.0-x86_64-pc-windows-msvc.tar.gz",
+			"rustic-v0.12.0-armv7-unknown-linux-gnueabihf.tar.gz",
+			"rustic-v0.12.0-x86_64-pc-windows-gnu.tar.gz.sha256",
+			"rustic-v0.12.0-aarch64-apple-darwin.tar.gz.sha256",
+			"rustic-v0.12.0-aarch64-unknown-linux-musl.tar.gz.sha256",
+			"rustic-v0.12.0-armv7-unknown-linux-gnueabihf.tar.gz.sig",
+			"rustic-v0.12.0-aarch64-unknown-linux-gnu.tar.gz.sha256",
+			"rustic-v0.12.0-aarch64-unknown-linux-gnu.tar.gz",
+			"rustic-v0.12.0-aarch64-apple-darwin.tar.gz",
+			"rustic-v0.12.0-aarch64-apple-darwin.tar.gz.asc",
+			"rustic-v0.12.0-aarch64-unknown-linux-musl.tar.gz"
 		]
 	},
 	"rustnet": {
@@ -51804,16 +51764,16 @@
 			"smug_0.3.19_linux_arm64.rpm"
 		]
 	},
-	"snapmaker-orca-ubuntu2404-v": {
+	"snapmaker-orca": {
 		"repo": "Snapmaker/OrcaSlicer",
-		"tag": "v2.4.2",
+		"tag": "v2.4.3",
 		"assets": [
-			"Snapmaker_Orca-Linux-flatpak_V2.4.2_aarch64.flatpak",
-			"Snapmaker_Orca-Linux-flatpak_V2.4.2_x86_64.flatpak",
-			"Snapmaker_Orca_Linux_ubuntu_2404_V2.4.2.AppImage",
-			"Snapmaker_Orca_Mac_universal_V2.4.2.dmg",
-			"Snapmaker_Orca_Windows_Installer_V2.4.2.exe",
-			"Snapmaker_Orca_Windows_V2.4.2_portable.zip"
+			"Snapmaker_Orca_Linux_flatpak_V2.4.3_aarch64.flatpak",
+			"Snapmaker_Orca_Linux_flatpak_V2.4.3_x86_64.flatpak",
+			"Snapmaker_Orca_Linux_ubuntu_V2.4.3_x86_64.AppImage",
+			"Snapmaker_Orca_Mac_universal_V2.4.3.dmg",
+			"Snapmaker_Orca_Windows_Installer_V2.4.3.exe",
+			"Snapmaker_Orca_Windows_V2.4.3_portable.zip"
 		]
 	},
 	"sncast": {
@@ -54028,15 +53988,14 @@
 	},
 	"stu": {
 		"repo": "lusingander/stu",
-		"tag": "v0.7.6",
+		"tag": "v0.8.0",
 		"assets": [
-			"stu-0.7.6-aarch64-apple-darwin.tar.gz",
-			"checksum.txt",
-			"stu-0.7.6-x86_64-apple-darwin.tar.gz",
-			"stu-0.7.6-x86_64-unknown-linux-gnu.tar.gz",
-			"stu-0.7.6-aarch64-unknown-linux-musl.tar.gz",
-			"stu-0.7.6-x86_64-unknown-linux-musl.tar.gz",
-			"stu-0.7.6-aarch64-unknown-linux-gnu.tar.gz"
+			"stu-0.8.0-x86_64-apple-darwin.tar.gz",
+			"stu-0.8.0-aarch64-unknown-linux-gnu.tar.gz",
+			"stu-0.8.0-aarch64-unknown-linux-musl.tar.gz",
+			"stu-0.8.0-aarch64-apple-darwin.tar.gz",
+			"stu-0.8.0-x86_64-unknown-linux-musl.tar.gz",
+			"stu-0.8.0-x86_64-unknown-linux-gnu.tar.gz"
 		]
 	},
 	"studiobridge": {
@@ -55941,15 +55900,15 @@
 	},
 	"termtastic": {
 		"repo": "acelot/termtastic",
-		"tag": "v1.0.0-beta5",
+		"tag": "v1.8.3",
 		"assets": [
-			"termtastic-x86_64-unknown-linux-musl.tar.gz",
-			"termtastic-arm-unknown-linux-gnueabihf.tar.gz",
 			"termtastic-x86_64-unknown-linux-gnu.tar.gz",
-			"termtastic-x86_64-apple-darwin.tar.gz",
 			"termtastic-aarch64-apple-darwin.tar.gz",
+			"termtastic-x86_64-apple-darwin.tar.gz",
+			"termtastic-x86_64-unknown-linux-musl.tar.gz",
+			"termtastic-x86_64-pc-windows-msvc.zip",
 			"termtastic-aarch64-unknown-linux-gnu.tar.gz",
-			"termtastic-x86_64-pc-windows-msvc.zip"
+			"termtastic-arm-unknown-linux-gnueabihf.tar.gz"
 		]
 	},
 	"termul-server": {
@@ -56855,23 +56814,46 @@
 	},
 	"tianshu": {
 		"repo": "Primordial-Order/Tianshu-harness",
-		"tag": "v4.0.4",
+		"tag": "v1.0.0",
 		"assets": [
-			"Tianshu_4.0.4_aarch64.AppImage.sig",
-			"Tianshu_4.0.4_aarch64.dmg",
-			"Tianshu_4.0.4_aarch64.app.tar.gz",
-			"Tianshu_4.0.4_aarch64.AppImage",
-			"Tianshu_4.0.4_x64.app.tar.gz.sig",
-			"Tianshu_4.0.4_aarch64.app.tar.gz.sig",
-			"Tianshu_4.0.4_x64.app.tar.gz",
-			"Tianshu_4.0.4_x64.dmg",
-			"latest.json",
-			"Tianshu_4.0.4_amd64.AppImage",
-			"Tianshu_4.0.4_x64-setup.exe",
-			"Tianshu_4.0.4_amd64.AppImage.sig",
-			"Tianshu_4.0.4_x64-setup.exe.sig",
+			"Tianshu-Lyra_1.0.0_amd64.AppImage.sig",
+			"Tianshu-Lyra_1.0.0_x64-setup.exe.sig",
+			"Tianshu-Lyra_1.0.0_aarch64.AppImage.sig",
+			"Tianshu-Lyra_1.0.0_x64.app.tar.gz.sig",
+			"Tianshu-Lyra_1.0.0_aarch64-online-setup.sig",
+			"Tianshu-Lyra_1.0.0_aarch64.app.tar.gz.sig",
+			"Tianshu-Lyra_1.0.0_amd64-online-setup.sig",
+			"Tianshu-Lyra_1.0.0_x64-online-setup.dmg.sig",
+			"Tianshu-Lyra_1.0.0_x64-online-setup.exe.sig",
+			"TianshuOnlineSetup.exe.sig",
+			"Tianshu-Lyra_1.0.0_aarch64-online-setup.dmg.sig",
+			"TianshuOnlineSetup_1.0.0_universal.dmg.sig",
+			"Tianshu-Lyra_1.0.0_amd64.AppImage.blockmap.json.sig",
+			"Tianshu-Lyra_1.0.0_x64-setup.exe.blockmap.json.sig",
+			"Tianshu-Lyra_1.0.0_x64.app.tar.gz.blockmap.json.sig",
+			"Tianshu-Lyra_1.0.0_amd64.AppImage.blockmap.json",
+			"Tianshu-Lyra_1.0.0_aarch64.AppImage.blockmap.json.sig",
+			"Tianshu-Lyra_1.0.0_aarch64.AppImage.blockmap.json",
 			"release-notes.json",
-			"release-catalog.json"
+			"Tianshu-Lyra_1.0.0_aarch64.app.tar.gz.blockmap.json.sig",
+			"Tianshu-Lyra_1.0.0_x64.app.tar.gz.blockmap.json",
+			"Tianshu-Lyra_1.0.0_aarch64.app.tar.gz.blockmap.json",
+			"Tianshu-Lyra_1.0.0_x64-setup.exe.blockmap.json",
+			"Tianshu-Lyra_1.0.0_amd64-online-setup",
+			"TianshuOnlineSetup_1.0.0_universal.dmg",
+			"Tianshu-Lyra_1.0.0_aarch64-online-setup.dmg",
+			"Tianshu-Lyra_1.0.0_aarch64-online-setup",
+			"Tianshu-Lyra_1.0.0_x64-online-setup.dmg",
+			"TianshuOnlineSetup.exe",
+			"Tianshu-Lyra_1.0.0_x64-online-setup.exe",
+			"Tianshu-Lyra_1.0.0_aarch64.AppImage",
+			"Tianshu-Lyra_1.0.0_x64.app.tar.gz",
+			"Tianshu-Lyra_1.0.0_amd64.AppImage",
+			"Tianshu-Lyra_1.0.0_aarch64.app.tar.gz",
+			"Tianshu-Lyra_1.0.0_x64-setup.exe",
+			"release-catalog.json",
+			"online-installer.json",
+			"latest.json"
 		]
 	},
 	"ticker": {
@@ -57833,21 +57815,21 @@
 	},
 	"topgrade": {
 		"repo": "topgrade-rs/topgrade",
-		"tag": "v17.16.0",
+		"tag": "v18.0.0",
 		"assets": [
-			"topgrade-v17.16.0-aarch64-apple-darwin.tar.gz",
-			"topgrade-v17.16.0-x86_64-unknown-freebsd.tar.gz",
-			"topgrade-v17.16.0-x86_64-unknown-linux-musl.tar.gz",
-			"topgrade-v17.16.0-aarch64-unknown-linux-musl.tar.gz",
-			"topgrade_17.16.0_arm64.deb",
-			"topgrade-v17.16.0-aarch64-unknown-linux-gnu.tar.gz",
-			"topgrade-v17.16.0-x86_64-unknown-linux-gnu.tar.gz",
-			"topgrade_17.16.0_amd64.deb",
-			"topgrade_17.16.0_armhf.deb",
-			"topgrade-v17.16.0-armv7-unknown-linux-gnueabihf.tar.gz",
-			"topgrade-v17.16.0-x86_64-pc-windows-msvc.zip",
-			"topgrade-v17.16.0-x86_64-apple-darwin.tar.gz",
-			"topgrade-v17.16.0-x86_64-unknown-openbsd.tar.gz"
+			"topgrade-v18.0.0-aarch64-unknown-linux-musl.tar.gz",
+			"topgrade-v18.0.0-x86_64-unknown-freebsd.tar.gz",
+			"topgrade-v18.0.0-aarch64-apple-darwin.tar.gz",
+			"topgrade-v18.0.0-aarch64-unknown-linux-gnu.tar.gz",
+			"topgrade_18.0.0_arm64.deb",
+			"topgrade-v18.0.0-x86_64-unknown-linux-musl.tar.gz",
+			"topgrade_18.0.0_amd64.deb",
+			"topgrade-v18.0.0-x86_64-unknown-linux-gnu.tar.gz",
+			"topgrade-v18.0.0-x86_64-pc-windows-msvc.zip",
+			"topgrade_18.0.0_armhf.deb",
+			"topgrade-v18.0.0-armv7-unknown-linux-gnueabihf.tar.gz",
+			"topgrade-v18.0.0-x86_64-apple-darwin.tar.gz",
+			"topgrade-v18.0.0-x86_64-unknown-openbsd.tar.gz"
 		]
 	},
 	"totk": {
@@ -63254,35 +63236,6 @@
 			"updater-ghp.json"
 		]
 	},
-	"workbuddy-switch": {
-		"repo": "changexbc/workbuddy-switch",
-		"tag": "v0.1.62",
-		"assets": [
-			"workbuddy-switch-macos-x86_64.app.tar.gz",
-			"workbuddy-switch-linux-x86_64.AppImage.sig",
-			"workbuddy-switch-windows-x86_64-setup.exe",
-			"workbuddy-switch-linux-x86_64.deb",
-			"workbuddy-switch_0.1.62_amd64.AppImage",
-			"workbuddy-switch-macos-x86_64.app.tar.gz.sig",
-			"workbuddy-switch-macos-aarch64.app.tar.gz.sig",
-			"workbuddy-switch-linux-x86_64.deb.sig",
-			"workbuddy-switch_0.1.62_x86_64.dmg",
-			"workbuddy-switch_0.1.62_aarch64.dmg",
-			"latest-windows-x86_64.json",
-			"latest-macos-x86_64.json",
-			"latest-linux-deb-x86_64.json",
-			"latest-linux-x86_64.json",
-			"workbuddy-switch-macos-aarch64.app.tar.gz",
-			"latest-darwin-aarch64.json",
-			"workbuddy-switch-linux-x86_64.AppImage",
-			"workbuddy-switch_0.1.62_amd64.deb",
-			"latest-macos-aarch64.json",
-			"workbuddy-switch_0.1.62_x64-setup.exe",
-			"latest.json",
-			"latest-darwin-x86_64.json",
-			"workbuddy-switch-windows-x86_64-setup.exe.sig"
-		]
-	},
 	"workflowy": {
 		"repo": "workflowy/desktop",
 		"tag": "v4.3.2611120800",
@@ -63782,29 +63735,10 @@
 			"xmoto-0.6.3-win32.zip"
 		]
 	},
-	"xo": {
-		"repo": "xo/dbtpl",
-		"tag": "v1.0.2",
-		"assets": [
-			"xo-1.0.2-darwin-arm64.tar.bz2",
-			"xo-1.0.2-darwin-amd64.tar.bz2",
-			"xo-1.0.2-darwin-universal.tar.bz2",
-			"xo_static-1.0.2-linux-amd64.tar.bz2",
-			"xo-1.0.2-linux-amd64.tar.bz2",
-			"xo-1.0.2-linux-arm.tar.bz2",
-			"xo-1.0.2-linux-arm64.tar.bz2",
-			"xo_static-1.0.2-linux-arm64.tar.bz2",
-			"xo-1.0.2-windows-amd64.zip"
-		]
-	},
 	"xodus-nexus": {
 		"repo": "domsvoboda/nexus-launcher",
-		"tag": "v0.5.1",
-		"assets": [
-			"candidate.json",
-			"Nexus-Launcher-0.5.1-x86_64.AppImage",
-			"Nexus-Launcher-0.5.1-x86_64.AppImage.sha512sum"
-		]
+		"tag": "native-v0.6.4",
+		"assets": ["Nexus-x86_64.AppImage", "Nexus-x86_64.AppImage.sha512sum"]
 	},
 	"xonsh": {
 		"repo": "xonsh/xonsh",
@@ -64171,23 +64105,23 @@
 		"repo": "sxyazi/yazi",
 		"tag": "v26.9.1",
 		"assets": [
-			"yazi-aarch64-apple-darwin.zip",
-			"yazi-aarch64-pc-windows-msvc.zip",
-			"yazi-aarch64-unknown-linux-gnu.deb",
+			"yazi-x86_64-unknown-linux-gnu.zip",
+			"yazi-x86_64-pc-windows-msvc.zip",
 			"yazi-aarch64-unknown-linux-gnu.zip",
-			"yazi-aarch64-unknown-linux-musl.deb",
-			"yazi-aarch64-unknown-linux-musl.zip",
-			"yazi-amd64.snap",
 			"yazi-arm64.snap",
+			"yazi-x86_64-unknown-linux-musl.zip",
 			"yazi-i686-unknown-linux-gnu.zip",
 			"yazi-riscv64gc-unknown-linux-gnu.zip",
-			"yazi-sparc64-unknown-linux-gnu.zip",
-			"yazi-x86_64-apple-darwin.zip",
-			"yazi-x86_64-pc-windows-msvc.zip",
-			"yazi-x86_64-unknown-linux-gnu.deb",
-			"yazi-x86_64-unknown-linux-gnu.zip",
 			"yazi-x86_64-unknown-linux-musl.deb",
-			"yazi-x86_64-unknown-linux-musl.zip"
+			"yazi-aarch64-unknown-linux-gnu.deb",
+			"yazi-x86_64-unknown-linux-gnu.deb",
+			"yazi-aarch64-apple-darwin.zip",
+			"yazi-aarch64-unknown-linux-musl.zip",
+			"yazi-amd64.snap",
+			"yazi-x86_64-apple-darwin.zip",
+			"yazi-sparc64-unknown-linux-gnu.zip",
+			"yazi-aarch64-pc-windows-msvc.zip",
+			"yazi-aarch64-unknown-linux-musl.deb"
 		]
 	},
 	"yek": {

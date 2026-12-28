@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { CHECK_EVERY_MS, checkDue, startSchedule } from "./schedule";
+import type { RunPhase } from "../shared/types";
+import { CHECK_EVERY_MS, checkDue, mayCheck, startSchedule } from "./schedule";
 
 const H = 3_600_000;
 
@@ -47,4 +48,76 @@ test("on the real clocks Only when I ask never checks, and a fresh start is not 
 	expect(checks).toBe(0);
 	s.stop();
 	daily.stop();
+});
+
+test("a check that found no network is tried again in 10 minutes, then 20, and one that got through waits the whole interval", async () => {
+	const M = 60_000;
+	let now = { wall: 0, mono: 0 };
+	let checks = 0;
+	let every: "daily" | "ask" = "daily";
+
+	const s = startSchedule({
+		every: () => every,
+		idle: () => true,
+		check: () => checks++,
+		clocks: () => now,
+		tickMs: 5,
+	});
+
+	/** Moves both clocks on and gives the schedule time to look. */
+	const later = async (ms: number) => {
+		now = { wall: now.wall + ms, mono: now.mono + ms };
+		await Bun.sleep(15);
+	};
+
+	s.checked(true);
+	await later(9 * M);
+	expect(checks).toBe(0);
+	await later(M);
+	expect(checks).toBe(1);
+	s.checked(true);
+	await later(19 * M);
+	expect(checks).toBe(1);
+	await later(M);
+	expect(checks).toBe(2);
+	s.checked(false);
+	await later(23 * H);
+	expect(checks).toBe(2);
+	await later(H);
+	expect(checks).toBe(3);
+	// Only when I ask never checks by itself, network or not.
+	every = "ask";
+	s.checked(true);
+	await later(48 * H);
+	expect(checks).toBe(3);
+	s.stop();
+});
+
+test("a run's summary nobody closed waits a full interval, then no longer stops the checks", async () => {
+	let now = { wall: 0, mono: 0 };
+	let phase: RunPhase = "installing";
+	let checks = 0;
+
+	const s = startSchedule({
+		every: () => "6h",
+		idle: () => mayCheck(phase),
+		check: () => {
+			checks++;
+		},
+		clocks: () => now,
+		tickMs: 5,
+	});
+
+	now = { wall: 7 * H, mono: 7 * H };
+	await Bun.sleep(15);
+	expect(checks).toBe(0);
+	// The run ends: its summary is hours past the last check, and still gets its interval.
+	phase = "summary";
+	s.checked();
+	await Bun.sleep(15);
+	expect(checks).toBe(0);
+	now = { wall: 13 * H, mono: 13 * H };
+	await Bun.sleep(15);
+	expect(checks).toBeGreaterThan(0);
+	s.stop();
 });

@@ -227,10 +227,19 @@ export type Suggestion = {
 	confidence: "sure" | "guess";
 	/** One sentence on how this was worked out. */
 	why: string;
+	/** Why a file's source is only a guess, as one engine sentence: its scan row shows it. */
+	doubt?: string;
 	/** Set when the suggestion cannot be added as it stands. */
 	problem?: string;
+	/** The problem is where the file is, in a folder this person cannot change: naming its source would not help. */
+	locked?: boolean;
 	/** Other copies or tables that already keep this app up to date: engine sentences. Adding is still allowed. */
 	also?: Array<string>;
+	/**
+	 * Set when the file is an app of the list that is not at its dest any more: that dest, as the list has it. spec is
+	 * then the listed table with the file's path as dest, and moveApp corrects it; there is nothing to add.
+	 */
+	moved?: string;
 };
 
 export type Stage = "download" | "backup" | "build" | "install" | "verify";
@@ -242,6 +251,7 @@ export type AppStatus =
 	| "manual" // an update is available and the owner runs it
 	| "held" // the owner is holding this app or skipping this version
 	| "problem" // could not be checked
+	| "missing" // seen installed here before, and its file is not at dest any more
 	| "queued" // ticked, waiting its turn in a run
 	| "working" // being installed now
 	| "done" // updated in this run
@@ -284,6 +294,8 @@ export type AppState = {
 	restorePoints: Array<RestorePoint>;
 	/** False for a source build with no dir or stage, a command with no restore argv, Claude Code's plugins and a manual app. */
 	canRestore: boolean;
+	/** An update of it is never started as a test: only its version is read, from the file or from Upkeep's own record. */
+	startUntested?: boolean;
 	/** The table says how to restart it (restart or relaunch), so a waiting restart offers Restart now. */
 	canRestart?: boolean;
 	/** relaunch: Restart now closes the app's windows, so it asks first. */
@@ -322,8 +334,8 @@ export type AppState = {
 	/** While working: the step running now, when it started (ISO) and its own limit in ms, null when it has none. */
 	step?: { at: string; limitMs: number | null };
 	/**
-	 * While working, after Stop now: what the run waits for before the app is put back (an engine sentence), until the
-	 * waited step returns. Its own field, so a note the row carried from its check never reads as one.
+	 * While working: what the run waits for (an engine sentence), until the waited step returns. Set when a step waits for
+	 * the disk longer than a moment, and after Stop now when a step has to finish before the app is put back. Its own field, so a note the row carried from its check never reads as one.
 	 */
 	waiting?: string;
 	/**
@@ -914,12 +926,15 @@ export type Requests = {
 		params: { input: string; asset?: string };
 		response: { suggestions: Array<Suggestion>; problem?: string };
 	};
-	scan: { params: Record<string, never>; response: { suggestions: Array<Suggestion> } };
+	/** note: why some found files have no source, when GitHub refused to answer. */
+	scan: { params: Record<string, never>; response: { suggestions: Array<Suggestion>; note?: string } };
 	addApps: {
 		params: { specs: Array<AppSpec> };
 		response: { added: Array<string>; problems: Array<{ key: string; detail: string }> };
 	};
 	removeApp: { params: { key: string }; response: { ok: boolean; detail?: string } };
+	/** Corrects the dest of a listed app whose file is gone from it to path, a file that names the same source. */
+	moveApp: { params: { key: string; path: string }; response: { ok: boolean; detail?: string } };
 	/** The app's own icon as a data URI, or null when none was found or the key is unknown. */
 	appIcon: { params: { key: string }; response: { url: string | null } };
 	restartApp: { params: { key: string }; response: { ok: boolean; detail?: string } };

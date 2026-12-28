@@ -47,6 +47,39 @@ describe("first load", () => {
 		m.stop();
 	});
 
+	test("a window opened during a check keeps an app unticked that an earlier window left unticked", async () => {
+		const m = new Model(createFixture({ speed: 40, unticked: ["wrangler"] }));
+		const tab = globalThis.upkeepAsTab;
+
+		if (tab) {
+			const real = tab.snapshot;
+
+			// The ready rows read as a check under way leaves them.
+			tab.snapshot = async (p) => {
+				const snap = await real(p);
+
+				return {
+					...snap,
+					apps: snap.apps.map((a) => (a.status === "ready" ? Object.assign(a, { status: "checking" as const }) : a)),
+				};
+			};
+		}
+
+		await m.start();
+
+		for (const key of ["wrangler", "fd"]) {
+			const row = m.apps.find((a) => a.key === key);
+
+			if (row) {
+				m.apply({ type: "app", app: { ...row, status: "ready" } });
+			}
+		}
+
+		expect(m.ticked.has("fd")).toBe(true);
+		expect(m.ticked.has("wrangler")).toBe(false);
+		m.stop();
+	});
+
 	test("sums the sizes it knows", async () => {
 		const m = await started();
 		expect(m.tickedBytes).toBe(108_940_288 + 1_203_456);
@@ -168,6 +201,14 @@ describe("events", () => {
 		}
 	});
 
+	test("a missing app has its own group, asks for nothing, and an update never ticks it", async () => {
+		expect(groupOf({ ...baseApp("x"), status: "missing" })).toBe("missing");
+		expect(groupOf({ ...baseApp("x"), status: "checking" }, "missing")).toBe("missing");
+		const m = await started();
+		m.apply({ type: "app", app: { ...app(m, "bat"), status: "missing", latest: null } });
+		expect(m.tickedApps.some((a) => a.key === "bat")).toBe(false);
+	});
+
 	test("Select none and Select all", async () => {
 		const m = await started();
 		m.selectNone();
@@ -214,6 +255,40 @@ describe("a scripted run", () => {
 	});
 });
 
+test("a failed app removed from the list is no longer offered as Retry", async () => {
+	const m = await started();
+	await m.install();
+	await until(() => m.run.phase === "summary");
+	expect(m.failedKeys).toEqual(["wrangler"]);
+	await m.send("removeApp", { key: "wrangler" });
+	await until(() => !m.apps.some((a) => a.key === "wrangler"));
+	expect(m.failedKeys).toEqual([]);
+});
+
+test("History lists whole runs: the oldest one is left out when only part of it was read", async () => {
+	const m = new Model(createFixture({ speed: 40 }));
+	const tab = globalThis.upkeepAsTab;
+	let size = 7;
+
+	if (tab) {
+		const [first] = await tab.history({ limit: 1 });
+
+		if (first) {
+			tab.history = ({ limit }) =>
+				Array.from({ length: limit }, (_, i) => ({ ...first, runId: `r${Math.floor(i / size)}` }));
+		}
+	}
+
+	await m.start();
+	await m.loadHistory();
+	expect(m.history.length).toBe(196);
+	// A single run longer than the list still shows.
+	size = 1000;
+	await m.loadHistory();
+	expect(m.history.length).toBeGreaterThan(199);
+	m.stop();
+});
+
 describe("the inspector", () => {
 	test("follows the run while open and lands on the failure", async () => {
 		const m = await started();
@@ -236,6 +311,33 @@ describe("the inspector", () => {
 		await until(() => m.run.phase === "summary");
 		expect(m.openKey).toBe("wrangler");
 		expect(m.pinned).toBe(false);
+	});
+
+	test("a run started in another tab leaves the open pane alone, and the next one here is followed", async () => {
+		const m = await started();
+		m.select("bat");
+		await globalThis.upkeepAsTab?.install({ keys: ["fd", "wrangler"] });
+		await until(() => m.run.currentKey === "wrangler");
+		expect(m.openKey).toBe("bat");
+		await until(() => m.run.phase === "summary");
+		expect(m.openKey).toBe("bat");
+		await m.retry();
+		await until(() => m.run.phase === "installing" && m.run.currentKey === "wrangler");
+		expect(m.openKey).toBe("wrangler");
+	});
+
+	test("a tab loaded during another tab's run keeps its open pane when that run ends with a failure", async () => {
+		const fixture = createFixture({ speed: 40 });
+		const first = new Model(fixture);
+		await first.start();
+		await first.install();
+		await until(() => first.run.phase === "installing");
+		const m = new Model(fixture);
+		await m.start();
+		expect(m.run.phase).toBe("installing");
+		m.select("bat");
+		await until(() => m.run.phase === "summary");
+		expect(m.openKey).toBe("bat");
 	});
 
 	test("a clean run does not open it", async () => {
@@ -413,6 +515,18 @@ describe("engine events", () => {
 		expect(app(m, "fd").commits).toEqual(commits);
 		// Once the run ends the engine's full row is the truth again.
 		m.apply({ type: "app", app: { ...baseApp("fd"), status: "done" } });
+		expect(app(m, "fd").notes).toBeUndefined();
+	});
+
+	test("a row being checked keeps its notes and commits until the answer comes", async () => {
+		const m = await started("empty");
+		const commits = [{ sha: "abc1234", title: "Fix the crash" }];
+		m.apply({ type: "app", app: { ...baseApp("fd"), status: "ready", notes: "Fixes a crash.", commits } });
+		m.apply({ type: "app", app: { ...baseApp("fd"), status: "checking" } });
+		expect(app(m, "fd").status).toBe("checking");
+		expect(app(m, "fd").notes).toBe("Fixes a crash.");
+		expect(app(m, "fd").commits).toEqual(commits);
+		m.apply({ type: "app", app: { ...baseApp("fd"), status: "fresh" } });
 		expect(app(m, "fd").notes).toBeUndefined();
 	});
 
@@ -677,6 +791,18 @@ describe("System rows in the footer's Install", () => {
 		return m;
 	}
 
+	test("the count of what the filter hides takes in ticked System rows, as Install does", async () => {
+		const m = await withSystem("install");
+		const row = m.systemShown.find((r) => m.systemCan.has(r.id));
+		m.tickSystem(row?.id ?? "", true);
+		m.filter = "zen";
+		expect(m.systemShown).toEqual([]);
+		// fd, wrangler and Cursor, and the System row.
+		expect(m.hiddenTicked).toBe(4);
+		m.filter = row?.name ?? "";
+		expect(m.hiddenTicked).toBe(4);
+	});
+
 	test("a Shift-click ranges over installable rows only, and Select none clears them", async () => {
 		const m = await withSystem("install");
 		const ids = m.systemShown.filter((r) => m.systemCan.has(r.id)).map((r) => r.id);
@@ -688,6 +814,31 @@ describe("System rows in the footer's Install", () => {
 		m.selectNone();
 		expect(m.systemPicked).toEqual([]);
 		expect(m.tickedApps).toEqual([]);
+	});
+
+	test("a new measure in Cleanup keeps what was unticked and drops what was ticked", async () => {
+		const m = await withSystem("install");
+		const extras = m.extras;
+
+		if (!extras) {
+			throw new Error("no extras");
+		}
+
+		m.tickCleanup(["trash\nhome"], false);
+		m.tickCleanup(["old\na", "old\nb"], true);
+		expect([...m.cleanupTicks]).toEqual([
+			["trash\nhome", false],
+			["old\na", true],
+			["old\nb", true],
+		]);
+		// A cleanup or Measure again brings a new time.
+		m.apply({
+			type: "extras",
+			extras: { ...extras, cleanup: { ...extras.cleanup, measuredAt: "2026-12-03T10:00:00Z" } },
+		});
+		expect([...m.cleanupTicks]).toEqual([["trash\nhome", false]]);
+		m.tickCleanup(["trash\nhome"], true);
+		expect(m.cleanupTicks.get("trash\nhome")).toBe(true);
 	});
 
 	test("an open System command sheet closes when a check or install from elsewhere changes the list", async () => {

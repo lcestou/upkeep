@@ -202,7 +202,7 @@ test("every request a browser may not make as the window does is answered by the
 		.filter(isRequestName)
 		.filter((n) => REQUEST_PLACE[n] === "pc");
 
-	expect(pcOnly.length).toBe(15);
+	expect(pcOnly.length).toBe(16);
 	// allSettled: a refusal that reads its params (Add app names each spec) may throw on the empty placeholder.
 	// SAFETY: the placeholder handlers ignore their params.
 	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- each handler takes its own params, and one empty object stands in for all

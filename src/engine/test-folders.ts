@@ -2,35 +2,30 @@
 // writes its folder again after it was removed, and a run that is killed removes nothing.
 import { afterAll } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { existsSync, lstatSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { existsSync, lstatSync, mkdtempSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const NAME = /^upkeep-test-(\d+)-\w{6}$/;
 
-/** Removes a folder with all in it, also what a test closed to its owner. */
+/** Removes a folder with all in it, also what a test closed to its owner. What cannot be removed never stops a run. */
 function removeAll(dir: string): void {
 	spawnSync("chmod", ["-R", "u+rwX", "--", dir], { stdio: "ignore" });
-	rmSync(dir, { recursive: true, force: true });
+	spawnSync("rm", ["-rf", "--", dir], { stdio: "ignore" });
 }
 
 /**
  * Removes the folders of test runs that were killed: those named with a process that is gone. One of a run that still
- * goes, or whose number another process has by now, stays. A folder that cannot be removed never stops a test run.
+ * goes, or whose number another process has by now, stays.
  */
 function removeKilled(root: string): void {
 	for (const name of readdirSync(root)) {
 		const pid = NAME.exec(name)?.[1];
+		const dir = join(root, name);
 
-		if (pid && !existsSync(`/proc/${pid}`)) {
-			try {
-				// Never through a link: chmod would follow it and open up what it points to.
-				if (lstatSync(join(root, name)).isDirectory()) {
-					removeAll(join(root, name));
-				}
-			} catch {
-				// Another person's on a shared computer, or taken by a second run that starts now.
-			}
+		// Never through a link: chmod would follow it and open up what it points to.
+		if (pid && !existsSync(`/proc/${pid}`) && lstatSync(dir, { throwIfNoEntry: false })?.isDirectory()) {
+			removeAll(dir);
 		}
 	}
 }

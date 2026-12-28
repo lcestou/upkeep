@@ -13,7 +13,7 @@ import type {
 	SystemOutcome,
 	SystemState,
 } from "../../shared/types";
-import { formatBytes, isToday, plural, shortDate, shortTime } from "./format";
+import { formatBytes, isToday, oneDecimal, plural, shortDate, shortTime } from "./format";
 import { language } from "./language.svelte";
 
 /** The mark in a list cell that does not apply to the row; its title says why. A mark, not words, so it is not translated. */
@@ -68,7 +68,7 @@ export const STAGE_NAME = {
 	},
 } satisfies Record<Stage, string>;
 
-export type GroupId = "run" | "restart" | "ready" | "manual" | "problem" | "held" | "checking" | "fresh";
+export type GroupId = "run" | "restart" | "ready" | "manual" | "problem" | "held" | "missing" | "checking" | "fresh";
 
 export const GROUP_LABEL = {
 	get ready() {
@@ -91,6 +91,9 @@ export const GROUP_LABEL = {
 	},
 	get held() {
 		return "Held back";
+	},
+	get missing() {
+		return "Not found";
 	},
 	get checking() {
 		return "Checking";
@@ -143,7 +146,7 @@ export const CHIP = {
 			return "Auto";
 		},
 		get title() {
-			return "Installed without asking when Upkeep checks in the background.";
+			return "Installed without asking when Upkeep starts in the tray at login.";
 		},
 	},
 	security: {
@@ -208,8 +211,19 @@ export const TEXT = {
 		return "None";
 	},
 	/** The pane's restore points when the app can have one and none is kept yet. */
+	/** In the pane of an app whose file is gone: what ends that state, and for an AppImage what to do after moving it. */
+	get goneBack() {
+		return "Once the file is back, the next check shows the app as before.";
+	},
+	get goneMoved() {
+		return "If you moved or renamed it, give Add app the file where it is now. A file that does not say which project it comes from is refused.";
+	},
 	get noRestoreYet() {
 		return "No restore point yet.";
+	},
+	/** Over the restore points of an app whose updates are never started as a test. */
+	get startUntested() {
+		return "Upkeep does not open this app to test an update. If a new version does not open, restore the old one here.";
 	},
 	/** Why a row's restore point cell is empty, when its kind has no reason of its own (NO_RESTORE). */
 	get noCopyKept() {
@@ -386,6 +400,7 @@ export const TEXT = {
 	},
 	/** The words in failNext that open the bug report page; a catalog that words them otherwise gets them after it. */
 	get failReport() {
+		// @wc-include
 		return "report a bug";
 	},
 	/** A row's restart reminder: the row already names the app, the header and the pane say whose restart. */
@@ -870,7 +885,7 @@ export const NO_RESTORE = {
 		return "Upkeep builds this app fresh each time, so it keeps no copy to go back to.";
 	},
 	get command() {
-		return "Upkeep cannot keep a copy of an app that updates itself.";
+		return "This app updates itself, and its table has no command that brings an old version back.";
 	},
 	get "claude-plugins"() {
 		return "Claude Code keeps no older plugin to go back to.";
@@ -984,6 +999,8 @@ export function statusText(app: AppState): string {
 			return isToday(app.settles) ? `Offered at ${shortTime(app.settles)}` : `Offered from ${shortDate(app.settles)}`;
 		case "problem":
 			return "Needs a look";
+		case "missing":
+			return "Not found";
 		case "queued":
 			return app.downloaded ? "Waiting, downloaded" : "Waiting";
 		case "working":
@@ -1010,7 +1027,7 @@ function partOf(pct: number, total: number): string {
 	const unit = whole.split(" ")[1] ?? "B";
 	const scale = 1000 ** Math.max(0, ["B", "kB", "MB", "GB", "TB"].indexOf(unit));
 
-	return `${((total * pct) / 100 / scale).toFixed(1)} of ${whole}`;
+	return `${oneDecimal((total * pct) / 100 / scale)} of ${whole}`;
 }
 
 /** The status cell while an app works: the stage's verb, or for a download the percent, or the received part of the total when the size is known. */
@@ -1172,7 +1189,7 @@ export const ADD = {
 		return "Looking at the latest release";
 	},
 	get lookingDisk() {
-		return "Looking through ~/.local/bin, ~/Applications and ~/bin";
+		return "Looking through ~/.local/bin, ~/Applications, ~/bin, ~/AppImages and your menu entries, and asking uv, pipx, npm and cargo";
 	},
 	get asset() {
 		return "Asset";
@@ -1193,8 +1210,16 @@ export const ADD = {
 	get nothingNew() {
 		return "Nothing new found.";
 	},
+	/** Under an empty scan: the folders are SCAN_DIRS in the engine's discover.ts, and change with it. */
+	get lookedIn() {
+		return "Upkeep looked in ~/.local/bin, ~/Applications, ~/bin and ~/AppImages, at the AppImages your menu entries start, and at what uv, pipx, npm and cargo installed. An AppImage kept anywhere else can be dropped on this window.";
+	},
 	get tickToAdd() {
 		return "Tick an app to add it.";
+	},
+	/** On the card of a file that is a listed app's new place. */
+	get correctPath() {
+		return "Correct the path";
 	},
 	get pasteRepo() {
 		return "Paste its repo";
@@ -1236,6 +1261,12 @@ export const addApps = (n: number) => plural(n, ["Add # app", "Add # apps"]);
 
 /** The confirmation question before removing; says the app itself stays installed. */
 export const removeAsk = (name: string) => `Remove ${name} from the list? The app itself stays installed.`;
+
+/** The same question for an app whose file is gone: nothing of it is known to stay installed, so nothing is promised. */
+export const removeGoneAsk = (name: string) => `Remove ${name} from the list?`;
+
+/** Notice after a listed app's path was corrected to where its file is now. */
+export const pathCorrected = (name: string) => `Corrected the path of ${name}.`;
 
 /** Notice after an app was removed from the list. */
 export const removedNote = (name: string) => `Removed ${name}.`;
@@ -1357,10 +1388,10 @@ export const UNINSTALL = {
 		return "Uninstall Upkeep";
 	},
 	get ask() {
-		return "Uninstall Upkeep? Its menu entry, its login entry and the upkeep command go with it. The apps it keeps up to date stay installed.";
+		return "Uninstall Upkeep? Its menu entry, its login entry and the upkeep command go with it. The apps it keeps up to date stay installed, but the menu entries it made for AppImages go too.";
 	},
 	get purge() {
-		return "Also delete Upkeep's settings, app list, history and restore points";
+		return "Also delete Upkeep's settings, app list, history, restore points and saved source edits";
 	},
 	get yes() {
 		return "Uninstall";
@@ -1525,7 +1556,7 @@ export const SIGNIN = {
 		return "Open Upkeep on the PC, go to Settings, Browser access, and copy the new link.";
 	},
 	get wait() {
-		return "Too many wrong links in a row. Upkeep takes no sign-ins for 10 minutes. Browsers already signed in keep working.";
+		return "Too many wrong links in 10 minutes. Upkeep takes no sign-ins for 10 minutes. Browsers already signed in keep working.";
 	},
 	get signedOut() {
 		return "A new sign-in link was made, or browser access was turned off. Open Upkeep on the PC, go to Settings, Browser access, and copy the new link.";
@@ -2087,15 +2118,19 @@ export const CLEAN = {
 			return "Packages nothing needs";
 		},
 		get uv() {
+			// @wc-include
 			return "uv cache";
 		},
 		get bun() {
+			// @wc-include
 			return "bun cache";
 		},
 		get npm() {
+			// @wc-include
 			return "npm cache";
 		},
 		get pip() {
+			// @wc-include
 			return "pip cache";
 		},
 		get tmp() {
@@ -2158,13 +2193,13 @@ export const CLEAN = {
 			return "Downloaded Python packages for pip.";
 		},
 		get tmp() {
-			return "Cleared at every restart, and the system removes anything untouched for 30 days.";
+			return "The system clears this folder by itself, on most systems at every restart.";
 		},
 		get journal() {
 			return "The system keeps these under the size its journald setting allows.";
 		},
 		get kernels() {
-			return "Remove older ones in Update Manager under View, Linux kernels.";
+			return "Remove older ones with the system's own updater. On Linux Mint: Update Manager, View, Linux kernels.";
 		},
 		get timeshift() {
 			return "Timeshift and its own schedule manage these. Delete one from Timeshift.";

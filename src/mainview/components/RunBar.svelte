@@ -17,14 +17,15 @@
 	// The phone's one line: the run as a whole, so four cut names do not crowd the footer.
 	const whole = $derived(stops.length > 0 ? stops.reduce((sum, app) => sum + reach(app), 0) / stops.length : 0);
 
-	// Announced once per stage, not per percent: the stage word without its number.
-	const stage = $derived(model.current ? `${model.current.name}: ${workingText(model.current.stage, null)}` : "");
+	// Announced once per stage, not per percent: the stage word without its number. An app that is through has no stage,
+	// and says nothing: without one the word would be Downloading.
+	const stage = $derived(model.current?.stage ? `${model.current.name}: ${workingText(model.current.stage, null)}` : "");
 </script>
 
 <span class="sr-only" role="status">{stage}</span>
 <ol class="runbar" data-testid="runbar">
 	{#each stops as app (app.key)}
-		{@const p = reach(app)}
+		{const p = $derived(reach(app))}
 		<li class="stop s-{app.status}" style:--tone={CARE[app.status].band}>
 			<span class="label">
 				<Glyph name={CARE[app.status].glyph} color={glyphColor(app.status)} />
@@ -100,7 +101,13 @@
 		font-size: var(--fs-13);
 		color: var(--text);
 	}
-	@media (max-width: 759px) {
+	/* Under this the names are gone and the marks sit on each other; the header still says where the run is. */
+	@container start (max-width: 8rem) {
+		.runbar {
+			display: none;
+		}
+	}
+	@media (max-width: 47.4375rem) {
 		.runbar {
 			display: none;
 		}

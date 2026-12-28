@@ -20,7 +20,7 @@ import {
 	stoppedOutcome,
 } from "./context";
 import type { Checked, KindCtx, Outcome, Target } from "./context";
-import { checkRelease, destOf, listFailed, passBad, probeInstalled } from "./release";
+import { checkRelease, listFailed, passBad, probeInstalled } from "./release";
 import { resolvePath } from "./tree";
 
 /**
@@ -92,6 +92,16 @@ function newer(installed: string | null, latest: string): boolean {
 	}
 }
 
+/** What a call to the forge needs from ctx; installed is the version the row has. */
+const releaseOpts = (ctx: KindCtx, installed: string | null) => ({
+	cacheDir: join(ctx.paths.cache, "github"),
+	token: ctx.token,
+	fetch: ctx.fetch,
+	onRate: ctx.onRate,
+	api: ctx.api,
+	installed: installed ?? undefined,
+});
+
 /**
  * A row with check reads its installed version from that argv, on any machine. With commit, it is ready when
  * the release tag is ahead of the installed build's commit on GitHub, and it carries the newest commits.
@@ -108,15 +118,7 @@ async function checkBuilt(spec: AppSpec, ctx: KindCtx): Promise<Checked | null> 
 
 	const { probe, installed } = read;
 
-	const opts = {
-		cacheDir: join(ctx.paths.cache, "github"),
-		token: ctx.token,
-		fetch: ctx.fetch,
-		onRate: ctx.onRate,
-		api: ctx.api,
-		installed: installed ?? undefined,
-	};
-
+	const opts = releaseOpts(ctx, installed);
 	let latest: string | null;
 	let tag: string;
 	let release: Release | undefined;
@@ -180,32 +182,40 @@ async function checkBuilt(spec: AppSpec, ctx: KindCtx): Promise<Checked | null> 
 		return { installed, latest, status: "problem", detail: probeProblem(spec.name, check[0] ?? "", probe), ...base };
 	}
 
-	const target: Target = { from: installed, version: latest, tag };
+	return judgeBuilt(spec, { ...avoided, ...base }, { from: installed, version: latest, tag }, ctx);
+}
+
+/**
+ * Whether the build in place, target.from, is behind target: by its commit when the table has commit, since two commit
+ * hashes have no order of their own, else by version. about is what the row says of the release besides. An install
+ * asks this again when the build changed after the check, so it judges it the way the check did.
+ */
+export async function judgeBuilt(
+	spec: AppSpec,
+	about: Pick<Checked, "detail" | "notes" | "releaseUrl" | "publishedAt" | "size">,
+	target: Target,
+	ctx: KindCtx,
+): Promise<Checked> {
+	const { from: installed, version: latest, tag } = target;
 
 	if (!spec.commit) {
-		return { installed, latest, status: newer(installed, latest) ? "ready" : "fresh", target, ...avoided, ...base };
+		return { ...about, installed, latest, status: newer(installed, latest) ? "ready" : "fresh", target };
 	}
 
 	const built = await ctx.run(spec.commit, { timeoutMs: 10_000, merge: true });
 	const sha = built.code === 0 ? (built.stdout.trim().split("\n")[0] ?? "") : "";
 
 	if (!sha) {
-		return {
-			installed,
-			latest,
-			status: "problem",
-			detail: MESSAGES.couldNotReadCommit(),
-			...base,
-		};
+		return { ...about, installed, latest, status: "problem", detail: MESSAGES.couldNotReadCommit() };
 	}
 
-	const cmp = await compareRefs(spec.repo ?? "", sha, tag, opts);
+	const cmp = await compareRefs(spec.repo ?? "", sha, tag, releaseOpts(ctx, installed));
 
 	if (isFailure(cmp)) {
-		return { installed, latest, status: "problem", detail: cmp.detail, ...base };
+		return { ...about, installed, latest, status: "problem", detail: cmp.detail };
 	}
 
-	const found = { installed, latest, target, commits: cmp.commits, ahead: cmp.ahead, ...avoided, ...base };
+	const found = { ...about, installed, latest, target, commits: cmp.commits, ahead: cmp.ahead };
 
 	if (cmp.status === "ahead") {
 		return { ...found, status: "ready" };
@@ -247,10 +257,18 @@ export async function installSource(spec: AppSpec, target: Target, ctx: KindCtx)
 	const dir = join(ctx.paths.cache, "build", spec.key);
 	const clock = stageClock(ctx);
 
-	const failed = (detail: string): Outcome => {
-		clearInflight(ctx.paths);
+	let building = false;
 
-		return { result: "failed", installed: target.from, detail, restartToApply: false, stages: clock.stop() };
+	const failed = async (detail: string): Promise<Outcome> => {
+		const stages = clock.stop();
+		const left = building ? await probeInstalled(spec, ctx) : null;
+
+		// A step that took the old copy away and then failed: without the marker the next check would drop the row.
+		if (!left || !("state" in left) || left.state !== "absent") {
+			clearInflight(ctx.paths);
+		}
+
+		return { result: "failed", installed: target.from, detail, restartToApply: false, stages };
 	};
 
 	const log = (l: string) => ctx.log(l);
@@ -282,7 +300,9 @@ export async function installSource(spec: AppSpec, target: Target, ctx: KindCtx)
 		return failed(moved);
 	}
 
-	writeInflight(ctx.paths, { key: spec.key, dest: destOf(spec, ctx), backupVersion: null });
+	// The steps put the files in place, not Upkeep, so the marker names none.
+	writeInflight(ctx.paths, { key: spec.key, dest: "", backupVersion: null });
+	building = true;
 	clock.start("install", 0);
 	const steps = spec.build ?? [];
 
@@ -307,9 +327,9 @@ export async function installSource(spec: AppSpec, target: Target, ctx: KindCtx)
 
 	clock.start("verify");
 	const after = await probeInstalled(spec, ctx);
-	clearInflight(ctx.paths);
 
 	if ("version" in after) {
+		clearInflight(ctx.paths);
 		const detail = after.version !== target.version ? MESSAGES.reportsVersion(after.version) : undefined;
 
 		return { result: "done", installed: after.version, detail, restartToApply: false, stages: clock.stop() };

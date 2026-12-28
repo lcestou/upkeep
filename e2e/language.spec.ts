@@ -179,3 +179,30 @@ test("what the engine reports follows the language: a row's problem is worded fr
 	await expect(line).toHaveText(es);
 	expect(es).not.toBe("BorgBackup will not start (~/.local/bin/borg).");
 });
+
+test.describe("in German", () => {
+	test.use({ locale: "de-DE" });
+
+	test("the sign-in page is in the browser's language", async ({ page }) => {
+		await page.goto("/?signin=no-link");
+		await expect(page.getByTestId("signin-title")).toHaveText(inLanguage("de", "Sign in to Upkeep"));
+		await expect(page.locator("html")).toHaveAttribute("lang", "de");
+	});
+
+	test("a failed app's advice carries its link in the sentence, all in German", async ({ page }) => {
+		await load(page, "fixture&speed=8");
+		await page.getByTestId("install").click();
+		await expect(page.getByTestId("fail-next")).toHaveText(
+			inLanguage("de", "Retry once. If it fails again, copy the log and report a bug."),
+			{ timeout: 20_000 },
+		);
+	});
+
+	test("the caches Cleanup offers are named in German", async ({ page }) => {
+		await load(page, "fixture&cleanup=on");
+		await page.getByTestId("tab-settings").click();
+		await page.getByTestId("setting-cleanup-dev").check();
+		await page.getByTestId("tab-cleanup").click();
+		await expect(page.getByTestId("cleanup-item-uv")).toContainText("uv-Cache");
+	});
+});

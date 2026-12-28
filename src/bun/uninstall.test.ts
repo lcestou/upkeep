@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { paths } from "../engine/paths";
@@ -109,6 +109,33 @@ test("uninstall with purge also deletes Upkeep's own data folders, and nothing e
 	}
 
 	expect(readFileSync(join(p.home, "keep.txt"), "utf8")).toBe("mine");
+});
+
+test("uninstall with purge leaves a data folder that has a mount in it, with what is mounted there", () => {
+	const at = join(p.cache, "trash/app/models");
+	mkdirSync(at, { recursive: true });
+	writeFileSync(join(at, "big.gguf"), "only copy");
+	const mounts = join(dir, "mountinfo");
+	writeFileSync(mounts, `36 35 8:16 / ${at} rw - ext4 /dev/sdb rw\n`);
+	expect(uninstallUpkeep({ ...ctx(true, now), mounts })).toBe(true);
+	expect(readFileSync(join(at, "big.gguf"), "utf8")).toBe("only copy");
+	expect([p.config, p.state, p.data].some((d) => existsSync(d))).toBe(false);
+});
+
+test("a home folder with a space and an accent in its name uninstalls as any other", () => {
+	const home = join(dir, "josé m");
+	renameSync(p.home, home);
+	p = paths({ HOME: home });
+	root = join(home, ".local/share/dev.afk.upkeep/stable");
+	launcher = join(root, "app/bin/launcher");
+	menu = join(dirname(p.data), "applications", "Upkeep.desktop");
+	writeFileSync(menu, `[Desktop Entry]\nName=Upkeep\nExec="${launcher}"\n`);
+	rmSync(commandFile(home), { force: true });
+	syncCommand(home, true, root);
+	syncAutostart(p.config, true, entryArgv(root), "/i");
+	expect(uninstallUpkeep(ctx(false, now))).toBe(true);
+	expect([autostartFile(p.config), menu, commandFile(home), dirname(root)].filter((f) => existsSync(f))).toEqual([]);
+	expect(existsSync(join(p.config, "apps.toml"))).toBe(true);
 });
 
 test("a menu entry the person changed stays; a root outside home or not a plain path is refused before anything", () => {

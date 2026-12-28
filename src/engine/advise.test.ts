@@ -364,3 +364,50 @@ test("Test lists a server's model names, and says why when it cannot", async () 
 	expect(await listModels("http://127.0.0.1:1/v1", null, down)).toEqual({ problem: "unreachable" });
 	expect(await listModels("http://example.com/v1", null, down)).toEqual({ problem: "plain" });
 });
+
+test("an answer full of nested braces is given up on at once, not after trying every pair", () => {
+	const at = performance.now();
+	expect(checkedItems("{".repeat(4000) + "}".repeat(4000), [])).toBeNull();
+	expect(performance.now() - at).toBeLessThan(5000);
+	// A server's junk just under the size limit, with nothing that closes a brace.
+	expect(checkedItems("{".repeat(1_000_000), [])).toBeNull();
+	expect(performance.now() - at).toBeLessThan(9000);
+	// A brace inside a string, after an escaped quote, does not end the object.
+	const items = [{ quote: String.raw`The "}" key \" is gone in this version.`, why: "a } b" }];
+	expect(
+		checkedItems(`{ so {"items": ${JSON.stringify(items)}} }`, [{ version: "2", notes: items[0]?.quote ?? "" }]),
+	).toHaveLength(1);
+});
+
+test("an answer that never ends is dropped once it is too big, for the notes and the model list", async () => {
+	let sent = 0;
+
+	const endless = () =>
+		new Response(
+			new ReadableStream({
+				pull(c) {
+					sent += 1;
+
+					// The test's own stop: a reader with no limit would take the memory instead.
+					if (sent > 128) {
+						c.close();
+					} else {
+						c.enqueue(new Uint8Array(256 * 1024).fill(32));
+					}
+				},
+			}),
+		);
+
+	const logs: Array<string> = [];
+	expect(await askModel(one("Notes."), ASK, server(endless).fetch, (l) => logs.push(l))).toBeNull();
+	expect(logs).toEqual(["notes reader: answer was not JSON"]);
+	expect(sent).toBeLessThan(10);
+	sent = 0;
+	expect(await listModels(ASK.address, null, server(endless).fetch)).toEqual({ models: [] });
+	expect(sent).toBeLessThan(80);
+
+	// A public server's list of every model it sells passes 1 MB and is still read.
+	const data = Array.from({ length: 700 }, (_, i) => ({ id: `m${i}`, description: "x".repeat(2000) }));
+	const many = await listModels(ASK.address, null, server(() => Response.json({ data })).fetch);
+	expect(many).toMatchObject({ models: { length: 700 } });
+});

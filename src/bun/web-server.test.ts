@@ -532,3 +532,21 @@ test("browser access that was on at the last start comes back on with the same l
 	expect(again.view().link).toBe(`http://127.0.0.1:${port}/?token=${token}`);
 	expect((await fetch(`http://127.0.0.1:${port}/hello`)).status).toBe(200);
 });
+
+test("a request that makes no URL is answered 400", async () => {
+	const { a } = make();
+	const { port } = on(a);
+
+	/** The first line the server answers to this request, written as it is. */
+	const answer = (request: string) =>
+		new Promise<string>((resolve) => {
+			const raw = connect(port, "127.0.0.1", () => raw.write(request));
+			raw.once("data", (d) => {
+				resolve(d.toString().split("\r\n")[0] ?? "");
+				raw.destroy();
+			});
+		});
+
+	expect(await answer("GET / HTTP/1.1\r\nHost: [::\r\n\r\n")).toBe("HTTP/1.1 400 Bad Request");
+	expect(await answer("GET //x/?token=y HTTP/1.1\r\nHost: a b\r\n\r\n")).toBe("HTTP/1.1 400 Bad Request");
+});

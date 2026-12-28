@@ -21,6 +21,7 @@ function harness(opts: { can?: string; refuse?: string } = {}) {
 	};
 
 	const timers: Array<{ ms: number; fn: () => void; stopped: boolean }> = [];
+	const other: { going: boolean; restore: Promise<void> | null } = { going: false, restore: null };
 	const seen: Array<WhenDoneState> = [];
 	const counts = { raised: 0, quit: 0 };
 
@@ -37,11 +38,13 @@ function harness(opts: { can?: string; refuse?: string } = {}) {
 		},
 		raise: () => counts.raised++,
 		quit: () => counts.quit++,
+		installing: () => other.going || other.restore !== null,
+		restoring: () => other.restore,
 		tell: (s) => seen.push(s),
 		log: () => {},
 	});
 
-	return { control, calls, timers, seen, counts };
+	return { control, calls, timers, seen, counts, other };
 }
 
 /** A finished run whose apps each ended as given. */
@@ -84,6 +87,68 @@ test("a run starts at Nothing and asks logind what it allows; a power choice it 
 	// The next run starts at Nothing again.
 	h.control.runStarted();
 	expect(h.control.snapshot().choice).toBe("nothing");
+});
+
+test("Quit goes at once when nothing runs, and waits for a System install and for a restore begun meanwhile", async () => {
+	const h = harness();
+	h.control.askQuit();
+	expect(h.counts.quit).toBe(1);
+	h.other.going = true;
+	h.control.askQuit();
+	const restore = Promise.withResolvers<void>();
+	h.other.restore = restore.promise;
+	h.other.going = false;
+	// The System install ended; the restore has not.
+	h.control.quitIfWaiting();
+	expect(h.counts.quit).toBe(1);
+	h.other.restore = null;
+	restore.resolve();
+	await Bun.sleep(0);
+	expect(h.counts.quit).toBe(2);
+	// Used up: what ends later quits nothing.
+	h.control.quitIfWaiting();
+	expect(h.counts.quit).toBe(2);
+});
+
+test("a Quit that waited for a restore is taken when the run that began meanwhile ends", () => {
+	const h = harness();
+	h.other.going = true;
+	h.control.askQuit();
+	h.control.runStarted();
+	expect(h.control.runEnded(ended(["a", "failed"]))).toBe("quit");
+	expect(h.control.runEnded(ended(["a", "failed"]))).toBeNull();
+	expect(h.counts.quit).toBe(0);
+});
+
+test("a suspend chosen after a Quit that waits takes its place, and the next Quit still works", async () => {
+	const h = harness();
+	h.other.going = true;
+	h.control.askQuit();
+	h.control.runStarted();
+	await h.control.probe();
+	expect(h.control.choose("suspend")).toBe(true);
+	h.other.going = false;
+	expect(h.control.runEnded(ended(["a", "updated"]))).toBeNull();
+	// Any word from the System list during the countdown.
+	h.control.quitIfWaiting();
+	expect(h.counts.quit).toBe(0);
+	expect(h.control.snapshot().countdown).toMatchObject({ action: "suspend" });
+	h.control.cancel();
+	h.control.askQuit();
+	expect(h.counts.quit).toBe(1);
+});
+
+test("a Quit asked again after its wait goes, unless a suspend was chosen meanwhile, which then stays", async () => {
+	const free = harness();
+	free.control.askQuitAgain();
+	expect(free.counts.quit).toBe(1);
+
+	const chosen = harness();
+	await chosen.control.probe();
+	expect(chosen.control.choose("suspend")).toBe(true);
+	chosen.control.askQuitAgain();
+	expect(chosen.counts.quit).toBe(0);
+	expect(chosen.control.snapshot().choice).toBe("suspend");
 });
 
 test("Quit is handed back to the caller and used up; Nothing does nothing", async () => {
@@ -182,6 +247,18 @@ test("a System install running when the countdown ends keeps logind from being a
 	expect(h.counts.quit).toBe(0);
 });
 
+test("a restore running when the countdown ends keeps logind from being asked", async () => {
+	const h = harness();
+	await h.control.probe();
+	h.control.choose("poweroff");
+	h.control.runEnded(ended(["a", "updated"]));
+	h.other.restore = Promise.resolve();
+	h.timers[0]?.fn();
+	await Bun.sleep(0);
+	expect(h.calls.some((c) => c.includes("PowerOff"))).toBe(false);
+	expect(h.control.snapshot()).toMatchObject({ countdown: null, choice: "nothing" });
+});
+
 test("an unknown choice from the view is refused and changes nothing", async () => {
 	const h = harness();
 	await h.control.probe();
@@ -271,6 +348,8 @@ test("a choice logind stops allowing goes back to Nothing, and a new run stops a
 		},
 		raise: () => {},
 		quit: () => {},
+		installing: () => false,
+		restoring: () => null,
 		tell: () => {},
 		log: () => {},
 	});

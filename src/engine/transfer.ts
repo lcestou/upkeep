@@ -16,6 +16,7 @@ import { packageInstall } from "./kinds/package";
 import { ensureManifest, isRecord, loadManifest, parseManifest } from "./manifest";
 import { removeMenuFiles } from "./menu";
 import type { Paths } from "./paths";
+import { printable } from "./printable";
 import {
 	clampSettings,
 	loadState,
@@ -23,9 +24,11 @@ import {
 	readWebhook,
 	updateState,
 	withStateLock,
+	writeModelKey,
 	writeWebhook,
 } from "./store";
 import { writeAtomic } from "./atomic";
+import { leavesServer } from "./advise";
 import { addressProblem, maskAddress } from "./webhook";
 
 /**
@@ -126,7 +129,7 @@ function shellWord(a: string): string {
  * ~/../../usr/bin/x reads as outside home. A manual app's run is only shown to the person, never run, and
  * claude-plugins runs Claude Code's own CLI, so neither is listed. When anything is listed, the first line names
  * where the code comes from (repo, or latest for a command app). Empty means the table only installs its release
- * files, without root.
+ * files, without root. A character that hides or turns around what follows it is written out, in the window too.
  */
 export function commandsOf(spec: AppSpec): Array<string> {
 	const out: Array<string> = [];
@@ -166,7 +169,8 @@ export function commandsOf(spec: AppSpec): Array<string> {
 	};
 
 	if (spec.kind === "deb" || spec.kind === "rpm") {
-		out.push(`root: sudo -n ${packageInstall(spec.kind, "<release file>").join(" ")}`);
+		const line = packageInstall(spec.kind, "").slice(0, -1).map(shellWord).join(" ");
+		out.push(`root: sudo -n ${line} <release file>`);
 	} else if (spec.sudo) {
 		out.push(`root: sudo -n writes ${spec.dest ?? "dest"}`);
 	}
@@ -244,7 +248,7 @@ export function commandsOf(spec: AppSpec): Array<string> {
 		out.unshift(`source: ${from}`);
 	}
 
-	return out;
+	return out.map(printable);
 }
 
 /**
@@ -520,6 +524,11 @@ export function importSetup(
 
 		if (webhook) {
 			writeWebhook(paths, webhook);
+		}
+
+		// Last, since a rollback could not bring the key back.
+		if (leavesServer(state.settings.notesReaderAddress, loadState(paths).settings.notesReaderAddress)) {
+			writeModelKey(paths, null);
 		}
 	} catch (error) {
 		const why = MESSAGES.importCouldNotWrite(error instanceof Error ? error.message : String(error));

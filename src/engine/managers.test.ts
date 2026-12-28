@@ -13,6 +13,7 @@ import {
 	toolSpec,
 } from "./managers";
 import type { Tool } from "./managers";
+import { appendHistory } from "./store";
 import { ok, realRun, script, strictRun, tempHome } from "./testkit";
 
 const fixture = (name: string) => readFileSync(join(import.meta.dir, "fixtures", name), "utf8");
@@ -92,11 +93,36 @@ test("pipx list --json gives index installs an update may move: a name or a rang
 
 	// An exact pin is the person's own choice of version: an update would overwrite it, so it is left to pipx.
 	expect(parsePipxList(json)).toEqual([
-		{ name: "black", version: "24.8.0" },
-		{ name: "Black_D", version: "1.0" },
-		{ name: "m", version: "2.0" },
+		{ name: "black", version: "24.8.0", extras: "" },
+		{ name: "Black_D", version: "1.0", extras: "[x]" },
+		{ name: "m", version: "2.0", extras: "" },
 	]);
 	expect(parsePipxList("nope")).toEqual([]);
+});
+
+test("a pipx tool pinned by Upkeep's own update is listed; one the person pinned is not", async () => {
+	// pipx 1.17's record after "pipx install --force httpie==3.2.4", cut to the fields around the requirement.
+	const main = {
+		package: "httpie",
+		package_or_url: "httpie==3.2.4",
+		package_version: "3.2.4",
+		pinned: false,
+		suffix: "",
+	};
+
+	const json = JSON.stringify({ pipx_spec_version: "0.1", venvs: { httpie: { metadata: { main_package: main } } } });
+	const { run } = strictRun((argv) => (argv[0] === "pipx" ? ok(json) : ok("")));
+	const names = async () => (await listTools(run, t.paths)).map((x) => `${x.name} ${x.version}`);
+	const row = { name: "HTTPie", from: "3.2.3", ms: 1, runId: "r", at: "2026-12-01T00:00:00.000Z", stages: {} };
+	expect(await names()).toEqual([]);
+	appendHistory(t.paths, [{ ...row, key: "httpie", to: "3.2.4", result: "failed" }]);
+	appendHistory(t.paths, [{ ...row, key: "httpie", to: "3.2.3", result: "updated" }]);
+	expect(await names()).toEqual([]);
+	appendHistory(t.paths, [{ ...row, key: "httpie", to: "3.2.4", result: "updated" }]);
+	expect(await names()).toEqual(["httpie 3.2.4"]);
+	// Extras the person asked for are asked for again, or the update would leave them out.
+	const [tool] = await listTools(run, t.paths);
+	expect(tool && toolSpec({ ...tool, extras: "[socks]" }, "k")?.update?.at(-1)).toBe("httpie[socks]=={version}");
 });
 
 test("npm ls -g gives global packages without npm and corepack", () => {
@@ -256,7 +282,7 @@ test("listTools asks each manager, reads uv receipts and cargo's file; a missing
 		return undefined;
 	});
 
-	const tools = await listTools(run, t.paths.home);
+	const tools = await listTools(run, t.paths);
 	expect(tools.map((x) => `${x.manager}:${x.name}:${x.version}`)).toEqual([
 		"uv:yt-dlp:2026.8.19",
 		"uv:pr-agent:0.49.0",
@@ -286,4 +312,63 @@ test("a tool's key never starts with a dash: a scoped npm name drops its @, a le
 	expect(toolKey("@scope/tool")).toBe("scope-tool");
 	expect(toolKey("_private")).toBe("private");
 	expect(toolKey("Some.Tool")).toBe("some-tool");
+});
+
+test("what a uv tool was installed with is asked for again at every update", () => {
+	// uv's own receipt after: uv tool install mkdocs==1.5.0 --with mkdocs-awesome-pages-plugin --with 'x[a]<2' ...
+	const receipt = (more: string, entry = "") => `[tool]
+requirements = [
+    { name = "mkdocs", specifier = "==1.5.0" },
+    ${more},
+]
+entrypoints = [{ name = "mkdocs", from = "mkdocs" }${entry}]
+`;
+
+	const update = (text: string) => {
+		const how = parseUvReceipt(text, "mkdocs");
+
+		return how && toolSpec({ manager: "uv", name: "mkdocs", version: "1.5.0", ...how }, "mkdocs")?.update?.slice(3);
+	};
+
+	const plugins = `{ name = "mkdocs-awesome-pages-plugin" }, { name = "x", extras = ["a"], specifier = "<2" }`;
+	expect(update(receipt(plugins))).toEqual([
+		"--reinstall",
+		"--with",
+		"mkdocs-awesome-pages-plugin",
+		"--with",
+		"x[a]<2",
+		"mkdocs=={version}",
+	]);
+	expect(update(receipt(`{ name = "ruff" }`, `, { name = "ruff", from = "ruff" }`))).toEqual([
+		"--reinstall",
+		"--with-executables-from",
+		"ruff",
+		"mkdocs=={version}",
+	]);
+	// One that cannot be asked for by name would be dropped by the update, so the tool is left to the person.
+	expect(update(receipt(`{ name = "mine", directory = "/src/mine" }`))).toBeNull();
+	expect(update(receipt(`{ name = "-x" }`))).toBeNull();
+	expect(update(receipt(`{ name = "x", specifier = "{tag}" }`))).toBeNull();
+});
+
+test("the features a crate was built with are asked for again at every update", () => {
+	const update = (how: Record<string, boolean | Array<string>>) => {
+		const id = "ripgrep 14.1.0 (registry+https://github.com/rust-lang/crates.io-index)";
+		const [crate] = parseCrates(JSON.stringify({ installs: { [id]: how } }));
+
+		return (
+			crate &&
+			toolSpec({ manager: "cargo", extras: "", python: null, repo: null, ...crate }, "rg")?.update?.slice(2, -1)
+		);
+	};
+
+	expect(update({ features: [], all_features: false, no_default_features: false })).toEqual(["--locked"]);
+	expect(update({ features: ["pcre2", "a/b"], no_default_features: true })).toEqual([
+		"--locked",
+		"--no-default-features",
+		"--features",
+		"pcre2,a/b",
+	]);
+	expect(update({ all_features: true })).toEqual(["--locked", "--all-features"]);
+	expect(update({ features: ["$(x)"] })).toBeUndefined();
 });

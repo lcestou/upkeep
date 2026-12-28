@@ -57,11 +57,7 @@
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <header
-	class="bar"
-	class:own
-	class:left={own && chrome?.side === "left"}
-	class:right={own && chrome?.side === "right"}
-	class:electrobun-webkit-app-region-drag={own}
+	class={['bar', { own, left: own && chrome?.side === "left", right: own && chrome?.side === "right", 'electrobun-webkit-app-region-drag': own }]}
 	data-testid="header"
 	{ondblclick}
 >
@@ -78,8 +74,7 @@
 					<button
 						type="button"
 						role="tab"
-						class="tab"
-						class:electrobun-webkit-app-region-no-drag={own}
+						class={['tab', { 'electrobun-webkit-app-region-no-drag': own }]}
 						id="tab-{tab.id}"
 						aria-selected={model.view === tab.id}
 						aria-controls="view"
@@ -92,8 +87,7 @@
 			</div>
 			{#if checkable}<button
 				type="button"
-				class="btn small"
-				class:electrobun-webkit-app-region-no-drag={own}
+				class={['btn small', { 'electrobun-webkit-app-region-no-drag': own }]}
 				data-testid="check"
 				aria-label={TEXT.check}
 				title={TEXT.check}
@@ -197,8 +191,16 @@
 		color: var(--text);
 		box-shadow: 0 1px 2px oklch(0.1 0.03 160 / 0.5);
 	}
+	/* A contrast theme takes the background away, and with it which tab is open. */
+	@media (forced-colors: active) {
+		.tab[aria-selected="true"] {
+			forced-color-adjust: none;
+			background: Highlight;
+			color: HighlightText;
+		}
+	}
 	/* Below 860 px Check again keeps its icon and its name, and gives its word's width to the check time. */
-	@media (max-width: 859px) {
+	@media (max-width: 53.6875rem) {
 		.check-text {
 			display: none;
 		}
@@ -208,7 +210,7 @@
 	}
 	/* Narrow (a phone's browser): the mark, the sentence and Check again on one row, the tabs across the full width
 	   under them, each tab a 44 px target. A window dragged under 760 px gets it too (app.css). */
-	@media (max-width: 759px) {
+	@media (max-width: 47.4375rem) {
 		.bar {
 			height: auto;
 			padding-top: env(safe-area-inset-top);
@@ -228,6 +230,16 @@
 		.tabs {
 			order: 1;
 			flex: 1 0 100%;
+		}
+		/* Beside the window's own buttons long labels do not fit: they end in dots, never wider than the row. A phone's
+		   browser has no such buttons, and there the labels stay whole. */
+		.own .tabs {
+			min-width: 0;
+		}
+		/* Cleanup makes four: long labels (German) step down with a narrow phone instead of running off it. */
+		.tabs:has(.tab:nth-child(4)) .tab {
+			font-size: clamp(var(--fs-11), 3.6vw, var(--fs-13));
+			padding: 0 2px;
 		}
 		.tab {
 			/* Sized by its label, so a long one (German "Aktualisierungen") takes the room a short one leaves. */

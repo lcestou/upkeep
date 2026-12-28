@@ -1,0 +1,9 @@
+# Drafted from jdx/arbitre's v3.1.0 release.
+[apps.arbitre]
+name = "arbitre"
+kind = "archive"
+repo = "jdx/arbitre"
+asset = '^arbitre_.*_linux_amd64\.tar\.gz$'
+asset_aarch64 = '^arbitre_.*_linux_arm64\.tar\.gz$'
+dest = "~/.local/bin/arbitre"
+bins = ["arbitre"]

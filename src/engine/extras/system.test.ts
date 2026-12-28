@@ -16,6 +16,7 @@ import {
 	FLATPAK_UPDATES,
 	glMissing,
 	MINT_LIST,
+	APT_HELD,
 	APT_LIST,
 	DNF_LIST,
 	PACMAN_CHECK,
@@ -220,7 +221,11 @@ test("one source missing names the command; the other still lists", async () => 
 
 test("without Update Manager the first package list installed answers: apt, then dnf, then pacman, then zypper", async () => {
 	const without = (...gone: Array<Array<string>>) => new Map(gone.map((c) => [c.join(" "), missing]));
-	const apt = await checkSystem(box(new Map([...without(MINT_LIST), [APT_LIST.join(" "), ok(fx("apt-list.txt"))]])));
+
+	const apt = await checkSystem(
+		box(new Map([...without(MINT_LIST), [APT_LIST.join(" "), ok(fx("apt-list.txt"))], [APT_HELD.join(" "), ok()]])),
+	);
+
 	expect(apt.packages).toBe("apt");
 	expect(apt.problem).toBeNull();
 	expect(
@@ -534,6 +539,34 @@ test("a check that throws is a failed problem with its message, and the area goe
 	});
 });
 
+test("a package list and snap's are asked in English, whatever language the person's system speaks", async () => {
+	// Debian 13 in Spanish: without LC_ALL the installed version stands behind words the reader does not know.
+	const answer = (argv: Array<string>, english: boolean) => {
+		if (argv[0] === "apt") {
+			return ok(`Listing...\nplain/x 2.0 all [${english ? "upgradable from" : "actualizable desde"}: 1.0]\n`);
+		}
+
+		if (argv.join(" ") === SNAP_UPDATES.join(" ")) {
+			return ok(`${english ? "Name  Version" : "Nombre  Versión"}\ncore22  2026\n`);
+		}
+
+		return argv[0] === "apt-mark" ? ok() : missing;
+	};
+
+	const { rows } = await checkSystem(strictRun((argv, opts) => answer(argv, opts.env?.LC_ALL === "C")));
+	expect(rows.map((r) => [r.id, r.installed])).toEqual([
+		["apt:plain.all", "1.0"],
+		["snap:core22", null],
+	]);
+});
+
+test("a Flatpak installed for the person and for the system too is one row, since one update covers both", () => {
+	const line = "runtime/org.demo.Platform/x86_64/1\tdemo platform\n";
+	expect(parseFlatpakUpdates(line + line, "org.demo.Platform/x86_64/1\tdemo platform\n", "").map((r) => r.id)).toEqual([
+		"flatpak:runtime/org.demo.Platform/x86_64/1",
+	]);
+});
+
 test("apt rows carry the arch in their id, and only kernels and the driver itself get the restart note", () => {
 	const multi = parseAptList(
 		"libc6/noble-updates 2.39-1 amd64 [upgradable from: 2.38]\nlibc6/noble-updates 2.39-1 i386 [upgradable from: 2.38]\n",
@@ -681,4 +714,18 @@ test("the spice updater's own failure, printed with exit 0, is a failed read, no
 		detail: "could not reach the server",
 	});
 	expect(r.rows.some((x) => x.source === "apt")).toBe(true);
+});
+
+test("a package two repositories list is one row, since the window cannot show the same row twice", async () => {
+	const twice = "mesa-dri-drivers.x86_64   25.2.7-1.fc43   updates\nmesa-dri-drivers.x86_64   25.2.7-1.fc43   copr\n";
+
+	const answers = new Map([
+		[MINT_LIST.join(" "), missing],
+		[APT_LIST.join(" "), missing],
+		[DNF_LIST.join(" "), { ...ok(twice), code: 100 }],
+		[RPM_VERSIONS.join(" "), ok()],
+	]);
+
+	const { rows } = await checkSystem(box(answers));
+	expect(rows.filter((r) => r.source === "dnf").map((r) => r.id)).toEqual(["dnf:mesa-dri-drivers.x86_64"]);
 });

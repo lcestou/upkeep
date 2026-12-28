@@ -1,0 +1,9 @@
+# Drafted from xo/dbtpl's v1.4.1 release.
+[apps.dbtpl]
+name = "dbtpl"
+kind = "archive"
+repo = "xo/dbtpl"
+asset = '^dbtpl_static-.*-linux-amd64\.tar\.bz2$'
+asset_aarch64 = '^dbtpl_static-.*-linux-arm64\.tar\.bz2$'
+dest = "~/.local/bin/dbtpl"
+bins = ["dbtpl*"]

@@ -1,9 +1,9 @@
-# Drafted from huiliyi37/Tianshu-harness's v4.0.4 release; its version is the one Upkeep installed.
+# Drafted from Primordial-Order/Tianshu-harness's v1.0.0 release.
 [apps.tianshu]
 name = "Tianshu"
 kind = "appimage"
 repo = "Primordial-Order/Tianshu-harness"
-asset = '^Tianshu_.*_amd64\.AppImage$'
-asset_aarch64 = '^Tianshu_.*_aarch64\.AppImage$'
+asset = '^Tianshu-Lyra_.*_amd64\.AppImage$'
+asset_aarch64 = '^Tianshu-Lyra_.*_aarch64\.AppImage$'
 dest = "~/.local/bin/tianshu.AppImage"
 probe = false

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { SYS, systemConfirmSnapshot, systemConfirmSnapshotFresh, systemThenApps } from "../lib/copy";
+	import { escapes, keepFocus } from "../lib/focus";
 	import type { Model } from "../lib/model.svelte";
 	import type { Attachment } from "svelte/attachments";
 
@@ -22,6 +23,12 @@
 					: systemConfirmSnapshotFresh("Timeshift"),
 	);
 
+	/** Not now, or Escape: nothing runs, and focus goes back to the footer's Install. */
+	function notNow() {
+		model.systemPlan = null;
+		void keepFocus("install");
+	}
+
 	/** Focus lands on Not now when the sheet opens, so a stray Enter cancels instead of running root commands. */
 	const focusFirst: Attachment<HTMLButtonElement> = (node) => {
 		node.focus();
@@ -30,7 +37,7 @@
 
 <!-- The footer's Install with System rows ticked: the commands, read before anything runs. It sits on the footer's
      top edge, over the end of the list. -->
-<div class="confirm" role="group" aria-labelledby="system-confirm-ask" data-testid="system-confirm-sheet">
+<div class="confirm" role="group" aria-labelledby="system-confirm-ask" data-testid="system-confirm-sheet" {@attach escapes(notNow)}>
 	<p id="system-confirm-ask" data-testid="system-confirm-ask">{SYS.confirmIntro}</p>
 	{#if snapshot}<p data-testid="system-confirm-snapshot">{snapshot}</p>{/if}
 	<ol class="cmds">
@@ -48,7 +55,7 @@
 			class="btn small"
 			data-testid="system-cancel"
 			{@attach focusFirst}
-			onclick={() => (model.systemPlan = null)}>{SYS.confirmNo}</button
+			onclick={notNow}>{SYS.confirmNo}</button
 		>
 	</div>
 </div>

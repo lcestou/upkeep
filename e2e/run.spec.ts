@@ -1,4 +1,4 @@
-import { expect, expectFocusKept, load, recordStatuses, sentence, test } from "./helpers";
+import { AIMED, expect, expectFocusKept, load, recordStatuses, sentence, test } from "./helpers";
 
 test("a full run walks every stage to 3 updated, 1 failed and opens the pane on the failure", async ({ page }) => {
 	await load(page, "fixture&speed=3");
@@ -77,7 +77,7 @@ test("with the pane closed the footer Retry counts the failures, reruns only the
 	await expect(page.getByTestId("retry-one")).toBeVisible({ timeout: 20_000 });
 	await page.getByTestId("inspector-close").click();
 	await expect(page.getByTestId("retry")).toHaveText("Retry 1 app");
-	await page.getByTestId("retry").click();
+	await page.getByTestId("retry").click(AIMED);
 	await expect(sentence(page)).toHaveText("4 updated", { timeout: 10_000 });
 	await page.getByTestId("done").click();
 	// LRCGET, BUN and FZF: the header counts the whole Needs a look group.
@@ -115,13 +115,14 @@ test("a clean run does not open the pane", async ({ page }) => {
 });
 
 test("Stop after this one returns the rest to ready", async ({ page }) => {
-	await load(page, "fixture&speed=1");
+	// Slow, so the first app is still going when Stop is pressed on a busy machine.
+	await load(page, "fixture&speed=0.5");
 	await page.getByTestId("install").click();
 	await expect(page.getByTestId("stop")).toHaveText("Stop after this one");
 	await expect(page.getByTestId("stop")).toBeFocused();
-	await page.getByTestId("stop").click();
+	await page.getByTestId("stop").click(AIMED);
 	await expect(page.getByTestId("stop")).toHaveText("Stopping after Zen Browser");
-	await expect(sentence(page)).toHaveText("1 updated, 3 not started", { timeout: 10_000 });
+	await expect(sentence(page)).toHaveText("1 updated, 3 not started", { timeout: 30_000 });
 	await expect(page.getByTestId("install")).toHaveText("Install 3 updates");
 	await expect(page.getByTestId("done")).not.toHaveClass(/primary/);
 
@@ -180,9 +181,10 @@ test("apps behind the one installing download early, wait with their file, and s
 test("Stop drops the early files: the rows waiting say Waiting again, then Ready", async ({ page }) => {
 	await load(page, "fixture&speed=1");
 	await page.getByTestId("install").click();
-	await expect(page.getByTestId("status-cursor")).toHaveText("Waiting, downloaded");
-	await page.getByTestId("stop").click();
+	await expect(page.getByTestId("status-cursor")).toHaveText("Waiting, downloaded", { timeout: 10_000 });
+	await page.getByTestId("stop").click(AIMED);
 	await expect(page.getByTestId("status-cursor")).toHaveText("Waiting");
-	await expect(sentence(page)).toHaveText("1 updated, 3 not started", { timeout: 10_000 });
+	// The run may have reached fd by the time a busy machine presses Stop; cursor never starts.
+	await expect(sentence(page)).toHaveText(/^(1 updated, 3|2 updated, 2) not started$/, { timeout: 10_000 });
 	await expect(page.getByTestId("status-cursor")).toHaveText("Ready");
 });

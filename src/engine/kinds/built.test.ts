@@ -341,7 +341,7 @@ test("reset: HEAD on an older tag goes through when origin/<branch> is stale, ch
 	expect(all.indexOf(`git -C ${srv} fetch --no-tags origin tag v1.1`)).toBeLessThan(
 		all.indexOf(`git -C ${srv} merge-base --is-ancestor HEAD v1.1`),
 	);
-	expect(all).toContain(`git -C ${srv} reset -q --hard v1.1`);
+	expect(all).toContain(`git -C ${srv} reset -q --keep v1.1`);
 	expect(all).not.toContain(`git -C ${srv} branch -r --contains HEAD`);
 });
 

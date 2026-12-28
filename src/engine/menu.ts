@@ -19,7 +19,7 @@ import {
 } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { MESSAGES } from "../shared/messages";
-import { head, isAppImage } from "./discover";
+import { head, isAppImage } from "./magic";
 import type { Paths } from "./paths";
 import type { Run } from "./run";
 
@@ -511,7 +511,7 @@ async function refreshDatabase(ctx: MenuCtx): Promise<void> {
 }
 
 /** A path with its links resolved, or as given when it does not exist. */
-function real(p: string): string {
+export function realOf(p: string): string {
 	try {
 		return realpathSync(p);
 	} catch {
@@ -540,8 +540,8 @@ export function entryOwners(paths: Paths): Map<string, string> {
 			const exec = mainValue(readFileSync(join(dir, n), "utf8"), "Exec");
 			const program = exec ? execProgram(exec) : "";
 
-			if (program.startsWith("/") && !out.has(real(program))) {
-				out.set(real(program), join(dir, n));
+			if (program.startsWith("/") && !out.has(realOf(program))) {
+				out.set(realOf(program), join(dir, n));
 			}
 		} catch {
 			// an unreadable entry is not this app's
@@ -552,4 +552,4 @@ export function entryOwners(paths: Paths): Map<string, string> {
 }
 
 /** The other tool's entry for dest among owners, matched through links on either side, or null. */
-export const foreignEntry = (owners: Map<string, string>, dest: string) => owners.get(real(dest)) ?? null;
+export const foreignEntry = (owners: Map<string, string>, dest: string) => owners.get(realOf(dest)) ?? null;

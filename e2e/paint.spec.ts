@@ -158,9 +158,14 @@ test("a row the list's bottom edge cuts is covered, measured once a frame howeve
 		await frame();
 		const read = Element.prototype.getBoundingClientRect;
 		let reads = 0;
+		let passes = 0;
 
 		Element.prototype.getBoundingClientRect = function (this: Element) {
 			reads += 1;
+
+			if (this === list) {
+				passes += 1;
+			}
 
 			return read.call(this);
 		};
@@ -186,6 +191,7 @@ test("a row the list's bottom edge cuts is covered, measured once a frame howeve
 
 		return {
 			reads,
+			passes,
 			rows: list.querySelectorAll(".row, .ghead").length,
 			cut: wrap.style.getPropertyValue("--cut"),
 			want,
@@ -195,8 +201,10 @@ test("a row the list's bottom edge cuts is covered, measured once a frame howeve
 	expect(seen).not.toBeNull();
 	expect(seen?.want).toBeGreaterThan(0);
 	expect(seen?.cut).toBe(`${seen?.want}px`);
-	// One pass reads the list and at most every row once; ten passes would read ten times that.
-	expect(seen?.reads).toBeLessThanOrEqual((seen?.rows ?? 0) + 1);
+	// Two frames go by, and an engine may send its own scroll event in the second. One pass reads at most every row once.
+	expect(seen?.passes).toBeGreaterThan(0);
+	expect(seen?.passes).toBeLessThanOrEqual(2);
+	expect(seen?.reads).toBeLessThanOrEqual((seen?.passes ?? 0) * ((seen?.rows ?? 0) + 1));
 });
 
 test("a pane whose content keeps growing reads its height once a frame, and still marks the hidden end", async ({
@@ -229,6 +237,20 @@ test("a pane whose content keeps growing reads its height once a frame, and stil
 			},
 		});
 
+		// A slow computer draws a frame after nearly every line, so the reads are held against the frames it drew.
+		let frames = 0;
+		let counting = true;
+
+		const count = () => {
+			frames += 1;
+
+			if (counting) {
+				requestAnimationFrame(count);
+			}
+		};
+
+		requestAnimationFrame(count);
+
 		const added: Array<HTMLElement> = [];
 
 		// Fifty lines, each in a task of its own, as a log pours into the pane.
@@ -247,6 +269,7 @@ test("a pane whose content keeps growing reads its height once a frame, and stil
 		await new Promise((r) => {
 			requestAnimationFrame(() => requestAnimationFrame(r));
 		});
+		counting = false;
 
 		if (own) {
 			Object.defineProperty(Element.prototype, "scrollHeight", own);
@@ -258,11 +281,12 @@ test("a pane whose content keeps growing reads its height once a frame, and stil
 			line.remove();
 		}
 
-		return { reads, more };
+		return { reads, frames, more };
 	});
 
 	expect(seen?.more).toBe(true);
-	expect(seen?.reads).toBeLessThan(30);
+	expect(seen?.reads).toBeGreaterThan(0);
+	expect(seen?.reads).toBeLessThanOrEqual((seen?.frames ?? 0) + 2);
 });
 
 test("the checking dots and version skeletons change a few times a cycle, not every frame", async ({ page }) => {
@@ -274,17 +298,21 @@ test("the checking dots and version skeletons change a few times a cycle, not ev
 	expect(await dot.evaluate((el) => getComputedStyle(el).animationTimingFunction)).toBe("steps(4)");
 	expect(await skeleton.evaluate((el) => getComputedStyle(el).animationTimingFunction)).toBe("steps(6)");
 
-	// The dot over one whole cycle, sampled every frame: eight looks at most (the low point 0.85 among them).
-	const looks = await dot.evaluate(async (el) => {
+	// The dot at every hundredth of its cycle: eight looks at most (the low point 0.85 among them).
+	const looks = await dot.evaluate((el) => {
+		const [pulse] = el.getAnimations();
+		const cycle = Number(pulse?.effect?.getComputedTiming().duration);
 		const seen = new Set<string>();
-		const end = performance.now() + 1300;
 
-		while (performance.now() < end) {
+		if (!pulse) {
+			return [];
+		}
+
+		pulse.pause();
+
+		for (let i = 0; i < 200; i++) {
+			pulse.currentTime = (cycle * i) / 100;
 			seen.add(getComputedStyle(el).opacity);
-
-			await new Promise((r) => {
-				requestAnimationFrame(r);
-			});
 		}
 
 		return [...seen];

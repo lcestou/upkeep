@@ -124,6 +124,7 @@ aptly
 aqbot
 aqua
 aquilum
+arbitre
 arc
 arcademanager
 arcdlp
@@ -152,6 +153,7 @@ asciidoctor-revealjs
 asciigraph
 asciinema
 asdf
+askgit
 aspire
 assh
 ast-grep
@@ -388,7 +390,6 @@ chordvox
 chronicler
 cicada
 cilium
-cinekive
 cinny-desktop
 circleci
 circuitrf
@@ -446,7 +447,7 @@ code
 code-radio-ubuntu
 code2prompt
 codebook-lsp
-codenomad-tauri
+codenomad
 codepilot
 codex
 codex-app-transfer
@@ -481,7 +482,6 @@ connexio
 constructcraft
 container-desktop
 container-structure-test
-container-use
 containerd
 containerd-stargz-grpc
 containerlab
@@ -573,6 +573,7 @@ dbgate
 dbin
 dblab
 dbmate
+dbtpl
 dbx
 ddemangle
 ddev
@@ -895,7 +896,6 @@ freecontrol
 freecrawl-seo-tool
 freedom-guard
 freedv
-freefilesync-
 freelook
 freemkv
 freerouting
@@ -1087,7 +1087,6 @@ gptme
 gpu-t
 gpupad
 gqrx
-grafanactl
 grammarllm
 grandorgue
 granted
@@ -1199,7 +1198,6 @@ horenso
 hostctl
 hotclip
 hotspot
-houdoku
 howcode
 htmlq
 httpie
@@ -1272,7 +1270,6 @@ iv-studio
 ivytendril
 izwi
 jackify
-jactionlint
 james
 jammer
 jan
@@ -1292,7 +1289,7 @@ jiq
 jira
 jitsi-meet
 jj
-jjui-
+jjui
 jless
 jnv
 joplin
@@ -1673,7 +1670,6 @@ memospot
 memosync
 memv
 menyoki
-mergestat
 mergiraf
 mermaid-ascii
 merman-cli
@@ -1876,7 +1872,6 @@ notepadqq
 noteriv
 notesmd-cli
 notesnook
-notion-electron
 noutube
 nova
 novelwriter
@@ -2525,7 +2520,7 @@ smassh
 smplayer
 sms-launcher
 smug
-snapmaker-orca-ubuntu2404-v
+snapmaker-orca
 sncast
 sniffnet
 snip
@@ -3053,7 +3048,6 @@ wora
 word-sys-pdf-editor
 wordcraft
 work-review
-workbuddy-switch
 workflowy
 worklog
 workmux
@@ -3086,7 +3080,6 @@ xk6
 xl-converter
 xlsxsql
 xmoto
-xo
 xodus-nexus
 xonsh
 xournalpp

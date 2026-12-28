@@ -9,10 +9,10 @@ test("Uninstall asks first, says what goes and what stays, and keeps the data un
 	await page.getByTestId("tab-settings").click();
 	await page.getByTestId("uninstall").click();
 	await expect(page.getByTestId("uninstall-ask")).toHaveText(
-		"Uninstall Upkeep? Its menu entry, its login entry and the upkeep command go with it. The apps it keeps up to date stay installed.",
+		"Uninstall Upkeep? Its menu entry, its login entry and the upkeep command go with it. The apps it keeps up to date stay installed, but the menu entries it made for AppImages go too.",
 	);
 	await expect(page.getByTestId("uninstall-purge-label")).toHaveText(
-		"Also delete Upkeep's settings, app list, history and restore points",
+		"Also delete Upkeep's settings, app list, history, restore points and saved source edits",
 	);
 	await expect(page.getByTestId("uninstall-purge")).not.toBeChecked();
 	await page.getByTestId("uninstall-cancel").click();

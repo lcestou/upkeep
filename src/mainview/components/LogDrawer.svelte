@@ -78,8 +78,7 @@
 </script>
 
 <section
-	class="drawer"
-	class:bare={model.log.length === 0}
+	class={['drawer', { bare: model.log.length === 0 }]}
 	id="log-drawer"
 	data-testid="log-drawer"
 	aria-label={TEXT.logTitle}

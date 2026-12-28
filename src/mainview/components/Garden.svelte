@@ -31,8 +31,7 @@ strength instead of cut out, which at this strength would read as a hard slit. D
 	<div class="soil"></div>
 	{#each PLANTS as p, i (i)}
 		<svg
-			class="plant"
-			class:small={p.small}
+			class={['plant', { small: p.small }]}
 			viewBox={MARK_VIEWBOX}
 			style:width="{p.width}cqmin"
 			style:right="{p.right}%"
@@ -74,12 +73,12 @@ strength instead of cut out, which at this strength would read as a hard slit. D
 		overflow: visible;
 		margin-bottom: -6cqmin;
 	}
-	@container garden (max-width: 899px) {
+	@container garden (max-width: 56.1875rem) {
 		.small {
 			display: none;
 		}
 	}
-	@container garden (max-width: 639px) or (max-height: 359px) {
+	@container garden (max-width: 39.9375rem) or (max-height: 359px) {
 		.plant,
 		.soil {
 			display: none;

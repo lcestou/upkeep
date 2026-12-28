@@ -14,6 +14,7 @@ export const MINT_LIST = ["mintupdate-cli", "list"];
 // The package lists tried in turn when Linux Mint's is not installed. None needs root; apt and pacman -Qu read the
 // system's last refresh, while dnf and checkupdates may fetch fresh metadata into a cache of their own.
 export const APT_LIST = ["apt", "list", "--upgradable"];
+export const APT_HELD = ["apt-mark", "showhold"];
 export const DNF_LIST = ["dnf", "-q", "check-update"];
 export const RPM_VERSIONS = ["rpm", "-qa", "--qf", "%{NAME}.%{ARCH}\t%{VERSION}-%{RELEASE}\n"];
 
@@ -42,6 +43,12 @@ export const spiceList = (type: SpiceType) => ["cinnamon-spice-updater", "--list
 // Snap: the pending refreshes, and what is installed now for the old version.
 export const SNAP_UPDATES = ["snap", "refresh", "--list"];
 export const SNAP_INSTALLED = ["snap", "list"];
+
+/**
+ * How a package list is read: in English, since apt's "upgradable from", dnf's "Obsoleting" and snap's header are
+ * translated for the person's language.
+ */
+export const LIST_OPTS = { env: { LC_ALL: "C" }, timeoutMs: 60_000 };
 
 type SpiceType = (typeof SPICE_TYPES)[number];
 
@@ -92,7 +99,10 @@ function displayName(name: string, app: string, kind: "app" | "runtime"): string
 	return short || app.split(".").at(-1) || app;
 }
 
-/** One row per pending Flatpak ref, with the installed version and whether the app runs now. */
+/**
+ * One row per pending Flatpak ref, with the installed version and whether the app runs now. A ref installed both for
+ * the person and for the whole system is listed twice, and one flatpak update of it updates both: it is one row.
+ */
 export function parseFlatpakUpdates(updates: string, installed: string, running: string): Array<SystemRow> {
 	// Lines are "ref\tname\tversion"; a runtime has no version, so its line stops after the name.
 	const have = new Map<string, { name: string; version: string }>();
@@ -112,7 +122,7 @@ export function parseFlatpakUpdates(updates: string, installed: string, running:
 		const [ref = "", listed = "", version = ""] = l.split("\t");
 		const [kind, app = "", , branch = ""] = ref.split("/");
 
-		if (kind !== "app" && kind !== "runtime") {
+		if ((kind !== "app" && kind !== "runtime") || rows.some((r) => r.id === `flatpak:${ref}`)) {
 			continue;
 		}
 
@@ -225,10 +235,13 @@ function packageRow(
 
 /**
  * apt list --upgradable: "name/suite,... version arch [upgradable from: old]"; a -security suite marks a security
- * fix, and the arch goes in the id.
+ * fix, and the arch goes in the id. held is what apt-mark showhold prints, one name a line (libc6:i386 for another
+ * arch): apt lists a held package too, but -y refuses to touch one and then installs none of the others, so it is
+ * left out, as pacman's ignored ones are.
  */
-export function parseAptList(stdout: string): Array<SystemRow> {
+export function parseAptList(stdout: string, held = ""): Array<SystemRow> {
 	const rows: Array<SystemRow> = [];
+	const kept = new Set(lines(held));
 
 	for (const l of lines(stdout)) {
 		const m = /^([^/\s]+)\/(\S+)\s+(\S+)\s+(\S+)(?:\s+\[upgradable from: ([^\]]+)\])?/.exec(l);
@@ -238,6 +251,11 @@ export function parseAptList(stdout: string): Array<SystemRow> {
 		}
 
 		const [, name = "", suites = "", version = "", arch = "", from] = m;
+
+		if (kept.has(name) || kept.has(`${name}:${arch}`)) {
+			continue;
+		}
+
 		// A multiarch package is listed once per arch (libc6 for amd64 and i386), so the arch is in the id.
 		rows.push(packageRow("apt", name, from ?? null, version, suites.includes("-security"), `apt:${name}.${arch}`));
 	}
@@ -434,7 +452,7 @@ async function listWith(
 	argv: Array<string>,
 	okCodes: Array<number>,
 ): Promise<{ missing: true } | { missing: false; stdout: string; problem: SystemCheck["problem"] }> {
-	const r = await ctx.run(argv, { timeoutMs: 60_000 });
+	const r = await ctx.run(argv, LIST_OPTS);
 
 	if (r.code === 127 && !r.timedOut) {
 		return { missing: true };
@@ -476,7 +494,9 @@ async function packageList(ctx: SystemCtx): Promise<PackageAnswer | null | "imag
 	const apt = await listWith(ctx, APT_LIST, [0]);
 
 	if (!apt.missing) {
-		return { packages: "apt", rows: apt.problem ? [] : parseAptList(apt.stdout), problem: apt.problem };
+		const rows = apt.problem ? [] : parseAptList(apt.stdout, (await ctx.run(APT_HELD, LIST_OPTS)).stdout);
+
+		return { packages: "apt", rows, problem: apt.problem };
 	}
 
 	// dnf check-update exits 100 when there are updates and 0 when there are none.
@@ -553,7 +573,7 @@ export async function checkSystem(ctx: SystemCtx): Promise<SystemCheck> {
 				),
 			),
 			Promise.all(SPICE_TYPES.map(async (type) => ({ type, r: await ctx.run(spiceList(type), opts) }))),
-			Promise.all([SNAP_UPDATES, SNAP_INSTALLED].map((argv) => ctx.run(argv, opts))),
+			Promise.all([SNAP_UPDATES, SNAP_INSTALLED].map((argv) => ctx.run(argv, LIST_OPTS))),
 			firmwareRows(ctx),
 		]);
 
@@ -603,8 +623,11 @@ export async function checkSystem(ctx: SystemCtx): Promise<SystemCheck> {
 
 	rows.push(...firmware.rows);
 
+	const seen = new Set<string>();
+
 	return {
-		rows,
+		// A list may name a package twice (two repositories with the same one), and the window cannot show two rows of one id.
+		rows: rows.filter((r) => !seen.has(r.id) && seen.add(r.id)),
 		// A tool this system lacks is said quietly in the window, so a real failure elsewhere goes first.
 		problem:
 			[mintProblem, flatpakProblem, spiceProblem, firmware.problem].find((p) => p?.code === "failed") ??

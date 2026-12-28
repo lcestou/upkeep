@@ -10,7 +10,10 @@ export default defineConfig({
 	workers: "75%",
 	fullyParallel: true,
 	retries: 0,
-	timeout: 60_000,
+	// Only a hung spec should meet this: an accessibility scan that takes 20 s alone took 102 s in WebKit on a busy machine.
+	timeout: 180_000,
+	// A wait ends as soon as it is met, so this only gives a busy machine room; the default 5 s was too short on one.
+	expect: { timeout: 15_000 },
 	reporter: [["list"]],
 	// Kept under node_modules, which git already ignores, so a run leaves the worktree clean.
 	outputDir: "node_modules/.cache/e2e-results",

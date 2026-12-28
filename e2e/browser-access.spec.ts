@@ -143,6 +143,21 @@ test("in a browser, adding an app is the window's: no Add app and no add pane, a
 	await expect(page.getByTestId("open-log")).toHaveCount(0);
 });
 
+test("a browser tab that loads again, after a restart or the phone's sleep, keeps what was unticked in it", async ({
+	page,
+}) => {
+	await load(page, "fixture&browser=on");
+	await page.getByTestId("tick-fd").click();
+	await expect(page.getByTestId("install")).toHaveText("Install 3 updates");
+	await page.reload();
+	await expect(page.getByTestId("install")).toHaveText("Install 3 updates");
+	await expect(page.getByTestId("tick-fd")).not.toBeChecked();
+	// Ticked again, and another load keeps that too.
+	await page.getByTestId("tick-fd").click();
+	await page.reload();
+	await expect(page.getByTestId("install")).toHaveText("Install 4 updates");
+});
+
 test("in a browser, an AppImage's menu entry shows its state and is changed in the window", async ({ page }) => {
 	await load(page, "fixture&browser=on");
 	await page.getByTestId("open-cursor").click();
@@ -200,3 +215,20 @@ test("the QR code does not come back by itself after Off then On", async ({ page
 	await expect(page.getByTestId("browser-link-qr")).toHaveCount(0);
 	await expect(page.getByTestId("browser-link-qr-show")).toHaveText("Show QR code");
 });
+
+for (const width of [760, 980, 1280]) {
+	test(`in a browser ${width} px wide, where to add apps is clear of the column names`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 720 });
+		await load(page, "fixture&browser=on");
+		const note = await page.getByTestId("add-elsewhere").boundingBox();
+
+		for (const head of await page.locator(".heads > [aria-hidden]:visible").all()) {
+			const box = await head.boundingBox();
+
+			const apart =
+				!note || !box || box.y + box.height <= note.y || note.y + note.height <= box.y || box.x + box.width <= note.x;
+
+			expect(apart, `over ${await head.textContent()}`).toBe(true);
+		}
+	});
+}

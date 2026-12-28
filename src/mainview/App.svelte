@@ -11,6 +11,7 @@
 	import SettingsView from "./components/SettingsView.svelte";
 	import CleanupView from "./components/CleanupView.svelte";
 	import SignIn from "./components/SignIn.svelte";
+	import { followSetting } from "./lib/language.svelte";
 	import { isSigninReason } from './lib/signin';
 import type { SigninReason } from './lib/signin';
 	import { getBridge } from "./lib/bridge";
@@ -29,7 +30,7 @@ import type { SigninReason } from './lib/signin';
 	let signin = $state<SigninReason | null>(null);
 
 	// The pane is a sheet over the list below 900 px.
-	const narrow = globalThis.matchMedia?.("(max-width: 899px)") ?? null;
+	const narrow = globalThis.matchMedia?.("(max-width: 56.1875rem)") ?? null;
 	let sheet = $state(narrow?.matches ?? false);
 
 	narrow?.addEventListener("change", (e) => (sheet = e.matches));
@@ -93,6 +94,8 @@ import type { SigninReason } from './lib/signin';
 		const bridge = await getBridge();
 
 		if (isSigninReason(bridge)) {
+			// Nobody has said which language yet, and Upkeep's own setting is behind the sign-in: the browser's it is.
+			await followSetting("system");
 			signin = bridge;
 
 			return;
@@ -105,7 +108,7 @@ import type { SigninReason } from './lib/signin';
 		await live.start();
 	}
 
-	// oxlint-disable-next-line unicorn/prefer-top-level-await -- an await at the top of a component script needs Svelte's experimental async mode, which would hold the first paint until the bridge answers
+	// Not awaited: an await at the top of a component script needs Svelte's experimental async mode, which would hold the first paint until the bridge answers
 	void connect();
 
 	/** Focuses a list row by its app key; does nothing when the key is null or the row is not drawn. */
@@ -187,6 +190,17 @@ import type { SigninReason } from './lib/signin';
 		}
 	}
 
+	/** The path of a file:// address; one with a stray % (a raw "100%.AppImage") is taken as written. */
+	function pathOf(uri: string): string {
+		const path = uri.replace(/^file:\/\//, "");
+
+		try {
+			return decodeURIComponent(path);
+		} catch {
+			return path;
+		}
+	}
+
 	/** Opens the add pane with the dropped path or link. A dropped file the webview cannot read a path for opens the pane with an "unreadable" problem instead. */
 	function ondrop(e: DragEvent) {
 		if (!carries(e)) {
@@ -202,7 +216,7 @@ import type { SigninReason } from './lib/signin';
 		const text = uri || data?.getData("text/plain").trim() || linkIn(data?.getData("text/html"));
 
 		if (text) {
-			const path = text.startsWith("file://") ? decodeURIComponent(text.replace(/^file:\/\//, "")) : text;
+			const path = text.startsWith("file://") ? pathOf(text) : text;
 			model?.openAdd(path);
 		} else if (data?.files[0]?.name) {
 			model?.openAdd();
@@ -213,7 +227,7 @@ import type { SigninReason } from './lib/signin';
 		}
 	}
 
-	/** Window shortcuts: Ctrl+W closes a self-drawn window, `/` or Ctrl+F focuses the filter, Tab wraps at the ends (not in a browser), Escape closes the log, then the pane. */
+	/** Window shortcuts: Ctrl+W closes a self-drawn window, `/` or Ctrl+F focuses the filter, Tab wraps at the ends (not in a browser), Escape closes the log, then the pane on screen. */
 	function onkeydown(e: KeyboardEvent) {
 		const typing = isTypingField(e.target);
 
@@ -266,7 +280,7 @@ import type { SigninReason } from './lib/signin';
 		if (logOpen) {
 			logOpen = false;
 			document.querySelector<HTMLElement>('[data-testid="log-toggle"]')?.focus();
-		} else if (model?.openKey || model?.adding) {
+		} else if (model?.view === "updates" && (model.openKey || model.adding)) {
 			closeInspector();
 		}
 	}
@@ -306,17 +320,14 @@ import type { SigninReason } from './lib/signin';
 {#if signin}
 	<SignIn reason={signin} />
 {:else if model?.loaded}
-	{@const m = model}
+	{const m = $derived(model)}
 	<div
-		class="shell"
-		class:edged={m.chrome?.own === true && !m.chrome.maximized}
-		class:rounded={m.chrome?.rounded === true && !m.chrome.maximized}
-		class:barred={rateOut !== null}
+		class={['shell', { edged: m.chrome?.own === true && !m.chrome.maximized, rounded: m.chrome?.rounded === true && !m.chrome.maximized, barred: rateOut !== null }]}
 		style:--foot="{footH}px"
 	>
 		<HeaderBar model={m} />
 		{#if rateOut?.resetAt}
-			{@const at = rateOut.resetAt}
+			{const at = $derived(rateOut.resetAt)}
 			<RateBar resetAt={at} signedIn={rateOut.limit > 60} ondismiss={() => (rateDismissed = at)} />
 		{/if}
 		<main id="view" role={m.view === "updates" ? undefined : "tabpanel"} aria-labelledby="tab-{m.view}">
@@ -328,7 +339,7 @@ import type { SigninReason } from './lib/signin';
 				<SettingsView model={m} />
 			{:else}
 				<!-- Adding the first apps: the empty list has nothing to show beside the pane, so the pane takes the window. -->
-				<div class="bench" class:solo={m.adding && m.apps.length === 0 && m.run.phase === "idle"}>
+				<div class={['bench', { solo: m.adding && m.apps.length === 0 && m.run.phase === "idle" }]}>
 					<!-- Under 900 px the pane is a sheet: the list behind it is out of reach until it closes. -->
 					<div class="listbox" inert={sheet && (m.openApp !== null || m.adding)}>
 						<AppList model={m} />
@@ -460,7 +471,7 @@ import type { SigninReason } from './lib/signin';
 	.inspector:has(:global(.scroll[data-more-bottom])):after {
 		opacity: 1;
 	}
-	@media (min-width: 900px) {
+	@media (min-width: 56.25rem) {
 		/* The pane's column lasts as long as the pane is on the page, its fly-out included: keyed on a class that
 		   drops at the close, the closing pane fell into a second row and squeezed the list to nothing for 200 ms. */
 		.bench:has(> .inspector) {
@@ -489,7 +500,7 @@ import type { SigninReason } from './lib/signin';
 	.bench.solo .scroll {
 		padding-inline: max(0px, calc((100% - 680px) / 2));
 	}
-	@media (max-width: 899px) {
+	@media (max-width: 56.1875rem) {
 		/* Under 900 px the pane is a full-width sheet over the list, with Back to list in its header. */
 		.inspector {
 			position: absolute;
@@ -500,7 +511,7 @@ import type { SigninReason } from './lib/signin';
 		}
 	}
 	/* Narrow (a phone's browser): the header and footer take the rows they wrap to. A window dragged under 760 px gets it too (app.css). */
-	@media (max-width: 759px) {
+	@media (max-width: 47.4375rem) {
 		.shell {
 			grid-template-rows: auto minmax(0, 1fr) auto;
 		}

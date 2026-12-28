@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { isStopNote, say } from "../lib/engine-say";
+	import { isStopNote, match, say } from "../lib/engine-say";
 	import type { AppState, NotesAdvice, NotesSpan } from "../../shared/types";
 	import {
 		CHECKED,
@@ -18,6 +18,7 @@
 		ADD,
 		releasedLabel,
 		removeAsk,
+		removeGoneAsk,
 		removedNote,
 		pastRunLog,
 		RESTART,
@@ -43,6 +44,7 @@
 		BROWSER,
 	} from "../lib/copy";
 	import { clockTime, formatBytes, relativeTime, shortDate } from "../lib/format";
+	import { escapes, keepFocus } from "../lib/focus";
 	import { logReport } from "../lib/log-report";
 	import type { Model, ShownLine } from "../lib/model.svelte";
 	import { parseNotes } from '../lib/notes';
@@ -62,6 +64,7 @@ import type { Inline } from '../lib/notes';
 	let copied = $state<"run" | "log" | null>(null);
 	let copiedTimer: ReturnType<typeof setTimeout> | undefined;
 	let restoreNote = $state<string | null>(null);
+	let restoreRefused = $state(false);
 	let busy = $state(false);
 	let resultEl = $state<HTMLElement | null>(null);
 
@@ -162,6 +165,9 @@ import type { Inline } from '../lib/notes';
 			el.scrollTop = el.scrollHeight;
 		}
 	});
+
+	// Its file is gone: the pane says so and offers Remove, nothing else, also while a check looks again.
+	const gone = $derived((app.status === "checking" ? model.prior[app.key] : app.status) === "missing");
 
 	const care = $derived(CARE[app.status]);
 	const status = $derived(statusText(app));
@@ -370,7 +376,7 @@ import type { Inline } from '../lib/notes';
 		void keep();
 	}
 
-	/** Removes the app from the list after the question, then focuses the next row (or the one before the last). A refused removal just closes the question. */
+	/** Removes the app from the list after the question, then focuses the next row (or the one before the last). A refused removal closes the question and says why. */
 	async function remove() {
 		const name = app.name;
 		// Focus goes to the next row, or the one before when this was the last.
@@ -380,9 +386,9 @@ import type { Inline } from '../lib/notes';
 		const res = await model.send("removeApp", { key: app.key });
 
 		if (!res?.ok) {
-			asking = false;
+			model.refusal = res?.detail ?? null;
 
-			return;
+			return keep();
 		}
 
 		model.flash("notice", removedNote(name));
@@ -435,6 +441,12 @@ import type { Inline } from '../lib/notes';
 		restartNotNow?.focus();
 	}
 
+	/** Not now, or Escape: the question closes and focus goes back to the button that asked it. */
+	function notRestarting() {
+		askingRestart = false;
+		void keepFocus(`restart-now-${app.key}`);
+	}
+
 	/** Restarts the app. Success says so in the notice, since the button leaves with the reminder; a failure stays here. */
 	async function restartNow() {
 		askingRestart = false;
@@ -462,6 +474,13 @@ import type { Inline } from '../lib/notes';
 		}
 	}
 
+	/** The version a cut or failed update still has to put back: its row can read as that version already, half way there. */
+	const cutBack = $derived.by(() => {
+		const m = match(app.detail ?? "");
+
+		return m?.id === "putBackWaits" || m?.id === "putBackHalf" ? m.values[1] : m?.id === "interruptedRestoreFromRow" ? m.values[0] : null;
+	});
+
 	/** Restores a saved version of this app. The result line is kept (failure text included) and takes focus, and the row is scrolled into view because it moves to Held back. */
 	async function restore(version: string) {
 		busy = true;
@@ -469,6 +488,7 @@ import type { Inline } from '../lib/notes';
 		try {
 			const res = await model.send("restore", { key: app.key, version });
 			// A request that ran out of time says nothing false; the row catches up through events.
+			restoreRefused = res?.ok === false;
 			restoreNote = res === null ? null : res.ok ? restoredText(version) : (res.detail ?? null);
 		} finally {
 			busy = false;
@@ -478,7 +498,34 @@ import type { Inline } from '../lib/notes';
 		await tick();
 		resultEl?.focus();
 		// The row moves to Held back; bring it into view so the open row stays in sight.
-		document.querySelector(`[data-row="${CSS.escape(app.key)}"]`)?.scrollIntoView({ block: "nearest" });
+		const row = document.querySelector(`[data-row="${CSS.escape(app.key)}"]`);
+		await settled(row);
+		row?.scrollIntoView({ block: "nearest" });
+	}
+
+	/**
+	 * Resolves once no box around el is sliding, or after a second. A sliding row measures as still standing in its old
+	 * place. Asked frame by frame: Svelte runs a short stand-in animation first, whose end is not the slide's end.
+	 */
+	async function settled(el: Element | null) {
+		const until = performance.now() + 1000;
+
+		const sliding = () => {
+			for (let box = el?.parentElement; box; box = box.parentElement) {
+				if (box.getAnimations().length > 0) {
+					return true;
+				}
+			}
+
+			return false;
+		};
+
+		while (sliding() && performance.now() < until) {
+			// oxlint-disable-next-line no-await-in-loop -- one look per frame
+			await new Promise((r) => {
+				requestAnimationFrame(r);
+			});
+		}
 	}
 </script>
 
@@ -522,7 +569,7 @@ import type { Inline } from '../lib/notes';
 			<h2 class="tag-name" id="pane-name-{app.key}"
 				>{#if icon}<img class="pane-icon" src={icon} alt="" width="20" height="20" data-testid="pane-icon" />{/if}{app.name}</h2
 			>
-			<span class="pane-status s-{app.status}" class:waits={waitsRestart} data-testid="pane-status">{status}</span>
+			<span class={[`pane-status s-${app.status}`, { waits: waitsRestart }]} data-testid="pane-status">{status}</span>
 			<!-- Docked: a close cross. As a sheet under 900 px: Back to list, first in the header. -->
 			<button type="button" class="close btn small" data-testid="inspector-close" onclick={onclose}>
 				<svg class="x" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8" /></svg>
@@ -548,7 +595,11 @@ import type { Inline } from '../lib/notes';
 		{#if app.status === "working" || app.status === "done"}
 			<div class="stem"><Stem {app} caption={false} /></div>
 		{/if}
-		{#if app.detail}<p class="sentence" class:note={isStopNote(app.detail)} data-testid="pane-detail">{say(app.detail)}</p>{/if}
+		{#if app.detail}<p class={['sentence', { note: gone || isStopNote(app.detail) }]} data-testid="pane-detail">{say(app.detail)}</p>{/if}
+		{#if gone}
+			{#if app.kind === "appimage" && !model.inBrowser}<p class="sentence note" data-testid="gone-moved">{TEXT.goneMoved}</p>{/if}
+			<p class="sentence note" data-testid="gone-back">{TEXT.goneBack}</p>
+		{/if}
 		<!-- What the app's table says about it, and what else keeps it up to date: read with the version, not between sections. -->
 		{#if app.note}<p class="sentence note" data-testid="pane-note">{app.note}</p>{/if}
 		{#each app.also ?? [] as line, i (i)}
@@ -588,7 +639,10 @@ import type { Inline } from '../lib/notes';
 						type="button"
 						class="btn small"
 						data-testid="watch-fine-{app.key}"
-						onclick={() => model.send("endWatch", { key: app.key })}>{WATCH.fine}</button
+						onclick={async () => {
+							await model.send("endWatch", { key: app.key });
+							await keepFocus("inspector-close");
+						}}>{WATCH.fine}</button
 					>
 				</div>
 			</div>
@@ -600,7 +654,7 @@ import type { Inline } from '../lib/notes';
 		{#if app.restartToApply && app.canRestart}
 			<div class="restart-now">
 				{#if askingRestart}
-					<div class="confirm" role="group" aria-labelledby="restart-ask-{app.key}">
+					<div class="confirm" role="group" aria-labelledby="restart-ask-{app.key}" {@attach escapes(notRestarting)}>
 						<p id="restart-ask-{app.key}" data-testid="restart-ask">{restartAsk([app.name])}</p>
 						<div class="confirm-buttons">
 							<button type="button" class="btn small" data-testid="restart-confirm" onclick={restartNow}>{RESTART.yes}</button>
@@ -609,7 +663,7 @@ import type { Inline } from '../lib/notes';
 								class="btn small"
 								data-testid="restart-cancel"
 								bind:this={restartNotNow}
-								onclick={() => (askingRestart = false)}>{RESTART.notNow}</button
+								onclick={notRestarting}>{RESTART.notNow}</button
 							>
 						</div>
 					</div>
@@ -628,9 +682,9 @@ import type { Inline } from '../lib/notes';
 		{/if}
 		{#if failed}
 			<!-- The bug report words open the same page as Settings, About; a catalog that words them otherwise gets them after. -->
-			{@const next = TEXT.failNext}
-			{@const link = TEXT.failReport}
-			{@const at = next.indexOf(link)}
+			{const next = $derived(TEXT.failNext)}
+			{const link = $derived(TEXT.failReport)}
+			{const at = $derived(next.indexOf(link))}
 			<p class="sentence note" data-testid="fail-next">
 				{at < 0 ? `${next} ` : next.slice(0, at)}<button
 					type="button"
@@ -656,6 +710,7 @@ import type { Inline } from '../lib/notes';
 		{/if}
 	</div>
 
+	{#if !gone}
 	{#if app.security}
 		<div class="block">
 			<div class="breaking" data-testid="security">
@@ -817,7 +872,10 @@ import type { Inline } from '../lib/notes';
 						title={inRun ? ADD.waitRun : undefined}
 						aria-describedby="pause-hint-{app.key}"
 						data-testid="resume-{app.key}"
-						onclick={() => model.send("setPause", { key: app.key, days: null })}>{TEXT.resumeNow}</button
+						onclick={async () => {
+							await model.send("setPause", { key: app.key, days: null });
+							await keepFocus(`pause-${app.key}`);
+						}}>{TEXT.resumeNow}</button
 					>
 					<span class="hint" id="pause-hint-{app.key}" data-testid="pause-hint">{TEXT.resumeHint}</span>
 				{:else if !app.held}
@@ -829,11 +887,13 @@ import type { Inline } from '../lib/notes';
 						aria-label={TEXT.pauseFor}
 						aria-describedby="pause-hint-{app.key}"
 						data-testid="pause-{app.key}"
-						onchange={(e) => {
+						onchange={async (e) => {
 							const box = e.currentTarget;
 							const days = PAUSE_DAYS.find((o) => String(o.v) === box.value)?.v;
 							box.value = "";
-							if (days) model.send("setPause", { key: app.key, days });
+							if (!days) return;
+							await model.send("setPause", { key: app.key, days });
+							await keepFocus(`resume-${app.key}`);
 						}}
 					>
 						<option value="" disabled>{TEXT.pauseFor}</option>
@@ -945,6 +1005,9 @@ import type { Inline } from '../lib/notes';
 
 	<div class="block">
 		<h3>{TEXT.restorePoints}</h3>
+			{#if app.startUntested && app.canRestore}
+				<p class="none" data-testid="start-untested">{TEXT.startUntested}</p>
+			{/if}
 		{#if app.restorePoints.length === 0}
 			<p class="none" data-testid="no-restore">
 				{app.canRestore ? TEXT.noRestoreYet : (NO_RESTORE[app.kind] ?? TEXT.noCopyKept)}
@@ -960,7 +1023,7 @@ import type { Inline } from '../lib/notes';
 								>{TEXT.withSettings}</span
 							>
 						{/if}
-						{#if app.canRestore && point.version !== app.installed}
+						{#if app.canRestore && (point.version !== app.installed || point.version === cutBack)}
 							<button
 								type="button"
 								class="btn small"
@@ -974,7 +1037,7 @@ import type { Inline } from '../lib/notes';
 				{/each}
 			</ul>
 		{/if}
-		<span class="result" role="status" tabindex="-1" bind:this={resultEl} data-testid="restore-result"
+		<span class={['result', { sentence: restoreRefused }]} role="status" tabindex="-1" bind:this={resultEl} data-testid="restore-result"
 			>{say(restoreNote)}</span
 		>
 	</div>
@@ -1029,10 +1092,12 @@ import type { Inline } from '../lib/notes';
 		{/if}
 	</div>
 
-	<div class="remove">
+	{/if}
+
+	<div class={['remove', { only: gone }]}>
 		{#if asking}
 			<div class="confirm" role="group" aria-labelledby="remove-ask-{app.key}">
-				<p id="remove-ask-{app.key}" data-testid="remove-ask">{removeAsk(app.name)}</p>
+				<p id="remove-ask-{app.key}" data-testid="remove-ask">{gone ? removeGoneAsk(app.name) : removeAsk(app.name)}</p>
 				<div class="confirm-buttons">
 					<button type="button" class="btn small danger" data-testid="remove-confirm" onkeydown={escKeep} onclick={remove}>{ADD.removeYes}</button>
 					<button type="button" class="btn small" data-testid="remove-cancel" bind:this={keepBtn} onkeydown={escKeep} onclick={keep}
@@ -1141,7 +1206,7 @@ import type { Inline } from '../lib/notes';
 	.break {
 		display: none;
 	}
-	@media (max-width: 899px) {
+	@media (max-width: 56.1875rem) {
 		.close {
 			order: -1;
 			padding: 0 var(--s3) 0 var(--s2);
@@ -1164,7 +1229,7 @@ import type { Inline } from '../lib/notes';
 			display: inline;
 		}
 	}
-	@media (min-width: 900px) {
+	@media (min-width: 56.25rem) {
 		/* The words stay as the button's name when only the cross shows. */
 		.backtext {
 			display: inline;
@@ -1194,6 +1259,11 @@ import type { Inline } from '../lib/notes';
 		display: flex;
 		padding-top: var(--s3);
 		border-top: 1px solid var(--line-soft);
+	}
+	/* With nothing between it and the head, the head's own hairline is the one above it. */
+	.remove.only {
+		padding-top: 0;
+		border-top: 0;
 	}
 	.confirm {
 		display: grid;
@@ -1445,6 +1515,8 @@ import type { Inline } from '../lib/notes';
 	}
 	.sentence {
 		margin: 0;
+		/* A path has no place to break. */
+		overflow-wrap: anywhere;
 		color: oklch(0.82 0.09 48);
 	}
 	/* Stop now's own sentences and the quiet line are plain notes, in the row's note colour: stopping is not a failure. */
@@ -1564,7 +1636,10 @@ import type { Inline } from '../lib/notes';
 		color: var(--text-3);
 	}
 	.result {
+		overflow-wrap: anywhere;
 		font-size: var(--fs-12);
+	}
+	.result:not(.sentence) {
 		color: var(--leaf);
 	}
 	.result:empty {
@@ -1674,7 +1749,7 @@ import type { Inline } from '../lib/notes';
 		color: var(--text-3);
 	}
 	/* Narrow (a phone's browser): an advisory in the list is a 44 px target; a link inside a sentence stays inline. */
-	@media (max-width: 759px) {
+	@media (max-width: 47.4375rem) {
 		li > .linkish {
 			display: inline-flex;
 			align-items: center;

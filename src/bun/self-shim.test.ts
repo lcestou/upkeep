@@ -82,7 +82,8 @@ function start(shell: Array<string>, args: Array<string> = [root], env: Record<s
 		env: { PATH: process.env.PATH ?? "/usr/bin:/bin", ...env },
 	});
 
-	return r.exitCode;
+	// Null when a signal ended it.
+	return r.exitCode ?? -1;
 }
 
 /** What the fake launchers recorded, one line per start. */

@@ -89,7 +89,7 @@ test("Test says why an address cannot be listed", async ({ page }) => {
 });
 
 test("an app's pane asks the model after the notes show, then quotes what may need action", async ({ page }) => {
-	await load(page, "fixture&reader=on");
+	await load(page, "fixture&reader=on&speed=0.3");
 	await page.getByTestId("open-zen").click();
 	const pane = page.getByTestId("detail-zen");
 	// The notes and the keyword box never wait for the model.
@@ -116,7 +116,7 @@ test("an app's pane asks the model after the notes show, then quotes what may ne
 test("a screen reader hears the waiting sentence, then what the model found, from one status line", async ({
 	page,
 }) => {
-	await load(page, "fixture&reader=on");
+	await load(page, "fixture&reader=on&speed=0.3");
 	await page.getByTestId("open-zen").click();
 	const pane = page.getByTestId("detail-zen");
 	const said = pane.getByTestId("notes-reader-said");
@@ -178,7 +178,7 @@ test("with the reader off, an app's pane asks nothing", async ({ page }) => {
 test("the reader's address, where it sends notes, Test's result and the kept key follow a change made in another tab", async ({
 	page,
 }) => {
-	await load(page, "fixture&reader=on");
+	await load(page, "fixture&reader=on&speed=0.3");
 	await page.getByTestId("tab-settings").click();
 	const address = page.getByTestId("notes-reader-address");
 	await expect(address).toHaveValue("http://127.0.0.1:11434/v1");
@@ -210,7 +210,7 @@ test("the reader's address, where it sends notes, Test's result and the kept key
 test("an open pane keeps the reader's answer on screen when a setting changes elsewhere, and drops it when the reader is switched off", async ({
 	page,
 }) => {
-	await load(page, "fixture&reader=on");
+	await load(page, "fixture&reader=on&speed=0.3");
 	await page.getByTestId("open-zen").click();
 	const pane = page.getByTestId("detail-zen");
 	await expect(pane.getByTestId("notes-reader-heading")).toHaveText("May need action");
@@ -251,7 +251,7 @@ test.describe("on a phone", () => {
 	test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
 	test("each field goes under its label, and its button stays inside the row", async ({ page }) => {
-		await load(page, "fixture&reader=on");
+		await load(page, "fixture&reader=on&speed=0.3");
 		await page.getByTestId("tab-settings").tap();
 		await page.getByTestId("notes-reader-key-toggle").check();
 
@@ -278,7 +278,7 @@ test.describe("on a phone", () => {
 });
 
 test("an app with no release list, a command or a source build, has its newest notes read too", async ({ page }) => {
-	await load(page, "fixture&reader=on");
+	await load(page, "fixture&reader=on&speed=0.3");
 	await page.getByTestId("open-wrangler").click();
 	const pane = page.getByTestId("detail-wrangler");
 	await expect(pane.getByTestId("notes-reader-waiting")).toHaveText(WAITING);
@@ -288,7 +288,7 @@ test("an app with no release list, a command or a source build, has its newest n
 });
 
 test("Ask again drops the kept answer and asks the model anew", async ({ page }) => {
-	await load(page, "fixture&reader=on");
+	await load(page, "fixture&reader=on&speed=0.3");
 	await page.getByTestId("open-zen").click();
 	const pane = page.getByTestId("detail-zen");
 	await expect(pane.getByTestId("notes-reader-heading")).toBeVisible();
@@ -311,7 +311,7 @@ test("Ask again drops the kept answer and asks the model anew", async ({ page })
 test("keyboard focus stays on Ask again through a re-ask, and the card is in order: keyword box, reader, notes", async ({
 	page,
 }) => {
-	await load(page, "fixture&reader=on");
+	await load(page, "fixture&reader=on&speed=0.3");
 	await page.getByTestId("open-zen").click();
 	const pane = page.getByTestId("detail-zen");
 	await expect(pane.getByTestId("notes-reader-heading")).toBeVisible();
