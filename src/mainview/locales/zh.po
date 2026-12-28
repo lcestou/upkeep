@@ -4100,3 +4100,8 @@ msgstr "已放回 {0}"
 msgid "Retry # app"
 msgid_plural "Retry # apps"
 msgstr[0] "重试 # 个应用"
+
+#. 0: v0; 1: v1
+#: src/mainview/lib/engine-text.ts
+msgid "{0} has no file that matches {1}, so Upkeep takes the newest release that has one."
+msgstr "{0} 没有与 {1} 匹配的文件，因此 Upkeep 采用含有该文件的最新版本。"

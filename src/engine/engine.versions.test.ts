@@ -454,6 +454,40 @@ test("a list of only rolling tags falls back to the forge's latest release; one 
 	expect(row()).toMatchObject({ latest: "3.0.0", status: "problem", detail: MESSAGES.noAssetMatches("tool-linux$") });
 });
 
+test("skipping a release with no file for this machine rests the row until a newer one, and undoing it brings the problem back", async () => {
+	const { engine, row } = await setup();
+	const detail = MESSAGES.noAssetMatches("tool-linux$");
+	engine.setPrerelease("tool", true);
+	await engine.idle();
+	listed = [{ tag: "v3.0.0", file: "cli-linux" }];
+	await engine.check(["tool"]);
+	expect(row()).toMatchObject({ latest: "3.0.0", status: "problem", detail });
+	engine.setSkip("tool", "3.0.0");
+	expect(row()).toMatchObject({ status: "held", skipped: "3.0.0", detail });
+	await engine.check(["tool"]);
+	expect(row()).toMatchObject({ status: "held", skipped: "3.0.0" });
+	engine.setSkip("tool", null);
+	expect(row()).toMatchObject({ status: "problem", detail });
+	expect(row()?.skipped).toBeUndefined();
+	// A newer release with the same trouble is news again.
+	engine.setSkip("tool", "3.0.0");
+	listed = [{ tag: "v3.1.0", file: "cli-linux" }];
+	await engine.check(["tool"]);
+	expect(row()).toMatchObject({ latest: "3.1.0", status: "problem" });
+	expect(loadState(t.paths).skip).toEqual({});
+});
+
+test("a skip never hides an installed copy that cannot be read", async () => {
+	const { engine, row } = await setup();
+	script(join(t.paths.home, ".local/bin/tool"), "exit 1");
+	await engine.check(["tool"]);
+	expect(row()).toMatchObject({ installed: null, latest: "1.1.0", status: "problem" });
+	engine.setSkip("tool", "1.1.0");
+	expect(row()?.status).toBe("problem");
+	await engine.check(["tool"]);
+	expect(row()?.status).toBe("problem");
+});
+
 test("a skipped pre-release is cleared when Follow pre-releases goes off; a skipped release stays", async () => {
 	const { engine } = await setup();
 	engine.setPrerelease("tool", true);

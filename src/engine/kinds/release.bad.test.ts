@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { join } from "node:path";
+import { MESSAGES } from "../../shared/messages";
 import type { AppSpec } from "../../shared/types";
 import type { FetchLike } from "../github";
 import { DEFAULT_SETTINGS } from "../store";
@@ -15,6 +16,7 @@ let lines: Array<string> = [];
 /** The release list, newest first; releases/latest answers latest, and asking for the list fails when it is null. */
 let list: Array<Rel> | null | "offline" = [];
 let latest = "v2.4.1";
+let latestFile: string | undefined;
 let asked: Array<string> = [];
 
 beforeEach(() => {
@@ -22,6 +24,7 @@ beforeEach(() => {
 	lines = [];
 	asked = [];
 	latest = "v2.4.1";
+	latestFile = undefined;
 	list = [{ tag: "v2.4.1" }, { tag: "v2.5.0-rc.1", prerelease: true }, { tag: "v2.4.0" }, { tag: "v2.3.0" }];
 });
 
@@ -49,7 +52,7 @@ const fetch: FetchLike = async (url) => {
 	const api = "https://api.github.com/repos/o/tool/releases";
 
 	if (url === `${api}/latest`) {
-		return Response.json(body({ tag: latest }));
+		return Response.json(body({ tag: latest, file: latestFile }));
 	}
 
 	if (url === `${api}?per_page=10`) {
@@ -148,6 +151,7 @@ test("a table that follows its release list takes the newest release holding its
 	installed("2.3.0");
 	// The forge's latest is another product's release, and the newest of the app's own shipped no Linux file.
 	latest = "plugin-v9.0.0";
+	latestFile = "plugin-linux";
 	list = [
 		{ tag: "plugin-v9.0.0", file: "plugin-linux" },
 		{ tag: "v2.5.0", file: "tool-windows.exe" },
@@ -161,6 +165,48 @@ test("a table that follows its release list takes the newest release holding its
 		status: "ready",
 		target: { tag: "v2.4.0" },
 	});
-	// Without it the check follows the forge's latest: the other product's release and its version.
-	expect(await checkRelease({ ...spec, prerelease: undefined }, ctx())).toMatchObject({ latest: "9.0.0" });
+	// Without it the forge's latest leads, and holds no file of this app: the newest stable release that does is taken.
+	expect(await checkRelease({ ...spec, prerelease: undefined }, ctx())).toMatchObject({ latest: "2.4.0" });
+});
+
+test("a latest release with no file for this machine is passed over for the newest stable one that has it, and says why", async () => {
+	const spec = tool({ bad_versions: ["2.3.5"] });
+	const why = MESSAGES.releaseWithoutFile("2.4.1", "tool-linux$");
+	latestFile = "tool-windows.exe";
+	// Newer than the one the project calls latest, a pre-release, one with no file and a listed one are never taken.
+	list = [
+		{ tag: "v3.0.0" },
+		{ tag: "v2.4.1", file: "tool-windows.exe" },
+		{ tag: "v2.4.0", file: "tool-windows.exe" },
+		{ tag: "v2.4.0-rc.1", prerelease: true },
+		{ tag: "v2.3.5" },
+		{ tag: "v2.3.0" },
+		{ tag: "v2.2.0" },
+	];
+	installed("2.2.0");
+	expect(await checkRelease(spec, ctx())).toMatchObject({
+		latest: "2.3.0",
+		status: "ready",
+		detail: why,
+		target: { version: "2.3.0", tag: "v2.3.0", asset: { name: "tool-linux" } },
+	});
+	installed("2.3.0");
+	expect(await checkRelease(spec, ctx())).toMatchObject({ latest: "2.3.0", status: "fresh", detail: why });
+	// A copy newer than every release that has a file is never offered an older one.
+	installed("2.4.0");
+	expect(await checkRelease(spec, ctx())).toMatchObject({ installed: "2.4.0", status: "fresh", detail: why });
+});
+
+test("a latest release with no file, and none in the list that has one, keeps the problem; an unread list says so", async () => {
+	const spec = tool({ bad_versions: undefined, bad_reason: undefined });
+	latestFile = "tool-windows.exe";
+	list = [{ tag: "v2.4.1", file: "tool-windows.exe" }];
+	installed("2.3.0");
+	expect(await checkRelease(spec, ctx())).toMatchObject({
+		latest: "2.4.1",
+		status: "problem",
+		detail: MESSAGES.noAssetMatches("tool-linux$"),
+	});
+	list = "offline";
+	expect(await checkRelease(spec, ctx())).toMatchObject({ latest: null, status: "problem", offline: true });
 });

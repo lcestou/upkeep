@@ -4158,3 +4158,8 @@ msgid_plural "Retry # apps"
 msgstr[0] "Riprova # app"
 msgstr[1] "Riprova # app"
 msgstr[2] "Riprova # app"
+
+#. 0: v0; 1: v1
+#: src/mainview/lib/engine-text.ts
+msgid "{0} has no file that matches {1}, so Upkeep takes the newest release that has one."
+msgstr "{0} non ha alcun file che corrisponda a {1}, quindi Upkeep prende la versione più recente che ne ha uno."

@@ -191,7 +191,7 @@ function releaseOpts(ctx: KindCtx, tag?: string) {
 }
 
 /**
- * The release a check compares against, or with tag the release of that tag (a restore point's): the latest of repo
+ * The release a check starts from, or with tag the release of that tag (a restore point's): the latest of repo
  * on its forge (with prerelease, the newest of its release list), else the page a "links:" latest names, else the file a "zsync:" one names, else what latest names
  * when it carries a download (a "json:" source). A latest that only gives a version has nothing to install, which is a failure here.
  */
@@ -275,7 +275,38 @@ export async function passBad(
 	return newestOf(good);
 }
 
-/** The row of a check whose release list could not be read while passing a bad version: offline or a problem, never fresh. */
+/**
+ * When the project's latest release holds no file for this machine (a Windows-only one): the newest stable release of
+ * its forge's list that does and is not listed as bad, null when none is, or the list's failure. One the project ranks
+ * above its latest is left out: it did not call that one ready. Undefined when latest has its file, or names no version
+ * to rank by. The file may also be missing because the project renamed it, so the row always says what was passed over.
+ */
+async function passFileless(
+	spec: AppSpec,
+	ctx: KindCtx,
+	latest: Release,
+	pattern: string,
+): Promise<Release | Failure | null | undefined> {
+	const { version } = latest;
+
+	if (!version || !canList(spec) || pickAsset(latest, pattern)) {
+		return undefined;
+	}
+
+	const list = await allReleases(spec, ctx);
+
+	if (isFailure(list)) {
+		return list;
+	}
+
+	return newestOf(
+		fitting(list, spec, ctx).filter(
+			(r) => r.version && !isNewer(version, r.version) && r.prerelease !== true && !isBad(spec, r),
+		),
+	);
+}
+
+/** The row of a check whose release list could not be read while passing a release over: offline or a problem, never fresh. */
 export function listFailed(installed: string | null, f: Failure): Checked {
 	return { installed, latest: null, status: "problem", detail: f.detail, offline: f.failure === "network" };
 }
@@ -329,10 +360,20 @@ export async function checkRelease(spec: AppSpec, ctx: KindCtx, needAsset = true
 		return listFailed(installed, passed);
 	}
 
+	const older = passed === undefined && needAsset ? await passFileless(spec, ctx, first, pattern ?? "") : undefined;
+
+	if (older && isFailure(older)) {
+		return listFailed(installed, older);
+	}
+
+	const named = first.version ?? first.tag;
+
 	const avoided =
-		passed === undefined
-			? {}
-			: { detail: MESSAGES.badVersionPassed(first.version ?? first.tag, spec.bad_reason ?? "") };
+		passed !== undefined
+			? { detail: MESSAGES.badVersionPassed(named, spec.bad_reason ?? "") }
+			: older
+				? { detail: MESSAGES.releaseWithoutFile(named, pattern ?? "") }
+				: {};
 
 	// Nothing else to offer: the row rests where it is, saying why, and never installs the listed version.
 	if (passed === null) {
@@ -345,7 +386,7 @@ export async function checkRelease(spec: AppSpec, ctx: KindCtx, needAsset = true
 		};
 	}
 
-	const release = passed ?? first;
+	const release = passed ?? older ?? first;
 	const base = { ...fromRelease(release) };
 
 	if (!release.version) {

@@ -4100,3 +4100,8 @@ msgstr "{0} に戻しました"
 msgid "Retry # app"
 msgid_plural "Retry # apps"
 msgstr[0] "# 個のアプリを再試行"
+
+#. 0: v0; 1: v1
+#: src/mainview/lib/engine-text.ts
+msgid "{0} has no file that matches {1}, so Upkeep takes the newest release that has one."
+msgstr "{0} には {1} に一致するファイルがないため、Upkeep は該当するファイルがある最新のリリースを使います。"

@@ -1081,6 +1081,12 @@ export function createEngine(deps: EngineDeps): Engine {
 
 		const none = { settles: undefined, paused, security };
 
+		// A release that cannot be installed (no file for this machine) can be skipped like any other. An app whose own
+		// version cannot be read has a trouble no release brought, so a skip never hides that.
+		if (c.status === "problem" && c.installed !== null && skip !== undefined && skip === c.latest) {
+			return { status: "held", held, skipped: skip, detail, ...none };
+		}
+
 		if (c.status !== "ready") {
 			return { status: c.status, held, detail, ...none };
 		}
@@ -3459,7 +3465,10 @@ export function createEngine(deps: EngineDeps): Engine {
 			return;
 		}
 
-		if (!RESTING.has(a.status)) {
+		// A problem the check itself found is derived like a resting row. One a run or an interrupted install left is not.
+		const found = a.status === "problem" && c.status === "problem" && a.detail === c.detail;
+
+		if (!RESTING.has(a.status) && !found) {
 			return;
 		}
 
