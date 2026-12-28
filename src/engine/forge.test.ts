@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import codebergRelease from "./fixtures/codeberg_forgejo_forgejo.json";
@@ -163,6 +163,14 @@ test("GitLab: a release by tag, a link that is not https, a 404, a rate limit an
 		detail: "gitlab.com's request limit is used up. Try again after it resets.",
 		resetAt: new Date(1_794_513_420 * 1000).toISOString(),
 	});
+	// A reset past the last date there is reads as no time, not as a crash.
+	expect(
+		await forgeRelease(
+			"gitlab.com/g/p",
+			undefined,
+			opts(recording(() => new Response("", { status: 429, headers: { "ratelimit-reset": "1e300" } }))),
+		),
+	).toMatchObject({ failure: "rate", resetAt: undefined });
 
 	const down: FetchLike = async () => {
 		throw new Error("connection refused");
@@ -390,7 +398,12 @@ test("zsync: a file that is not one, a plain http address, a failed answer and a
 		detail: `${address} answered 404.`,
 	});
 
-	const down: FetchLike = async () => {
+	const timeout = spyOn(AbortSignal, "timeout");
+	const signals: Array<unknown> = [];
+
+	const down: FetchLike = async (_, init) => {
+		signals.push(init?.signal);
+
 		throw new Error("connection refused");
 	};
 
@@ -398,6 +411,9 @@ test("zsync: a file that is not one, a plain http address, a failed answer and a
 		failure: "network",
 		detail: `Could not reach ${address}: connection refused`,
 	});
+	expect(timeout.mock.calls).toEqual([[10_000]]);
+	expect(signals).toEqual([timeout.mock.results[0]?.value]);
+	timeout.mockRestore();
 });
 
 /** The list, or a thrown error naming the failure. */

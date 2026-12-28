@@ -25,13 +25,20 @@ export const MESSAGES = {
 	couldNotRestoreFile: (v0: Value, v1: Value) => `Could not restore ${v0}: ${v1}`,
 	/** backup.ts. {0} version of the restore point; {1} what tar said */
 	couldNotUnpackPoint: (v0: Value, v1: Value) => `Could not unpack the ${v0} restore point: ${v1}`,
+	/** backup.ts. {0} version of the restore point */
+	pointNotWhole: (v0: Value) =>
+		`The restore point of ${v0} is damaged: a file in it is missing or cut short. Upkeep did not use it.`,
+	/** engine.ts. {0} version of the restore point; {1} the line the program failed on, or versionProbePrintedNothing */
+	restoredNoAnswer: (v0: Value) =>
+		`The files of ${v0} are back. It has not answered yet, so Upkeep cannot say whether it starts. Check again later.`,
+	restoredNotStarting: (v0: Value, v1: Value) => `The files of ${v0} are back, but it does not start: ${v1}`,
 	/** discover.ts */
 	badInput: () =>
 		`Give an app's name, a repo like owner/name or gitlab.com/group/name, a GitHub, GitLab or Codeberg link, or a file path.`,
 	/** discover.ts */
 	catalogueOnlineWhy: () => `From Upkeep's catalogue online: a table added after this version of Upkeep came out.`,
 	/** discover.ts */
-	catalogueWhy: () => `From Upkeep's catalogue of tested apps.`,
+	catalogueWhy: () => `From Upkeep's catalogue.`,
 	/** discover.ts. {0} repo owner/name */
 	noPublishedRelease: (v0: Value) => `${v0} has no published release.`,
 	/** discover.ts. {0} release tag */
@@ -59,11 +66,33 @@ export const MESSAGES = {
 	/** discover.ts */
 	patternNeedsWidening: () => `The pattern is this release's exact asset name and will need widening.`,
 	/** discover.ts */
-	couldNotReadVersion: () => `Could not read the installed version with --version.`,
+	couldNotReadVersion: () => `Could not read the installed version from the program.`,
 	/** discover.ts. {0} a tool manager: uv, pipx, npm or cargo */
 	installedWith: (v0: Value) => `Installed with ${v0}. Upkeep updates it the same way.`,
 	/** discover.ts. {0} app name */
 	alreadyInList: (v0: Value) => `${v0} is already in the list.`,
+	/** discover.ts. {0} app name; {1} the path the list has, ~-shortened */
+	movedHere: (v0: Value, v1: Value) =>
+		`${v0} is in the list, but its file is not at ${v1} any more. This file comes from the same source.`,
+	/** discover.ts, engine.ts. {0} app name; {1} the path the list has, ~-shortened */
+	movedOther: (v0: Value, v1: Value) =>
+		`${v0} is in the list, but its file is not at ${v1} any more. This file does not name the same source, so the path stays as it is. To use this file, remove ${v0} from the list first.`,
+	/** discover.ts, engine.ts. {0} the names of the listed apps the file may be, with commas */
+	movedUnclear: (v0: Value) =>
+		`This file may be ${v0}: it comes from the same source, but the file does not say so for certain. The path in the list stays as it is. If you know which app it is, write this file's path as dest in apps.toml.`,
+	/** discover.ts. {0} app name; {1} the path given, ~-shortened */
+	movedLink: (v0: Value, v1: Value) =>
+		`This file is ${v0}, but ${v1} is a link or in a folder that is one. The path in the list stays as it is. Give Add app the file itself, at the path the link leads to.`,
+	/** backup.ts. {0} the path a restore point was saved from; {1} the path the list has now, both ~-shortened */
+	savedElsewhere: (v0: Value, v1: Value) =>
+		`This version was saved from ${v0}, and the app is now at ${v1}. Nothing was changed. To restore it, move the app back and set dest in apps.toml to the old path.`,
+	/** engine.ts. {0} the path the list has now, ~-shortened */
+	noCopyOf: (v0: Value) =>
+		`There is already a file at ${v0}, and Upkeep could not keep a copy of it. Nothing was changed. Move that file away, then restore again.`,
+	/** engine.ts. {0} the path the list has, ~-shortened */
+	missingFile: (v0: Value) => `Not found at ${v0}.`,
+	/** engine.ts. {0} the folder of the path the list has, ~-shortened */
+	missingFolder: (v0: Value) => `The folder ${v0} is not there. A drive may not be connected.`,
 	/** discover.ts. {0} app name; {1} Flatpak app id */
 	alsoFlatpak: (v0: Value, v1: Value) =>
 		`${v0} is also installed as a Flatpak (${v1}), which updates on its own: two copies, each with its own menu entry.`,
@@ -112,8 +141,28 @@ export const MESSAGES = {
 	notTrackable: (v0: Value) => `${v0} is not a program Upkeep can track (it is not a compiled binary or an AppImage).`,
 	/** discover.ts */
 	appImageNamesSource: () => `The AppImage names its own release source.`,
-	/** discover.ts. {0} repo owner/name */
-	guessedFromFileName: (v0: Value) => `Guessed from the file name. Check that ${v0} is the right project.`,
+	/** discover.ts. {0} the repo owner/name or .zsync address the file carries */
+	sourceOfAnotherName: (v0: Value) =>
+		`The AppImage gives ${v0} as its source, which does not match its name. Check that it is the right project.`,
+	/** discover.ts. Over a scan's results, when GitHub refused a name search. */
+	searchesUsedUp: () =>
+		`GitHub allows only a few searches a minute, so some of these have no source yet. Scan again in a minute to look up the rest.`,
+	/** discover.ts. {0} path of the other file, with ~ */
+	alsoFoundAt: (v0: Value) => `Scan found this app at ${v0} too. Add only the one you use.`,
+	/** discover.ts. Beside an app whose update is written as root. */
+	needsAdmin: () => `Updating it needs administrator rights.`,
+	/** discover.ts. {0} folder of an AppImage whose files this person cannot change */
+	lockedFolder: (v0: Value) =>
+		`You cannot change files in ${v0}. Move the AppImage to a folder of your own, such as ~/AppImages, and scan again.`,
+	/** discover.ts. {0} name of the catalogue's app */
+	namedLikeCatalogue: (v0: Value) => `Its name matches ${v0} in Upkeep's catalogue. Check that it is the same app.`,
+	/** discover.ts. Over a scan's results, when GitHub refused to give releases. */
+	scanLimited: () => `GitHub's request limit is used up, so some of these have no source yet. Scan again later.`,
+	/** discover.ts. The same, when no GitHub token is set. */
+	scanLimitedSignedOut: () =>
+		`GitHub's request limit is used up, so some of these have no source yet. Scan again later, or paste a GitHub token in Settings to raise the limit.`,
+	/** discover.ts. {0} repo owner/name, or an app's name */
+	guessedFromFileName: (v0: Value) => `Guessed from its name. Check that ${v0} is the right project.`,
 	/** download.ts. {0} HTTP status */
 	downloadHttpFailed: (v0: Value) => `Download failed: the server answered ${v0}.`,
 	/** download.ts */
@@ -156,6 +205,12 @@ export const MESSAGES = {
 	reasonStopping: () => `The run stops after the current app, so nothing more can join it.`,
 	/** engine.ts. {0} restore point version */
 	interruptedRestoreFromRow: (v0: Value) => `An update was interrupted. Restore ${v0} from this row.`,
+	/** engine.ts, built.ts. {0} the path, {1} the version that waits to go back */
+	putBackWaits: (v0: Value, v1: Value) =>
+		`Move ${v0} away, then press Restore ${v1} here: it is in the way of putting ${v1} back. If it is a mounted disk, unmount it. No app installs until then.`,
+	/** built.ts, store.ts. The same two, once the app's own files went back */
+	putBackHalf: (v0: Value, v1: Value) =>
+		`Move ${v0} away, then press Restore ${v1} here: it is in the way of putting ${v1} back. If it is a mounted disk, unmount it. No app installs until then. The app's files are back at ${v1}, its source is not.`,
 	/** engine.ts. {0} app name (or key when the app left the list) */
 	interruptedCheckStarts: (v0: Value) => `An update was interrupted. Check that ${v0} still starts.`,
 	/** engine.ts. {0} app name */
@@ -174,6 +229,8 @@ export const MESSAGES = {
 	waitingThenPutBack: (v0: Value, v1: Value) => `Waiting for ${v0} to finish, then putting ${v1} back.`,
 	/** engine.ts, at Stop now during a step that is never cut, with no restore point. {0} the step, as the log names it */
 	waitingFor: (v0: Value) => `Waiting for ${v0} to finish.`,
+	/** flush.ts */
+	waitingForDisk: () => `Waiting for the disk to finish writing, other programs' files included.`,
 	/** engine.ts. {0} app key */
 	noApp: (v0: Value) => `No app ${v0}.`,
 	/** engine.ts. {0} app name */
@@ -329,6 +386,21 @@ export const MESSAGES = {
 	/** kinds/release.ts. {0} the folder's path */
 	folderNotOurs: (v0: Value) =>
 		`${v0} is already there and Upkeep did not make it, so it is left alone. Move it, or point the table's folder somewhere new.`,
+	/** kinds/release.ts, folder.ts. {0} the folder's path, a link; {1} where the link leads */
+	folderLinkGone: (v0: Value, v1: Value) =>
+		`${v0} is a link to ${v1}, which is not there, so nothing was changed. If it is on another disk, connect that disk, then try again.`,
+	/** folder.ts. {0} the app's folder; {1} the folder around it, or around what its link leads to */
+	folderBesideLocked: (v0: Value, v1: Value) =>
+		`${v0} cannot be replaced: Upkeep has no permission to write in ${v1}. Nothing was changed.`,
+	/** kinds/release.ts. {0} the app's folder; {1} the name of a file or folder in it that no release Upkeep installed brought */
+	entryInNewVersion: (v0: Value, v1: Value) =>
+		`${v0} holds ${v1}, which you or the app itself put there, and the new version brings its own ${v1}. Nothing was changed. Move or rename the one that is there, then install again.`,
+	/** kinds/release.ts, on an update of an app that had updated itself. {0} names of files or folders; {1} the app's folder */
+	entriesKeptBeside: (v0: Value, v1: Value) =>
+		`The app had updated itself, and the new version brings its own ${v0}. The old ones are kept in ${v1} with .upkeep-kept after their names.`,
+	/** kinds/release.ts. {0} the path of a program another app or the person put there */
+	programInTheWay: (v0: Value) =>
+		`${v0} is already there, and this install would replace it without a copy, so nothing was installed. Move or rename it, then install again.`,
 	/** preflight.ts. {0} app name; {1} new version; {2} the loader's path, as /lib/ld-musl-x86_64.so.1 */
 	cannotRunLoader: (v0: Value, v1: Value, v2: Value) =>
 		`${v0} ${v1} needs ${v2}, which this system does not have, so nothing was installed.`,
@@ -355,7 +427,7 @@ export const MESSAGES = {
 		`Opening ${v0} needs the ${v1} program, which is not installed. Install ${v1} from the system's packages, then try again.`,
 	/** kinds/release.ts. {0} program (bin) name; {1} restore point version */
 	couldNotInstallRestored: (v0: Value, v1: Value) => `Could not install ${v0}. Restored ${v1}.`,
-	/** kinds/release.ts. {0} program (bin) name; {1} restoreBackup detail (backup.ts sentences or run.ts SUDO_PASSWORD) */
+	/** kinds/release.ts, built.ts. {0} program (bin) name, or a built app's name; {1} restoreBackup detail (backup.ts sentences or run.ts SUDO_PASSWORD), or what tree.ts putBack threw */
 	couldNotInstallRestoreFailed: (v0: Value, v1: Value) => `Could not install ${v0}. Restore failed: ${v1}`,
 	/** kinds/release.ts. {0} program (bin) name */
 	couldNotInstallNoPoint: (v0: Value) => `Could not install ${v0}. No restore point was taken.`,
@@ -543,7 +615,7 @@ export const MESSAGES = {
 	/** restart.ts. {0} app name; {1} spawn error message (raw) or 'nothing to start' */
 	closedNotStarted: (v0: Value, v1: Value) => `${v0} closed, but could not be started again: ${v1}`,
 	/** run.ts */
-	sudoPassword: () => `sudo needs a password here. Run the update from a terminal.`,
+	sudoPassword: () => `sudo needs a password here. Let it run this step without one, or install this update yourself.`,
 	/** run.ts */
 	sizeDiffersAfterCopy: () => `size differs after copy`,
 	/** transfer.ts. {0} JSON.parse error message (raw) */
@@ -585,16 +657,16 @@ export const MESSAGES = {
 		`sudo needs a password here, so nothing was installed. Install these from the system's own updater.`,
 	/** extras/install.ts: refused, another process holds the dpkg lock */
 	systemAptBusy: () =>
-		`Update Manager or another installer is using the package system, so nothing was installed. Try again when it finishes.`,
+		`Another installer is using the package system, so nothing was installed. Try again when it finishes.`,
 	/** extras/install.ts: refused, pkcheck says Flatpak would ask */
 	systemPolkit: () => `Flatpak would ask for a password here, so nothing was installed.`,
 	/** extras/install.ts. {0} kernel or NVIDIA packages the trial run named, comma-separated */
 	systemTrialNamesRestart: (v0: Value) =>
-		`A trial run would also change ${v0}, which Update Manager installs with a restart, so nothing was installed.`,
+		`A trial run would also change ${v0}, which needs a restart, so nothing was installed. Use the system's own updater for it.`,
 	/** extras/install.ts. {0} the trial run's first line of output, or its exit code */
 	/** install.ts. {0} the packages the trial run would remove, comma-separated */
 	systemTrialRemoves: (v0: Value) =>
-		`The trial run would remove ${v0}, so nothing was installed. Update Manager can install this one.`,
+		`The trial run would remove ${v0}, so nothing was installed. The system's own updater can install this one.`,
 	systemTrialFailed: (v0: Value) => `The trial run failed, so nothing was installed: ${v0}`,
 	/** extras/install.ts: refused, the list differs from what the person confirmed */
 	systemListChanged: () => `The system's list changed since you looked. Look at it again, then install.`,

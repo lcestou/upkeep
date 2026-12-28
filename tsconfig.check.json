@@ -1,0 +1,6 @@
+{
+	// The type check's own config: TypeScript 7 reads .svelte files through this mapper. It is kept out of tsconfig.json
+	// because the type-aware lint rejects a config that names a mapper.
+	"extends": "./tsconfig.json",
+	"contentMappers": [{ "package": "@sveltejs/ts-content-mapper" }]
+}

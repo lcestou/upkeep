@@ -3,7 +3,7 @@ import { forgeOf } from "./forge";
 import { fetchRepoId, isFailure } from "./github";
 import type { ReleaseOpts } from "./github";
 import type { Paths } from "./paths";
-import { loadState, updateState } from "./store";
+import { loadState, updateState, updateStateSoon } from "./store";
 
 /**
  * Compares the GitHub repo an app's table names with the one its first check saw, against repojacking: a name
@@ -38,7 +38,7 @@ export async function guardRepo(
 	// Ids and a hold about the repo the table named before go, even when the new repo's answer does not come. So does
 	// what a check learned of its releases: a fork's file under the same tag is not "changed", and its fixes are its own.
 	if (kept && !was) {
-		updateState(paths, (s) => {
+		updateStateSoon(paths, (s) => {
 			delete s.origin[spec.key];
 			delete s.swapped[spec.key];
 			delete s.seen[spec.key];
@@ -54,7 +54,7 @@ export async function guardRepo(
 	}
 
 	if (!was) {
-		updateState(paths, (s) => {
+		updateStateSoon(paths, (s) => {
 			s.origin[spec.key] = { ...now, repo };
 		});
 
@@ -64,6 +64,7 @@ export async function guardRepo(
 	if (now.id !== was.id) {
 		const where = `${f.host}/${f.path}`;
 		log(`${where} answers with repository id ${now.id}; Upkeep first saw id ${was.id}. Held.`);
+		// A hold never waits: lost, the row would offer the other repository's file.
 		updateState(paths, (s) => {
 			s.swapped[spec.key] = where;
 		});
@@ -76,7 +77,7 @@ export async function guardRepo(
 	}
 
 	log(`Repo moved: ${was.name} is now ${now.name}, the same repository. Upkeep follows the move.`);
-	updateState(paths, (s) => {
+	updateStateSoon(paths, (s) => {
 		s.origin[spec.key] = { ...now, repo };
 	});
 }

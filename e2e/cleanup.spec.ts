@@ -95,7 +95,7 @@ test("items read their size, what they are and their badges; a show-only row has
 	await expect(page.getByTestId("cleanup-tick-tmp")).toHaveCount(0);
 	await expect(page.getByTestId("cleanup-size-tmp")).toHaveText("2.5 GB");
 	await expect(page.getByTestId("cleanup-what-tmp")).toHaveText(
-		"Cleared at every restart, and the system removes anything untouched for 30 days.",
+		"The system clears this folder by itself, on most systems at every restart.",
 	);
 	await expect(page.getByTestId("cleanup-info-kernels")).toHaveText(
 		"Running 6.8.0-147-generic, newest installed 6.8.0-149-generic.",
@@ -189,4 +189,18 @@ test("a parent with only some parts ticked shows a mixed box, drawn filled", asy
 	await expect(parent).toHaveJSProperty("indeterminate", true);
 	await expect(parent).not.toBeChecked();
 	expect(await parent.evaluate((el) => getComputedStyle(el).backgroundImage)).toContain("svg");
+});
+
+test("what was unticked stays unticked after another tab and a new measure", async ({ page }) => {
+	await openCleanup(page);
+	const thumbs = page.getByTestId("cleanup-tick-thumbnails");
+	await expect(thumbs).toBeChecked();
+	await thumbs.uncheck();
+	await page.getByTestId("tab-history").click();
+	await page.getByTestId("tab-cleanup").click();
+	await expect(thumbs).not.toBeChecked();
+	await page.getByTestId("cleanup-measure").click();
+	await expect(page.getByTestId("cleanup-measured")).toContainText("Measuring");
+	await expect(page.getByTestId("cleanup-measured")).toContainText("Measured");
+	await expect(thumbs).not.toBeChecked();
 });

@@ -322,3 +322,11 @@ test("the system's library comes from the loader's cache for this arch, and no c
 	writeFileSync(join(sys, "etc/ld.so.cache"), "not a cache");
 	expect(systemLibrary("libstdc++.so.6", "x86_64", sys)).toBeNull();
 });
+
+test("a bundled library that names a loader this system lacks does not refuse the program", async () => {
+	prog("libqt.so.6", { interp: "/nowhere/ld.so" });
+	const main = prog("main", { interp: loader(), needed: ["libqt.so.6"] });
+	const ctx = { run: glibc(ok("glibc 2.39\n")).run, procRoot: proc, log: () => undefined };
+	expect(await cannotRun([main], app, ctx)).toBeNull();
+	expect(await cannotRun([prog("other", { interp: "/nowhere/ld.so" })], app, ctx)).toContain("/nowhere/ld.so");
+});

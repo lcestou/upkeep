@@ -22,7 +22,7 @@ import { createRaiser, openX11 } from "./raise";
 import { resolveLanguage, systemLanguages } from "../shared/languages";
 import type { LanguageCode } from "../shared/languages";
 import { isDevBuild, playDevScript } from "./dev-script";
-import { startSchedule } from "./schedule";
+import { mayCheck, startSchedule } from "./schedule";
 import { checkAndRetry, checkAtStart } from "./start-check";
 import { claimInstance, releaseInstance } from "./instance";
 import { managedBy } from "./managed";
@@ -45,11 +45,13 @@ import { createBrowserAccess } from "./web-server";
 import type { BrowserAccess } from "./web-server";
 import { createWhenDone, WHEN_DONE } from "./when-done";
 import { loadWindowFrame, saveWindowFrame } from "./window-size";
+import { startFollow } from "./follow";
 import { refuse, trayAction } from "./framework-event";
 import { logError, logLine } from "./log";
 import {
 	afterEvent,
 	createSettleWatch,
+	noticeBody,
 	readyFingerprint,
 	readyNames,
 	readyNotice,
@@ -105,8 +107,6 @@ let quitting = false;
 // Set when the quit handler gave the instance socket away, so a quit that then did not happen takes it back.
 let socketFreed = false;
 
-// The tray's Quit during a System install: Upkeep quits once the install ends, never in the middle of it.
-let quitAfterSystem = false;
 let rebuilding = false;
 
 // The ready apps the person unticked in the window, kept here because a window closed to the tray is destroyed with
@@ -352,11 +352,11 @@ function windowOp(op: WindowButton): void {
 }
 
 /**
- * True while an app install or a System install runs. A System install's root apt run must not be cut off by a
- * quit, so the window's close and the tray's Quit wait for both.
+ * True while an app install, a restore or a System install runs. A System install's root apt run must not be cut off by
+ * a quit, nor a restore between two versions, so the window's close and the tray's Quit wait for all three.
  */
 function installing(): boolean {
-	return engine.phase() === "installing" || extras.installing();
+	return engine.phase() === "installing" || engine.restoring() !== null || extras.installing();
 }
 
 /** Starts argv with nothing attached and never waits on it. */
@@ -426,6 +426,8 @@ const whenDone = createWhenDone({
 	},
 	raise: () => openWindow(),
 	quit: () => quit(),
+	installing,
+	restoring: () => engine.restoring(),
 	tell: (state) => {
 		toView.offer({ type: "whenDone", whenDone: state });
 		refreshTray();
@@ -770,15 +772,11 @@ function onTrayAction(action: string | undefined): void {
 			void engine.install(engine.readyKeys(false).filter((key) => !unticked.has(key)));
 		}
 	} else if (action === "quit") {
-		if (extras.installing()) {
-			quitAfterSystem = true;
-		}
-
 		// During a run the menu offers Quit as a when-done choice; a stale menu's Quit is taken the same way.
 		if (engine.phase() === "installing") {
 			whenDone.choose("quit");
-		} else if (!quitAfterSystem) {
-			quit();
+		} else {
+			whenDone.askQuit();
 		}
 	} else if (action === "cancel-power") {
 		whenDone.cancel();
@@ -794,7 +792,7 @@ function onTrayAction(action: string | undefined): void {
 /** Shows a desktop notice unless the owner turned notices off. */
 function notify(body: string): void {
 	if (settingsNow().notify) {
-		Utils.showNotification({ title: "Upkeep", body });
+		Utils.showNotification({ title: "Upkeep", body: noticeBody(body) });
 	}
 }
 
@@ -894,7 +892,7 @@ let phase: RunPhase = "idle";
 // Checks on the owner's schedule for as long as Upkeep runs; any check, pressed or scheduled, restarts the wait.
 const schedule = startSchedule({
 	every: () => settingsNow().checkEvery,
-	idle: () => phase === "idle",
+	idle: () => mayCheck(phase),
 	check: () => void scheduledCheck(),
 });
 
@@ -904,9 +902,7 @@ extras.subscribe((event) => {
 	whenDone.system(extras.snapshot().system);
 	refreshTray();
 
-	if (quitAfterSystem && !extras.installing() && engine.phase() !== "installing") {
-		quit();
-	}
+	whenDone.quitIfWaiting();
 });
 
 self?.subscribe((state) => {
@@ -955,6 +951,13 @@ async function selfLook(): Promise<void> {
 	}
 }
 
+// What the command line or a hand edit changes shows here too, without a check pressed.
+const follow = startFollow(deps.paths, engine, () => {
+	extras.follow();
+
+	return engine.follow();
+});
+
 const settled = createSettleWatch();
 
 engine.subscribe((event) => {
@@ -988,7 +991,7 @@ engine.subscribe((event) => {
 
 	// A finished check or a dismissed run both just looked at every app: the schedule's wait starts again.
 	if (phase === "idle" && (before === "checking" || before === "summary")) {
-		schedule.checked();
+		schedule.checked(engine.offline());
 	}
 
 	// A wait that ran out during the run: its notice goes out now. After a check, that check's own notice covers it.
@@ -998,10 +1001,15 @@ engine.subscribe((event) => {
 
 	if (before === "checking" && phase === "idle") {
 		announceReady(heldBack);
-		void selfLook();
+
+		// A check another process's change asked for never leads to an update of Upkeep itself.
+		if (!follow.looking()) {
+			void selfLook();
+		}
 	}
 
 	if (before === "installing" && phase === "summary") {
+		schedule.checked();
 		const done = engine.snapshot();
 		// A suspend or power-off raises the window here, before the hidden-window check below, so its summary stays.
 		const quitAfterRun = whenDone.runEnded(done.run) === "quit";
@@ -1019,8 +1027,8 @@ engine.subscribe((event) => {
 			engine.dismissSummary();
 		}
 
-		if (quitAfterRun && !extras.installing()) {
-			void sent.finally(() => quit());
+		if (quitAfterRun) {
+			void sent.finally(() => whenDone.askQuitAgain());
 		}
 	}
 });

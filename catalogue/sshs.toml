@@ -3,6 +3,6 @@
 name = "sshs"
 kind = "file"
 repo = "quantumsheep/sshs"
-asset = '^sshs-linux-amd64$'
+asset = '^sshs-linux-amd64-musl$'
 asset_aarch64 = '^sshs-linux-arm64$'
 dest = "~/.local/bin/sshs"

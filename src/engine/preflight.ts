@@ -248,6 +248,16 @@ export async function hostGlibc(run: Run): Promise<string | null> {
 }
 
 /**
+ * Whether file is a program built for another kind of processor. A 32-bit x86 one is not on an x86-64 machine, which
+ * runs it, and neither is a file whose header cannot be read.
+ */
+export function builtElsewhere(file: string, arch: Arch = "x86_64"): boolean {
+	const machine = elfNeeds(file)?.machine;
+
+	return machine !== undefined && MACHINES.get(machine) !== arch && !(arch === "x86_64" && machine === 3);
+}
+
+/**
  * Whether the programs just downloaded can start here, before anything on disk changes: the sentence that says why not,
  * or null. Each program is read with the libraries it links from the download (startSet). They must be built for this
  * machine's architecture, their loader must exist (a musl program on a glibc system, or the reverse), they need no
@@ -285,7 +295,9 @@ export async function cannotRun(
 		return gpu;
 	}
 
-	const lost = read.find((n) => n.interp && !existsSync(n.interp))?.interp;
+	// Only a program's own loader starts it: the one a library names (libc.so.6, Qt) is for running that file by hand.
+	const lost = set.find(({ file, needs: n }) => files.includes(file) && n.interp && !existsSync(n.interp))?.needs
+		.interp;
 
 	if (lost) {
 		return MESSAGES.cannotRunLoader(app.name, app.version, lost);

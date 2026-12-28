@@ -180,6 +180,7 @@ test("the requests answer from the engine, and refuse what the engine refuses", 
 	expect(await r.runLog({ runId: "none" })).toEqual([]);
 	expect(await r.restore({ key: "nope", version: "1" })).toMatchObject({ ok: false });
 	expect(await r.removeApp({ key: "nope" })).toMatchObject({ ok: false });
+	expect(await r.moveApp({ key: "nope", path: "/x" })).toMatchObject({ ok: false });
 	expect(await r.restartApp({ key: "nope" })).toEqual({ ok: false, detail: "No app nope." });
 	expect(await r.addApps({ specs: [] })).toEqual({ added: [], problems: [] });
 	expect((await r.chrome({})).own).toBe(true);

@@ -10,7 +10,7 @@ import type { FetchLike } from "./github";
 import { installBuilt, restoreBuilt, SUDO_REFUSED } from "./kinds/built";
 import { loadManifest } from "./manifest";
 import type { RunOpts, ProcessResult } from "./run";
-import { DEFAULT_SETTINGS, readInflight, writeInflight } from "./store";
+import { claimLock, DEFAULT_SETTINGS, readInflight, releaseLock, writeInflight } from "./store";
 import { failure, ok, realRun, strictRun, tempHome } from "./testkit";
 
 let t: ReturnType<typeof tempHome>;
@@ -257,6 +257,34 @@ test("check with a built update's marker in place runs only probes and leaves th
 	});
 });
 
+test("a window already open says an update another process left cut off, not one it is still at", async () => {
+	const engine = createEngine(deps(fakeBox()));
+	const row = () => engine.snapshot().apps[0];
+	await engine.check();
+	expect(row()?.status).not.toBe("problem");
+	writeInflight(t.paths, {
+		key: "srv",
+		dest: dir,
+		backupVersion: "f2918cabb",
+		tree: { step: "build", build: null, active: ["srv"], paused: [] },
+	});
+	const note = { status: "problem", detail: "An update was interrupted. Restore f2918cabb from this row." };
+	// The command line, in its build: its lock is live. Then killed there.
+	put(join(proc, `${process.pid}/stat`), readFileSync("/proc/self/stat", "utf8"));
+	expect(claimLock(t.paths, process.pid, proc)).toBe(true);
+	await engine.check();
+	expect(row()?.status).not.toBe("problem");
+	// Nor does one started meanwhile.
+	const late = createEngine(deps(fakeBox()));
+	await late.check();
+	expect(late.snapshot().apps[0]?.status).not.toBe("problem");
+	releaseLock(t.paths);
+	await engine.check();
+	expect(row()).toMatchObject(note);
+	await engine.check();
+	expect(row()).toMatchObject(note);
+});
+
 test("recover after a stop in the pause step starts the paused units and clears the marker", async () => {
 	const box = fakeBox();
 	box.units.api = { running: false, starts: 1 };
@@ -266,7 +294,13 @@ test("recover after a stop in the pause step starts the paused units and clears 
 		backupVersion: null,
 		tree: { step: "pause", build: null, active: [], paused: ["api"] },
 	});
-	expect(await createEngine(deps(box)).recover()).toMatchObject([{ key: "srv", ok: true }]);
+	const engine = createEngine(deps(box));
+	// No restore point was taken yet, so no sentence may offer one.
+	const note = { status: "problem", detail: "An update was interrupted. Check that Server still starts." };
+	await engine.check();
+	expect(engine.snapshot().apps[0]).toMatchObject(note);
+	expect(await engine.recover()).toMatchObject([{ key: "srv", ok: true }]);
+	expect(engine.snapshot().apps[0]).toMatchObject(note);
 	expect(box.units.api?.running).toBe(true);
 	expect(readInflight(t.paths)).toBeNull();
 });
@@ -590,3 +624,160 @@ test("recovery at step build removes the half-built stage", async () => {
 	expect(existsSync(stage)).toBe(false);
 	expect(existsSync(dir)).toBe(true);
 });
+
+/** A run whose build and put-back both failed on a full disk; there is room again after it. */
+async function stuckBuild() {
+	const box = fakeBox();
+	let full = true;
+
+	const run = Object.assign(
+		async (argv: Array<string>, opts: RunOpts = {}) => {
+			if (full && argv[0] === "cp" && argv[2]?.includes("/backups/") && argv[3]?.endsWith(".upkeep-new")) {
+				return fail("No space left on device");
+			}
+
+			const r = await box.run(argv, opts);
+
+			return full && argv[2] === "make all" ? fail("No space left on device") : r;
+		},
+		{ start: box.run.start },
+	);
+
+	const d = { ...deps(box), run };
+	put(join(dir, "bin/srv"), "version 0.8.0");
+	const engine = createEngine(d);
+	await engine.check();
+	await engine.install(["srv"]);
+	await engine.idle();
+	expect(engine.snapshot().run.results).toMatchObject([
+		{
+			key: "srv",
+			result: "failed",
+			detail: "Could not install Server. Restore failed: cp bin: No space left on device",
+		},
+	]);
+	expect(readInflight(t.paths)).toMatchObject({ key: "srv", backupVersion: "0.8.0", tree: { step: "build" } });
+	engine.dismissSummary();
+	full = false;
+
+	return { box, d, engine };
+}
+
+const whole = () => {
+	expect(readFileSync(join(dir, "bin/srv"), "utf8")).toBe("version 0.8.0");
+	expect(readFileSync(join(dir, "lib/core.so"), "utf8")).toBe("core 1");
+	expect(readInflight(t.paths)).toBeNull();
+};
+
+test("after a build whose put-back failed, a check says so on the row and changes nothing, and recover finishes it", async () => {
+	const { box, d, engine } = await stuckBuild();
+	await engine.check();
+	expect(engine.snapshot().apps[0]).toMatchObject({
+		status: "problem",
+		detail: "An update was interrupted. Restore 0.8.0 from this row.",
+	});
+	expect(readInflight(t.paths)).not.toBeNull();
+	// upkeep recover is another process: a new engine.
+	expect(await createEngine(d).recover(true)).toMatchObject([{ key: "srv", version: "0.8.0", ok: true }]);
+	whole();
+	expect(box.units.srv?.running).toBe(true);
+});
+
+test("after a build whose put-back failed, Restore from the row brings the old version back", async () => {
+	const { box, engine } = await stuckBuild();
+	expect(await engine.restore("srv", "0.8.0")).toEqual({ ok: true });
+	whole();
+	expect(box.units.srv?.running).toBe(true);
+});
+
+test("after a build whose put-back failed, the next Install puts the old version back before it takes a new point", async () => {
+	const { engine } = await stuckBuild();
+	await engine.install(["srv"]);
+	await engine.idle();
+	expect(readFileSync(join(backupDir(t.paths, "srv"), "0.8.0/keep/lib/core.so"), "utf8")).toBe("core 1");
+	expect(readInflight(t.paths)).toBeNull();
+});
+
+test("a built restore whose version check no longer answers says so on the row, in the answer and in history", async () => {
+	const box = fakeBox();
+	expect(await installBuilt(spec(), target, kindCtx(box))).toMatchObject({ result: "done" });
+
+	const run: EngineDeps["run"] = async (argv, opts) => {
+		const old = argv[0] === "print-version" && readFileSync(join(dir, "bin/srv"), "utf8").includes("f2918cabb");
+
+		return old ? { ...fail(), stdout: "error while loading shared libraries: libx.so.1" } : box.run(argv, opts);
+	};
+
+	const engine = createEngine({ ...deps(box), run });
+	await engine.check();
+	const r = await engine.restore("srv", "f2918cabb");
+
+	expect(r).toEqual({
+		ok: false,
+		detail: "The files of f2918cabb are back, but it does not start: error while loading shared libraries: libx.so.1",
+	});
+
+	expect(engine.snapshot().apps[0]).toMatchObject({ status: "problem", detail: r.detail, installed: null });
+	expect(engine.history(1)[0]).toMatchObject({ result: "restored", to: "f2918cabb", detail: r.detail });
+	expect(readInflight(t.paths)).toBeNull();
+	expect(readFileSync(join(dir, "bin/srv"), "utf8")).toBe("version f2918cabb");
+});
+
+test("a Restore ended while it asks its units names no version as put back, since nothing moved", async () => {
+	const box = fakeBox();
+	expect(await installBuilt(spec(), target, kindCtx(box))).toMatchObject({ result: "done" });
+	expect(await failure(restoreBuilt(spec(), "f2918cabb", kindCtx(fakeBox("is-active api"))))).toContain("killed");
+	expect(readInflight(t.paths)).toMatchObject({ backupVersion: "f2918cabb", tree: { step: "pause" } });
+	const engine = createEngine(deps(fakeBox()));
+	expect(await engine.recover()).toEqual([{ key: "srv", name: "Server", version: null, ok: true }]);
+	await engine.check();
+	expect(engine.snapshot().apps[0]).toMatchObject({
+		status: "problem",
+		installed: "a1b2c3d4e",
+		detail: "An update was interrupted. Check that Server still starts.",
+	});
+	expect(readFileSync(join(dir, "bin/srv"), "utf8")).toBe("version a1b2c3d4e");
+	expect(readInflight(t.paths)).toBeNull();
+});
+
+test("a unit that does not start after a Restore ended before it moved anything leaves a row that names the Restore", async () => {
+	expect(await installBuilt(spec(), target, kindCtx(fakeBox()))).toMatchObject({ result: "done" });
+	expect(await failure(restoreBuilt(spec(), "f2918cabb", kindCtx(fakeBox("stop api"))))).toContain("killed");
+	expect(readInflight(t.paths)).toMatchObject({ backupVersion: "f2918cabb", tree: { step: "pause", paused: ["api"] } });
+	const box = fakeBox();
+	box.units.api = { running: false, starts: 1 };
+	const run: EngineDeps["run"] = async (argv, opts) => (argv.join(" ") === "start api" ? fail() : box.run(argv, opts));
+	const engine = createEngine({ ...deps(box), run });
+	expect(await engine.recover(true)).toMatchObject([{ key: "srv", ok: false }]);
+	await engine.check();
+	expect(engine.snapshot().apps[0]).toMatchObject({
+		status: "problem",
+		detail: "An update was interrupted. Restore f2918cabb from this row.",
+	});
+	// Install is refused until then, and the Restore the row names gets the person out.
+	expect(await engine.install(["srv"])).toMatchObject({ started: false, reason: REASON_UNRECOVERED });
+	expect(await createEngine(deps(fakeBox())).restore("srv", "f2918cabb")).toMatchObject({ ok: true });
+	expect(readInflight(t.paths)).toBeNull();
+});
+
+for (const step of ["pause", "starting", "placing"] as const) {
+	test(`a service started since the marker at ${step} runs from the files recovery leaves`, async () => {
+		const box = fakeBox();
+		expect(await installBuilt(spec(), target, kindCtx(box))).toMatchObject({ result: "done" });
+		writeInflight(t.paths, {
+			key: "srv",
+			dest: dir,
+			backupVersion: "f2918cabb",
+			tree: { step, build: null, active: [], paused: [] },
+		});
+		const dying = fakeBox("is-active api");
+		dying.units.srv = box.units.srv ?? { running: true, starts: 1 };
+		expect(await failure(restoreBuilt(spec(), "f2918cabb", kindCtx(dying)))).toContain("killed");
+		const { starts } = dying.units.srv;
+		const after = fakeBox();
+		after.units.srv = dying.units.srv;
+		expect(await createEngine(deps(after)).recover()).toMatchObject([{ version: "f2918cabb", ok: true }]);
+		expect(readFileSync(join(dir, "bin/srv"), "utf8")).toBe("version f2918cabb");
+		expect(after.units.srv.starts).toBeGreaterThan(starts);
+	});
+}

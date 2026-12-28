@@ -61,6 +61,8 @@ test("a sign-in page a new link fixes opens a pasted link to this Upkeep and ref
 	await expect(page.getByTestId("signin-paste-refused")).toHaveCount(0);
 
 	const origin = new URL(page.url()).origin;
+	// The link's own page is the server's to answer; here it would start the window with no main process behind it.
+	await page.route(/\?token=abc$/, (route) => route.fulfill({ contentType: "text/html", body: "<p>signed in</p>" }));
 	await page.getByTestId("signin-paste").fill(` ${origin}/?token=abc `);
 	await Promise.all([page.waitForURL(/\?token=abc$/), page.getByTestId("signin-open").click()]);
 });

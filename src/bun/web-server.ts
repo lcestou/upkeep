@@ -372,6 +372,11 @@ export function createBrowserAccess(deps: BrowserAccessDeps): BrowserAccess {
 			return empty(405);
 		}
 
+		// A Host or path that makes no URL would throw, and Bun prints a stack for each: anyone on the network could fill the log.
+		if (!URL.canParse(req.url)) {
+			return empty(400);
+		}
+
 		const url = new URL(req.url);
 
 		if (url.pathname === "/hello") {

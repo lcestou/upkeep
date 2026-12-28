@@ -328,7 +328,7 @@ input[type="checkbox"]:disabled {
 .chip {
 	display: inline-flex;
 	align-items: center;
-	height: 18px;
+	height: 1.125rem;
 	padding: 0 6px;
 	border-radius: 9px;
 	border: 1px solid var(--line);
@@ -357,18 +357,18 @@ input[type="checkbox"]:disabled {
 		[restore] minmax(96px, 1fr) [status] minmax(248px, 1.6fr) [end];
 	--cols: [tick] 32px var(--hit-cols);
 }
-@container list (max-width: 1099px) {
+@container list (max-width: 68.6875rem) {
 	.ledger-cols {
 		--hit-cols: [mark] 20px [name] minmax(0, 1fr) [kind] 112px [ver] 168px [size] 64px [restore] 96px [status]
 			minmax(200px, 0.8fr) [end];
 	}
 }
-@container list (max-width: 899px) {
+@container list (max-width: 56.1875rem) {
 	.ledger-cols {
 		--hit-cols: [mark] 20px [name] minmax(0, 1fr) [ver] 168px [restore] 96px [status] minmax(168px, 0.8fr) [end];
 	}
 }
-@container list (max-width: 639px) {
+@container list (max-width: 39.9375rem) {
 	.ledger-cols {
 		--hit-cols: [mark] 20px [name] minmax(0, 1fr) [ver] 150px [status] minmax(136px, 0.7fr) [end];
 	}
@@ -378,9 +378,10 @@ input[type="checkbox"]:disabled {
  * The narrow layout: a browser on a phone, through browser access. 759 px is one under the window's minimum
  * (src/bun/window-size.ts), so no viewport falls between the window's layout, designed down to 760, and this one. The
  * minimum is applied when the window opens, not while it is dragged, so a window dragged narrower takes these rules
- * too, its own title bar and buttons included, until its next start. Type steps up so body text is 15 px, and every control is a 44 px touch target.
+ * too, its own title bar and buttons included, until its next start. Every width breakpoint is in rem (759 px is
+ * 47.4375rem): text a person set larger in the browser needs more room, so it reaches this layout in a wider tab. Type steps up so body text is 15 px, and every control is a 44 px touch target.
  */
-@media (max-width: 759px) {
+@media (max-width: 47.4375rem) {
 	:root {
 		--fs-11: 0.8125rem;
 		--fs-12: 0.875rem;
@@ -434,9 +435,27 @@ input[type="checkbox"]:disabled {
 		outline-offset: -10px;
 	}
 	.chip {
-		height: 22px;
+		height: 1.375rem;
 		padding: 0 8px;
 		border-radius: 11px;
+	}
+}
+
+/* A contrast theme drops the yellow and leaves a dark tick on a dark box, so ticked and unticked look the same: the
+   browser draws its own box there, 20 px in the narrow layout's 44 px target. */
+@media (forced-colors: active) {
+	input[type="checkbox"] {
+		appearance: auto;
+		-webkit-appearance: auto;
+		background-image: none;
+	}
+}
+@media (forced-colors: active) and (max-width: 47.4375rem) {
+	input[type="checkbox"] {
+		width: 20px;
+		height: 20px;
+		margin: 12px 0;
+		border: 0;
 	}
 }
 

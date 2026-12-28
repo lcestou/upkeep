@@ -77,6 +77,7 @@ export const REQUEST_PLACE = {
 	// An added app's file can land anywhere in the home folder (autostart, a shell's rc file) and run at the next
 	// login; a menu entry is written on the PC too. Both need the person at the PC.
 	addApps: "pc",
+	moveApp: "pc",
 	setMenu: "pc",
 } as const satisfies Record<keyof Requests, "browser" | "changed" | "pc">;
 
@@ -192,6 +193,7 @@ export function browserRequests(make: (desktop: Desktop) => RequestHandlers, osR
 			added: [],
 			problems: specs.map((s) => ({ key: s.key, detail: MESSAGES.onlyInWindow() })),
 		}),
+		moveApp: () => ({ ok: false, detail: MESSAGES.onlyInWindow() }),
 		setMenu: () => ({ ok: false, detail: MESSAGES.onlyInWindow() }),
 		setBrowserAccess: withoutLink,
 		newBrowserLink: withoutLink,

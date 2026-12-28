@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { MESSAGES } from "./shared/messages";
 import { checkLine, main, pickSure, powerAfter, stopOnSignal, thenOf, USAGE } from "./cli";
+import { takeBackup, takePoint } from "./engine/backup";
 import { createEngine } from "./engine/engine";
 import type { EngineDeps } from "./engine/engine";
 import {
@@ -156,6 +157,29 @@ test("check ends with a WATCH line, or a {key, watch} object, for an app with a 
 	});
 });
 
+test("restore: a package tool that fails is quoted, since no file keeps a restore's log", async () => {
+	const d = deps();
+	const file = join(t.dir, "borg_1.4.0_amd64.deb");
+	writeFileSync(file, "d");
+	await takePoint(t.paths, { key: "borg" }, "1.4.0", { package: "deb", file });
+	const { run } = d;
+
+	d.run = recordingRun(t.paths, (argv, opts) => {
+		if (argv[0] !== "sudo") {
+			return run(argv, opts);
+		}
+
+		opts.onLine?.("dpkg: error: dpkg frontend lock was locked by another process with pid 7");
+
+		return { code: 2, stdout: "", stderr: "", timedOut: false };
+	}).run;
+
+	const out: Array<string> = [];
+	expect(await main(["restore", "borg"], d, (l) => out.push(l))).toBe(1);
+	expect(out[0]).toEndWith("[borg] dpkg: error: dpkg frontend lock was locked by another process with pid 7");
+	expect(out.at(-1)).toBe("dpkg could not put 1.4.0 back. See the log.");
+});
+
 test("a release inside the wait: check says HELD, --all passes it by, and naming the app installs it", async () => {
 	const d = deps();
 	const fresh = new Date(Date.now() - 3_600_000).toISOString();
@@ -298,6 +322,114 @@ test("install exits 1 when nothing could be installed, and a bad command line is
 	expect(await main(["restore", "bat"], deps(), () => {})).toBe(1);
 });
 
+test("install says why a named app will not run, and a key that is not in the list makes it exit 1", async () => {
+	const d = deps();
+
+	const say = async (...argv: Array<string>) => {
+		const out: Array<string> = [];
+
+		return { code: await main(argv, d, (l) => out.push(l)), out };
+	};
+
+	expect(await say("install", "bat")).toEqual({ code: 1, out: ["  OK:     bat 0.26.1", "Nothing to install."] });
+	expect(await say("install", "rg")).toEqual({ code: 1, out: ["No app rg in the list.", "Nothing to install."] });
+	rmSync(join(t.paths.home, ".local/bin/bat"));
+	const absent = "  SKIP:   bat is not installed; install_if_missing = true in its table lets Upkeep install it";
+	expect(await say("install", "bat")).toEqual({ code: 1, out: [absent, "Nothing to install."] });
+	expect((await say("check")).out).toContain("  SKIP:   bat Not found at ~/.local/bin/bat.");
+	// The apps it does know still install; the exit code says not everything asked for happened.
+	const mixed = await say("install", "borg", "rg");
+	expect(mixed.code).toBe(1);
+	expect(mixed.out[0]).toBe("No app rg in the list.");
+	expect(mixed.out).toContain("[borg] done 1.4.2");
+});
+
+test("an option a command does not take is refused before anything runs, and --help prints the usage", async () => {
+	const d = deps();
+	const out: Array<string> = [];
+	expect(await main(["install", "borg", "--dry-run"], d, (l) => out.push(l))).toBe(2);
+	expect(out).toEqual(["install has no option --dry-run.", USAGE]);
+	expect((await realRun(t.paths)([join(t.paths.home, ".local/bin/borg")])).stdout).toBe("borg 1.4.1\n");
+
+	const helps = [["--help"], ["-h"], ["help"], ["export", "--help"], ["install", "--help"]];
+
+	const asked = await Promise.all(
+		helps.map(async (argv) => {
+			const u: Array<string> = [];
+
+			return { code: await main(argv, d, (l) => u.push(l)), u };
+		}),
+	);
+
+	expect(asked).toEqual(helps.map(() => ({ code: 0, u: [USAGE] })));
+	expect(existsSync("--help")).toBe(false);
+});
+
+test("an empty list says how to add an app, in check and in list", async () => {
+	const d = deps();
+	writeFileSync(d.seedManifest, "# empty\n");
+	const out: Array<string> = [];
+	expect(await main(["check"], d, (l) => out.push(l))).toBe(0);
+	expect(await main(["list"], d, (l) => out.push(l))).toBe(0);
+	expect(await main(["list", "--json"], d, (l) => out.push(l))).toBe(0);
+	const hint = "No apps in the list yet. Add one: upkeep add <name|owner/repo|link|file>";
+	expect(out).toEqual([hint, hint]);
+});
+
+test("a check GitHub's hourly limit stopped says when it starts over, and how to raise it without a sign-in", async () => {
+	const d = deps();
+	const reset = Math.floor(Date.now() / 1000) + 1800;
+	const time = new Date(reset * 1000).toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" });
+
+	const said = async (limit: number) => {
+		d.fetch = async () =>
+			new Response("API rate limit exceeded", {
+				status: 403,
+				headers: {
+					"x-ratelimit-limit": String(limit),
+					"x-ratelimit-remaining": "0",
+					"x-ratelimit-reset": String(reset),
+				},
+			});
+		const out: Array<string> = [];
+		expect(await main(["check"], d, (l) => out.push(l))).toBe(0);
+
+		return out.at(-1);
+	};
+
+	expect(await said(60)).toBe(
+		`GitHub's hourly limit for this network is used up until ${time}. Run gh auth login, or paste a GitHub token in the window's Settings, to raise it to 5,000 an hour.`,
+	);
+	expect(await said(5000)).toBe(`GitHub's hourly limit for this network is used up until ${time}.`);
+});
+
+test("add takes a file by a path relative to the folder it runs in, and by its bare name", async () => {
+	const d = deps();
+	const here = process.cwd();
+	mkdirSync(join(t.dir, "Downloads"));
+	writeFileSync(join(t.dir, "Downloads/notes.txt"), "not a program");
+	const said: Array<string> = [];
+
+	try {
+		process.chdir(t.dir);
+
+		for (const input of ["./Downloads/notes.txt", "Downloads/notes.txt"]) {
+			// oxlint-disable-next-line no-await-in-loop -- one working folder at a time
+			expect(await main(["add", input], d, (l) => said.push(l))).toBe(1);
+		}
+
+		process.chdir(join(t.dir, "Downloads"));
+		expect(await main(["add", "notes.txt"], d, (l) => said.push(l))).toBe(1);
+	} finally {
+		process.chdir(here);
+	}
+
+	expect(said).toHaveLength(3);
+	expect(new Set(said)).toEqual(
+		new Set(["notes.txt is not a program Upkeep can track (it is not a compiled binary or an AppImage)."]),
+	);
+});
+
 test("checkLine marks an update that fixes a security problem", () => {
 	const base = appState({ key: "x", name: "fd", installed: "1.0", latest: "1.1", status: "ready" });
 	const fix = { ids: [{ id: "CVE-2026-0001", url: "https://www.cve.org/CVERecord?id=CVE-2026-0001" }] };
@@ -378,6 +510,17 @@ test("pause sets an app's pause for days and off ends it; an unknown key or a ba
 	expect(await main(["pause", "bat"], d, () => undefined)).toBe(2);
 });
 
+test("a command whose setting cannot be written says why and exits 1, without a stack trace", async () => {
+	const d = deps();
+	// As a full disk does: every write of state.json fails.
+	mkdirSync(join(t.paths.state, "state.json/in-the-way"), { recursive: true });
+	const out: Array<string> = [];
+	expect(await main(["pause", "bat", "7"], d, (l) => out.push(l))).toBe(1);
+	expect(await main(["hold", "bat", "on", "--json"], d, (l) => out.push(l))).toBe(1);
+	expect(out[0]).toMatch(/^E\w+: [^\n]*$/);
+	expect(JSON.parse(out[1] ?? "{}")).toEqual({ ok: false, problems: [out[0]] });
+});
+
 test("install --auto with the wait on and a metered connection installs nothing, says why and exits 0", async () => {
 	const d = deps();
 
@@ -437,7 +580,18 @@ test("recover prints one line per app and exits 1 when one could not be put back
 	});
 	const ok: Array<string> = [];
 	expect(await main(["recover"], d, (l) => ok.push(l))).toBe(0);
-	expect(ok).toEqual(["BorgBackup: put back 1.4.1"]);
+	// Nothing was put back. 0.1.11 wrote this step over a folder half moved too, so it is not said that nothing changed.
+	expect(ok).toEqual(["BorgBackup: An update was interrupted. Check that BorgBackup still starts."]);
+	// Cut off before its restore point was taken: there is no version to name.
+	writeInflight(d.paths, {
+		key: "borg",
+		dest: "/x",
+		backupVersion: null,
+		tree: { step: "pause", build: null, active: [], paused: [] },
+	});
+	const early: Array<string> = [];
+	expect(await main(["recover"], d, (l) => early.push(l))).toBe(0);
+	expect(early).toEqual(["BorgBackup: An update was interrupted. Check that BorgBackup still starts."]);
 	writeInflight(d.paths, {
 		key: "borg",
 		dest: "/x",
@@ -448,6 +602,51 @@ test("recover prints one line per app and exits 1 when one could not be put back
 	expect(await main(["recover"], d, (l) => bad.push(l))).toBe(1);
 	expect(bad).toEqual(["BorgBackup: could not be put back. See the log."]);
 	expect(readInflight(d.paths)?.backupVersion).toBe("9.9");
+});
+
+test("recover puts an app of several programs back when an update was cut between two of them", async () => {
+	const d = deps();
+	const bin = join(d.paths.home, ".local/bin");
+	const [one, two] = [join(bin, "one"), join(bin, "two")];
+	mkdirSync(d.paths.config, { recursive: true });
+	writeFileSync(
+		join(d.paths.config, "apps.toml"),
+		`[apps.one]\nname = "One"\nkind = "archive"\nrepo = "o/one"\nasset = 'one'\ndest = "~/.local/bin/one"\nbins = ["one", "two"]\n`,
+	);
+	script(one, "echo one 1.0");
+	script(two, "echo two 1.0");
+	await takeBackup(d.paths, { key: "one" }, "1.0", [one, two]);
+	const old = readFileSync(one, "utf8");
+	script(one, "echo one 2.0");
+	writeInflight(d.paths, { key: "one", dest: one, backupVersion: "1.0", files: [one, two] });
+	const out: Array<string> = [];
+	expect(await main(["recover"], d, (l) => out.push(l))).toBe(0);
+	expect(out).toEqual(["One: put back 1.0"]);
+	expect(readFileSync(one, "utf8")).toBe(old);
+	expect(readInflight(d.paths)).toBeNull();
+});
+
+test("recover names an app whose plain update was cut off, and the command that goes back", async () => {
+	const d = deps();
+	writeInflight(d.paths, { key: "bat", dest: join(t.paths.home, ".local/bin/bat"), backupVersion: "0.25.0" });
+	const out: Array<string> = [];
+	expect(await main(["recover"], d, (l) => out.push(l))).toBe(1);
+	expect(out).toEqual([
+		"bat: its update was interrupted. Check that it still starts. To go back to 0.25.0, run upkeep restore bat 0.25.0.",
+	]);
+	const again: Array<string> = [];
+	expect(await main(["recover"], d, (l) => again.push(l))).toBe(0);
+	expect(again).toEqual(["Nothing to recover."]);
+	// A tool its manager was replacing may be gone: a check keeps its row by this marker, so only a check ends it.
+	writeInflight(d.paths, { key: "bat", dest: "", backupVersion: "0.25.0" });
+	expect(await main(["recover"], d, () => {})).toBe(1);
+	expect(readInflight(d.paths)).toMatchObject({ key: "bat", backupVersion: "0.25.0" });
+	writeInflight(d.paths, { key: "bat", dest: join(t.paths.home, ".local/bin/bat"), backupVersion: null });
+	const json: Array<string> = [];
+	expect(await main(["recover", "--json"], d, (l) => json.push(l))).toBe(1);
+	expect(json.map((l) => jsonObject(l))).toEqual([
+		{ busy: false, apps: [{ key: "bat", name: "bat", version: null, ok: false }] },
+	]);
 });
 
 test("list reads apps.toml without a check; --json gives each app's table", async () => {
@@ -1105,6 +1304,38 @@ test("SIGTERM is Stop now too, and a second signal with no step left to end quit
 	expect(sig.exits).toEqual([130]);
 });
 
+for (const [presses, exits] of [
+	[1, []],
+	[2, [130]],
+] as const) {
+	test(`Ctrl-C pressed ${presses} time(s) during a restore: the first lets it end, a second quits`, async () => {
+		const d = deps();
+		expect(await main(["install", "borg"], d, () => {})).toBe(0);
+		const sig = fakeSignals();
+		const { run } = d;
+		let left: number = presses;
+
+		d.run = (argv, opts) => {
+			for (; left > 0; left--) {
+				sig.raise("SIGINT");
+			}
+
+			return run(argv, opts);
+		};
+
+		const out: Array<string> = [];
+		expect(await main(["restore", "borg"], d, (l) => out.push(l), sig)).toBe(0);
+		expect(left).toBe(0);
+		expect(out).toEqual([
+			"Putting 1.4.1 back first. Press Ctrl-C again to quit at once, which can leave borg between two versions.",
+			...(presses === 2 ? ["Quit before 1.4.1 was back in place. Run upkeep recover."] : []),
+			"Restored 1.4.1.",
+		]);
+		expect(sig.exits).toEqual([...exits]);
+		expect(sig.listening()).toBe(0);
+	});
+}
+
 test("Ctrl-C during the check before an install quits at once: nothing is being changed yet", async () => {
 	const sig = fakeSignals();
 	const d = deps();
@@ -1265,6 +1496,27 @@ test("after an install the saved rows carry the new version, so status shows the
 	const out: Array<string> = [];
 	await main(["status"], { ...d, fetch: noNetwork }, (l) => out.push(l));
 	expect(out).toContain("2 apps: 2 up to date, 0 ready, 0 held, 0 failing");
+});
+
+test("after a restore status says the version that is back and the one it skips, before any check", async () => {
+	const d = deps();
+	await main(["install", "borg"], d, () => {});
+	await main(["restore", "borg"], d, () => {});
+	const out: Array<string> = [];
+	await main(["status"], { ...d, fetch: noNetwork }, (l) => out.push(l));
+	expect(out).toContain("2 apps: 1 up to date, 0 ready, 1 held, 0 failing");
+	expect(out).toContain("  HELD:   BorgBackup 1.4.1 -> 1.4.2 (skipping 1.4.2)");
+});
+
+test("a restore while the latest version is unknown is not called up to date", async () => {
+	const d = deps();
+	const down = Object.assign(async () => new Response("", { status: 500 }), { preconnect: () => {} });
+	await main(["install", "borg"], d, () => {});
+	await main(["check"], { ...d, fetch: down }, () => {});
+	await main(["restore", "borg"], d, () => {});
+	const out: Array<string> = [];
+	await main(["status"], { ...d, fetch: noNetwork }, (l) => out.push(l));
+	expect(out.find((l) => l.startsWith("2 apps:"))).toBe("2 apps: 0 up to date, 0 ready, 0 held, 2 failing");
 });
 
 test("status with an unknown argument prints the usage", async () => {
@@ -1440,4 +1692,29 @@ test("at zero the countdown asks logind once with interactive=true; a refusal is
 		{ after: "poweroff", refused: "Interactive authentication required." },
 	]);
 	expect(sig.listening()).toBe(0);
+});
+
+test("add of a file whose source cannot be told says that, not that it looks like its own name", async () => {
+	const d = deps();
+	const file = join(t.dir, "mystery_linux_amd64");
+	writeFileSync(file, Buffer.concat([Buffer.from([0x7f, 0x45, 0x4c, 0x46, 2, 1, 1, 0]), Buffer.alloc(64)]));
+	const out: Array<string> = [];
+	expect(await main(["add", file], d, (l) => out.push(l))).toBe(1);
+	expect(out).toHaveLength(1);
+	expect(out[0]).not.toContain("looks like");
+});
+
+test("a restore whose program does not start prints why, exits 1, and status names it", async () => {
+	const d = deps();
+	await main(["install", "borg"], d, () => {});
+	const saved = join(t.paths.data, "backups/borg/1.4.1/borg");
+	writeFileSync(saved, "#!/bin/sh\nexit 3".padEnd(statSync(saved).size));
+	const out: Array<string> = [];
+	expect(await main(["restore", "borg"], d, (l) => out.push(l))).toBe(1);
+	const why = "The files of 1.4.1 are back, but it does not start: The version probe printed nothing.";
+	expect(out).toContain(why);
+	await main(["status"], { ...d, fetch: noNetwork }, (l) => out.push(l));
+	expect(out).toContain("2 apps: 1 up to date, 0 ready, 0 held, 1 failing");
+	await main(["history"], d, (l) => out.push(l));
+	expect(out.filter((l) => l.includes(why)).length).toBeGreaterThanOrEqual(3);
 });

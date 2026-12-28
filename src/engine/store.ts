@@ -1,10 +1,13 @@
 import { BROWSER_TOKEN } from "../shared/browser";
 import {
+	accessSync,
+	constants,
 	appendFileSync,
 	chmodSync,
 	closeSync,
 	existsSync,
 	fstatSync,
+	linkSync,
 	mkdirSync,
 	openSync,
 	readdirSync,
@@ -17,11 +20,13 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { isLanguage } from "../shared/languages";
+import { MESSAGES } from "../shared/messages";
 import type { AppKind, HistoryRow, LogLine, SecurityFix, Settings, Stage } from "../shared/types";
 import type { RepoId } from "./github";
 import { writeAtomic } from "./atomic";
 import { isRecord } from "./manifest";
 import type { Paths } from "./paths";
+import { printable } from "./printable";
 import type { Probation } from "./probation";
 
 export type State = {
@@ -56,6 +61,8 @@ export type State = {
 	probation: Record<string, Probation>;
 	/** What the last look for a security fix found, by key, for the latest version it looked at. */
 	security: Record<string, SecurityLook>;
+	/** What the last good source build left in its checkout's tracked files, by key, as leftOf names it. */
+	left: Record<string, string>;
 };
 
 /**
@@ -77,6 +84,7 @@ export const PER_APP = [
 	"swapped",
 	"probation",
 	"security",
+	"left",
 ] as const satisfies ReadonlyArray<keyof State>;
 
 /** A version a probation keeps: a string, or null for one a check could not read. */
@@ -387,11 +395,33 @@ function filesOf(v: unknown): Record<string, Array<string>> {
 	return out;
 }
 
+/**
+ * Copies a file nothing can be made of beside itself, as <file>.unreadable-<hash of its bytes>, before a write replaces
+ * it. The same bad file is kept once, and a different one never takes its place. Never throws.
+ */
+export function keepUnreadable(file: string): void {
+	try {
+		// One read, so the copy holds the very bytes its name was made from, even if the file changes meanwhile.
+		const bytes = readFileSync(file);
+		const keep = `${file}.unreadable-${new Bun.CryptoHasher("sha256").update(bytes).digest("hex").slice(0, 12)}`;
+
+		if (!existsSync(keep)) {
+			writeFileSync(keep, bytes);
+		}
+	} catch {
+		// nothing to keep, or nowhere to keep it
+	}
+}
+
 /** Skips, holds, auto and pre-release flags and settings, in the state directory beside run.lock rather than with apps.toml. */
 const stateFile = (paths: Paths) => join(paths.state, "state.json");
 
+/** Changes not written yet, by state file; see updateStateSoon. */
+const soon = new Map<string, Array<(s: State) => void>>();
+
 /**
- * Never throws: a missing or unreadable file gives defaults, and an unreadable one is first copied beside it as
+ * Never throws. The file as it is now, with the changes of updateStateSoon still waiting made on top.
+ * A missing or unreadable file gives defaults, and an unreadable one is first copied beside it as
  * state.json.unreadable-<hash of its bytes>. It is read on almost every request, so the same bad file is kept once,
  * and a different bad file never replaces it.
  */
@@ -400,26 +430,22 @@ export function loadState(paths: Paths): State {
 	const file = stateFile(paths);
 
 	try {
-		raw = obj(JSON.parse(readFileSync(file, "utf8")));
+		const v: unknown = JSON.parse(readFileSync(file, "utf8"));
+
+		if (!isRecord(v)) {
+			throw new SyntaxError("not a table");
+		}
+
+		raw = v;
 	} catch (error) {
 		// Absent: defaults. Unreadable: defaults too, but the next write would replace the file, so keep what was there beside it.
 		// JSON.parse's SyntaxError has no code, which reads as not ENOENT.
 		if (errnoCode(error) !== "ENOENT") {
-			try {
-				// One read, so the copy holds the very bytes its name was made from, even if the file changes meanwhile.
-				const bytes = readFileSync(file);
-				const keep = `${file}.unreadable-${new Bun.CryptoHasher("sha256").update(bytes).digest("hex").slice(0, 12)}`;
-
-				if (!existsSync(keep)) {
-					writeFileSync(keep, bytes);
-				}
-			} catch {
-				// nothing to keep, or nowhere to keep it
-			}
+			keepUnreadable(file);
 		}
 	}
 
-	return {
+	const state: State = {
 		skip: only(raw.skip, isString),
 		hold: only(raw.hold, (x): x is true => x === true),
 		pause: only(raw.pause, isString),
@@ -438,11 +464,27 @@ export function loadState(paths: Paths): State {
 		swapped: only(raw.swapped, isString),
 		probation: probationsOf(raw.probation),
 		security: looksOf(raw.security),
+		left: only(raw.left, isString),
 	};
+
+	for (const change of soon.get(file) ?? []) {
+		change(state);
+	}
+
+	return state;
 }
 
-/** How long a writer waits for another's lock, and how old a lock is before it counts as left behind whatever its pid. */
-const STATE_LOCK_WAIT_MS = 2000;
+/** Whether this file of the state folder holds a table, or is not there yet: a damaged one reads as defaults nobody chose. */
+export function stateReadable(paths: Paths, name = "state.json"): boolean {
+	try {
+		return isRecord(JSON.parse(readFileSync(join(paths.state, name), "utf8")));
+	} catch (error) {
+		return errnoCode(error) === "ENOENT";
+	}
+}
+
+/** How long a writer waits for one holder's lock, and how old a lock is before it counts as left behind whatever its pid. */
+const STATE_LOCK_WAIT_MS = 5000;
 const STATE_LOCK_STALE_MS = 10_000;
 
 /** The pid a lock file holds, or null when it is gone or holds none. */
@@ -478,22 +520,47 @@ function lockAbandoned(lock: string): boolean {
 /**
  * Runs fn holding state.json.lock, created exclusively with this process's pid, so the window and the command line
  * never read, change and write the file at the same time and lose each other's change. A lock whose holder died is
- * taken over. When the lock cannot be made at all (a full disk, a read-only folder) or the wait runs out, fn runs
- * anyway: a lost race costs one setting, and a refused write would cost it too. Two processes taking over the same
+ * taken over. The wait is 5 s for each holder (one save on a busy disk took over 2) and 10 s in all: on a slow disk a busy writer takes the lock again and
+ * again. When the lock cannot be made at all (a full disk, a read-only folder) or the wait runs out, fn runs anyway:
+ * a lost race costs one setting, and a refused write would cost it too. Two processes taking over the same
  * dead holder's lock in the same instant can both run; that needs a crash and a race together.
  */
 export function withStateLock<T>(paths: Paths, fn: () => T): T {
 	const lock = `${stateFile(paths)}.lock`;
-	const until = Date.now() + STATE_LOCK_WAIT_MS;
+	const last = Date.now() + STATE_LOCK_STALE_MS;
+	let until = Date.now() + STATE_LOCK_WAIT_MS;
+	let seen: number | null = null;
 	let held = false;
 
 	for (;;) {
 		try {
-			writeFileSync(lock, String(process.pid), { flag: "wx" });
-			held = true;
+			const fd = openSync(lock, "wx");
+
+			try {
+				writeFileSync(fd, String(process.pid));
+				held = true;
+			} catch {
+				// Made, but no room for the pid: an empty lock would hold up every writer until it is old.
+				rmSync(lock, { force: true });
+			} finally {
+				closeSync(fd);
+			}
+
 			break;
 		} catch (error) {
-			if (errnoCode(error) !== "EEXIST" || Date.now() > until) {
+			if (errnoCode(error) !== "EEXIST") {
+				break;
+			}
+
+			const made = statSync(lock, { throwIfNoEntry: false })?.mtimeMs ?? null;
+
+			// Freed, or another holder's turn: the lock is in use, not stuck, so the wait for it starts again.
+			if (made !== seen) {
+				seen = made;
+				until = Math.min(Date.now() + STATE_LOCK_WAIT_MS, last);
+			}
+
+			if (Date.now() > until) {
 				break;
 			}
 
@@ -520,6 +587,17 @@ export function withStateLock<T>(paths: Paths, fn: () => T): T {
 	}
 }
 
+/** Moves aside a file this user may not read, which cannot be copied, so the write that follows does not replace it. */
+function setAsideUnreadable(file: string): void {
+	try {
+		accessSync(file, constants.R_OK);
+	} catch (error) {
+		if (errnoCode(error) === "EACCES") {
+			renameSync(file, `${file}.unreadable-${Date.now()}`);
+		}
+	}
+}
+
 /** Re-reads the file, applies one change, writes it back by rename, under the state lock: the window and the command line may both be running. */
 export function updateState(paths: Paths, change: (s: State) => void): State {
 	mkdirSync(paths.state, { recursive: true });
@@ -528,10 +606,29 @@ export function updateState(paths: Paths, change: (s: State) => void): State {
 		const s = loadState(paths);
 		change(s);
 		s.settings = clampSettings(s.settings);
+		setAsideUnreadable(stateFile(paths));
 		writeAtomic(stateFile(paths), JSON.stringify(s, null, "\t"));
+		soon.delete(stateFile(paths));
 
 		return s;
 	});
+}
+
+/**
+ * Keeps a change for the next updateState or flushState, so what a check learns about one app is one write: each waits
+ * for the disk twice, and several per app froze a first check of a long list for seconds. Every loadState of this
+ * process has the change at once. Never for a hold: a crash before the write loses it. A change must give the same result when made again: it runs on each fresh read of the file until it is written.
+ */
+export function updateStateSoon(paths: Paths, change: (s: State) => void): void {
+	const file = stateFile(paths);
+	soon.set(file, [...(soon.get(file) ?? []), change]);
+}
+
+/** Writes what updateStateSoon kept, in one write. When it cannot be written this throws, and it waits for the next. */
+export function flushState(paths: Paths): void {
+	if (soon.has(stateFile(paths))) {
+		updateState(paths, () => {});
+	}
 }
 
 /** The pasted GitHub token, kept apart from state.json so that an export, a log or an event never carries it. */
@@ -655,7 +752,11 @@ export function writeBrowserToken(paths: Paths, token: string | null): void {
 	writeSecret(paths, browserTokenFile(paths), token);
 }
 
-/** Records that file holds version, as Upkeep just wrote it. A file that is not there drops the record instead. */
+/**
+ * Records that file holds version, as Upkeep just wrote it. A file that is not there drops the record instead. Never
+ * throws: a record that cannot be written (a full disk) must not fail an install or a put-back that already happened, and
+ * without it only an app that never names its own version reads as unknown.
+ */
 export function stampInstalled(paths: Paths, key: string, file: string, version: string): void {
 	let st: { size: number; mtimeMs: number; ino: number } | null = null;
 
@@ -665,13 +766,17 @@ export function stampInstalled(paths: Paths, key: string, file: string, version:
 		// nothing there to vouch for
 	}
 
-	updateState(paths, (s) => {
-		if (st) {
-			s.installed[key] = { version, size: st.size, mtimeMs: st.mtimeMs, ino: st.ino };
-		} else {
-			delete s.installed[key];
-		}
-	});
+	try {
+		updateState(paths, (s) => {
+			if (st) {
+				s.installed[key] = { version, size: st.size, mtimeMs: st.mtimeMs, ino: st.ino };
+			} else {
+				delete s.installed[key];
+			}
+		});
+	} catch {
+		// The old record no longer matches the file, so it vouches for nothing.
+	}
 }
 
 /** The version recorded for key while file is still the one Upkeep wrote there, else null. A symlink is followed. */
@@ -703,15 +808,38 @@ export function startTime(pid: number, procRoot = "/proc"): string | null {
 	}
 }
 
+/** A small file's trimmed text, null when it is gone or cannot be read. */
+function textOf(file: string): string | null {
+	try {
+		return readFileSync(file, "utf8").trim();
+	} catch {
+		return null;
+	}
+}
+
 /** Holds "<pid> <start time>", so a lock left by a dead process can be told from a live one. */
 const lockFile = (paths: Paths) => join(paths.state, "run.lock");
 
-/** False when the file already exists. Any other error, a missing directory or a full disk, is thrown. */
+/**
+ * False when the file already exists. Any other error, a missing directory or a full disk, is thrown. The text is in the
+ * file from its first moment (written beside it, then linked in): a lock seen empty would read as a dead holder's.
+ */
 function createExclusive(file: string, text: string): boolean {
+	const own = `${file}.${process.pid}.new`;
+
 	try {
-		const fd = openSync(file, "wx", 0o644);
-		writeFileSync(fd, text);
-		closeSync(fd);
+		writeFileSync(own, text);
+
+		try {
+			linkSync(own, file);
+		} catch (error) {
+			if (errnoCode(error) === "EEXIST") {
+				return false;
+			}
+
+			// A file system with no hard links: created and then filled, the moment between them a small risk there.
+			writeFileSync(file, text, { flag: "wx" });
+		}
 
 		return true;
 	} catch (error) {
@@ -720,6 +848,8 @@ function createExclusive(file: string, text: string): boolean {
 		}
 
 		throw error;
+	} finally {
+		rmSync(own, { force: true });
 	}
 }
 
@@ -736,33 +866,24 @@ export function claimLock(paths: Paths, pid = process.pid, procRoot = "/proc", o
 		return true;
 	}
 
-	let held = "";
-
-	try {
-		held = readFileSync(file, "utf8").trim();
-	} catch {
-		// released between our create and read
-	}
-
-	const [holder, started] = held.split(" ");
+	// Null when it was released between our create and read: then nothing is taken away below, only made.
+	const held = textOf(file);
+	const [holder, started] = held?.split(" ") ?? [];
 	const live = holder !== undefined && /^\d+$/.test(holder) && startTime(Number(holder), procRoot) === started;
 
 	if (live) {
 		return false;
 	}
 
-	// Rename aside first, so two claimers that both judged it stale cannot both win the create.
-	const aside = `${file}.stale-${pid}`;
+	// One claimer at a time takes a stale lock away, and only while it still is the one judged stale: another may have
+	// replaced it with its own live lock since the read above.
+	return withStateLock(paths, () => {
+		if (held !== null && textOf(file) === held) {
+			rmSync(file, { force: true });
+		}
 
-	try {
-		renameSync(file, aside);
-	} catch {
-		// another claimer moved it first
-	}
-
-	rmSync(aside, { force: true });
-
-	return createExclusive(file, mine);
+		return createExclusive(file, mine);
+	});
 }
 
 /**
@@ -803,10 +924,13 @@ export function releaseLock(paths: Paths, pid = process.pid, owner = ""): void {
 
 export type Inflight = {
 	key: string;
+	/** The file or folder the install swaps in; "" when the tool's manager or its build steps do that. */
 	dest: string;
 	backupVersion: string | null;
 	/** Every file the install writes beside (an archive's bins), so recovery finds each temp copy even after the app left the list. */
 	files?: Array<string>;
+	/** A restore that was putting the point's settings back too. Never an install's: its old settings may be long out of use. */
+	settings?: true;
 	tree?: {
 		step: (typeof TREE_STEPS)[number];
 		/** The build step running now, so recovery can end its tree first. */
@@ -814,6 +938,16 @@ export type Inflight = {
 		/** serve entries that were active when the run began, and pause entries that were held. */
 		active: Array<string>;
 		paused: Array<string>;
+		/** The tag an update moves the checkout to; a restore's marker has none. */
+		to?: string;
+		/** When that move was about to begin, in ms: a lock on HEAD or the branch older than this is somebody else's. */
+		began?: number;
+		/** What stands in the way of the put-back, for the person to move away. The next try finds it again, or goes on. */
+		inWay?: string;
+		/** The app's files went back and the checkout did not: that came in the way in between. */
+		half?: boolean;
+		/** Git was cut off in the move to that tag. Written before its lock goes, the only other sign of it. */
+		cut?: boolean;
 	};
 };
 
@@ -845,7 +979,21 @@ function treeOf(v: unknown): Inflight["tree"] | undefined {
 		build = { pid: b.pid, started: b.started };
 	}
 
-	return { step: t.step, build, active: t.active, paused: t.paused };
+	const to = typeof t.to === "string" ? { to: t.to } : {};
+	const began = typeof t.began === "number" ? { began: t.began } : {};
+	const inWay = typeof t.inWay === "string" ? { inWay: t.inWay } : {};
+
+	const half = t.half === true ? { half: t.half } : {};
+	const cut = t.cut === true ? { cut: t.cut } : {};
+
+	return { step: t.step, build, active: t.active, paused: t.paused, ...to, ...began, ...inWay, ...half, ...cut };
+}
+
+/** What a marker's put-back waits for a person to move away, as every place says it; null when it waits for nobody. */
+export function waitNote(m: Pick<Inflight, "backupVersion" | "tree"> | null | undefined): string | null {
+	const { inWay, half } = m?.tree ?? {};
+
+	return inWay ? MESSAGES[half ? "putBackHalf" : "putBackWaits"](inWay, m?.backupVersion ?? "") : null;
 }
 
 /** The marker of an install in progress; recover reads it after a crash. */
@@ -877,6 +1025,10 @@ export function readInflight(paths: Paths): Inflight | null {
 
 		if (files.length > 0) {
 			marker.files = files;
+		}
+
+		if (v.settings === true) {
+			marker.settings = true;
 		}
 
 		// A tree that does not read cleanly is dropped; the rest of the marker still counts.
@@ -934,19 +1086,76 @@ export function appendHistory(paths: Paths, rows: Array<HistoryRow>): void {
 	appendFileSync(file, lead + rows.map((r) => `${JSON.stringify(r)}\n`).join(""));
 }
 
+/** Every result a row may carry, as a table so a new one does not type-check until it is here. */
+const RESULTS: Record<HistoryRow["result"], true> = {
+	updated: true,
+	failed: true,
+	rolled_back: true,
+	stopped: true,
+	restored: true,
+	cleaned: true,
+	skipped: true,
+};
+
+/** The same for how a download was checked. */
+const CHECKS: Record<NonNullable<HistoryRow["checked"]>, true> = { digest: true, sums: true, size: true, none: true };
+
+/** Whether v is one of table's own names; "constructor" is not. */
+const named = <K extends string>(table: Record<K, true>, v: unknown): v is K =>
+	typeof v === "string" && Object.hasOwn(table, v);
+
+/** A number of milliseconds or bytes, never below 0; undefined for anything else. */
+const amount = (v: unknown) => (typeof v === "number" && v >= 0 ? v : undefined);
+
 /**
- * A parsed history line is a row when it carries the fields every writer has written since the first build: the run, the
- * time, the app's key and the result. appendHistory is the only writer, so the rest (name, versions, stages, detail) is
- * taken as written; checking it would drop a row a hand edit had touched, which the old reader kept.
+ * The row a parsed history line holds, or null when it lacks the run, the time or the app's key, or names a result this
+ * version has no words for. Any other field that is missing or of the wrong type (a hand edit, a later Upkeep's file)
+ * reads as absent: a check reads the stage times and the window the texts, and one bad row must not end either.
  */
-function isHistoryRow(v: unknown): v is HistoryRow {
-	return (
-		isRecord(v) &&
-		typeof v.runId === "string" &&
-		typeof v.at === "string" &&
-		typeof v.key === "string" &&
-		typeof v.result === "string"
-	);
+function historyRowOf(v: unknown): HistoryRow | null {
+	const r = obj(v);
+
+	if (
+		typeof r.runId !== "string" ||
+		typeof r.at !== "string" ||
+		typeof r.key !== "string" ||
+		!named(RESULTS, r.result)
+	) {
+		return null;
+	}
+
+	const row: HistoryRow = {
+		runId: r.runId,
+		at: r.at,
+		key: r.key,
+		name: str(r.name) ?? r.key,
+		from: str(r.from) ?? null,
+		to: str(r.to) ?? null,
+		result: r.result,
+		ms: amount(r.ms) ?? 0,
+		stages: only(r.stages, (x): x is number => amount(x) !== undefined),
+	};
+
+	const detail = str(r.detail);
+	const freed = amount(r.freed);
+
+	if (detail !== undefined) {
+		row.detail = detail;
+	}
+
+	if (named(CHECKS, r.checked)) {
+		row.checked = r.checked;
+	}
+
+	if (freed !== undefined) {
+		row.freed = freed;
+	}
+
+	if (r.retry === true) {
+		row.retry = true;
+	}
+
+	return row;
 }
 
 // How much of the history file one read takes from its end.
@@ -1035,9 +1244,7 @@ function historyRow(line: string): HistoryRow | null {
 	}
 
 	try {
-		const row: unknown = JSON.parse(line);
-
-		return isHistoryRow(row) ? row : null;
+		return historyRowOf(JSON.parse(line));
 	} catch {
 		// a torn last line from a crash
 		return null;
@@ -1076,7 +1283,7 @@ export function openRunLog(paths: Paths, runId: string): RunLog {
 		write(line) {
 			// One append per line: a crash loses at most the line being written.
 			if (open) {
-				appendFileSync(file, `${formatLogLine(line).replaceAll("\n", " ")}\n`);
+				appendFileSync(file, `${printable(formatLogLine(line)).replaceAll("\n", " ")}\n`);
 			}
 		},
 		close() {

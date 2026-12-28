@@ -68,6 +68,19 @@ test("the plan lists each app with its versions, how it comes back and what stay
 	await expect(page.getByTestId("go-back-run")).toHaveText("Go back");
 	await expect(page.getByTestId("go-back-cancel")).toHaveText("Cancel");
 
+	const middles = await page
+		.getByTestId("go-back-plan")
+		.locator(".actions .btn")
+		.evaluateAll((els) =>
+			els.map((el) => {
+				const box = el.getBoundingClientRect();
+
+				return Math.round(box.top + box.height / 2);
+			}),
+		);
+
+	expect(new Set(middles).size).toBe(1);
+
 	const r = await new AxeBuilder({ page })
 		.include('[data-testid="history"]')
 		.withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])

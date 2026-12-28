@@ -3,7 +3,7 @@
 name = "koji"
 kind = "archive"
 repo = "cococonscious/koji"
-asset = '^koji-x86_64-unknown-linux-gnu\.tar\.gz$'
-asset_aarch64 = '^koji-aarch64-unknown-linux-gnu\.tar\.gz$'
+asset = '^koji-x86_64-unknown-linux-musl\.tar\.gz$'
+asset_aarch64 = '^koji-aarch64-unknown-linux-musl\.tar\.gz$'
 dest = "~/.local/bin/koji"
 bins = ["koji"]

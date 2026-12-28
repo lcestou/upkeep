@@ -131,11 +131,19 @@ import type { LanguageSetting } from '../../shared/languages';
 
 		open = false;
 	}
+
+	/** Closes the list when the page moves under it. Focus goes back to the button without scrolling to it, which would undo the scroll. */
+	function away() {
+		if (open) {
+			open = false;
+			button?.focus({ preventScroll: true });
+		}
+	}
 </script>
 
-<svelte:window onpointerdown={outside} onresize={() => (open = false)} />
+<svelte:window onpointerdown={outside} onresize={away} />
 <!-- The list is fixed to the window, so a scroll of the page under it closes it; a scroll inside the list does not. -->
-<svelte:document onscrollcapture={(e) => (open = open && e.target === list)} />
+<svelte:document onscrollcapture={(e) => e.target !== list && away()} />
 
 <button
 	bind:this={button}
@@ -156,8 +164,7 @@ import type { LanguageSetting } from '../../shared/languages';
 		bind:this={list}
 		role="listbox"
 		tabindex="-1"
-		class="list"
-		class:up={place.up}
+		class={['list', { up: place.up }]}
 		style:top="{place.top}px"
 		style:right="{place.right}px"
 		style:max-height="{MAX * ROW + 8}px"
@@ -171,7 +178,7 @@ import type { LanguageSetting } from '../../shared/languages';
 				id="language-{o.v}"
 				role="option"
 				aria-selected={o.v === value}
-				class:active={i === active}
+				class={{ active: i === active }}
 				lang={o.lang}
 				data-testid="setting-language-{o.v}"
 				onpointerenter={() => (active = i)}
@@ -248,7 +255,7 @@ import type { LanguageSetting } from '../../shared/languages';
 		font-weight: 600;
 	}
 	/* Narrow (a phone's browser): a 44 px target, and each language in the list is one too. */
-	@media (max-width: 759px) {
+	@media (max-width: 47.4375rem) {
 		.pick {
 			min-height: 44px;
 			font-size: 1rem;

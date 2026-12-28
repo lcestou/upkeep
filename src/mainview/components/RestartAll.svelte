@@ -2,6 +2,7 @@
 	import { say } from "../lib/engine-say";
 	import type { AppState } from "../../shared/types";
 	import { RESTART, restartAllLabel, restartAsk, restartedNote, restartRunLabel } from "../lib/copy";
+	import { escapes, keepFocus } from "../lib/focus";
 	import type { Model } from "../lib/model.svelte";
 	import { tick } from "svelte";
 
@@ -14,6 +15,14 @@
 	let busy = $state(false);
 	let problem = $state<string | null>(null);
 	let notNowBtn = $state<HTMLButtonElement | null>(null);
+
+	const button = $derived(footer ? "restart-run" : "restart-all");
+
+	/** Not now, or Escape: the question closes and focus goes back to the button that asked it. */
+	function notNow() {
+		asking = false;
+		void keepFocus(button);
+	}
 
 	/** Asks first when a desktop app would close, else restarts straight away. */
 	async function start() {
@@ -55,13 +64,16 @@
 		if (done.length > 0) {
 			model.flash("notice", restartedNote(done));
 		}
+
+		// The buttons leave with the last app restarted.
+		await keepFocus(button, "done", "state-sentence");
 	}
 </script>
 
 {#if can.length > 0}
-	<div class="restart-all" class:footer>
+	<div class={['restart-all', { footer }]}>
 		{#if asking}
-			<div class="confirm" role="group" aria-labelledby={footer ? "restart-run-ask" : "restart-all-ask"}>
+			<div class="confirm" role="group" aria-labelledby={footer ? "restart-run-ask" : "restart-all-ask"} {@attach escapes(notNow)}>
 				<p id={footer ? "restart-run-ask" : "restart-all-ask"} data-testid="restart-all-ask">{restartAsk(closing)}</p>
 				<button type="button" class="btn small" data-testid="restart-all-confirm" onclick={restart}>{RESTART.yes}</button>
 				<button
@@ -69,15 +81,14 @@
 					class="btn small"
 					data-testid="restart-all-cancel"
 					bind:this={notNowBtn}
-					onclick={() => (asking = false)}>{RESTART.notNow}</button
+					onclick={notNow}>{RESTART.notNow}</button
 				>
 			</div>
 		{:else}
 			<button
 				type="button"
-				class="btn"
-				class:small={!footer}
-				data-testid={footer ? "restart-run" : "restart-all"}
+				class={['btn', { small: !footer }]}
+				data-testid={button}
 				disabled={busy || model.run.phase === "installing"}
 				onclick={start}>{(footer ? restartRunLabel : restartAllLabel)(can.map((a) => a.name))}</button
 			>
@@ -124,7 +135,7 @@
 	}
 	/* A phone's footer has no room beside the question: it takes a whole line of the footer, over its two buttons, and
 	   the Restart button fills its share of the row like its neighbours. */
-	@media (max-width: 759px) {
+	@media (max-width: 47.4375rem) {
 		.footer {
 			flex: 1;
 		}

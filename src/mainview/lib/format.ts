@@ -2,6 +2,10 @@ import { language } from "./language.svelte";
 
 const UNITS = ["B", "kB", "MB", "GB", "TB"] as const;
 
+/** A number with one decimal, in the decimal mark of the language shown ("1.2", "1,2") and with no thousands mark. */
+export const oneDecimal = (value: number) =>
+	value.toLocaleString(language.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false });
+
 /** Decimal units, as file managers on this desktop show them. */
 export function formatBytes(bytes: number): string {
 	let value = bytes;
@@ -12,7 +16,7 @@ export function formatBytes(bytes: number): string {
 		unit++;
 	}
 
-	const text = unit === 0 || value >= 10 ? String(Math.round(value)) : value.toFixed(1);
+	const text = unit === 0 || value >= 10 ? String(Math.round(value)) : oneDecimal(value);
 
 	return `${text} ${UNITS[unit]}`;
 }
@@ -80,7 +84,7 @@ export function formatDuration(ms: number): string {
 	const s = ms / 1000;
 
 	if (s < 10) {
-		return `${s.toFixed(1)} s`;
+		return `${oneDecimal(s)} s`;
 	}
 
 	if (s < 60) {
@@ -183,7 +187,7 @@ export function splitEnd(text: string, keep: number): [string, string] {
 
 /**
  * A reason line with each path-like token (one holding a slash) longer than 24 characters cut to "…/<last segment>", so
- * the advice after a long path stays on a two-line row. Punctuation ending the sentence stays outside the cut; a
+ * the advice after a long path stays on a two-line row; a last segment longer than that is cut in its middle. Punctuation ending the sentence stays outside the cut; a
  * short path and plain words come back unchanged. The row's title and the pane keep the whole sentence.
  */
 export function shortPaths(text: string): string {
@@ -191,6 +195,9 @@ export function shortPaths(text: string): string {
 		const [, path = token, end = ""] = /^(.*?)([.,;:!?)]*)$/.exec(token) ?? [];
 		const last = path.slice(path.lastIndexOf("/") + 1);
 
-		return path.length > 24 && last !== "" ? `…/${last}${end}` : token;
+		const chars = Array.from(last);
+		const name = chars.length > 24 ? `${chars.slice(0, 11).join("")}…${chars.slice(-12).join("")}` : last;
+
+		return path.length > 24 && last !== "" ? `…/${name}${end}` : token;
 	});
 }

@@ -4,7 +4,7 @@ import type { Early } from "../ahead";
 import type { Asset, FetchLike, Rate, Release } from "../github";
 import type { Arch } from "../arch";
 import type { Paths } from "../paths";
-import { readProbe, stripEscapes } from "../probe";
+import { markLate, readProbe, stripEscapes } from "../probe";
 import type { ProbeCache, ProbeResult } from "../probe";
 import type { Run } from "../run";
 
@@ -55,11 +55,14 @@ export type KindCtx = {
 	early?: (onProgress: (received: number, total: number | null) => void) => Promise<Early | null>;
 };
 
-/** What a check found. null from a check means the app is not installed and is left out. */
+/**
+ * What a check found. null from a check means the app is not installed and is left out. missing is the engine's word,
+ * never a kind's: the app was seen here before and its file is gone.
+ */
 export type Checked = {
 	installed: string | null;
 	latest: string | null;
-	status: "fresh" | "ready" | "problem";
+	status: "fresh" | "ready" | "problem" | "missing";
 	detail?: string;
 	size?: number;
 	notes?: string;
@@ -187,7 +190,7 @@ export async function readInstalled(
 	}
 
 	const first = stripEscapes(out.stdout).split("\n")[0]?.trim() ?? "";
-	let probe = readProbe(out.code, out.stdout);
+	let probe = markLate(readProbe(out.code, out.stdout), out.timedOut);
 
 	if ("version" in probe && !first) {
 		probe = { state: "unknown", detail: MESSAGES.versionProbePrintedNothing() };

@@ -40,14 +40,24 @@ import type {
 	WindowChrome,
 } from "../../shared/types";
 import { SNAPSHOT_HISTORY_KEY } from "../../shared/types";
-import { PICKED, scanResults, suggestFor } from "./fixture-add";
+import { CURSOR_DEST, PICKED, goneCursor, scanResults, suggestFor } from "./fixture-add";
+import type { ScanVariant } from "./fixture-add";
 import { afterClean, fixtureCleanupItems, fixtureReview } from "./fixture-cleanup";
 import { lastTryFailed, tomlWriteFailed } from "./copy";
 import { MESSAGES } from "../../shared/messages";
 import { fixtureInstallable, fixtureOutcome, fixturePlan, systemFor } from "./fixture-system";
 import type { SystemVariant } from "./fixture-system";
 
-export type FixtureVariant = "default" | "empty" | "checking" | "problems" | "many" | "built" | "none" | "calm";
+export type FixtureVariant =
+	| "default"
+	| "empty"
+	| "checking"
+	| "problems"
+	| "many"
+	| "built"
+	| "none"
+	| "calm"
+	| "waits";
 
 type Seed = {
 	key: string;
@@ -74,6 +84,8 @@ type Seed = {
 	publishedDaysAgo?: number;
 	/** Read in place of CAN_RESTORE for the kind: a source row with dir or stage keeps a restore point. */
 	canRestore?: boolean;
+	/** Its updates are never started as a test: the pane says so over the restore points. */
+	startUntested?: boolean;
 	/** How the table restarts the app: relaunch closes and reopens it, restart runs an argv. */
 	restarts?: "relaunch" | "restart";
 	commits?: Array<{ sha: string; title: string }>;
@@ -137,6 +149,7 @@ const SEEDS: Array<Seed> = [
 		restore: ["1.3.0"],
 		menu: "elsewhere",
 		restoreConfig: true,
+		startUntested: true,
 	},
 	{
 		key: "lrcget",
@@ -472,6 +485,7 @@ function toApp(seed: Seed): AppState {
 		restartToApply: false,
 		restorePoints: restore.map((version, i) => pointOf(version, iso(NOW - (12 + i * 20) * DAY), seed.restoreConfig)),
 		canRestore: seed.canRestore ?? CAN_RESTORE[seed.kind],
+		startUntested: seed.startUntested,
 		canRestart: seed.restarts !== undefined,
 		closes: seed.restarts === "relaunch",
 		commits: seed.commits,
@@ -728,6 +742,12 @@ const BUILT_ENDS = {
 const KEPT_MARKER = new Set(["btop"]);
 const REASON_UNRECOVERED = MESSAGES.reasonUnrecovered();
 
+/** The waits variant: a failed update of btop could not be put back, since a person's folder stands in the way. */
+const WAITS = MESSAGES.putBackWaits(
+	"/home/you/src/btop/themes/my-own-themes-with-a-long-name-and-no-place-to-break-it/my-gruvbox-dark-theme-with-a-long-name.theme",
+	"1.4.3",
+);
+
 /** The scripted end for a built row's key, or undefined for a row whose run succeeds. */
 const builtEnd = (key: string): BuiltEnd | undefined => Object.entries(BUILT_ENDS).find(([k]) => k === key)?.[1];
 
@@ -737,6 +757,19 @@ const builtEnd = (key: string): BuiltEnd | undefined => Object.entries(BUILT_END
  */
 function seedsFor(variant: FixtureVariant): Array<AppState> {
 	const apps = SEEDS.map(toApp);
+
+	if (variant === "waits") {
+		const rows = seedsFor("built");
+		const btop = rows.find((a) => a.key === "btop");
+
+		if (btop) {
+			btop.status = "problem";
+			btop.detail = WAITS;
+			btop.restorePoints.unshift(pointOf("1.4.3", iso(Date.now() - 60_000)));
+		}
+
+		return rows;
+	}
 
 	if (variant === "built") {
 		const built = new Map(BUILT_SEEDS.map((s) => [s.key, toApp(s)]));
@@ -892,6 +925,12 @@ const SWAPPED_ICON = square("#b03be8");
 /** A deep copy, so a caller changing a reply cannot reach the fixture's own state. */
 const clone = <T>(v: T): T => structuredClone(v);
 
+/** What the engine says over a scan GitHub cut short, by scan variant. */
+const SCAN_NOTES = {
+	limited: MESSAGES.searchesUsedUp(),
+	refused: MESSAGES.scanLimitedSignedOut(),
+} satisfies Partial<Record<ScanVariant, string>>;
+
 /** fail names one request that rejects, as a request that ran past its time limit does. */
 export type FixtureOptions = {
 	variant?: FixtureVariant;
@@ -902,8 +941,8 @@ export type FixtureOptions = {
 	corners?: "rounded" | "square";
 	/** Start with no recorded runs, as on a first launch. */
 	noHistory?: boolean;
-	/** "unknown" makes a scan find only programs whose source it cannot tell; "also" finds Obsidian, which is a Flatpak too. */
-	scan?: "unknown" | "also";
+	/** "unknown" makes a scan find only programs whose source it cannot tell; "also" finds Obsidian, which is a Flatpak too; "appimages" a folder of them; "limited" the same with GitHub refusing the searches; "refused" with it refusing the releases, every row still with a source; "empty" nothing. */
+	scan?: ScanVariant;
 	/** The System group's starting state; off unless asked. */
 	system?: SystemVariant;
 	/** "on" starts with the Cleanup tab switched on. */
@@ -916,13 +955,15 @@ export type FixtureOptions = {
 	token?: "refused";
 	/** "import": the picked export names a notice address, so Import asks before keeping it. */
 	webhook?: "import";
-	/** GitHub's budget is used up for the next half hour: "out" with no sign-in (60), "signed" with one (5,000); "soon" starts over in 1.5 s. */
+	/** GitHub's budget is used up for the next half hour: "out" with no sign-in (60), "signed" with one (5,000); "soon" starts over in 6 s. */
 	rate?: "out" | "signed" | "soon";
 	/**
 	 * The run's first app goes quiet at once: no output for 3 minutes, its step limited to 10, until Stop now. "cut" is
 	 * a step Stop now cuts; "root" one it waits out (dpkg), saying so on the row first.
 	 */
 	quiet?: "cut" | "root";
+	/** The run's first app does not finish before Stop is pressed, so a slow machine cannot be late with the press. */
+	hold?: boolean;
 	/** "long": Zen's newest notes alone fill the notes budget, so its span holds one release and says older ones are left out. */
 	notes?: "long";
 	/**
@@ -942,8 +983,13 @@ export type FixtureOptions = {
 	unticked?: Array<string>;
 	/** "none": no app has an icon, so rows keep no icon slot. */
 	icons?: "none";
-	/** "cursor": one second after load Cursor's iconKey changes and its icon answers a different picture. */
+	/** "cursor": one second after its icon is first asked for, Cursor's iconKey changes and answers a different picture. */
 	iconSwap?: "cursor";
+	/**
+	 * Cursor was seen installed and its file is not there: "file" is missing alone, "folder" with the folder it was in,
+	 * "drops" takes its row away at the next check, as for an app never installed here.
+	 */
+	gone?: "file" | "folder" | "drops";
 };
 
 // Cinnamon can put the window buttons on the left: close, maximize, minimize.
@@ -980,6 +1026,14 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 	const speed = opts.speed && opts.speed > 0 ? opts.speed : 1;
 	const listeners = new Set<(e: EngineEvent) => void>();
 	let apps = seedsFor(variant);
+
+	if (opts.gone === "file" || opts.gone === "folder") {
+		const detail = opts.gone === "file" ? MESSAGES.missingFile(CURSOR_DEST) : MESSAGES.missingFolder("~/.local/bin");
+
+		apps = apps.map((a): AppState =>
+			a.key === "cursor" ? { ...a, status: "missing", latest: null, size: undefined, iconKey: null, detail } : a,
+		);
+	}
 
 	/** Whether the fixture keeps a model-server key. */
 	let readerKey = false;
@@ -1027,7 +1081,7 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 		retry: false,
 	};
 
-	const resetAt = iso(Date.now() + (opts.rate === "soon" ? 1500 : 30 * 60_000));
+	const resetAt = iso(Date.now() + (opts.rate === "soon" ? 6000 : 30 * 60_000));
 
 	const rate =
 		opts.rate === "out" || opts.rate === "soon"
@@ -1042,7 +1096,9 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 	const logs = new Map<string, Array<LogLine>>(opts.noHistory ? [] : [["run-3", pastLog()]]);
 	let attempts = 0;
 	// A built row whose put-back failed: as the engine's recover() refuses Install until it is restored by hand.
-	let kept = false;
+	let kept = variant === "waits";
+	// The first press of Restore finds the folder still there; by the second the person has moved it away.
+	let inWay = kept;
 	globalThis.upkeepOps = [];
 	const offered = new Map<string, Suggestion>();
 	const sysOps: Array<string> = [];
@@ -1356,7 +1412,7 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 	/** Whether ?iconswap=cursor has changed Cursor's icon yet. */
 	let iconSwapped = false;
 
-	if (opts.iconSwap === "cursor") {
+	const swapIconLater = () => {
 		setTimeout(() => {
 			const cursor = get("cursor");
 
@@ -1365,7 +1421,7 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 				put({ ...cursor, iconKey: `${cursor.iconKey ?? ""}|swapped` });
 			}
 		}, 1000);
-	}
+	};
 
 	/**
 	 * The fixture's plan to go back to before a run, as the engine's goBackPlan works it out from history: each app
@@ -1539,6 +1595,11 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 				// oxlint-disable-next-line no-await-in-loop -- the scripted run is sequential on purpose
 				await sleep(ms / steps);
 			}
+		}
+
+		while (opts.hold && run.index === 1 && !run.stopping) {
+			// oxlint-disable-next-line no-await-in-loop -- the scripted run waits for the press
+			await sleep(50);
 		}
 
 		const after = get(key);
@@ -1771,7 +1832,10 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 			const key = targets[i];
 			const prev = key === undefined ? undefined : before.get(key);
 
-			if (prev) {
+			if (prev && opts.gone === "drops" && prev.key === "cursor") {
+				apps = apps.filter((a) => a.key !== prev.key);
+				emit({ type: "removed", key: prev.key });
+			} else if (prev) {
 				put(resolveCheck(prev));
 			}
 
@@ -2022,7 +2086,7 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 
 			return { ok: true };
 		},
-		restore: ({ key, version }) => {
+		restore: async ({ key, version }) => {
 			const app = get(key);
 
 			if (!app || run.phase === "installing") {
@@ -2032,6 +2096,12 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 			// The kept marker is put back by restoring its own app; every other restore waits, as Install does.
 			if (kept && !KEPT_MARKER.has(key)) {
 				return { ok: false, detail: REASON_UNRECOVERED };
+			}
+
+			if (inWay) {
+				inWay = false;
+
+				return { ok: false, detail: WAITS };
 			}
 
 			// As the engine: settings swapped under a running app would be written over when it quits.
@@ -2070,6 +2140,8 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 				ms: 400,
 				stages: {},
 			});
+			// The engine's answer comes after its row, never in the same frame: the row is already sliding to its new group.
+			await sleep(50);
 
 			return { ok: true };
 		},
@@ -2216,8 +2288,8 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 		},
 		notesAdvice: async ({ key }) => {
 			globalThis.upkeepOps?.push(`advice ${key}`);
-			// Long enough for the waiting line to be seen; the notes are already on screen.
-			await sleep(800);
+			// Long enough for the waiting line to be seen; the notes are already on screen. A low speed holds it longer.
+			await sleep(800 / Math.min(1, speed));
 
 			if (!settings.notesReader || opts.reader === "fail" || !get(key)?.notes) {
 				return null;
@@ -2268,6 +2340,10 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 
 			if (run.phase === "installing") {
 				return { started: false, reason: MESSAGES.reasonBusy() };
+			}
+
+			if (variant === "problems") {
+				return { started: false, reason: MESSAGES.rateLimitSearch() };
 			}
 
 			const version = fixtureVersions(app, stableOf(app)).find((v) => v.tag === tag)?.version;
@@ -2523,7 +2599,9 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 		suggest: async ({ input, asset }) => {
 			// An archive is opened to find its programs, so it answers slower than an AppImage.
 			await sleep((/ripgrep/i.test(input) ? 1500 : 600) / speed);
-			const res = suggestFor(input, asset, (key) => apps.some((a) => a.key === key));
+			const moved = get("cursor")?.status === "missing" ? goneCursor(input.trim()) : null;
+
+			const res = moved ? { suggestions: [moved] } : suggestFor(input, asset, (key) => apps.some((a) => a.key === key));
 
 			for (const s of res.suggestions) {
 				offered.set(s.spec.key, s);
@@ -2533,13 +2611,16 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 		},
 		scan: async () => {
 			await sleep(1500 / speed);
-			const suggestions = scanResults(opts.scan === "unknown", opts.scan === "also");
+			const suggestions = scanResults(opts.scan);
 
 			for (const s of suggestions) {
 				offered.set(s.spec.key, s);
 			}
 
-			return { suggestions };
+			return {
+				suggestions,
+				note: opts.scan === "limited" || opts.scan === "refused" ? SCAN_NOTES[opts.scan] : undefined,
+			};
 		},
 		addApps: async ({ specs }) => {
 			await sleep(400 / speed);
@@ -2580,6 +2661,10 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 				return { url: null };
 			}
 
+			if (opts.iconSwap === key && !iconSwapped) {
+				swapIconLater();
+			}
+
 			return { url: key === "cursor" && iconSwapped ? SWAPPED_ICON : (ICONS.get(key) ?? null) };
 		},
 		removeApp: ({ key }) => {
@@ -2593,6 +2678,17 @@ export function createFixture(opts: FixtureOptions = {}): Bridge {
 
 			apps = apps.filter((a) => a.key !== key);
 			emit({ type: "removed", key });
+
+			return { ok: true };
+		},
+		moveApp: ({ key, path }) => {
+			const app = get(key);
+
+			if (!app) {
+				return { ok: false, detail: MESSAGES.noAppInList(key) };
+			}
+
+			put({ ...app, status: "ready", latest: "3.29.15", dest: path, detail: undefined });
 
 			return { ok: true };
 		},

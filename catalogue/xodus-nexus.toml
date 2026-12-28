@@ -1,8 +1,8 @@
-# Drafted from domsvoboda/nexus-launcher's v0.5.0 release.
+# Drafted from domsvoboda/nexus-launcher's native-v0.6.4 release.
 [apps.xodus-nexus]
 name = "Nexus Launcher"
 kind = "appimage"
 repo = "domsvoboda/nexus-launcher"
-asset = '^Nexus-Launcher-.*-x86_64\.AppImage$'
+asset = '^Nexus-x86_64\.AppImage$'
 dest = "~/.local/bin/xodus-nexus.AppImage"
 probe = false

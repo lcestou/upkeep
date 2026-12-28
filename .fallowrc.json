@@ -23,7 +23,10 @@
 		".hutch/**",
 		// Deliberate slop that tools/oxlint/layers.test.ts lints; nothing imports it.
 		"tools/oxlint/probe/**",
-		 "src/mainview/locales/.wuchale/**", "src/mainview/locales/data.js", "src/mainview/locales/plural.js"],
+		"src/mainview/locales/.wuchale/**",
+		"src/mainview/locales/data.js",
+		"src/mainview/locales/plural.js"
+	],
 
 	// System tools the engine and the drive script start: GNOME's and Xfce's settings readers, Linux
 	// Mint's Update Manager, and iproute2's socket list.
@@ -34,7 +37,13 @@
 	"rules": {
 		// Electrobun bundles the main process and Vite bundles the view; nothing installs this
 		// package from a registry, so the dependencies/devDependencies split has no reader.
-		"dev-dependencies-in-production": "off",
-		"circular-dependencies": "error"
+		"dev-dependency-in-production": "off",
+		"circular-dependency": "error",
+		// fallow 4 made these warnings, which pass the gate; here each still fails it.
+		"duplicate-export": "error",
+		"unresolved-import": "error",
+		"unused-class-member": "error",
+		"unused-enum-member": "error",
+		"unused-file": "error"
 	}
 }

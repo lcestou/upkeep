@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { relativeTime } from "./format";
+import { workingText } from "./copy";
+import { formatBytes, formatDuration, relativeTime } from "./format";
 import { followSetting, language, showLanguage } from "./language.svelte";
 
 test("a shown language sets the locale dates use; English keeps day before month", async () => {
@@ -41,5 +42,29 @@ test("a pick overtaken before its catalog is in never shows; a repeat ask loads 
 	// The same pick again resolves without a second load and keeps the language.
 	await showLanguage("fr");
 	expect(language.code).toBe("fr");
+	await showLanguage("en");
+});
+
+test.each([
+	["en", "."],
+	["ja", "."],
+	["de", ","],
+	["es", ","],
+	["fr", ","],
+	["it", ","],
+	["pl", ","],
+	["pt", ","],
+	["ru", ","],
+] as const)("%s: sizes and durations take the decimal mark %s", async (code, mark) => {
+	await showLanguage(code);
+
+	expect([
+		formatBytes(1_203_456),
+		formatDuration(2400),
+		workingText("download", 40, 30_000_000),
+		// Over a thousand of the largest unit: no thousands mark, which would read as a decimal mark in another language.
+		formatBytes(1_234_500_000_000_000),
+	]).toEqual([`1${mark}2 MB`, `2${mark}4 s`, `Downloading 12${mark}0 of 30 MB`, "1235 TB"]);
+
 	await showLanguage("en");
 });

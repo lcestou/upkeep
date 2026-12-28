@@ -34,6 +34,7 @@ export const GROUP_ORDER: Array<GroupId> = [
 	"manual",
 	"problem",
 	"held",
+	"missing",
 	"checking",
 	"restart",
 	"fresh",
@@ -61,6 +62,7 @@ export function groupOf(app: AppState, prior?: AppStatus): GroupId {
 		case "manual":
 		case "problem":
 		case "held":
+		case "missing":
 		case "checking":
 		case "fresh":
 		case "ready":
@@ -93,6 +95,9 @@ const byName = new Intl.Collator(undefined, { sensitivity: "base" }).compare;
 // its own lines from these, so a quiet app's early lines last as long as 2000 do.
 const LOG_CAP = 2000;
 
+/** About how many history rows History lists (see loadHistory). */
+const HISTORY_ROWS = 200;
+
 /** How long log lines gather before the log changes: as the main process's 50 ms batching of rows. */
 const LOG_BATCH_MS = 50;
 
@@ -119,6 +124,27 @@ const idleRun = (): RunState => ({
 
 /** A log line as the window keeps it: the engine's line and its number in this window's run of lines. */
 export type ShownLine = LogLine & { id: number };
+
+/** Where a browser tab keeps the ready apps the person left unticked, for as long as the tab is open. */
+const UNTICKED_KEY = "upkeep.unticked";
+
+/** The apps this tab left unticked before it loaded again; none when storage is blocked. */
+function tabUnticks(): Array<string> {
+	try {
+		return sessionStorage.getItem(UNTICKED_KEY)?.split("\n") ?? [];
+	} catch {
+		return [];
+	}
+}
+
+/** Keeps this tab's unticked apps; a blocked storage only costs the memory. */
+function keepTabUnticks(keys: Array<string>): void {
+	try {
+		sessionStorage.setItem(UNTICKED_KEY, keys.join("\n"));
+	} catch {
+		// Storage can be blocked; the ticks still work for this page.
+	}
+}
 
 /** The view's state: the engine's snapshot, applied events and the choices the person has made in the window. It never talks to the engine except through the bridge it is given. */
 export class Model {
@@ -167,6 +193,8 @@ export class Model {
 	openKey = $state<string | null>(null);
 	/** Set when the owner picks a row during a run, so the inspector stops following the queue until it ends. */
 	pinned = $state(false);
+	/** The run was started by another tab, the tray or the schedule, or before this page loaded: an open pane stays on what the person reads. */
+	#elsewhere = false;
 	/** True from a click on Install or Retry until the engine answers, so a second click cannot start a second run. */
 	starting = $state(false);
 	// A window rebuilt for a frame or corner change is opened with #settings, so the owner stays where he was.
@@ -265,6 +293,17 @@ export class Model {
 			? (this.extras.system.rows ?? []).filter((r) => !this.#needle || r.name.toLowerCase().includes(this.#needle))
 			: [],
 	);
+	/** The last ticks made in Cleanup, and the measure they were made on. Kept here, so another tab does not drop them. */
+	#cleanupSet = $state.raw<{ at: string | null; on: ReadonlyMap<string, boolean> }>({ at: null, on: new Map() });
+	/**
+	 * The person's own ticks over each Cleanup part's default. A new measure drops what they ticked, as its size may have
+	 * moved, and keeps what they unticked: a cleanup measures again, and Trash left out of it must not be in the next one.
+	 */
+	cleanupTicks: ReadonlyMap<string, boolean> = $derived(
+		this.#cleanupSet.at === (this.extras?.cleanup.measuredAt ?? null)
+			? this.#cleanupSet.on
+			: new Map([...this.#cleanupSet.on].filter(([, on]) => !on)),
+	);
 	/** System rows the person ticked. Nothing is ticked until they tick it. */
 	systemTicked = $state.raw<ReadonlySet<string>>(new Set());
 	/** System rows Upkeep can install now: only while the install switch is on, and only the ones the main process names. */
@@ -313,8 +352,13 @@ export class Model {
 	restarts: Array<AppState> = $derived(
 		this.apps.filter((a) => a.restartToApply && (a.status === "fresh" || a.status === "done")),
 	);
-	/** Ticked apps the filter hides; Install still counts them. */
-	hiddenTicked: number = $derived(this.#needle ? this.tickedApps.filter((a) => !matches(a, this.#needle)).length : 0);
+	/** Ticked apps and System rows the filter hides; Install still counts them. */
+	hiddenTicked: number = $derived(
+		this.#needle
+			? this.tickedApps.filter((a) => !matches(a, this.#needle)).length +
+					this.systemPicked.filter((id) => !this.systemShown.some((r) => r.id === id)).length
+			: 0,
+	);
 
 	tickedBytes: number | null = $derived.by(() => {
 		const sizes = this.tickedApps.flatMap((a) => (a.size === undefined ? [] : [a.size]));
@@ -341,9 +385,12 @@ export class Model {
 			total: this.apps.length,
 		}),
 	);
-	// A stopped app is the person's choice, not a failure: it is never offered as Retry.
+	// A stopped app is the person's choice, not a failure: it is never offered as Retry. Nor is one removed from the list
+	// since: the engine has nothing to install for it.
 	failedKeys: Array<string> = $derived(
-		this.run.results.filter((r) => r.result !== "updated" && r.result !== "stopped").map((r) => r.key),
+		this.run.results
+			.filter((r) => r.result !== "updated" && r.result !== "stopped" && this.apps.some((a) => a.key === r.key))
+			.map((r) => r.key),
 	);
 	/** The apps in this run in the engine's order: list order, with apps added during the run after them. */
 	queue: Array<AppState> = $derived(
@@ -399,7 +446,7 @@ export class Model {
 			this.send("self", {}),
 			this.send("whenDone", {}),
 			// A browser's ticks are its own; only the window keeps the PC's list.
-			this.inBrowser ? Promise.resolve([]) : this.send("unticked", {}),
+			this.inBrowser ? tabUnticks() : this.send("unticked", {}),
 		]);
 
 		if (self) {
@@ -422,16 +469,16 @@ export class Model {
 		await followSetting(first.settings.language, this.desktopLanguages);
 		const snap = heard === before ? first : await bridge.request("snapshot", {});
 		this.load(snap, away ?? []);
+		this.#sentAway = (away ?? []).join("\n");
 
-		if (!this.inBrowser) {
-			this.#keepUnticks();
-		}
+		this.#keepUnticks();
 	}
 
 	/**
 	 * Sends the main process the ready apps the person left unticked whenever that list changes, so a window closed to
 	 * the tray, which is destroyed, and the tray's Install both honour them. A row being checked counts by what it was
-	 * before the check, as tickedApps does.
+	 * before the check, as tickedApps does. A browser tab keeps its own list, as it reloads when Upkeep answers again
+	 * after a restart or the phone's sleep, and Install would then take what the person left out.
 	 */
 	#keepUnticks(): void {
 		this.#untickOff = $effect.root(() => {
@@ -446,7 +493,12 @@ export class Model {
 				untrack(() => {
 					if (key !== this.#sentAway) {
 						this.#sentAway = key;
-						void this.send("setUnticked", { keys: away });
+
+						if (this.inBrowser) {
+							keepTabUnticks(away);
+						} else {
+							void this.send("setUnticked", { keys: away });
+						}
 					}
 				});
 			});
@@ -468,12 +520,21 @@ export class Model {
 	load(snap: Snapshot, away: ReadonlyArray<string> = []): void {
 		this.apps = snap.apps;
 		this.run = snap.run;
+		this.#elsewhere = snap.run.phase === "installing";
 		this.settings = snap.settings;
 		void followSetting(this.settings.language, this.desktopLanguages);
 		this.rate = snap.rate;
 		this.checkedAt = snap.checkedAt;
 		this.version = snap.version;
 		this.ticked = new Set(snap.apps.filter((a) => newlyReady(undefined, a) && !away.includes(a.key)).map((a) => a.key));
+
+		// A window opened during a check has no row from before it: an app left unticked was ready then, so it stays unticked.
+		for (const a of snap.apps) {
+			if (a.status === "checking" && away.includes(a.key)) {
+				this.prior[a.key] = "ready";
+			}
+		}
+
 		this.loaded = true;
 	}
 
@@ -496,14 +557,18 @@ export class Model {
 				const i = this.apps.findIndex((a) => a.key === key);
 				const before = i === -1 ? undefined : this.apps[i];
 
-				// A row being checked keeps its last known versions until the answer arrives. A working row's progress comes
-				// without its notes and commits (the engine sends them once, not with every percent), so it keeps the ones it had.
+				// A row being checked and a working row's progress come without their notes and commits (the engine does not send
+				// them again), so they keep the ones they had. A row being checked also keeps its last known versions until the
+				// answer arrives.
+				const kept =
+					before && (e.app.status === "checking" || e.app.status === "working")
+						? { ...e.app, notes: e.app.notes ?? before.notes, commits: e.app.commits ?? before.commits }
+						: e.app;
+
 				const app: AppState =
 					e.app.status === "checking" && before
-						? { ...e.app, installed: e.app.installed ?? before.installed, latest: e.app.latest ?? before.latest }
-						: e.app.status === "working" && before
-							? { ...e.app, notes: e.app.notes ?? before.notes, commits: e.app.commits ?? before.commits }
-							: e.app;
+						? { ...kept, installed: e.app.installed ?? before.installed, latest: e.app.latest ?? before.latest }
+						: kept;
 
 				if (i === -1) {
 					this.apps.push(app);
@@ -546,7 +611,11 @@ export class Model {
 				this.run = e.run;
 
 				if (e.run.phase === "installing") {
-					if (this.openKey && !this.pinned && e.run.currentKey) {
+					if (before !== "installing") {
+						this.#elsewhere = !this.starting;
+					}
+
+					if (this.openKey && !this.pinned && !this.#elsewhere && e.run.currentKey) {
 						this.openKey = e.run.currentKey;
 					}
 
@@ -554,10 +623,11 @@ export class Model {
 				}
 
 				this.pinned = false;
-				// A run that ends with failures opens the inspector on the first one; a clean run leaves it alone.
+				// A run that ends with failures opens the inspector on the first one; a clean run leaves it alone, and so does one
+				// started elsewhere when it is open.
 				const failed = e.run.results.find((r) => r.result !== "updated" && r.result !== "stopped");
 
-				if (before === "installing" && e.run.phase === "summary" && failed) {
+				if (before === "installing" && e.run.phase === "summary" && failed && !(this.#elsewhere && this.openKey)) {
 					this.openKey = failed.key;
 				}
 
@@ -722,6 +792,17 @@ export class Model {
 	}
 
 	#systemSpan = rangeClicks();
+	/** Sets these Cleanup parts in one new map, since a mutation of plain state would not notify. */
+	tickCleanup(keys: Array<string>, on: boolean): void {
+		const next = new Map(this.cleanupTicks);
+
+		for (const k of keys) {
+			next.set(k, on);
+		}
+
+		this.#cleanupSet = { at: this.extras?.cleanup.measuredAt ?? null, on: next };
+	}
+
 	/**
 	 * Ticks or unticks one System row, or with `range` (a Shift-click) every installable row shown since the last one
 	 * clicked. An open command sheet closes, since its commands no longer match the ticks; the next press shows new
@@ -1053,12 +1134,18 @@ export class Model {
 		await this.send("dismissSummary", {});
 	}
 
-	/** Loads the newest 200 history rows; a failed request leaves the rows already shown. */
+	/**
+	 * Loads the newest 200 history rows, whole runs only: one more row is asked for, and the run it belongs to is left
+	 * out, as its count would be short. A run longer than that is shown as far as it goes. A failed request leaves the
+	 * rows already shown.
+	 */
 	async loadHistory(): Promise<void> {
-		const rows = await this.send("history", { limit: 200 });
+		const rows = await this.send("history", { limit: HISTORY_ROWS + 1 });
 
 		if (rows) {
-			this.history = rows;
+			const cut = rows[HISTORY_ROWS]?.runId;
+			const whole = cut === undefined ? rows : rows.filter((r) => r.runId !== cut);
+			this.history = whole.length > 0 ? whole : rows;
 		}
 	}
 

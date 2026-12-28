@@ -2,14 +2,15 @@ import { existsSync, lstatSync, readFileSync, renameSync, rmSync, statSync, writ
 import { dirname, join } from "node:path";
 import { MESSAGES } from "../../shared/messages";
 import type { AppSpec, Serve, Service, Test } from "../../shared/types";
-import { listBackups, packLater, prune, readMeta, unpackPoint } from "../backup";
+import { listBackups, packLater, prune, readMeta, unpackPoint, wholePoint } from "../backup";
 import { isRecord } from "../manifest";
-import { dropTree } from "../drop";
+import { dropsSettled, dropTree, mountsOf, mountUnder } from "../drop";
+import { flushApp } from "../flush";
 import { stripEscapes } from "../probe";
 import { asRootArgv, installAside, runsAsRoot } from "../run";
 import type { Run, RunOpts } from "../run";
 import { argsRunning } from "../running";
-import { clearInflight, readInflight, startTime, writeInflight } from "../store";
+import { clearInflight, loadState, readInflight, startTime, updateState, waitNote, writeInflight } from "../store";
 import type { Inflight } from "../store";
 import {
 	cuttableRun,
@@ -28,6 +29,12 @@ import {
 	notePlaced,
 	pointOf,
 	resolvePath,
+	copyLeft,
+	inTheWay,
+	inTheWayOfBack,
+	mountInTheWay,
+	leftOf,
+	movesSubmoduleEdit,
 	restoreTree,
 	revertFiles,
 	safePath,
@@ -120,6 +127,23 @@ export function markerOf(spec: AppSpec, ctx: KindCtx, dest: string) {
 			state.build = null;
 			write();
 		},
+		/** For TreeCtx.waitsFor: the marker keeps what stops the put-back, and the row names it. */
+		waitsFor: (path: string, half: boolean) => {
+			state.inWay = path;
+
+			if (half) {
+				state.half = true;
+			}
+
+			write();
+		},
+		/** For TreeCtx.wasCut. */
+		wasCut: () => {
+			state.cut = true;
+			write();
+		},
+		/** The sentence for a put-back that waits for a person, or null when it failed another way. */
+		waiting: () => waitNote({ backupVersion, tree: state }),
 		clear: () => clearInflight(ctx.paths),
 	};
 }
@@ -169,6 +193,20 @@ export async function startService(
 	const r = await run(argv, { timeoutMs: SERVICE_MS, killTree: true, cuttable: cuttable && argv[0] !== "sudo" });
 
 	return r.code === 0 || (await isActive(run, svc));
+}
+
+/**
+ * Starts a unit whose files were just put back, once more after 11 s when the first start is refused: a new version
+ * that crash looped used up systemd's limit (5 starts in 10 s by default), which then refuses the good one too.
+ */
+async function startPutBack(run: Run, svc: Serve): Promise<boolean> {
+	if (await startService(run, svc)) {
+		return true;
+	}
+
+	await Bun.sleep(11_000);
+
+	return startService(run, svc);
 }
 
 /**
@@ -278,7 +316,8 @@ function applyConfig(spec: AppSpec, ctx: KindCtx, dir: string | null): void {
 
 /**
  * The stage, resolved and checked, after checking every place path: a stage may not be the home directory, dir or
- * a live place target (or above one), and a place may not take a directory above home or dir. Throws the refusal.
+ * a live place target (or above one), and a place may not take a directory above home or dir. Nothing the build
+ * replaces may have a mount in it. Throws the refusal.
  */
 function placePaths(spec: AppSpec, ctx: KindCtx, dir: string | null, vars: Vars): string | null {
 	const at = (p: string, v: Vars) => resolvePath(fill(p, v), ctx.paths, dir);
@@ -292,6 +331,20 @@ function placePaths(spec: AppSpec, ctx: KindCtx, dir: string | null, vars: Vars)
 
 	for (const pl of spec.place ?? []) {
 		placeFromTo(pl, ctx, dir, stage, v);
+	}
+
+	// A disk mounted in one of these would be copied into the restore point and emptied when the old copy goes back.
+	const replaced = [
+		...(spec.keep ?? []).flatMap((p) => expandGlob(p, ctx.paths, dir)),
+		...(spec.hold ?? []).map((p) => resolvePath(p, ctx.paths, dir)),
+	];
+
+	for (const p of [...replaced, ...tos]) {
+		const mount = mountUnder(p, mountsOf(ctx.procRoot));
+
+		if (mount) {
+			throw new Error(`${mount} is a mount point`);
+		}
 	}
 
 	return stage;
@@ -333,20 +386,66 @@ export type Built = {
 	paused: Array<Service>;
 	marker: Marker;
 	treeCtx: TreeCtx;
+	/** What the build left in the checkout's tracked files, as leftOf names it. */
+	left: string | null;
 };
 
 type Failed = { failed: string; cleanup?: "pause" | "revert" };
 
+/** Why there is nothing to install. stuck: the files could not be put back either, and the marker says so. */
+type NotBuilt = { failed: string; stuck?: boolean };
+
+/**
+ * Puts back what a build changed, before anything was placed. The stage goes first, and for good: on a full disk the
+ * copies need its room. Null when all is back; else the sentence for the row, and the caller keeps the marker, or
+ * nothing would try again and the next update would take its restore point from the half-built files.
+ */
+async function revertBuild(
+	spec: AppSpec,
+	point: string,
+	stage: string | null,
+	ctx: TreeCtx,
+	marker: Marker,
+): Promise<string | null> {
+	try {
+		if (stage) {
+			dropTree(stage, ctx.paths);
+			await dropsSettled();
+		}
+
+		await revertFiles(point, ctx);
+
+		return null;
+	} catch (error) {
+		const why = error instanceof Error ? error.message : String(error);
+		ctx.log(`Putting the files back failed: ${why}`);
+
+		return marker.waiting() ?? MESSAGES.couldNotInstallRestoreFailed(spec.name, why);
+	}
+}
+
+/**
+ * Whether a checkout's local changes are a build's and not a person's: exactly what the last good update left, or what
+ * a restore point of the app put back.
+ */
+function builds(key: string, left: string, paths: KindCtx["paths"]): boolean {
+	return (
+		loadState(paths).left[key] === left ||
+		listBackups(paths, key).some((b) => readMeta(pointOf(paths, key, b.version))?.tree?.left === left)
+	);
+}
+
 /**
  * Download, backup and build, in the plan's fixed order. Nothing in serve is stopped here, so any failure
- * leaves the running version untouched: the files are reverted and the paused units started again.
+ * leaves the running version untouched: the files are reverted and the paused units started again. When the revert
+ * fails too, the marker stays for recover().
  */
 export async function prepareBuilt(
 	spec: AppSpec,
 	target: Target,
 	ctx: KindCtx,
 	clock: { start(stage: "download" | "backup" | "build"): void },
-): Promise<Built | { failed: string }> {
+): Promise<Built | NotBuilt> {
 	const dir = spec.dir ? resolvePath(spec.dir, ctx.paths, null) : null;
 	const shown = spec.dir ?? "";
 	const vars: Vars = { tag: target.tag, version: target.version };
@@ -375,6 +474,11 @@ export async function prepareBuilt(
 		rename: ctx.rename,
 		// restoreTree runs only after the stop, once the new version may have run and rewritten its settings.
 		config: spec.keep_with_restore,
+		// Nothing below runs in a checkout with a person's local changes.
+		clean: true,
+		procRoot: ctx.procRoot,
+		wasCut: marker.wasCut,
+		waitsFor: marker.waitsFor,
 	};
 
 	let point: string | null = null;
@@ -392,20 +496,14 @@ export async function prepareBuilt(
 		}
 	};
 
-	const fail = async (f: Failed): Promise<{ failed: string }> => {
-		if (f.cleanup === "revert" && point) {
-			try {
-				await revertFiles(point, treeCtx);
-			} catch (error) {
-				ctx.log(`Putting the files back failed: ${error instanceof Error ? error.message : String(error)}`);
-			}
+	const fail = async (f: Failed): Promise<NotBuilt> => {
+		const stuck = f.cleanup === "revert" && point ? await revertBuild(spec, point, stage, treeCtx, marker) : null;
+		await startPaused();
 
-			if (stage) {
-				dropTree(stage, ctx.paths);
-			}
+		if (stuck) {
+			return { failed: stuck, stuck: true };
 		}
 
-		await startPaused();
 		marker.clear();
 
 		return { failed: f.failed };
@@ -454,12 +552,20 @@ export async function prepareBuilt(
 		return fail({ failed: "" });
 	}
 
-	if (dir) {
-		const status = await ctx.run(["git", "-C", dir, "status", "--porcelain", "--untracked-files=no"], {
-			timeoutMs: 60_000,
-		});
+	const look = () =>
+		ctx.run(["git", "-C", String(dir), "status", "--porcelain", "--untracked-files=no"], { timeoutMs: 60_000 });
 
-		if (status.code !== 0 || status.stdout.trim()) {
+	if (dir) {
+		const status = await look();
+		const left = status.code === 0 && status.stdout.trim() ? await leftOf(dir, ctx.run) : null;
+
+		if (left && builds(spec.key, left, ctx.paths)) {
+			ctx.log(`The changes in ${dir} are what the last build left, so they are kept in the restore point.`);
+			treeCtx.left = left;
+		} else if (status.code !== 0 || status.stdout.trim()) {
+			// Git's own words: a full disk, a damaged index or a folder of another owner ends here too.
+			ctx.log((status.stderr || status.stdout).trimEnd());
+
 			return fail({ failed: MESSAGES.localChanges(shown) });
 		}
 
@@ -475,6 +581,8 @@ export async function prepareBuilt(
 		);
 
 		if (fetched.code !== 0) {
+			ctx.log((fetched.stderr || fetched.stdout).trim());
+
 			return fail({ failed: MESSAGES.couldNotFetchTag(target.tag, shown) });
 		}
 
@@ -538,6 +646,43 @@ export async function prepareBuilt(
 
 	vars.needs = tree.needs[0] ?? "";
 
+	// The fetch and the copies took their time: a person may have worked in the checkout since it was read.
+	if (dir) {
+		const status = await look();
+		const same = treeCtx.left ? (await leftOf(dir, ctx.run)) === treeCtx.left : !status.stdout.trim();
+
+		if (status.code !== 0 || !same) {
+			ctx.log((status.stderr || status.stdout).trimEnd());
+
+			return fail({ failed: MESSAGES.localChanges(shown) });
+		}
+
+		if (await movesSubmoduleEdit(dir, ctx.run)) {
+			ctx.log(`git is set to move submodules too, and one in ${dir} has an edit in it.`);
+
+			return fail({ failed: MESSAGES.localChanges(shown) });
+		}
+
+		// A git that fails here is told the same way: a throw would leave the marker and the paused timers.
+		const mount = await mountInTheWay(dir, [target.tag], ctx)
+			.then((m) => m && `${m} is a mount point`)
+			.catch(String);
+
+		if (mount) {
+			return fail({ failed: MESSAGES.refusedNothingChanged(mount) });
+		}
+
+		const way = await inTheWay(dir, target.tag, ctx.run);
+
+		if (way?.files.length !== 0) {
+			ctx.log(
+				way ? `In the way of ${target.tag}: ${way.files.join(", ")}` : `git cannot compare ${dir} with ${target.tag}`,
+			);
+
+			return fail({ failed: MESSAGES.localChanges(shown) });
+		}
+	}
+
 	// Nothing outside the backups changed yet; the point just taken stays as a point of the version in place.
 	if (stopPressed(ctx)) {
 		return fail({ failed: "" });
@@ -545,9 +690,28 @@ export async function prepareBuilt(
 
 	marker.point(target.from ?? "unknown");
 	marker.active(active.map((a) => a.svc.name));
+
+	if (dir) {
+		marker.state.to = target.tag;
+		marker.state.began = Date.now();
+	}
+
 	marker.step("build");
 
 	clock.start("build");
+
+	if (dir && treeCtx.left) {
+		const r = await tracked(ctx.run, marker, ["git", "-C", dir, "reset", "-q", "--hard", "HEAD"], {
+			timeoutMs: 120_000,
+			killTree: true,
+		});
+
+		if (r.code !== 0) {
+			ctx.log(firstLine(r.stderr || r.stdout));
+
+			return fail({ failed: MESSAGES.localChanges(shown), cleanup: "revert" });
+		}
+	}
 
 	for (const h of spec.hold ?? []) {
 		let p: string;
@@ -580,16 +744,27 @@ export async function prepareBuilt(
 	if (dir) {
 		const move = spec.move ?? "ff";
 
+		// --keep moves a clean checkout as --hard does, and refuses where that would write over an edit made since the look.
 		const argv =
 			move === "reset"
-				? ["git", "-C", dir, "reset", "-q", "--hard", target.tag]
+				? ["git", "-C", dir, "reset", "-q", "--keep", target.tag]
 				: move === "detach"
 					? ["git", "-C", dir, "checkout", "-q", "--detach", target.tag]
 					: ["git", "-C", dir, "merge", "-q", "--ff-only", target.tag];
 
+		if (move === "reset") {
+			// --keep takes a file for edited by its times alone, and a held folder was just copied.
+			await ctx.run(["git", "-C", dir, "update-index", "-q", "--refresh"], { timeoutMs: 120_000 });
+		}
+
+		// From here the put-back may find files of the new version.
+		treeCtx.to = target.tag;
+		treeCtx.began = marker.state.began;
 		const moved = await tracked(ctx.run, marker, argv, { timeoutMs: 120_000, killTree: true });
 
 		if (moved.code !== 0) {
+			ctx.log((moved.stderr || moved.stdout).trim());
+
 			return fail({
 				failed: MESSAGES.cannotMoveWithoutMerge(shown, target.tag),
 				cleanup: "revert",
@@ -657,7 +832,10 @@ export async function prepareBuilt(
 		}
 	}
 
-	return { dir, stage, point, tree, vars, active, paused, marker, treeCtx };
+	// Read before the new version runs: what it writes into the checkout itself is not the build's.
+	const left = dir ? await leftOf(dir, ctx.run) : null;
+
+	return { dir, stage, point, tree, vars, active, paused, marker, treeCtx, left };
 }
 
 /** What installBuilt (chunk 7) returns when a prepared build fails before anything is stopped. */
@@ -672,6 +850,40 @@ export const failedBefore = (target: Target, detail: string): Omit<Outcome, "sta
 const VERSION_CHECK = MESSAGES.versionCheckLabel();
 
 /**
+ * Whether a unit with no health address is still up 2 s after its start: systemctl start returns 0 for a plain service
+ * the moment its program is launched, so one that dies at once would pass. It fails on the two signs healthy gives up
+ * on: since moved again, or active failed on two looks in a row. A unit that dies later is probation's to notice.
+ */
+async function staysUp(svc: Serve, ctx: KindCtx, stop?: AbortSignal): Promise<boolean> {
+	const started = await sinceOf(ctx, svc);
+
+	for (let look = 0; look < 2; look++) {
+		if (stop?.aborted) {
+			return false;
+		}
+
+		// oxlint-disable-next-line no-await-in-loop -- the unit gets 2 s before each look
+		await Bun.sleep(2000);
+
+		// oxlint-disable-next-line no-await-in-loop -- one look at a time
+		if (svc.since && (await sinceOf(ctx, svc)) !== started) {
+			ctx.log(`${svc.name} restarted on its own right after its start: it is crashing.`);
+
+			return false;
+		}
+
+		// oxlint-disable-next-line no-await-in-loop -- one look at a time
+		if (await isActive(ctx.run, svc)) {
+			return !stop?.aborted;
+		}
+	}
+
+	ctx.log(`${svc.name} stopped right after its start.`);
+
+	return false;
+}
+
+/**
  * Polls health every 2 s until it answers status (default 200) with expect matching, within wait_s (default 120).
  * It gives up early on a unit that is not coming up: since moved again (it restarted on its own, a crash loop), or
  * active failed on two polls in a row (it died, or waits out a restart delay). Both rest on start returning once the
@@ -680,7 +892,7 @@ const VERSION_CHECK = MESSAGES.versionCheckLabel();
  */
 async function healthy(svc: Serve, ctx: KindCtx, stop?: AbortSignal): Promise<boolean> {
 	if (!svc.health) {
-		return true;
+		return staysUp(svc, ctx, stop);
 	}
 
 	const until = Date.now() + (svc.wait_s ?? 120) * 1000;
@@ -964,9 +1176,12 @@ export async function installBuilt(spec: AppSpec, target: Target, ctx: KindCtx):
 	const finish = (o: Omit<Outcome, "stages">): Outcome => ({ ...o, stages: clock.stop() });
 	const prepared = await prepareBuilt(spec, target, ctx, clock);
 
-	// prepareBuilt's failure path put back what the build changed, so a Stop now there leaves the old version in place.
+	// prepareBuilt's failure path put back what the build changed, so a Stop now there leaves the old version in place,
+	// unless that failed.
 	if ("failed" in prepared) {
-		return finish(stopPressed(ctx) ? stoppedOutcome(target.from) : failedBefore(target, prepared.failed));
+		return finish(
+			stopPressed(ctx) && !prepared.stuck ? stoppedOutcome(target.from) : failedBefore(target, prepared.failed),
+		);
 	}
 
 	const built = prepared;
@@ -992,13 +1207,21 @@ export async function installBuilt(spec: AppSpec, target: Target, ctx: KindCtx):
 			}
 		}
 
+		// Nothing was placed, so a kill or a failure from here is recovered as one in the build. A disk too full to say so
+		// must not stop the put-back; the step already noted is recovered too.
 		try {
-			await revertFiles(point, built.treeCtx);
+			marker.step("build");
 		} catch (error) {
-			ctx.log(`Putting the files back failed: ${error instanceof Error ? error.message : String(error)}`);
+			ctx.log(`Could not note the put-back: ${error instanceof Error ? error.message : String(error)}`);
 		}
 
+		const stuck = await revertBuild(spec, point, built.stage, built.treeCtx, marker);
 		await startPaused();
+
+		if (stuck) {
+			return finish(failedBefore(target, stuck));
+		}
+
 		marker.clear();
 
 		return finish(stopPressed(ctx) ? stoppedOutcome(target.from) : failedBefore(target, detail));
@@ -1047,10 +1270,12 @@ export async function installBuilt(spec: AppSpec, target: Target, ctx: KindCtx):
 
 		marker.step("placing");
 		let broken: string | null = null;
+		let restored = true;
 
 		try {
 			await restoreTree(point, built.treeCtx);
 		} catch (error) {
+			restored = false;
 			ctx.log(`Restoring ${from} failed: ${error instanceof Error ? error.message : String(error)}`);
 			broken = stopped[0]?.svc.name ?? spec.name;
 		}
@@ -1059,7 +1284,7 @@ export async function installBuilt(spec: AppSpec, target: Target, ctx: KindCtx):
 
 		for (const s of stopped) {
 			// oxlint-disable-next-line no-await-in-loop -- in table order
-			const up = (await startService(ctx.run, s.svc)) && (await healthy(s.svc, ctx));
+			const up = (await startPutBack(ctx.run, s.svc)) && (await healthy(s.svc, ctx));
 			// oxlint-disable-next-line no-await-in-loop -- in table order
 			const since = s.svc.since ? (await ctx.run(asRootArgv(s.svc.since), { timeoutMs: 30_000 })).stdout.trim() : "";
 
@@ -1070,13 +1295,18 @@ export async function installBuilt(spec: AppSpec, target: Target, ctx: KindCtx):
 		}
 
 		await startPaused();
-		marker.clear();
+
+		// Files that did not go back are for recover(); a service that only did not answer is not.
+		if (restored) {
+			await flushApp(spec, ctx.paths, ctx.run, ctx.log);
+			marker.clear();
+		}
 
 		if (broken) {
 			return finish({
 				result: "failed",
 				installed: target.from,
-				detail: MESSAGES.putBackFailedNoAnswer(from, broken),
+				detail: marker.waiting() ?? MESSAGES.putBackFailedNoAnswer(from, broken),
 				restartToApply: false,
 			});
 		}
@@ -1138,7 +1368,7 @@ export async function installBuilt(spec: AppSpec, target: Target, ctx: KindCtx):
 			const { src, to } = placeFromTo(pl, ctx, built.dir, built.stage, built.vars);
 
 			if (lstatSync(src).isDirectory()) {
-				// The replaced directory goes into the restore point, so a rollback renames it back.
+				// The replaced directory goes into the restore point, so a rollback can put it back.
 				// Noted before the move: a kill between the two renames still leaves the old directory on record.
 				if (existsSync(to)) {
 					notePlaced(point, { to, name: `placed-${i}` });
@@ -1243,7 +1473,18 @@ export async function installBuilt(spec: AppSpec, target: Target, ctx: KindCtx):
 		return rollBack(MESSAGES.failedTest(VERSION_CHECK, from));
 	}
 
+	try {
+		updateState(ctx.paths, (s) => {
+			s.left[spec.key] = built.left ?? "";
+		});
+		copyLeft(point, built.treeCtx);
+	} catch (error) {
+		// The update is good; the next one may ask the person to clean the checkout.
+		ctx.log(error instanceof Error ? error.message : String(error));
+	}
+
 	// Verify passed: the update stays. A Stop now from here waits out the finish below and only ends the run.
+	await flushApp(spec, ctx.paths, ctx.run, ctx.log);
 	await prune(ctx.paths, spec.key, ctx.settings.keepBackups);
 	// Packed after Done, not before: tar of a source build's kept trees takes seconds and the row would stay busy.
 	packLater(ctx.paths, spec.key, ctx.run, ctx.log);
@@ -1288,7 +1529,7 @@ const named = <T extends Service>(list: Array<T> | undefined, names: Array<strin
 /**
  * Finishes or undoes one interrupted built update from its marker, by the step it names: a kill of the recorded
  * step first (only when the pid still has the same start time, so a reused pid is never signalled), then a stop of
- * every unit that was active, even one that reads down (a crashing unit between two restarts would otherwise come up
+ * every unit that was active or runs now, even one that reads down (a crashing unit between two restarts would otherwise come up
  * on a half put-back tree), then the put-back that step needs, then every unit that was active or paused is started. Returns false when anything
  * failed; the marker is kept then, so the next recovery tries again. Every step is safe to run twice.
  */
@@ -1311,9 +1552,43 @@ export async function recoverTree(m: Inflight, spec: AppSpec, ctx: RecoverCtx): 
 	}
 
 	const point = m.backupVersion ? pointOf(ctx.paths, spec.key, m.backupVersion) : null;
-	const treeCtx: TreeCtx = { paths: ctx.paths, run: ctx.run, log: ctx.log, config: spec.keep_with_restore };
+
+	let waits: Pick<typeof tree, "inWay" | "half"> = { inWay: undefined };
+
+	const treeCtx: TreeCtx = {
+		paths: ctx.paths,
+		run: ctx.run,
+		log: ctx.log,
+		config: spec.keep_with_restore,
+		// Only an update's marker names a tag, and an update starts in a checkout with no change of a person's.
+		clean: tree.to !== undefined,
+		to: tree.to,
+		began: tree.began,
+		cut: tree.cut,
+		wasCut: () => {
+			tree.cut = true;
+			writeInflight(ctx.paths, m);
+		},
+		procRoot,
+		waitsFor: (inWay, half) => {
+			waits = { inWay, half: half || tree.half };
+		},
+	};
+
 	let ok = true;
 	const active = named(spec.serve, tree.active);
+
+	if (tree.step !== "pause") {
+		// One started since the marker was written runs from the files about to go, so it is stopped and started like the rest.
+		for (const s of (spec.serve ?? []).filter((one) => !active.includes(one))) {
+			// oxlint-disable-next-line no-await-in-loop -- in table order
+			if (await isActive(ctx.run, s)) {
+				active.push(s);
+			}
+		}
+
+		active.sort((a, b) => (spec.serve ?? []).indexOf(a) - (spec.serve ?? []).indexOf(b));
+	}
 
 	if (tree.step === "pause") {
 		// Nothing was changed yet; a point being written when it stopped is half a point.
@@ -1322,9 +1597,15 @@ export async function recoverTree(m: Inflight, spec: AppSpec, ctx: RecoverCtx): 
 		}
 	} else {
 		const before = new Map<string, string>();
-		let stopFailed = false;
+		const inWay = point ? await inTheWayOfBack(point, treeCtx) : null;
+		let stopFailed = inWay !== null;
 
-		for (const s of active) {
+		if (inWay) {
+			waits = { inWay: inWay.path, half: tree.half };
+			ctx.log(`Nothing was put back: ${inWay.why}`);
+		}
+
+		for (const s of inWay ? [] : active) {
 			// oxlint-disable-next-line no-await-in-loop -- in table order
 			before.set(s.name, await sinceOf(ctx, s));
 
@@ -1347,16 +1628,19 @@ export async function recoverTree(m: Inflight, spec: AppSpec, ctx: RecoverCtx): 
 				}
 
 				if (tree.step === "build") {
-					await revertFiles(point, treeCtx);
-					// The half-built stage, as the build's own failure path removes it.
+					// The half-built stage first, as in revertBuild: the copies may need its room.
 					const stage = readMeta(point)?.tree?.stage;
 
 					if (stage) {
-						rmSync(safePath(stage, ctx.paths, { dir: spec.dir ? resolvePath(spec.dir, ctx.paths, null) : null }), {
-							recursive: true,
-							force: true,
-						});
+						dropTree(
+							safePath(stage, ctx.paths, { dir: spec.dir ? resolvePath(spec.dir, ctx.paths, null) : null }),
+							ctx.paths,
+						);
+						// Its room is needed by the copies below.
+						await dropsSettled();
 					}
+
+					await revertFiles(point, treeCtx);
 				} else {
 					await restoreTree(point, treeCtx);
 				}
@@ -1366,9 +1650,14 @@ export async function recoverTree(m: Inflight, spec: AppSpec, ctx: RecoverCtx): 
 			}
 		}
 
+		// For the row, which names it until the next try.
+		if (waits.inWay !== tree.inWay || waits.half !== tree.half) {
+			writeInflight(ctx.paths, { ...m, tree: { ...tree, ...waits } });
+		}
+
 		for (const s of active) {
 			// oxlint-disable-next-line no-await-in-loop -- in table order
-			const started = (await startService(ctx.run, s)) && (await healthy(s, ctx));
+			const started = (await startPutBack(ctx.run, s)) && (await healthy(s, ctx));
 			// A start counts only when since moved: the new process still answering proves nothing.
 			// oxlint-disable-next-line no-await-in-loop -- in table order
 			const up = started && (!s.since || (await sinceOf(ctx, s)) !== before.get(s.name));
@@ -1389,6 +1678,7 @@ export async function recoverTree(m: Inflight, spec: AppSpec, ctx: RecoverCtx): 
 	}
 
 	if (ok) {
+		await flushApp(spec, ctx.paths, ctx.run, ctx.log);
 		clearInflight(ctx.paths);
 	}
 
@@ -1421,6 +1711,7 @@ export async function restoreBuilt(
 	// An older point is packed: made plain first, before anything stops, so the restore itself stays renames.
 	try {
 		await unpackPoint(point, ctx.paths, ctx.run);
+		await wholePoint(point);
 	} catch (error) {
 		return { ok: false, detail: error instanceof Error ? error.message : String(error) };
 	}
@@ -1436,12 +1727,37 @@ export async function restoreBuilt(
 	// writes it back instead of clearing it.
 	const kept = readInflight(ctx.paths);
 	const prior = kept?.tree && kept.key === spec.key ? kept : null;
+
+	// A git cut off in an update left files of the version it went to: without its tag they read as a person's.
+	const { to, began, cut } = prior?.tree ?? {};
+	const half = prior?.backupVersion === version ? prior.tree?.half : undefined;
+	// Before anything stops or moves.
+	const inWay = await inTheWayOfBack(point, { ...ctx, to });
+
+	if (inWay) {
+		const waits = prior?.tree && { backupVersion: version, tree: { ...prior.tree, inWay: inWay.path, half } };
+
+		// The row reads the marker: it names what is in the way now, not what was.
+		if (prior && waits && prior.backupVersion === version) {
+			writeInflight(ctx.paths, { ...prior, tree: waits.tree });
+		}
+
+		return { ok: false, detail: waitNote(waits) ?? MESSAGES.couldNotRestoreFile(version, inWay.why) };
+	}
+
 	const giveBack = () => (prior ? writeInflight(ctx.paths, prior) : clearInflight(ctx.paths));
 	const marker = markerOf(spec, ctx, dir ?? "");
 	const paused: Array<Service> = (spec.pause ?? []).filter((p) => prior?.tree?.paused.includes(p.name));
 	marker.state.paused.push(...paused.map((p) => p.name));
+	Object.assign(marker.state, { to, began, half, cut });
+
+	// Over a failed recovery's marker the files may be of two versions: "pause" would tell the next start nothing changed.
+	if (prior?.tree) {
+		marker.state.step = "stopping";
+		marker.state.active = prior.tree.active;
+	}
+
 	marker.point(version);
-	marker.step("pause");
 
 	const startPaused = async () => {
 		for (const p of paused.toReversed()) {
@@ -1505,22 +1821,32 @@ export async function restoreBuilt(
 	let detail: string | undefined;
 
 	try {
+		const left = dir ? await leftOf(dir, ctx.run) : null;
+
 		await restoreTree(point, {
+			clean: left !== null && builds(spec.key, left, ctx.paths),
 			paths: ctx.paths,
 			run: ctx.run,
 			log: ctx.log,
 			rename: ctx.rename,
 			config: spec.keep_with_restore,
+			to,
+			began,
+			cut,
+			wasCut: marker.wasCut,
+			procRoot: ctx.procRoot,
+			waitsFor: marker.waitsFor,
 		});
 	} catch (error) {
-		detail = MESSAGES.couldNotRestoreFile(version, error instanceof Error ? error.message : String(error));
+		detail =
+			marker.waiting() ?? MESSAGES.couldNotRestoreFile(version, error instanceof Error ? error.message : String(error));
 	}
 
 	marker.step("starting");
 
 	for (const s of toStart) {
 		// oxlint-disable-next-line no-await-in-loop -- in table order
-		if (!((await startService(ctx.run, s)) && (await healthy(s, ctx)))) {
+		if (!((await startPutBack(ctx.run, s)) && (await healthy(s, ctx)))) {
 			detail ??= MESSAGES.noAnswerAfterRestore(s.name);
 		}
 	}
@@ -1531,6 +1857,7 @@ export async function restoreBuilt(
 		return { ok: false, detail };
 	}
 
+	await flushApp(spec, ctx.paths, ctx.run, ctx.log);
 	marker.clear();
 
 	return { ok: true };

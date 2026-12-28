@@ -50,6 +50,26 @@ export function readerAddressProblem(text: string): ReaderAddressProblem | null 
 	return url.username || url.password || url.search || url.hash ? "key" : null;
 }
 
+/**
+ * Whether the kept key belongs to the server at address, given the address it was kept beside (saved): the same scheme,
+ * host and port. Another path there is still the same server. False when either cannot be asked.
+ */
+export function sameServer(saved: string, address: string): boolean {
+	return (
+		readerAddressProblem(saved) === null &&
+		readerAddressProblem(address) === null &&
+		new URL(saved.trim()).origin === new URL(address.trim()).origin
+	);
+}
+
+/**
+ * Whether a new address leaves the server the key was kept for, so the key must go: no browser tab or imported file
+ * may have it sent somewhere else. A key typed before any usable address stays for the first one.
+ */
+export function leavesServer(saved: string, address: string): boolean {
+	return readerAddressProblem(saved) === null && !sameServer(saved, address);
+}
+
 /** Where notes go, as ReaderState says it. */
 export type ReaderWhere = Pick<ReaderState, "where" | "host">;
 
@@ -176,13 +196,38 @@ export async function listModels(
 	return { models: await modelNames(res) };
 }
 
+/** The most of an answer read. A model's own answer is a few KB; an address that streams something else must not fill the memory. */
+const ANSWER_BYTES = 1024 * 1024;
+
+/** The most of a server's model list read: OpenRouter's is close to 1 MB and grows. */
+const MODELS_BYTES = 16 * ANSWER_BYTES;
+
+/** An answer's body as text. Throws when it passes most bytes, and stops reading there. */
+async function smallText(res: Response, most: number): Promise<string> {
+	const decoder = new TextDecoder();
+	let text = "";
+	let bytes = 0;
+
+	for await (const chunk of res.body ?? []) {
+		bytes += chunk.byteLength;
+
+		if (bytes > most) {
+			throw new Error("the answer is too big");
+		}
+
+		text += decoder.decode(chunk, { stream: true });
+	}
+
+	return text + decoder.decode();
+}
+
 /**
  * The model names in a /models answer: each data[].id that is text, once each (Settings keys a button by name, and a
  * server may list an id twice). Empty for a body that is not JSON or lists none.
  */
 async function modelNames(res: Response): Promise<Array<string>> {
 	try {
-		const data = record(await res.json()).data;
+		const data = record(JSON.parse(await smallText(res, MODELS_BYTES))).data;
 
 		return Array.isArray(data) ? [...new Set(data.map((m) => str(record(m).id)).filter((id) => id !== ""))] : [];
 	} catch {
@@ -196,7 +241,7 @@ async function modelNames(res: Response): Promise<Array<string>> {
  */
 async function answerText(res: Response): Promise<{ text: string; cut: boolean } | null> {
 	try {
-		const choices = record(await res.json()).choices;
+		const choices = record(JSON.parse(await smallText(res, ANSWER_BYTES))).choices;
 		const first = record(Array.isArray(choices) ? choices[0] : undefined);
 
 		return { text: str(record(first.message).content), cut: first.finish_reason === "length" };
@@ -241,29 +286,55 @@ export function adviceReleases(span: NotesSpan): Array<{ version: string; notes:
 	return out;
 }
 
+/** Where the object that opens at start ends, just past its }: braces inside a JSON string do not count. The text's end when nothing closes it. */
+function closing(text: string, start: number): number {
+	let depth = 0;
+	let quoted = false;
+
+	for (let i = start; i < text.length; i++) {
+		const c = text[i];
+
+		if (quoted && c === "\\") {
+			i += 1;
+		} else if (c === '"') {
+			quoted = !quoted;
+		} else if (!quoted && c === "{") {
+			depth += 1;
+		} else if (!quoted && c === "}" && --depth === 0) {
+			return i + 1;
+		}
+	}
+
+	return text.length;
+}
+
+/** The most characters answerItems looks through over all its tries, about 0.1 s of work: a real answer needs far fewer. */
+const ANSWER_LOOK = 20_000_000;
+
 /**
  * The items of the first JSON object in text that has an items list, each quote and reason as text ("" when missing):
- * an object runs from a { to the first } that closes something that parses, so prose around it, braces and {} in that
- * prose included, is passed over. Null when no object has a list of items: the answer was cut or is not one.
+ * an object runs from a { to the } that closes it, so prose around it, braces and {} in that
+ * prose included, is passed over. Null when no object has a list of items: the answer was cut or is not one, or it is
+ * so many braces that trying each would freeze the program.
  */
 function answerItems(text: string): Array<{ quote: string; why: string }> | null {
-	for (let start = text.indexOf("{"); start >= 0; start = text.indexOf("{", start + 1)) {
-		for (let end = text.indexOf("}", start); end >= 0; end = text.indexOf("}", end + 1)) {
-			let items: unknown;
+	let left = ANSWER_LOOK;
 
-			try {
-				items = record(JSON.parse(text.slice(start, end + 1))).items;
-			} catch {
-				// Not closed yet, or a } inside a string: the next one may close it.
-				continue;
-			}
+	for (let start = text.indexOf("{"); start >= 0 && left > 0; start = text.indexOf("{", start + 1)) {
+		const end = closing(text, start);
+		let items: unknown;
 
-			if (Array.isArray(items)) {
-				return items.map((it) => ({ quote: str(record(it).quote), why: str(record(it).why) }));
-			}
+		left -= end - start;
 
-			// An object without a list of items is prose: the answer starts at a later {.
-			break;
+		try {
+			items = record(JSON.parse(text.slice(start, end))).items;
+		} catch {
+			// Prose in braces, or cut before its }: the answer may start at a later {.
+			continue;
+		}
+
+		if (Array.isArray(items)) {
+			return items.map((it) => ({ quote: str(record(it).quote), why: str(record(it).why) }));
 		}
 	}
 

@@ -114,6 +114,11 @@ describe("shortPaths", () => {
 			"Not found: …/thing. Try again.",
 		);
 	});
+	test("cuts a long last segment in its middle, so the words after it stay in sight", () => {
+		expect(shortPaths("Move /home/you/src/btop/my-own-themes-with-a-long-name.theme away, then press Restore.")).toBe(
+			"Move …/my-own-them…g-name.theme away, then press Restore.",
+		);
+	});
 	test("leaves short paths, trailing slashes and plain words alone", () => {
 		expect(shortPaths("Wrote ~/bin/fd, done.")).toBe("Wrote ~/bin/fd, done.");
 		expect(shortPaths("See /very/long/path/that/ends/in/a/slash/")).toBe("See /very/long/path/that/ends/in/a/slash/");

@@ -7,7 +7,9 @@ A browser that is signed in can do the update work the window does. That means c
 - switch an app to install automatically, follow its pre-releases, or install an older version from Other versions
 - replace or remove the GitHub token (a browser sees only its last four characters)
 - set or remove the notice address, which receives the names and versions of the apps with updates ready and each run's result, and choose when notices go out
-- change how often Upkeep checks, the release wait, the number of restore points, desktop notices, the language and the 3-day watch after an update
+- turn on the notes reader and choose its server, model and key; that server receives an app's name, versions and release notes
+- change how often Upkeep checks, the release wait, the hold on mobile data or battery, the number of restore points, desktop notices, the language and the 3-day watch after an update
+- show or hide the System group and Cleanup, developer caches included
 
 Steps that need root run with `sudo -n`, so where sudo works without a password on the PC, a browser can start them with nobody at the PC. Turn it on only if you are fine with that.
 
@@ -17,7 +19,7 @@ These stay in the window on the PC, and the browser says so where each one would
 
 - adding an app, since an added app's file can land anywhere in your home folder, and turning an AppImage's menu entry on or off
 - turning browser access on or off, changing its port or address, seeing the sign-in link or making a new one
-- Start at login, the `upkeep` command, the window's frame, buttons and corners (a browser's change to these is dropped)
+- Start at login, the `upkeep` command, hardware acceleration, the window's frame, buttons and corners (a browser's change to these is dropped)
 - updating Upkeep itself, or switching its automatic update on
 - switching System installs, or the snapshot before them, on or off
 - Export, Import and Uninstall

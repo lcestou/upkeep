@@ -131,7 +131,7 @@
 								>{a.from ? goBackVersions(a.from, a.to) : a.to}</span
 							>{/if}
 					</label>
-					<span class="route" class:none={a.route === "none"} id="go-back-route-{a.key}" data-testid="go-back-route">{routeText(a)}</span>
+					<span class={['route', { none: a.route === "none" }]} id="go-back-route-{a.key}" data-testid="go-back-route">{routeText(a)}</span>
 					{#if a.route !== "none" && a.settingsStay}<span class="route" id="go-back-settings-{a.key}" data-testid="go-back-settings"
 							>{GO_BACK.settings}</span
 						>{/if}
@@ -203,6 +203,7 @@
 	}
 	.actions {
 		display: flex;
+		align-items: center;
 		flex-wrap: wrap;
 		gap: var(--s2);
 	}

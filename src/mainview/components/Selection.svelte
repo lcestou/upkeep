@@ -73,7 +73,7 @@
 		partial,
 		model.hiddenTicked,
 	)}</span>
-	<span class="links" class:tight>
+	<span class={['links', { tight }]}>
 		<button
 			type="button"
 			class="btn small"
@@ -124,7 +124,7 @@
 		visibility: hidden;
 	}
 	/* Narrow (a phone's browser): the count alone; Select all and none are the tick at the head of the list. */
-	@media (max-width: 759px) {
+	@media (max-width: 47.4375rem) {
 		.links {
 			display: none;
 		}

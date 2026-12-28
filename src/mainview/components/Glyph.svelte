@@ -5,7 +5,7 @@
 	let { name, color = "currentColor" }: { name: GlyphName; color?: string } = $props();
 </script>
 
-<svg class="glyph" class:pulse={name === "dot"} viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" style:color>
+<svg class={['glyph', { pulse: name === "dot" }]} viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" style:color>
 	{#if name === "dot"}
 		<circle cx="8" cy="8" r="2.75" fill="currentColor" />
 	{:else if name === "wait"}
@@ -32,6 +32,9 @@
 	{:else if name === "spark"}
 		<!-- The notes reader: a four-point spark marks what a model said, apart from the keyword box's bang. -->
 		<path d="M8 1.75C8.55 5.3 10.7 7.45 14.25 8 10.7 8.55 8.55 10.7 8 14.25 7.45 10.7 5.3 8.55 1.75 8 5.3 7.45 7.45 5.3 8 1.75Z" />
+	{:else if name === "gone"}
+		<!-- An app whose file is gone: the outline of what stood there, six short dashes round an empty place. -->
+		<circle cx="8" cy="8" r="5.5" stroke-dasharray="2.4 3.36" />
 	{:else}
 		<path d="m4.25 4.25 7.5 7.5M11.75 4.25l-7.5 7.5" />
 	{/if}

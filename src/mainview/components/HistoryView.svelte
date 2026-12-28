@@ -4,6 +4,7 @@
 	import type { CleanupId, HistoryRow } from "../../shared/types";
 	import { CHECKED_SHORT, CLEAN, GO_BACK, RUN_TEXT, SYS, TEXT, freedShort, installedText, runSentence } from "../lib/copy";
 	import { formatBytes, formatDuration, formatRunTime } from "../lib/format";
+	import { giveFocus } from "../lib/focus";
 	import type { Model } from "../lib/model.svelte";
 	import { CARE, glyphColor } from "../lib/state";
 	import Glyph from "./Glyph.svelte";
@@ -43,6 +44,9 @@
 	/** True for an id Cleanup names; a history file from a later version may hold others. */
 	const isCleanupId = (id: string): id is CleanupId => Object.hasOwn(CLEAN.name, id);
 
+	/** Whether the row's new version is on the PC: a first install that failed or was stopped installed nothing. */
+	const landed = (row: HistoryRow) => row.result === "updated" || row.result === "restored";
+
 	// The newest update of each app that still waits on a restart carries a Restart pending note.
 	const pending = $derived.by(() => {
 		const waiting = new Set(model.apps.filter((a) => a.restartToApply).map((a) => a.key));
@@ -73,6 +77,13 @@
 	// The run whose Go back plan is open under its heading; one at a time.
 	let planFor = $state<string | null>(null);
 
+	/** Closes the open plan; focus goes back to the button of its run. */
+	function closePlan() {
+		const opener = document.querySelector<HTMLElement>('[data-testid="history-go-back"][aria-expanded="true"]');
+		planFor = null;
+		void giveFocus(() => opener);
+	}
+
 	/** A run that left another version of an app in place; only it has something to go back from. System and Cleanup keys hold a colon and are not apps. */
 	const changedApp = (rows: Array<HistoryRow>) =>
 		rows.some((r) => !r.key.includes(":") && (r.result === "updated" || r.result === "restored") && r.from !== r.to);
@@ -88,10 +99,10 @@
 		<p class="empty" data-testid="history-empty">{TEXT.noRuns}</p>
 	{/if}
 	{#if runs.length > 0}
-		{#each runs as run (run.id)}
+		{#each runs as run, i (run.id)}
 			<section>
 				<div class="head">
-				<h2>{formatRunTime(run.at)} {#if run.rows.some((r) => r.result !== "restored")}<span class="counts" data-testid="history-counts"
+				<h2 id="history-run-{i}">{formatRunTime(run.at)} {#if run.rows.some((r) => r.result !== "restored")}<span class="counts" data-testid="history-counts"
 						>{runSentence(run.rows.filter((r) => r.key !== SNAPSHOT_HISTORY_KEY))}</span
 					>{/if}
 					{#if run.rows.some((r) => r.retry)}<span class="tag" data-testid="history-retry">{RUN_TEXT.retry}</span>{/if}</h2>
@@ -99,14 +110,16 @@
 							type="button"
 							class="btn small go-back"
 							aria-expanded={planFor === run.id}
+							aria-describedby="history-run-{i}"
 							data-testid="history-go-back"
 							onclick={() => (planFor = planFor === run.id ? null : run.id)}>{GO_BACK.open}</button
 						>{/if}
 				</div>
-				{#if planFor === run.id}<GoBack runId={run.id} {model} onclose={() => (planFor = null)} />{/if}
+				{#if planFor === run.id}<GoBack runId={run.id} {model} onclose={closePlan} />{/if}
 				<ul>
-					{#each run.rows as row (row.key)}
-						{@const status = STATUS[row.result]}
+					<!-- By place, not by app: a file put together by hand can hold an app twice in one run, and a repeated key throws. -->
+					{#each run.rows as row, r (r)}
+						{const status = $derived(STATUS[row.result])}
 						<li class="r-{row.result}" style:--band={CARE[status].band}>
 							<span class="band" aria-hidden="true"></span>
 							<Glyph name={CARE[status].glyph} color={glyphColor(status)} />
@@ -114,22 +127,22 @@
 							<!-- Versions get their own cell, installed, arrow, latest, as in the list, so the arrows line up down a run. -->
 							{#if row.freed !== undefined}<span class="mono vers whole" data-testid="history-freed"
 									>{freedShort(formatBytes(row.freed))}</span
-								>{:else if row.from === null && row.to}<span class="mono vers whole" data-testid="history-vers"
+								>{:else if row.from === null && row.to && landed(row)}<span class="mono vers whole" data-testid="history-vers"
 									>{installedText(row.to)}</span
 								>{:else if row.key !== SNAPSHOT_HISTORY_KEY}<span class="mono vers" data-testid="history-vers"
 									><span class="from" title={row.from ?? undefined}>{row.from ?? ""}</span>
 									<svg class="arrow" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"
 										><path d="M1.5 6h8.25M7 3.25 9.75 6 7 8.75" /></svg
 									><span class="sr-only">to</span>
-									<span class="to" class:struck={row.result !== "updated"} title={row.to ?? undefined}>{row.to ?? ""}</span></span
+									<span class={['to', { struck: row.result !== "updated" }]} title={row.to ?? undefined}>{row.to ?? ""}</span></span
 								>{:else}<span class="vers"></span>{/if}
 							{#if row.detail || row.checked || (row.result === "updated" && pending.has(`${row.runId}:${row.key}`))}
 								<span class="notes">
-									{#if row.detail}<span class="detail" class:note={isStopNote(row.detail)}>{say(row.detail)}</span>{/if}
+									{#if row.detail}<span class={['detail', { note: isStopNote(row.detail) }]}>{say(row.detail)}</span>{/if}
 									{#if row.checked}
 										<!-- No checksum to check against is a risk, said as a note in the problem tone, not grey body text. -->
-										{@const risk = row.checked === "size" || row.checked === "none"}
-										<span class="checked" class:risk data-testid="history-checked"
+										{const risk = $derived(row.checked === "size" || row.checked === "none")}
+										<span class={['checked', { risk }]} data-testid="history-checked"
 											>{#if risk}<Glyph name="bang" color="var(--rust)" />{/if}<span>{CHECKED_SHORT[row.checked]}</span></span
 										>
 									{/if}
@@ -298,6 +311,8 @@
 	.detail {
 		font-size: var(--fs-12);
 		color: oklch(0.84 0.09 25);
+		/* A failed system step names every package it was given, with no space to break at: it wraps, so the page never scrolls sideways. */
+		overflow-wrap: anywhere;
 	}
 	/* What Stop now put back is a plain note, not a failure. */
 	.detail.note {
@@ -347,7 +362,7 @@
 	}
 	/* Narrow (a phone's browser): each run row stacks the name and versions over the result, with the time at the
 	   right. A window dragged under 760 px gets it too (app.css). */
-	@media (max-width: 759px) {
+	@media (max-width: 47.4375rem) {
 		.history {
 			padding: var(--s4) var(--s4) var(--s6);
 		}

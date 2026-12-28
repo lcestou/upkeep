@@ -26,7 +26,7 @@ test("steps play in order and a file that is not a list is refused", async () =>
 		expect(ran).toEqual(["a()", "b()"]);
 		expect(settled).toEqual([0, 1, 2]);
 		writeFileSync(file, '{"js":"x()"}');
-		expect(playDevScript(file, () => {})).rejects.toThrow("The dev script is not a list of steps.");
+		await expect(playDevScript(file, () => {})).rejects.toThrow("The dev script is not a list of steps.");
 	} finally {
 		rmSync(dir, { recursive: true, force: true });
 	}

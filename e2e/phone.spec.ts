@@ -142,3 +142,45 @@ for (const locale of ["de-DE", "pl-PL", "ru-RU"]) {
 		});
 	});
 }
+
+for (const phone of PHONES) {
+	test.describe(`in German on a ${phone.width} px phone`, () => {
+		test.use({ locale: "de-DE", viewport: phone, isMobile: true, hasTouch: true });
+
+		test("the four tabs, Cleanup among them, show their whole labels on the screen", async ({ page }) => {
+			await load(page, `${BROWSER}&cleanup=on`);
+			await expect(page.getByRole("tab")).toHaveCount(4);
+
+			const cut = await page
+				.getByRole("tab")
+				.evaluateAll((tabs) =>
+					tabs
+						.filter((t) => t.scrollWidth > t.clientWidth || t.getBoundingClientRect().right > innerWidth)
+						.map((t) => t.textContent?.trim()),
+				);
+
+			expect(cut).toEqual([]);
+		});
+
+		test("Upkeep's own update row gives each of its texts a place", async ({ page }) => {
+			await load(page, `${BROWSER}&self=available`);
+			const parts = ["self-version", "self-sentence", "self-notes", "self-elsewhere"];
+			const boxes = await Promise.all(parts.map((id) => page.getByTestId(id).boundingBox()));
+
+			const over = parts.flatMap((id, i) =>
+				boxes.slice(i + 1).flatMap((b, j) => {
+					const a = boxes[i];
+
+					const apart =
+						!a || !b || a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;
+
+					return apart ? [] : [`${id} over ${parts[i + 1 + j]}`];
+				}),
+			);
+
+			expect(over).toEqual([]);
+			expect(boxes.every((b) => b !== null && b.x + b.width <= phone.width)).toBe(true);
+			expect(boxes[1]?.width).toBeGreaterThan(phone.width / 2);
+		});
+	});
+}

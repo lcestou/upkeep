@@ -9,6 +9,7 @@ type PageSocket = {
 	addEventListener(type: "message", fn: (e: { data: unknown }) => void): void;
 	addEventListener(type: "close", fn: (e: { code: number }) => void): void;
 	send(frame: string): void;
+	close(): void;
 };
 
 /** The part of a new tab the bridge uses: cut its opener, send it to the link, or close it. */
@@ -27,6 +28,8 @@ export type WebPage = {
 	location: { hash: string; host: string; protocol: string; origin: string };
 	/** Drops the hash the sign-in page jumped to, so a reload does not show it again. */
 	clearHash: () => void;
+	/** Calls fn each time the tab is shown again. */
+	onShown: (fn: () => void) => void;
 };
 
 /** Any request's params and response, as they travel over the socket. */
@@ -231,6 +234,14 @@ function connect(page: WebPage, value: string, timeoutFor: (name: keyof Requests
 			}
 		});
 	}
+
+	// A phone's sleep can end the line without a word: the list then stays old, and the next press is lost with it. One
+	// small question when the tab is shown again finds out; no answer closes the line, and the lost page takes over.
+	page.onShown(() => {
+		if (isOpen && !closed) {
+			void send("self", {}).catch(() => ws.close());
+		}
+	});
 
 	/** A web link: the tab opens now, inside the click, and goes to the page the reply names, or closes. */
 	async function openLink(params: Requests["open"]["params"]): Promise<Requests["open"]["response"]> {

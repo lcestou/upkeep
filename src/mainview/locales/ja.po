@@ -12,7 +12,7 @@ msgstr ""
 #: src/mainview/components/SuggestionCard.svelte
 #: src/mainview/components/Versions.svelte
 msgid "to"
-msgstr "→"
+msgstr "から"
 
 #: src/mainview/components/SuggestionCard.svelte
 msgid "Name"
@@ -141,8 +141,8 @@ msgid "Auto"
 msgstr "自動"
 
 #: src/mainview/lib/copy.ts
-msgid "Installed without asking when Upkeep checks in the background."
-msgstr "Upkeep がバックグラウンドで確認したとき、確認なしでインストールします。"
+msgid "Installed without asking when Upkeep starts in the tray at login."
+msgstr "ログイン時に Upkeep がトレイで起動したとき、確認なしでインストールします。"
 
 #: src/mainview/lib/copy.ts
 #: src/mainview/lib/copy.ts
@@ -497,7 +497,7 @@ msgstr "保留中"
 msgid "Updated to {0}"
 msgstr "{0} に更新済み"
 
-#. 0: ((total * pct) / 100 / scale).toFixed(1); 1: whole
+#. 0: oneDecimal((total * pct) / 100 / scale); 1: whole
 #: src/mainview/lib/copy.ts
 msgid "{0} of {1}"
 msgstr "{0} / {1}"
@@ -623,10 +623,6 @@ msgstr "スキャン中"
 #: src/mainview/lib/copy.ts
 msgid "Looking at the latest release"
 msgstr "最新リリースを確認中"
-
-#: src/mainview/lib/copy.ts
-msgid "Looking through ~/.local/bin, ~/Applications and ~/bin"
-msgstr "~/.local/bin、~/Applications、~/bin を確認中"
 
 #: src/mainview/lib/copy.ts
 msgid "Asset"
@@ -924,7 +920,7 @@ msgstr "1 日 1 回"
 msgid "Only when I ask"
 msgstr "指示したときだけ"
 
-#. 0: s.toFixed(1)
+#. 0: oneDecimal(s)
 #. 0: Math.round(s)
 #: src/mainview/lib/format.ts
 #: src/mainview/lib/format.ts
@@ -1007,8 +1003,8 @@ msgid "Could not restore {0}: {1}"
 msgstr "{0} を復元できませんでした：{1}"
 
 #: src/mainview/lib/engine-text.ts
-msgid "From Upkeep's catalogue of tested apps."
-msgstr "Upkeep のテスト済みアプリのカタログから。"
+msgid "From Upkeep's catalogue."
+msgstr "Upkeep のカタログから。"
 
 #. 0: v0
 #: src/mainview/lib/engine-text.ts
@@ -1060,8 +1056,8 @@ msgid "The pattern is this release's exact asset name and will need widening."
 msgstr "パターンはこのリリースのアセット名そのものなので、広げる必要があります。"
 
 #: src/mainview/lib/engine-text.ts
-msgid "Could not read the installed version with --version."
-msgstr "--version でインストール済みのバージョンを読み取れませんでした。"
+msgid "Could not read the installed version from the program."
+msgstr "プログラムからインストール済みのバージョンを読み取れませんでした。"
 
 #. 0: v0
 #: src/mainview/lib/engine-text.ts
@@ -1100,11 +1096,6 @@ msgstr "{0} は Upkeep が追跡できるプログラムではありません（
 #: src/mainview/lib/engine-text.ts
 msgid "The AppImage names its own release source."
 msgstr "AppImage 自身がリリース元を示しています。"
-
-#. 0: v0
-#: src/mainview/lib/engine-text.ts
-msgid "Guessed from the file name. Check that {0} is the right project."
-msgstr "ファイル名から推測しました。{0} が正しいプロジェクトか確認してください。"
 
 #. 0: v0
 #: src/mainview/lib/engine-text.ts
@@ -1740,8 +1731,8 @@ msgid "{0} closed, but could not be started again: {1}"
 msgstr "{0} は終了しましたが、再起動できませんでした：{1}"
 
 #: src/mainview/lib/engine-text.ts
-msgid "sudo needs a password here. Run the update from a terminal."
-msgstr "sudo にはここでパスワードが必要です。ターミナルから更新を実行してください。"
+msgid "sudo needs a password here. Let it run this step without one, or install this update yourself."
+msgstr "sudo にはここでパスワードが必要です。この手順をパスワードなしで実行できるようにするか、この更新を自分でインストールしてください。"
 
 #: src/mainview/lib/engine-text.ts
 msgid "size differs after copy"
@@ -1981,8 +1972,8 @@ msgid "sudo needs a password here, so nothing was installed. Install these from 
 msgstr "ここでは sudo にパスワードが必要なため、何もインストールしませんでした。システム自身の更新ツールでインストールしてください。"
 
 #: src/mainview/lib/engine-text.ts
-msgid "Update Manager or another installer is using the package system, so nothing was installed. Try again when it finishes."
-msgstr "アップデートマネージャーか別のインストーラーがパッケージシステムを使用中のため、何もインストールしませんでした。終わってからもう一度お試しください。"
+msgid "Another installer is using the package system, so nothing was installed. Try again when it finishes."
+msgstr "別のインストーラーがパッケージシステムを使用中のため、何もインストールしませんでした。終わってからもう一度お試しください。"
 
 #: src/mainview/lib/engine-text.ts
 msgid "Flatpak would ask for a password here, so nothing was installed."
@@ -1990,8 +1981,8 @@ msgstr "ここでは Flatpak がパスワードを求めるため、何もイン
 
 #. 0: v0
 #: src/mainview/lib/engine-text.ts
-msgid "A trial run would also change {0}, which Update Manager installs with a restart, so nothing was installed."
-msgstr "試行では {0} も変更されます。これはアップデートマネージャーが再起動つきでインストールするものなので、何もインストールしませんでした。"
+msgid "A trial run would also change {0}, which needs a restart, so nothing was installed. Use the system's own updater for it."
+msgstr "試行では再起動が必要な {0} も変更されるため、何もインストールしませんでした。これにはシステムのアップデーターを使ってください。"
 
 #. 0: v0
 #: src/mainview/lib/engine-text.ts
@@ -2026,8 +2017,8 @@ msgstr "更新しました。新しいバージョンを使うには再起動し
 
 #. 0: v0
 #: src/mainview/lib/engine-text.ts
-msgid "The trial run would remove {0}, so nothing was installed. Update Manager can install this one."
-msgstr "試行で {0} が削除されるため、何もインストールしませんでした。この更新はアップデートマネージャーでインストールできます。"
+msgid "The trial run would remove {0}, so nothing was installed. The system's own updater can install this one."
+msgstr "試行で {0} が削除されるため、何もインストールしませんでした。この更新はシステムのアップデーターでインストールできます。"
 
 #: src/mainview/lib/copy.ts
 msgid "Cleanup"
@@ -2227,16 +2218,16 @@ msgid "Downloaded Python packages for pip."
 msgstr "pip 用にダウンロードした Python パッケージです。"
 
 #: src/mainview/lib/copy.ts
-msgid "Cleared at every restart, and the system removes anything untouched for 30 days."
-msgstr "再起動のたびに空になり、30 日間触れられていないものはシステムが削除します。"
+msgid "The system clears this folder by itself, on most systems at every restart."
+msgstr "このフォルダーはシステムが自動で空にします。多くのシステムでは再起動のたびに行われます。"
 
 #: src/mainview/lib/copy.ts
 msgid "The system keeps these under the size its journald setting allows."
 msgstr "システムは journald の設定で許されたサイズ以下に保ちます。"
 
 #: src/mainview/lib/copy.ts
-msgid "Remove older ones in Update Manager under View, Linux kernels."
-msgstr "古いものはアップデートマネージャーの「表示」→「Linux カーネル」から削除します。"
+msgid "Remove older ones with the system's own updater. On Linux Mint: Update Manager, View, Linux kernels."
+msgstr "古いものはシステムのアップデーターで削除します。Linux Mint では、アップデートマネージャーの「表示」→「Linux カーネル」です。"
 
 #: src/mainview/lib/copy.ts
 msgid "Timeshift and its own schedule manage these. Delete one from Timeshift."
@@ -2522,12 +2513,12 @@ msgid "Uninstall Upkeep"
 msgstr "Upkeep をアンインストール"
 
 #: src/mainview/lib/copy.ts
-msgid "Uninstall Upkeep? Its menu entry, its login entry and the upkeep command go with it. The apps it keeps up to date stay installed."
-msgstr "Upkeep をアンインストールしますか？メニュー項目、ログイン時の項目、upkeep コマンドも一緒に削除されます。Upkeep が最新に保っているアプリはそのまま残ります。"
+msgid "Uninstall Upkeep? Its menu entry, its login entry and the upkeep command go with it. The apps it keeps up to date stay installed, but the menu entries it made for AppImages go too."
+msgstr "Upkeep をアンインストールしますか？メニュー項目、ログイン時の項目、upkeep コマンドも一緒に削除されます。Upkeep が最新に保っているアプリはそのまま残りますが、AppImage 用に作成したメニュー項目も削除されます。"
 
 #: src/mainview/lib/copy.ts
-msgid "Also delete Upkeep's settings, app list, history and restore points"
-msgstr "Upkeep の設定、アプリ一覧、履歴、復元ポイントも削除する"
+msgid "Also delete Upkeep's settings, app list, history, restore points and saved source edits"
+msgstr "Upkeep の設定、アプリ一覧、履歴、復元ポイント、保存したソースの変更も削除する"
 
 #: src/mainview/lib/copy.ts
 msgid "Uninstall"
@@ -3368,8 +3359,8 @@ msgid "Open the sign-in link from Upkeep's Settings, under Browser access, on th
 msgstr "Upkeep が動いている PC で、Upkeep の設定の「ブラウザーからのアクセス」にあるサインインリンクを開いてください。このリンクでこのブラウザーがサインインします。"
 
 #: src/mainview/lib/copy.ts
-msgid "Too many wrong links in a row. Upkeep takes no sign-ins for 10 minutes. Browsers already signed in keep working."
-msgstr "間違ったリンクが続けて多すぎました。Upkeep は 10 分間サインインを受け付けません。すでにサインインしているブラウザーはそのまま使えます。"
+msgid "Too many wrong links in 10 minutes. Upkeep takes no sign-ins for 10 minutes. Browsers already signed in keep working."
+msgstr "10 分間に間違ったリンクが多すぎました。Upkeep は 10 分間サインインを受け付けません。すでにサインインしているブラウザーはそのまま使えます。"
 
 #: src/mainview/lib/copy.ts
 msgid "Upkeep does not accept sign-ins at this address. Use the link from Settings, or add this address in Settings, Browser access, Address through a proxy."
@@ -3821,8 +3812,8 @@ msgid "Upkeep builds this app fresh each time, so it keeps no copy to go back to
 msgstr "Upkeep はこのアプリを毎回ゼロからビルドするため、戻れるコピーは残りません。"
 
 #: src/mainview/lib/copy.ts
-msgid "Upkeep cannot keep a copy of an app that updates itself."
-msgstr "自分で更新するアプリのコピーは Upkeep には保存できません。"
+msgid "This app updates itself, and its table has no command that brings an old version back."
+msgstr "このアプリは自分で更新し、そのテーブルには前のバージョンに戻すコマンドがありません。"
 
 #: src/mainview/lib/copy.ts
 msgid "Waiting, downloaded"
@@ -4101,7 +4092,201 @@ msgid "Retry # app"
 msgid_plural "Retry # apps"
 msgstr[0] "# 個のアプリを再試行"
 
+#: src/mainview/lib/copy.ts
+msgid "report a bug"
+msgstr "不具合を報告"
+
+#: src/mainview/lib/copy.ts
+msgid "uv cache"
+msgstr "uv のキャッシュ"
+
+#: src/mainview/lib/copy.ts
+msgid "bun cache"
+msgstr "bun のキャッシュ"
+
+#: src/mainview/lib/copy.ts
+msgid "npm cache"
+msgstr "npm のキャッシュ"
+
+#: src/mainview/lib/copy.ts
+msgid "pip cache"
+msgstr "pip のキャッシュ"
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep does not open this app to test an update. If a new version does not open, restore the old one here."
+msgstr "Upkeep は更新を確かめるためにこのアプリを開くことはありません。新しいバージョンが開かないときは、ここで前のバージョンを復元してください。"
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "{0} is already there, and this install would replace it without a copy, so nothing was installed. Move or rename it, then install again."
+msgstr "{0} は既に存在し、このインストールではコピーを残さずに置き換えてしまうため、何もインストールしませんでした。移動するか名前を変えてから、もう一度インストールしてください。"
+
+#: src/mainview/lib/copy.ts
+#: src/mainview/lib/copy.ts
+msgid "Not found"
+msgstr "見つかりません"
+
+#: src/mainview/lib/copy.ts
+msgid "Correct the path"
+msgstr "パスを修正"
+
+#. 0: name
+#: src/mainview/lib/copy.ts
+msgid "Remove {0} from the list?"
+msgstr "{0} を一覧から外しますか？"
+
+#. 0: name
+#: src/mainview/lib/copy.ts
+msgid "Corrected the path of {0}."
+msgstr "{0} のパスを修正しました。"
+
+#. 0: v0; 1: v1; 2: v0
+#: src/mainview/lib/engine-text.ts
+msgid "{0} is in the list, but its file is not at {1} any more. This file does not name the same source, so the path stays as it is. To use this file, remove {2} from the list first."
+msgstr "{0} は一覧にありますが、ファイルはもう {1} にありません。このファイルは同じ配布元を示していないため、パスはそのままです。このファイルを使うには、先に {2} を一覧から外してください。"
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "Not found at {0}."
+msgstr "{0} に見つかりません。"
+
+#: src/mainview/lib/copy.ts
+msgid "Once the file is back, the next check shows the app as before."
+msgstr "ファイルが戻ると、次の確認でアプリが元どおり表示されます。"
+
+#: src/mainview/lib/copy.ts
+msgid "If you moved or renamed it, give Add app the file where it is now. A file that does not say which project it comes from is refused."
+msgstr "移動したり名前を変えたりした場合は、「アプリを追加」で今の場所のファイルを指定してください。どのプロジェクトのものか示していないファイルは受け付けません。"
+
+#. 0: v0; 1: v1
+#: src/mainview/lib/engine-text.ts
+msgid "{0} is in the list, but its file is not at {1} any more. This file comes from the same source."
+msgstr "{0} は一覧にありますが、ファイルはもう {1} にありません。このファイルは同じ配布元のものです。"
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "The folder {0} is not there. A drive may not be connected."
+msgstr "フォルダー {0} がありません。ドライブが接続されていない可能性があります。"
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "This file may be {0}: it comes from the same source, but the file does not say so for certain. The path in the list stays as it is. If you know which app it is, write this file's path as dest in apps.toml."
+msgstr "このファイルは {0} のものかもしれません。配布元は同じですが、ファイルの情報からは確定できません。一覧のパスはそのままです。どのアプリかわかる場合は、このファイルのパスを apps.toml の dest に書いてください。"
+
+#. 0: v0; 1: v1
+#: src/mainview/lib/engine-text.ts
+msgid "This file is {0}, but {1} is a link or in a folder that is one. The path in the list stays as it is. Give Add app the file itself, at the path the link leads to."
+msgstr "このファイルは {0} ですが、{1} はリンクか、リンクのフォルダー内にあります。一覧のパスはそのままです。「アプリを追加」には、リンク先のパスにあるファイル自体を指定してください。"
+
+#. 0: v0; 1: v1
+#: src/mainview/lib/engine-text.ts
+msgid "This version was saved from {0}, and the app is now at {1}. Nothing was changed. To restore it, move the app back and set dest in apps.toml to the old path."
+msgstr "このバージョンは {0} から保存されたもので、アプリは現在 {1} にあります。何も変更していません。復元するには、アプリを元の場所に戻し、apps.toml の dest を以前のパスにしてください。"
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "There is already a file at {0}, and Upkeep could not keep a copy of it. Nothing was changed. Move that file away, then restore again."
+msgstr "{0} にはすでにファイルがあり、Upkeep はそのコピーを残せませんでした。何も変更していません。そのファイルを別の場所に移してから、もう一度復元してください。"
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "The restore point of {0} is damaged: a file in it is missing or cut short. Upkeep did not use it."
+msgstr "復元ポイント {0} は破損しています：ファイルが欠けているか、途中で切れています。Upkeep はこれを使いませんでした。"
+
+#. 0: v0; 1: v1
+#: src/mainview/lib/engine-text.ts
+msgid "The files of {0} are back, but it does not start: {1}"
+msgstr "{0} のファイルは元に戻りましたが、起動しません：{1}"
+
+#. 0: v0; 1: v1
+#: src/mainview/lib/engine-text.ts
+msgid "{0} is a link to {1}, which is not there, so nothing was changed. If it is on another disk, connect that disk, then try again."
+msgstr "{0} は {1} へのリンクですが、リンク先がないため、何も変更していません。別のディスクにある場合は、そのディスクを接続してからもう一度お試しください。"
+
+#. 0: v0; 1: v1
+#: src/mainview/lib/engine-text.ts
+msgid "{0} cannot be replaced: Upkeep has no permission to write in {1}. Nothing was changed."
+msgstr "{0} を置き換えられません。Upkeep には {1} に書き込む権限がありません。何も変更していません。"
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "The files of {0} are back. It has not answered yet, so Upkeep cannot say whether it starts. Check again later."
+msgstr "{0} のファイルは元に戻りました。まだ応答がないため、起動するかどうかを Upkeep は判断できません。あとでもう一度確認してください。"
+
+#: src/mainview/lib/engine-text.ts
+msgid "Waiting for the disk to finish writing, other programs' files included."
+msgstr "ディスクへの書き込みが終わるのを待っています（ほかのプログラムのファイルも含みます）。"
+
+#. 0: v0; 1: v1; 2: v1
+#: src/mainview/lib/engine-text.ts
+msgid "{0} holds {1}, which you or the app itself put there, and the new version brings its own {2}. Nothing was changed. Move or rename the one that is there, then install again."
+msgstr "{0} には、ご自分またはアプリ自身が置いた {1} があり、新しいバージョンにも {2} が含まれています。何も変更していません。今あるものを移動するか名前を変えてから、もう一度インストールしてください。"
+
+#. 0: v0; 1: v1
+#: src/mainview/lib/engine-text.ts
+msgid "The app had updated itself, and the new version brings its own {0}. The old ones are kept in {1} with .upkeep-kept after their names."
+msgstr "アプリが自分で更新していたため、新しいバージョンにも {0} が含まれています。以前のものは、名前の後ろに .upkeep-kept を付けて {1} に残してあります。"
+
+#. 0: v0; 1: v1; 2: v1
+#: src/mainview/lib/engine-text.ts
+msgid "Move {0} away, then press Restore {1} here: it is in the way of putting {2} back. If it is a mounted disk, unmount it. No app installs until then."
+msgstr "{0} を移動して「{1} に復元」を押してください。それがあるため {2} に戻せません。マウントされたディスクの場合は、マウント解除してください。それまでアプリはインストールされません。"
+
+#. 0: v0; 1: v1; 2: v1; 3: v1
+#: src/mainview/lib/engine-text.ts
+msgid "Move {0} away, then press Restore {1} here: it is in the way of putting {2} back. If it is a mounted disk, unmount it. No app installs until then. The app's files are back at {3}, its source is not."
+msgstr "{0} を移動して「{1} に復元」を押してください。それがあるため {2} に戻せません。マウントされたディスクの場合は、マウント解除してください。それまでアプリはインストールされません。アプリのファイルは {3} に戻りましたが、ソースコードはまだです。"
+
 #. 0: v0; 1: v1
 #: src/mainview/lib/engine-text.ts
 msgid "{0} has no file that matches {1}, so Upkeep takes the newest release that has one."
 msgstr "{0} には {1} に一致するファイルがないため、Upkeep は該当するファイルがある最新のリリースを使います。"
+
+#: src/mainview/lib/copy.ts
+msgid "Looking through ~/.local/bin, ~/Applications, ~/bin, ~/AppImages and your menu entries, and asking uv, pipx, npm and cargo"
+msgstr "~/.local/bin、~/Applications、~/bin、~/AppImages、メニュー項目と、uv、pipx、npm、cargo を確認中"
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "The AppImage gives {0} as its source, which does not match its name. Check that it is the right project."
+msgstr "この AppImage は入手元として {0} を示していますが、名前と一致しません。正しいプロジェクトか確認してください。"
+
+#: src/mainview/lib/engine-text.ts
+msgid "GitHub allows only a few searches a minute, so some of these have no source yet. Scan again in a minute to look up the rest."
+msgstr "GitHub で検索できるのは 1 分間に数回だけのため、一部は入手元がまだわかりません。1 分後にもう一度スキャンすると、残りを調べます。"
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "Guessed from its name. Check that {0} is the right project."
+msgstr "名前から推測しました。{0} が正しいプロジェクトか確認してください。"
+
+#: src/mainview/lib/copy.ts
+msgid "Upkeep looked in ~/.local/bin, ~/Applications, ~/bin and ~/AppImages, at the AppImages your menu entries start, and at what uv, pipx, npm and cargo installed. An AppImage kept anywhere else can be dropped on this window."
+msgstr "~/.local/bin、~/Applications、~/bin、~/AppImages と、メニュー項目が起動する AppImage、uv、pipx、npm、cargo がインストールしたものを確認しました。ほかの場所にある AppImage は、このウィンドウにドロップしてください。"
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "Scan found this app at {0} too. Add only the one you use."
+msgstr "このアプリは {0} にもあります。使っているほうだけを追加してください。"
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "Its name matches {0} in Upkeep's catalogue. Check that it is the same app."
+msgstr "名前が Upkeep のカタログの {0} と一致します。同じアプリか確認してください。"
+
+#: src/mainview/lib/engine-text.ts
+msgid "GitHub's request limit is used up, so some of these have no source yet. Scan again later."
+msgstr "GitHub のリクエスト上限に達したため、入手元がまだわからないものがあります。後でもう一度スキャンしてください。"
+
+#: src/mainview/lib/engine-text.ts
+msgid "GitHub's request limit is used up, so some of these have no source yet. Scan again later, or paste a GitHub token in Settings to raise the limit."
+msgstr "GitHub のリクエスト上限に達したため、入手元がまだわからないものがあります。後でもう一度スキャンするか、設定に GitHub トークンを貼り付けて上限を上げてください。"
+
+#: src/mainview/lib/engine-text.ts
+msgid "Updating it needs administrator rights."
+msgstr "更新には管理者権限が必要です。"
+
+#. 0: v0
+#: src/mainview/lib/engine-text.ts
+msgid "You cannot change files in {0}. Move the AppImage to a folder of your own, such as ~/AppImages, and scan again."
+msgstr "{0} のファイルは変更できません。AppImage を ~/AppImages など自分のフォルダーに移動してから、もう一度スキャンしてください。"

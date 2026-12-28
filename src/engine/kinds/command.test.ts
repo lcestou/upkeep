@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { AppSpec } from "../../shared/types";
 import type { FetchLike } from "../github";
@@ -268,12 +268,27 @@ function stoppable(stop: AbortController): KindCtx {
 	return { ...c, run: withCancel(c.run, stop.signal), cancel: stop.signal };
 }
 
+/** Presses Stop now once the update script has said it runs: a fixed wait can end before a busy PC has started it. */
+async function stopOnceStarted(stop: AbortController): Promise<void> {
+	const said = join(t.dir, "started");
+
+	for (let i = 0; i < 500 && !existsSync(said); i++) {
+		// oxlint-disable-next-line no-await-in-loop -- waits for one file
+		await Bun.sleep(20);
+	}
+
+	stop.abort();
+}
+
 test("Stop now cuts an update with a restore command and puts the installed version back", async () => {
 	const state = fakeClaude("2.1.322");
-	script(join(t.paths.home, ".local/bin/claude-up"), `printf half > ${state}; sleep 30`);
+	script(
+		join(t.paths.home, ".local/bin/claude-up"),
+		`printf half > ${state}; touch "${join(t.dir, "started")}"; sleep 30`,
+	);
 	script(join(t.paths.home, ".local/bin/claude-back"), `printf "$1" > ${state}`);
 	const stop = new AbortController();
-	setTimeout(() => stop.abort(), 300);
+	void stopOnceStarted(stop);
 	const spec = { ...claude(["~/.local/bin/claude-up"]), restore: ["~/.local/bin/claude-back", "{version}"] };
 	const started = Date.now();
 	const outcome = await installCommand(spec, { from: "2.1.322", version: "2.1.400", tag: "2.1.400" }, stoppable(stop));
@@ -289,9 +304,9 @@ test("Stop now cuts an update with a restore command and puts the installed vers
 
 test("Stop now cuts an update with no restore command and says what the tool reports after", async () => {
 	const state = fakeClaude("2.1.322");
-	script(join(t.paths.home, ".local/bin/claude-up"), "sleep 30");
+	script(join(t.paths.home, ".local/bin/claude-up"), `touch "${join(t.dir, "started")}"; sleep 30`);
 	const stop = new AbortController();
-	setTimeout(() => stop.abort(), 300);
+	void stopOnceStarted(stop);
 	const target = { from: "2.1.322", version: "2.1.400", tag: "2.1.400" };
 	expect(await installCommand(claude(["~/.local/bin/claude-up"]), target, stoppable(stop))).toMatchObject({
 		result: "stopped",
@@ -302,7 +317,8 @@ test("Stop now cuts an update with no restore command and says what the tool rep
 	writeFileSync(state, "");
 	script(join(t.paths.home, ".local/bin/claude"), "exit 3");
 	const again = new AbortController();
-	setTimeout(() => again.abort(), 300);
+	rmSync(join(t.dir, "started"));
+	void stopOnceStarted(again);
 	const broken = await installCommand(claude(["~/.local/bin/claude-up"]), target, stoppable(again));
 	expect(broken.result).toBe("stopped");
 	expect(broken.detail).toStartWith("Stopped. Claude Code does not start now: ");
@@ -349,10 +365,13 @@ test("Stop now never cuts a command app's update that runs as root", async () =>
 
 test("Stop now's put-back that fails says what the restore said, and keeps the row failed", async () => {
 	const state = fakeClaude("2.1.322");
-	script(join(t.paths.home, ".local/bin/claude-up"), `printf half > ${state}; sleep 30`);
+	script(
+		join(t.paths.home, ".local/bin/claude-up"),
+		`printf half > ${state}; touch "${join(t.dir, "started")}"; sleep 30`,
+	);
 	script(join(t.paths.home, ".local/bin/claude-back"), "echo nope >&2; exit 4");
 	const stop = new AbortController();
-	setTimeout(() => stop.abort(), 300);
+	void stopOnceStarted(stop);
 	const spec = { ...claude(["~/.local/bin/claude-up"]), restore: ["~/.local/bin/claude-back", "{version}"] };
 	const outcome = await installCommand(spec, { from: "2.1.322", version: "2.1.400", tag: "2.1.400" }, stoppable(stop));
 	expect(outcome.result).toBe("failed");

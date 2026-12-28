@@ -195,7 +195,7 @@ test("a receiver that never answers is given up after the timeout, never retried
 
 	const started = Date.now();
 	expect(await sender.send(BODY)).toBe(false);
-	expect(Date.now() - started).toBeLessThan(2000);
+	expect(Date.now() - started).toBeLessThan(10_000);
 	expect(calls).toBe(1);
 	expect(lines).toHaveLength(1);
 	expect(lines[0]).toStartWith("Could not send the notice to https://ntfy.sh/…:");

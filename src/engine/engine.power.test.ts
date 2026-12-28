@@ -217,9 +217,9 @@ test("a run stopped after the current app lets the lock go too", async () => {
 
 test("Stop now and ending the step let the lock go, and never end the lock itself early", async () => {
 	const power = fakePower({ inhibit: true });
-	const { engine } = await setup(power.run);
+	const { engine, logs } = await setup(power.run);
 	await engine.install(["slow", "fd"]);
-	await until(() => engine.snapshot().run.currentKey === "slow");
+	await until(() => logs.some((l) => l.startsWith("Updating Slow")));
 	engine.stopNow();
 	// The lock is not the step: ending the step leaves it held until the run is over.
 	await engine.endStep();

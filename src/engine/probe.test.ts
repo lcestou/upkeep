@@ -55,7 +55,7 @@ test("empty output and output with no version are unknown; a missing file is abs
 test("a probe that hangs is killed at the limit", async () => {
 	const s = script(join(t.dir, "hang"), 'coproc { read -r _; }\nread -r -t 30 _ <&"${COPROC[0]}"');
 	const r = await probeVersion(s, [], { run: realRun(t.paths), timeoutMs: 200 });
-	expect(r).toEqual({ state: "unknown", detail: "The version probe printed nothing." });
+	expect(r).toEqual({ state: "unknown", detail: "The version probe printed nothing.", late: true });
 });
 
 test("probeCommand reads a command and is absent when it is not there", async () => {
@@ -175,6 +175,77 @@ test("a Qt program that cannot reach a display is asked again in Qt's offscreen 
 	);
 
 	expect(await probeVersion(s, ["--version"], { run: realRun(t.paths) })).toEqual({ version: "3.13.1" });
+});
+
+test("a crash report's line numbers and paths are no version; one printed before the crash still is", () => {
+	// wrangler 4 on Node 12: the line of Node's own loader was shown as "wrangler 818", up to date.
+	const node =
+		"internal/modules/cjs/loader.js:818\n  throw err;\n  ^\n\nError: Cannot find module 'node:fs'\n    at Module.require (internal/modules/cjs/loader.js:887:19)\n";
+
+	expect(readProbe(1, node)).toEqual({ state: "unknown", detail: "Error: Cannot find module 'node:fs'" });
+
+	const python =
+		"Traceback (most recent call last):\n  File \"/usr/lib/python3.10/runpy.py\", line 196, in _run\nModuleNotFoundError: No module named 'click'\n";
+
+	expect(readProbe(1, python)).toEqual({
+		state: "unknown",
+		detail: "ModuleNotFoundError: No module named 'click'",
+	});
+
+	const rust =
+		"thread 'main' (12092) panicked at /cargo/registry/tauri-2.12.7/src/app.rs:1444:11:\nFailed to setup app\n";
+
+	expect(readProbe(101, rust)).toMatchObject({ state: "unknown" });
+	expect(readProbe(2, "panic: no config\n\ngoroutine 1 [running]:\n")).toMatchObject({ state: "unknown" });
+
+	expect(readProbe(1, `tool 4.2.0\n${node}`)).toEqual({ version: "4.2.0" });
+	// argocd's own error after its version is no crash report.
+	expect(readProbe(1, "argocd: v3.6.7\nserver address unspecified\n")).toEqual({ version: "3.6.7" });
+});
+
+test("a program that fails for want of a newer runtime has not said its own version; one that said it first has", () => {
+	const node =
+		"Wrangler requires at least Node.js v22.0.0. You are using v20.19.2. Please update your version of Node.js.";
+
+	expect(readProbe(1, `${node}\n\nConsider using a Node.js version manager.\n`)).toEqual({
+		state: "unknown",
+		detail: node,
+	});
+
+	const libc = "tool: /lib/x86_64-linux-gnu/libc.so.6: version `GLIBC_2.39' not found (required by tool)";
+	expect(readProbe(1, `${libc}\n`)).toEqual({ state: "unknown", detail: libc });
+
+	expect(readProbe(1, `tool 4.2.0\n${node}\n`)).toEqual({ version: "4.2.0" });
+	expect(readProbe(0, "tool 4.2.0 (requires Node 20.0.0)\n")).toEqual({ version: "4.2.0" });
+});
+
+test("a program that refuses the --version flag is asked with its version command; its first answer stands when that has none", async () => {
+	// Argo CD: "version" prints the client's version, then fails for want of a server.
+	const refuse = 'echo "Error: unknown flag: --version" >&2; exit 1';
+
+	const s = script(
+		join(t.dir, "argocd"),
+		`[ "$1" = version ] && { echo "argocd: v3.6.7+803c55c"; exit 1; }; ${refuse}`,
+	);
+
+	expect(await probeVersion(s, ["--version"], { run: realRun(t.paths) })).toEqual({ version: "3.6.7" });
+
+	const none = script(join(t.dir, "none"), `[ "$1" = version ] && { echo "unknown command"; exit 1; }; ${refuse}`);
+	expect(await probeVersion(none, ["--version"], { run: realRun(t.paths) })).toEqual({
+		state: "unknown",
+		detail: "Error: unknown flag: --version",
+	});
+
+	// Taken as an argument instead, the word gives an address or a date, which is no version.
+	for (const said of [
+		"listening on 127.0.0.1:8080",
+		"2026/12/23 10:11:12 open version: no such file",
+		"dial tcp 10.0.0.5:443: connect: refused",
+	]) {
+		const other = script(join(t.dir, "other"), `[ "$1" = version ] && { echo "${said}"; exit 1; }; ${refuse}`);
+		// oxlint-disable-next-line no-await-in-loop -- one program at a time
+		expect(await probeVersion(other, ["--version"], { run: realRun(t.paths) })).toMatchObject({ state: "unknown" });
+	}
 });
 
 test("a program that answers its version is run once, never in offscreen mode", async () => {

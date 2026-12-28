@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { MESSAGES } from "../shared/messages";
 import type { AppSpec, EngineEvent } from "../shared/types";
 import { createEngine, REASON_CHECKING, REASON_NOTHING, REASON_STOPPING, RESTART_LOOK_MS, settlesAt } from "./engine";
@@ -437,6 +437,22 @@ test("skip and hold move a ready app to held; a newer version clears the skip", 
 	expect(JSON.parse(readFileSync(join(t.paths.state, "state.json"), "utf8")).skip).toEqual({});
 });
 
+test("a newer skip set from the command line during a check is not cleared with the old one", async () => {
+	const engine = createEngine(await deps());
+	engine.setSkip("fd", "10.5.0");
+	const file = join(t.paths.state, "state.json");
+
+	// Another process writes the file once this check has decided to clear 10.5.0.
+	engine.subscribe((e) => {
+		if (e.type === "app" && e.app.key === "fd" && e.app.status === "ready") {
+			const onDisk = JSON.parse(readFileSync(file, "utf8"));
+			writeFileSync(file, JSON.stringify({ ...onDisk, skip: { fd: "10.5.2" } }));
+		}
+	});
+	await engine.check(["fd"]);
+	expect(JSON.parse(readFileSync(file, "utf8")).skip).toEqual({ fd: "10.5.2" });
+});
+
 test("a release whose file changed under the same tag is held with its reason until the hold is released", async () => {
 	const fdAsset = "fd-v10.5.2-x86_64-unknown-linux-gnu.tar.gz";
 	const engine = createEngine(await deps());
@@ -641,6 +657,28 @@ test("a restore is a swap: the version it replaced becomes the restore point, so
 	expect(fd()?.restorePoints.map((p) => p.version)).toEqual(["10.5.1"]);
 });
 
+test("a restore says it runs until it has ended, also when a second one pressed beside it is refused first", async () => {
+	const d = await deps();
+	const engine = createEngine(d);
+	await engine.check();
+	await engine.install(["fd"]);
+	await engine.idle();
+	engine.dismissSummary();
+	expect(engine.restoring()).toBe(null);
+	const first = engine.restore("fd", "10.5.1");
+
+	// A Quit pressed now: it asks once whether a restore still runs, when the one it waited for says it has ended.
+	const quit = engine.restoring()?.then(() => engine.restoring() === null);
+
+	expect(await engine.restore("nobody", "1.0")).toMatchObject({ ok: false });
+	const waited = engine.restoring();
+	expect(waited).not.toBe(null);
+	await waited;
+	expect(await Promise.race([first, "still running"])).toEqual({ ok: true });
+	expect(engine.restoring()).toBe(null);
+	expect(await quit).toBe(true);
+});
+
 test("settings travel with the point: the update saves them, a restore puts them back, and undoing it brings the new ones", async () => {
 	const cfg = join(t.paths.home, ".config/fd/ignore");
 	mkdirSync(dirname(cfg), { recursive: true });
@@ -685,13 +723,46 @@ test("an interrupted install shows on its row at the next check", async () => {
 	writeInflight(t.paths, { key: "fd", dest: join(bin, "fd"), backupVersion: "10.5.1" });
 	writeFileSync(join(bin, "fd.upkeep-new"), "half");
 	const engine = createEngine(d);
-	expect(readInflight(t.paths)).toBeNull();
 	await engine.check();
 	expect(engine.snapshot().apps.find((a) => a.key === "fd")).toMatchObject({
 		status: "problem",
 		detail: "An update was interrupted. Restore 10.5.1 from this row.",
 	});
 	expect(Bun.file(join(bin, "fd.upkeep-new")).size).toBe(0);
+	expect(readInflight(t.paths)).toBeNull();
+	await engine.check();
+	expect(engine.snapshot().apps.find((a) => a.key === "fd")?.status).not.toBe("problem");
+});
+
+test("a start that checks nothing, a login's recovery and a check of another app leave the note for the next check", async () => {
+	const d = await deps();
+	writeInflight(t.paths, { key: "fd", dest: join(bin, "fd"), backupVersion: "10.5.1" });
+	createEngine(d);
+	const login = createEngine(d);
+	expect(await login.recover()).toEqual([]);
+	await login.check(["bat"]);
+	const engine = createEngine(d);
+	await engine.check();
+	expect(engine.snapshot().apps.find((a) => a.key === "fd")).toMatchObject({
+		status: "problem",
+		detail: "An update was interrupted. Restore 10.5.1 from this row.",
+	});
+	expect(readInflight(t.paths)).toBeNull();
+});
+
+test("a restore of another app keeps the note still to be shown, and Remove drops it with its app", async () => {
+	const d = await deps();
+	const first = createEngine(d);
+	await first.check();
+	await first.install(["fd"]);
+	await first.idle();
+	const other = { key: "bat", dest: join(bin, "bat"), backupVersion: "1.0" };
+	writeInflight(t.paths, other);
+	const engine = createEngine(d);
+	expect(await engine.restore("fd", "10.5.1")).toEqual({ ok: true });
+	expect(readInflight(t.paths)).toEqual(other);
+	expect(await engine.removeApp("bat")).toEqual({ ok: true });
+	expect(readInflight(t.paths)).toBeNull();
 });
 
 test("an interrupted install still shows on its row when the last check's rows were kept", async () => {
@@ -731,10 +802,10 @@ test("a run log that cannot be written does not stop the run, and the lock is re
 test("a run that throws outside an app fails its open rows with the reason and releases run.lock", async () => {
 	const d = await deps();
 	let armed = false;
-	let calls = 0;
 	d.now = () => {
-		// The install's own stamp is call 1; the first log line of the run is call 2.
-		if (armed && ++calls === 2) {
+		// The run is on screen: the next call is its first log line.
+		if (armed) {
+			armed = false;
 			throw new Error("clock gone");
 		}
 
@@ -743,7 +814,9 @@ test("a run that throws outside an app fails its open rows with the reason and r
 
 	const engine = createEngine(d);
 	await engine.check();
-	armed = true;
+	engine.subscribe((e) => {
+		armed ||= e.type === "run" && e.run.phase === "installing" && e.run.index === 0;
+	});
 	expect(await engine.install(["fd", "claude"])).toEqual({ started: true });
 	await engine.idle();
 	const snap = engine.snapshot();
@@ -769,7 +842,7 @@ test("a check that throws partway puts its rows back and ends, instead of leavin
 	const engine = createEngine(await deps());
 	await engine.check();
 	const before = statuses(engine);
-	// A skip a newer release clears is written mid-check; a state folder that cannot be written makes that throw.
+	// What the check learns is written before each row; a state folder that cannot be written makes that throw.
 	updateState(t.paths, (s) => {
 		s.skip.fd = "0.0.1";
 	});
@@ -1107,6 +1180,64 @@ test("a restart reminder outlives Done and a later check while the old process r
 	expect(restartEntry()).toBeUndefined();
 });
 
+test("a check reads the process list once, before its first request, for every row", async () => {
+	const d = await deps();
+	fdProcess(500, 1);
+
+	// Gone as soon as the check asks anything, so a row that read /proc for itself would say fd does not run.
+	const gone: FetchLike = (url, init) => {
+		rmSync(join(proc, "500"), { recursive: true, force: true });
+
+		return d.fetch(url, init);
+	};
+
+	const engine = createEngine({ ...d, fetch: gone });
+	await engine.check();
+	expect(fdRow(engine)?.running).toBe(true);
+	await engine.check();
+	expect(fdRow(engine)?.running).toBe(false);
+});
+
+test("a check's start sends each row without its notes, and its answer with them", async () => {
+	const engine = createEngine(await deps());
+	await engine.check();
+	const sent: Array<[string, string | undefined]> = [];
+
+	engine.subscribe((e) => {
+		if (e.type === "app" && e.app.key === "fd") {
+			sent.push([e.app.status, e.app.notes]);
+		}
+	});
+	await engine.check();
+	expect(sent).toEqual([
+		["checking", undefined],
+		["ready", "Notes."],
+	]);
+});
+
+test("a check writes what it learned of an app before its row, and nothing when it learned nothing", async () => {
+	const d = await deps();
+	digests = { boom: "sha256:aa", "fd-v10.5.2-x86_64-unknown-linux-gnu.tar.gz": "sha256:bb" };
+	const engine = createEngine(d);
+	const file = join(t.paths.state, "state.json");
+	const known = () => Object.keys(existsSync(file) ? JSON.parse(readFileSync(file, "utf8")).seen : {});
+	const late: Array<string> = [];
+
+	// A row that offers a file whose hash is not on disk yet: a crash there would lose what the next check compares.
+	engine.subscribe((ev) => {
+		if (ev.type === "app" && ["boom", "fd"].includes(ev.app.key) && ev.app.status === "ready") {
+			late.push(...[ev.app.key].filter((k) => !known().includes(k)));
+		}
+	});
+	await engine.check();
+	expect(late).toEqual([]);
+	expect(Object.keys(loadState(t.paths).seen)).toEqual(expect.arrayContaining(["boom", "fd"]));
+	// Each write is a new file by rename, so a new inode.
+	const { ino, mtimeMs } = statSync(file);
+	await engine.check();
+	expect([statSync(file).ino, statSync(file).mtimeMs]).toEqual([ino, mtimeMs]);
+});
+
 test("a restart reminder clears when the only matching process started after the install", async () => {
 	const engine = createEngine(await depsRestartable());
 	fdProcess(500, 1);
@@ -1356,7 +1487,14 @@ test("a tool the scan found is added as its manager's records make it; the same 
 		return d.run(argv, opts);
 	};
 
-	const engine = createEngine({ ...d, run });
+	// The catalogue has the same key as a release: the manager's table is still the one to take.
+	const catalogue = join(t.dir, "catalogue");
+	mkdirSync(catalogue);
+	writeFileSync(
+		join(catalogue, "cowsay.toml"),
+		'[apps.cowsay]\nname = "Cowsay"\nkind = "archive"\nrepo = "o/cowsay"\ndest = "~/.local/bin/cowsay"\nasset = "^cowsay$"\nbins = ["cowsay"]\n',
+	);
+	const engine = createEngine({ ...d, run, catalogueDir: catalogue });
 	const tool = (await engine.scan()).suggestions.find((s) => s.spec.key === "cowsay");
 
 	if (!tool) {
@@ -1587,6 +1725,8 @@ test("settlesAt: no wait, no date, an unreadable date or an old enough release o
 	expect(settlesAt("2026-11-09T00:00:00Z", 0, now)).toBeUndefined();
 	expect(settlesAt(undefined, 3, now)).toBeUndefined();
 	expect(settlesAt("", 3, now)).toBeUndefined();
+	// The last date there is, as a forge may give it: three days later is no date, and throwing ended the whole check.
+	expect(settlesAt("+275760-09-13T00:00:00.000Z", 3, now)).toBeUndefined();
 	expect(settlesAt("soon", 3, now)).toBeUndefined();
 	expect(settlesAt("2026-11-01T00:00:00Z", 7, now)).toBeUndefined();
 	expect(settlesAt("2026-11-09T12:00:00Z", 1, now)).toBe("2026-11-10T12:00:00.000Z");
@@ -1742,11 +1882,17 @@ test("a settling row turns Ready on its own when its moment comes, without a che
 	const engine = createEngine({ ...(await deps()), now: () => new Date(Date.now() + offset) });
 	await engine.check(["fd"]);
 	// The clock is set after the check, so a slow check on a loaded machine cannot use up the time left.
-	offset = end - 250 - Date.now();
+	offset = end - 1500 - Date.now();
 	engine.setSettings({ waitDays: 1 });
-	expect(engine.snapshot().apps.find((a) => a.key === "fd")?.status).toBe("held");
-	await Bun.sleep(600);
-	expect(engine.snapshot().apps.find((a) => a.key === "fd")).toMatchObject({ status: "ready", settles: undefined });
+	const fd = () => engine.snapshot().apps.find((a) => a.key === "fd");
+	expect(fd()?.status).toBe("held");
+
+	for (let i = 0; i < 60 && fd()?.status === "held"; i++) {
+		// oxlint-disable-next-line no-await-in-loop -- waits for the row to turn on its own
+		await Bun.sleep(50);
+	}
+
+	expect(fd()).toMatchObject({ status: "ready", settles: undefined });
 	expect(engine.readyKeys(false)).toContain("fd");
 });
 
@@ -2370,7 +2516,11 @@ test("an app cut from apps.toml outside Remove leaves the rows at the next check
 	cutFromList("bat");
 	await engine.check();
 	expect(engine.snapshot().apps.some((a) => a.key === "bat")).toBe(false);
-	expect(events.filter((e) => e.type === "removed")).toEqual([{ type: "removed", key: "bat" }]);
+	// gone is listed and not installed: its row showed "checking" and leaves the same way.
+	expect(events.filter((e) => e.type === "removed")).toEqual([
+		{ type: "removed", key: "bat" },
+		{ type: "removed", key: "gone" },
+	]);
 });
 
 test("an import during a check is checked again once that check is over: dropped apps leave, settings reach the rows", async () => {
@@ -2536,4 +2686,51 @@ test("an apps.toml that cannot be read keeps every row; Remove still drops its o
 	expect(await engine.removeApp("bat")).toEqual({ ok: true });
 	expect(engine.snapshot().apps.some((a) => a.key === "bat")).toBe(false);
 	expect(engine.snapshot().apps).toHaveLength(rows - 1);
+});
+
+test("restore takes only a point of the app's own", async () => {
+	const engine = createEngine(await deps());
+	await engine.check();
+	const ran = join(t.dir, "ran");
+	const elsewhere = join(t.paths.home, "Downloads/x");
+	mkdirSync(elsewhere, { recursive: true });
+	writeFileSync(
+		join(elsewhere, "meta.json"),
+		JSON.stringify({ version: "1", at: "2026-01-01T00:00:00Z", files: [], command: ["touch", ran] }),
+	);
+	const version = relative(join(t.paths.data, "backups", "claude"), elsewhere);
+	expect(await engine.restore("claude", version)).toEqual({ ok: false, detail: MESSAGES.noRestorePoint(version) });
+	expect(existsSync(ran)).toBe(false);
+});
+
+test("the model server's key goes only to the server it was kept for, and goes away when the address leaves it", async () => {
+	const sent: Array<[string, string | null]> = [];
+	const base = await deps();
+
+	const engine = createEngine({
+		...base,
+		fetch: async (url, init) => {
+			sent.push([url, new Headers(init?.headers).get("authorization")]);
+
+			return Response.json({ data: [] });
+		},
+	});
+
+	// Typed before any address: it stays for the first one, and for another path there.
+	engine.setModelKey("sk-1");
+	engine.setSettings({ notesReaderAddress: "https://llm.example.com" });
+	engine.setSettings({ notesReaderAddress: "https://llm.example.com/v1" });
+	await engine.modelTest("https://llm.example.com/v1");
+	await engine.modelTest("https://other.example.net/v1");
+	expect(sent).toEqual([
+		["https://llm.example.com/v1/models", "Bearer sk-1"],
+		["https://other.example.net/v1/models", null],
+	]);
+	expect((await engine.readerState()).keyKept).toBe(true);
+	engine.setSettings({ notesReaderAddress: "" });
+	expect((await engine.readerState()).keyKept).toBe(false);
+	engine.setModelKey("sk-2");
+	engine.setSettings({ notesReaderAddress: "https://llm.example.com/v1" });
+	engine.setSettings({ notesReaderAddress: "https://other.example.net/v1" });
+	expect((await engine.readerState()).keyKept).toBe(false);
 });

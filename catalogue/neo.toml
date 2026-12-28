@@ -1,8 +1,9 @@
-# Drafted from hughhowey/neo's v1.6.5 release.
+# Drafted from hughhowey/neo's v2.0.3 release.
 [apps.neo]
 name = "NEO"
 kind = "appimage"
 repo = "hughhowey/neo"
-asset = '^NEO-[0-9][0-9A-Za-z.]*\.AppImage$'
+asset = '^NEO-x86_64\.AppImage$'
+asset_aarch64 = '^NEO-arm64\.AppImage$'
 dest = "~/.local/bin/neo.AppImage"
 meta_path = "neo.desktop"

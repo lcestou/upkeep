@@ -163,3 +163,49 @@ for (const [code, { tab, other }] of Object.entries(SETTINGS_NAME)) {
 		expect(entries.filter((e) => e.translation.includes(other)).map((e) => e.english)).toEqual([]);
 	});
 }
+
+/** One string's translation in a language, or "" when it has none. */
+const translated = async (code: string, source: string) =>
+	(await catalog(code)).find((e) => e.english === source)?.translation ?? "";
+
+/** The languages whose verb for "go back" is the one for leaving a page; their button takes the restore verb. */
+const SAME_VERB = new Set(["de", "es", "fr", "it", "pl", "pt"]);
+
+for (const { code } of LANGUAGES.filter((l) => l.code !== "en")) {
+	// The button puts every ticked app back to an older version. As the language's word for leaving a page ("Zurück",
+	// "Voltar") it looks like the way out beside Cancel.
+	test(`${code}: the button that puts a run's apps back names the restore, not a step back`, async () => {
+		const button = (await translated(code, "Go back")).toLowerCase();
+		const restore = (await translated(code, "Restore {0}")).replace("{0}", "").trim().toLowerCase();
+		expect(button).not.toBe((await translated(code, "Back")).toLowerCase());
+
+		if (SAME_VERB.has(code)) {
+			expect(button).toBe(restore);
+		}
+	});
+}
+
+test("pl and pt: the questions before an uninstall and a new link say what happens to the apps and the browsers", async () => {
+	const uninstall = (await catalog("pl")).find((e) => e.english.startsWith("Uninstall Upkeep? "))?.translation;
+	// "zostaną zainstalowane" says the apps will be installed.
+	expect(uninstall).toContain("Aplikacje, które aktualizuje, pozostaną zainstalowane");
+	const link = (await catalog("pt")).find((e) => e.english.startsWith("Makes a new sign-in link"))?.translation;
+	// "tira todos os navegadores" says it removes the browsers.
+	expect(link).toStartWith("Cria um novo link de entrada e desconecta todos os navegadores");
+});
+
+for (const { code } of LANGUAGES) {
+	// The pane makes these words of the advice the link. Worded otherwise, the link follows the sentence as a second,
+	// loose copy of its end.
+	test(`${code}: the words that open the bug report are part of a failed app's advice`, async () => {
+		const link = await translated(code, "report a bug");
+		expect(link).not.toBe("");
+		const advice = await translated(code, "Retry once. If it fails again, copy the log and report a bug.");
+		expect(advice).toContain(link);
+	});
+}
+
+test("the words between two versions are read out, never an arrow", async () => {
+	const words = await Promise.all(LANGUAGES.map(({ code }) => translated(code, "to")));
+	expect(words.filter((w) => !/\p{L}/u.test(w))).toEqual([]);
+});

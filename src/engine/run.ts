@@ -1,6 +1,7 @@
 import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { basename, join } from "node:path";
 import { MESSAGES } from "../shared/messages";
+import { flushTree } from "./flush";
 import { expandHome } from "./paths";
 
 export type RunOpts = {
@@ -29,6 +30,13 @@ export type RunOpts = {
 	 * root or on an undo: sudo cannot hand on a KILL, so cutting one only orphans the root command.
 	 */
 	cuttable?: boolean;
+	/**
+	 * At its limit and at a cut the call returns at once, and the process ends when it can: sync can hang in the kernel,
+	 * where no signal reaches it. Only for a step whose late end harms nothing.
+	 */
+	leave?: boolean;
+	/** What the step waits for (an engine sentence), for the row and the log of an app once it takes more than a moment. */
+	waits?: string;
 };
 
 /** stopped: the step was cut at Stop now, and its code is 143 whatever the child returned. */
@@ -380,6 +388,7 @@ export function createRunner(home: string, tmpDir: string, basePath: string): Ru
 
 		opts.onStart?.(proc.pid);
 		let timedOut = false;
+		const left = Promise.withResolvers<number>();
 
 		const timer =
 			opts.timeoutMs === undefined
@@ -394,6 +403,8 @@ export function createRunner(home: string, tmpDir: string, basePath: string): Ru
 						} else {
 							proc.kill("SIGKILL");
 						}
+
+						left.resolve(137);
 					}, opts.timeoutMs);
 
 		let stopped = false;
@@ -403,6 +414,7 @@ export function createRunner(home: string, tmpDir: string, basePath: string): Ru
 		const onCancel = () => {
 			stopped = true;
 			stop.ending = endGroup(proc.pid);
+			left.resolve(143);
 		};
 
 		cut?.addEventListener("abort", onCancel, { once: true });
@@ -427,7 +439,7 @@ export function createRunner(home: string, tmpDir: string, basePath: string): Ru
 			});
 		}
 
-		const code = await proc.exited;
+		const code = await (opts.leave ? Promise.race([proc.exited, left.promise]) : proc.exited);
 
 		if (timer) {
 			clearTimeout(timer);
@@ -455,7 +467,7 @@ export function createRunner(home: string, tmpDir: string, basePath: string): Ru
 
 		// The leader may exit while a member that ignored TERM still writes: return only once the whole group is gone.
 		if (stopped) {
-			await stop.ending;
+			await (opts.leave ? undefined : stop.ending);
 
 			return { code: 143, stdout, stderr, timedOut, stopped };
 		}
@@ -568,14 +580,26 @@ export function asRootArgv(argv: Array<string>): Array<string> {
 
 export const SUDO_PASSWORD = MESSAGES.sudoPassword();
 
-/** True when sudo refused because it would have had to ask for a password. */
+/**
+ * True when sudo refused because it would have had to ask for a password. sudo says so in the desktop's language
+ * ("sudo: Ein Passwort ist notwendig"), and sudo-rs, Ubuntu's sudo since 25.10, in words of its own ("sudo: interactive
+ * authentication is required"), so a last line of "sudo: <sentence>" counts when sudo alone spoke. A line with a second
+ * colon is another trouble ("sudo: unable to resolve host x: …", "sudo: dpkg: command not found"), and any other output
+ * is from a command that did run: called a password problem, what it changed would not be put back.
+ */
 export function sudoNeedsPassword(r: ProcessResult): boolean {
-	return r.code !== 0 && /a password is required|a terminal is required/.test(r.stderr + r.stdout);
+	const text = (r.stdout + r.stderr).trim();
+
+	return (
+		r.code !== 0 &&
+		(/a password is required|a terminal is required/.test(text) || /^(sudo: .*\n)*sudo: [^:\n]+$/.test(text))
+	);
 }
 
 /**
  * Installs src to to through a sibling to.upkeep-new and mv -f, so a full disk or a failed
- * copy leaves the old file whole. The size is checked on the sibling before the move.
+ * copy leaves the old file whole. The size is checked on the sibling before the move, and its content is on the disk by
+ * then, or a power cut could leave the name with an empty file. One only root may read is left to its file system.
  */
 export async function installAside(
 	run: Run,
@@ -589,6 +613,16 @@ export async function installAside(
 
 	if (r.code === 0 && !(existsSync(next) && statSync(next).size === statSync(src).size)) {
 		r = { ...r, code: 1, stderr: MESSAGES.sizeDiffersAfterCopy() };
+	}
+
+	if (r.code === 0) {
+		try {
+			await flushTree(next);
+		} catch (error) {
+			if (!(error instanceof Error && "code" in error && error.code === "EACCES")) {
+				r = { ...r, code: 1, stderr: error instanceof Error ? error.message : String(error) };
+			}
+		}
 	}
 
 	if (r.code === 0) {

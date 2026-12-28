@@ -45,7 +45,8 @@ test("Restore swaps the point, lands in Held back unticked, and the pane stays o
 	await expect(page.getByTestId("status-fd")).toHaveText("Skipping 10.5.2");
 	await expect(page.getByTestId("tick-fd")).toHaveCount(0);
 	await expect(page.getByTestId("install")).toHaveText("Install 3 updates");
-	await expect(page.getByTestId("row-fd")).toBeInViewport();
+	// The whole row, once it has slid to its new group: the list ends where the footer starts.
+	await expect(page.getByTestId("row-fd")).toBeInViewport({ ratio: 0.95 });
 	// The replaced version is now the restore point, and the same button undoes the restore.
 	await expect(page.getByTestId("restore-fd-10.5.1")).toHaveText("Restore 10.5.1");
 	await page.getByTestId("tab-history").click();
@@ -80,12 +81,38 @@ test("a running app's settings are not swapped under it: the restore asks to clo
 		"Close Ghostty Terminal first: its settings go back with this restore, and it could write over them when it quits.",
 	);
 	await expect(page.getByTestId("restore-ghostty-1.3.0")).toBeVisible();
+	// A refusal has the colour of the pane's other failures, a restore that went through the green one.
+	const colour = () => page.getByTestId("restore-result").evaluate((e) => getComputedStyle(e).color);
+	const refused = await colour();
+	await page.getByTestId("open-lrcget").click();
+	expect(refused).toBe(await page.getByTestId("pane-detail").evaluate((e) => getComputedStyle(e).color));
+	await page.getByTestId("open-fd").click();
+	await page.getByTestId("restore-fd-10.5.0").click();
+	await expect(page.getByTestId("restore-result")).toHaveText("Restored 10.5.0.");
+	expect(await colour()).not.toBe(refused);
+});
+
+test("an app whose updates are not started as a test says so over its restore points, and no other does", async ({
+	page,
+}) => {
+	await load(page);
+	await page.getByTestId("group-fresh-toggle").click();
+	await page.getByTestId("open-ghostty").click();
+	await expect(page.getByTestId("start-untested")).toHaveText(
+		"Upkeep does not open this app to test an update. If a new version does not open, restore the old one here.",
+	);
+	await expect(page.getByTestId("restore-ghostty-1.3.0")).toBeVisible();
+	await page.getByTestId("open-yazi").click();
+	await expect(page.getByTestId("restore-yazi-25.5.31")).toBeVisible();
+	await expect(page.getByTestId("start-untested")).toHaveCount(0);
 });
 
 test("a kind with no restore point says why in the pane", async ({ page }) => {
 	await load(page);
 	await page.getByTestId("open-wrangler").click();
-	await expect(page.getByTestId("no-restore")).toHaveText("Upkeep cannot keep a copy of an app that updates itself.");
+	await expect(page.getByTestId("no-restore")).toHaveText(
+		"This app updates itself, and its table has no command that brings an old version back.",
+	);
 	await page.getByTestId("group-fresh-toggle").click();
 	await page.getByTestId("open-claude-plugins").click();
 	await expect(page.getByTestId("no-restore")).toHaveText("Claude Code keeps no older plugin to go back to.");
@@ -182,7 +209,7 @@ test("Show in the app menu is offered on an AppImage row, says why it is refused
 });
 
 test("a restore that runs out of time leaves the buttons usable and says nothing false", async ({ page }) => {
-	await load(page, "fixture&fail=restore");
+	await load(page, "fixture&fail=restore&speed=0.2");
 	await page.getByTestId("open-fd").click();
 	const button = page.getByTestId("restore-fd-10.5.0");
 	await button.click();
@@ -239,7 +266,7 @@ test("the pane says the status once and tells the three ways to put an update of
 });
 
 test("a by-hand app's pane says when Upkeep sees the new version and checks only that app", async ({ page }) => {
-	await load(page, "fixture&speed=0.05");
+	await load(page, "fixture&speed=0.01");
 	await page.getByTestId("open-strata").click();
 	await expect(page.getByTestId("seen-at-next-check")).toHaveText("Upkeep sees the new version at its next check.");
 	const check = page.getByTestId("check-one-strata");
@@ -249,5 +276,5 @@ test("a by-hand app's pane says when Upkeep sees the new version and checks only
 	await expect(check).toBeDisabled();
 	await expect(check).toHaveAttribute("title", "Wait for the check to finish.");
 	await expect(page.getByTestId("status-fd")).toHaveText("Ready");
-	await expect(check).toBeEnabled({ timeout: 10_000 });
+	await expect(check).toBeEnabled();
 });

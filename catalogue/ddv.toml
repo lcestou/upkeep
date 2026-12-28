@@ -3,7 +3,7 @@
 name = "ddv"
 kind = "archive"
 repo = "lusingander/ddv"
-asset = '^ddv-.*-x86_64-unknown-linux-gnu\.tar\.gz$'
-asset_aarch64 = '^ddv-.*-aarch64-unknown-linux-gnu\.tar\.gz$'
+asset = '^ddv-.*-x86_64-unknown-linux-musl\.tar\.gz$'
+asset_aarch64 = '^ddv-.*-aarch64-unknown-linux-musl\.tar\.gz$'
 dest = "~/.local/bin/ddv"
 bins = ["ddv"]

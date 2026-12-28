@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import {
 	chmodSync,
+	cpSync,
 	existsSync,
 	mkdirSync,
 	readdirSync,
@@ -16,6 +17,7 @@ import {
 import { join } from "node:path";
 import {
 	allPacked,
+	backupDir,
 	listBackups,
 	packLater,
 	packOlder,
@@ -23,12 +25,14 @@ import {
 	putConfigBack,
 	readMeta,
 	restoreBackup,
+	sealPoint,
 	takeBackup,
 	takePoint,
 	unpackPoint,
 	whenPacked,
+	wholePoint,
 } from "./backup";
-import { failure, ok, realRun, recordingRun, tempHome } from "./testkit";
+import { failure, ok, realRun, recordingRun, script, tempHome } from "./testkit";
 
 let t: ReturnType<typeof tempHome>;
 
@@ -50,6 +54,7 @@ test("a backup copies the files with their modes and restores them", async () =>
 		at: "2026-11-10T10:00:00.000Z",
 		files: [{ name: "zen.AppImage", dest: zen, mode: "775" }],
 		sudo: false,
+		held: { "zen.AppImage": { entries: 1, bytes: 7 } },
 	});
 	writeFileSync(zen, "new zen");
 	chmodSync(zen, 0o644);
@@ -63,6 +68,7 @@ test("a sudo backup restores through sudo -n install, and a password prompt fail
 	writeFileSync(f, "s");
 	chmodSync(f, 0o755);
 	await takeBackup(t.paths, { key: "starship", sudo: true }, "1.24.0", [f]);
+	writeFileSync(f, "newer");
 
 	const { run, calls } = recordingRun(t.paths, () => ({
 		code: 1,
@@ -73,7 +79,7 @@ test("a sudo backup restores through sudo -n install, and a password prompt fail
 
 	expect(await restoreBackup(t.paths, { key: "starship" }, "1.24.0", run)).toEqual({
 		ok: false,
-		detail: "sudo needs a password here. Run the update from a terminal.",
+		detail: "sudo needs a password here. Let it run this step without one, or install this update yourself.",
 	});
 	expect(calls[0]?.argv).toEqual([
 		"sudo",
@@ -90,14 +96,28 @@ test("listBackups is newest first and prune keeps at least one", async () => {
 	const f = join(t.dir, "bat");
 	writeFileSync(f, "b");
 	await takeBackup(t.paths, { key: "bat" }, "0.24.0", [f], "2026-01-01T00:00:00.000Z");
-	await takeBackup(t.paths, { key: "bat" }, "0.26.1", [f], "2026-03-01T00:00:00.000Z");
 	await takeBackup(t.paths, { key: "bat" }, "0.25.0", [f], "2026-02-01T00:00:00.000Z");
+	await takeBackup(t.paths, { key: "bat" }, "0.26.1", [f], "2026-03-01T00:00:00.000Z");
 	expect(listBackups(t.paths, "bat").map((p) => p.version)).toEqual(["0.26.1", "0.25.0", "0.24.0"]);
 	await prune(t.paths, "bat", 2);
 	expect(listBackups(t.paths, "bat").map((p) => p.version)).toEqual(["0.26.1", "0.25.0"]);
 	await prune(t.paths, "bat", 0);
 	expect(listBackups(t.paths, "bat").map((p) => p.version)).toEqual(["0.26.1"]);
 	expect(listBackups(t.paths, "none")).toEqual([]);
+});
+
+test("a point taken after the clock was set back is still the newest, so prune never deletes it for an older one", async () => {
+	const f = join(t.dir, "bat");
+	writeFileSync(f, "b");
+	await takeBackup(t.paths, { key: "bat" }, "1.0.0", [f], "2027-01-01T00:00:00.000Z");
+	const taken = await takeBackup(t.paths, { key: "bat" }, "1.1.0", [f], "2026-01-01T00:00:00.000Z");
+	expect(listBackups(t.paths, "bat")[0]).toEqual(taken);
+	await takePoint(t.paths, { key: "bat" }, "1.2.0", { command: ["true"] }, "2026-01-02T00:00:00.000Z");
+	await prune(t.paths, "bat", 1);
+	expect(listBackups(t.paths, "bat").map((p) => p.version)).toEqual(["1.2.0"]);
+	// The same version taken again keeps the time it was taken at.
+	await takeBackup(t.paths, { key: "bat" }, "1.2.0", [f], "2026-01-03T00:00:00.000Z");
+	expect(listBackups(t.paths, "bat")).toEqual([{ version: "1.2.0", at: "2026-01-03T00:00:00.000Z" }]);
 });
 
 test("restoring a version with no restore point says so", async () => {
@@ -111,17 +131,28 @@ test("a restore whose install fails says so and stops", async () => {
 	const f = join(t.dir, "uv");
 	writeFileSync(f, "u");
 	await takeBackup(t.paths, { key: "uv" }, "0.9.1", [f]);
+	writeFileSync(f, "newer");
+	let stderr = "install: No space left on device\n";
 
 	const { run } = recordingRun(t.paths, (argv) =>
-		argv[0] === "install"
-			? { code: 1, stdout: "", stderr: "install: No space left on device\n", timedOut: false }
-			: undefined,
+		argv[0] === "install" ? { code: 1, stdout: "", stderr, timedOut: false } : undefined,
 	);
 
 	expect(await restoreBackup(t.paths, { key: "uv" }, "0.9.1", run)).toEqual({
 		ok: false,
 		detail: "Could not restore uv: install: No space left on device",
 	});
+	// A full disk can lose the command's own words too.
+	stderr = "";
+	expect(await restoreBackup(t.paths, { key: "uv" }, "0.9.1", run)).toEqual({
+		ok: false,
+		detail: "Could not restore uv: install exited 1.",
+	});
+	// The file is as the point holds it: nothing to write, so nothing can fail.
+	writeFileSync(f, "u");
+	expect(await restoreBackup(t.paths, { key: "uv" }, "0.9.1", run)).toEqual({ ok: true });
+	chmodSync(f, 0o600);
+	expect((await restoreBackup(t.paths, { key: "uv" }, "0.9.1", run)).ok).toBe(false);
 });
 
 test("re-taking a restore point replaces its files rather than adding to them", async () => {
@@ -153,7 +184,7 @@ test("a command point runs its restore argv, and one that wants a sudo password 
 
 	expect(await restoreBackup(t.paths, { key: "tool" }, "1.0.0", run)).toEqual({
 		ok: false,
-		detail: "sudo needs a password here. Run the update from a terminal.",
+		detail: "sudo needs a password here. Let it run this step without one, or install this update yourself.",
 	});
 	expect(calls[0]?.argv).toEqual(["sudo", "tool-pin", "1.0.0"]);
 });
@@ -176,8 +207,10 @@ test("a package point restores through its own tool: rpm -U --oldpackage, and dp
 		"sudo",
 		"-n",
 		"rpm",
+		"--define=_pkgverify_level digest",
 		"-U",
 		"--oldpackage",
+		"--replacepkgs",
 		join(t.paths.data, "backups/r/1.0.0/tool-1.0.0.rpm"),
 	]);
 	expect(ok.calls[1]?.argv).toEqual(["sudo", "-n", "dpkg", "-i", join(t.paths.data, "backups/d/1.0.0/tool-1.0.0.deb")]);
@@ -483,6 +516,21 @@ test("when one path fails the others' asides stay, and a retry finishes without 
 	expect(readFileSync(join(asideOf("tool", 1), "1"), "utf8")).toBe("rc v2");
 });
 
+test("a settings file that cannot be read is moved aside, and the saved one goes back", async () => {
+	settings("v1");
+	await takePoint(t.paths, WITH_CONFIG, "1.0", { command: ["true"] }, "x");
+	const point = join(t.paths.data, "backups/tool/1.0");
+	const saved = JSON.parse(readFileSync(join(point, "meta.json"), "utf8")).config;
+	settings("v2");
+	const rc = join(t.paths.home, ".toolrc");
+	chmodSync(rc, 0);
+	await putConfigBack(point, saved, t.paths, "tool", NAMED, "2026-11-01T00:00:00.000Z");
+	expect(readFileSync(rc, "utf8")).toBe("rc v1");
+	const aside = join(asideOf("tool", 0), "1");
+	chmodSync(aside, 0o600);
+	expect(readFileSync(aside, "utf8")).toBe("rc v2");
+});
+
 test("a linked settings folder and Upkeep's own folders are left out of the point; a link at restore is refused", async () => {
 	const real = join(t.paths.home, "dotfiles/app");
 	mkdirSync(real, { recursive: true });
@@ -698,4 +746,157 @@ test("a leftover .upkeep-old is dropped when the live path is there, and moved b
 	expect(existsSync(`${live}.upkeep-old`)).toBe(false);
 	expect(readFileSync(join(live, "settings.json"), "utf8")).toBe("v1");
 	expect(readFileSync(join(asideOf("tool", 1), "0/settings.json"), "utf8")).toBe("only copy");
+});
+
+test("a copy of a restore point's folder made by hand is no point of its own, and pruning never deletes the real one for it", async () => {
+	const file = script(join(t.paths.home, ".local/bin/fd"), "echo fd 1.0.0");
+	await takeBackup(t.paths, { key: "fd" }, "1.0.0", [file]);
+	await takeBackup(t.paths, { key: "fd" }, "1.1.0", [file]);
+	const root = backupDir(t.paths, "fd");
+	cpSync(join(root, "1.1.0"), join(root, "1.1.0 (copy)"), { recursive: true });
+	expect(listBackups(t.paths, "fd").map((p) => p.version)).toEqual(["1.1.0", "1.0.0"]);
+	await prune(t.paths, "fd", 2);
+	expect(readdirSync(root).toSorted()).toEqual(["1.0.0", "1.1.0", "1.1.0 (copy)"]);
+});
+
+test("a restore point whose file list is damaged is no point, and going back to it writes nothing", async () => {
+	const file = script(join(t.paths.home, ".local/bin/fd"), "echo fd 1.0.0");
+	await takeBackup(t.paths, { key: "fd" }, "1.0.0", [file]);
+	const at = join(backupDir(t.paths, "fd"), "1.0.0/meta.json");
+	const meta = JSON.parse(readFileSync(at, "utf8"));
+	delete meta.files[0].dest;
+	writeFileSync(at, JSON.stringify(meta));
+	expect(listBackups(t.paths, "fd")).toEqual([]);
+	const { run, calls } = recordingRun(t.paths, () => ok());
+	expect((await restoreBackup(t.paths, { key: "fd" }, "1.0.0", run)).ok).toBe(false);
+	expect(calls).toEqual([]);
+});
+
+test("a point holding a name that is not UTF-8 reads as unmeasured there in 0.1.12, and is still checked here", async () => {
+	const [tmp, point] = [join(t.dir, "tmp-point"), join(t.dir, "point")];
+	mkdirSync(join(tmp, "folder-a"), { recursive: true });
+	mkdirSync(join(tmp, "folder-b"));
+	const odd = Buffer.concat([Buffer.from(`${tmp}/folder-a/caf`), Buffer.from([0xe9])]);
+	writeFileSync(odd, "four");
+	writeFileSync(join(tmp, "folder-b/plain"), "six666");
+	await sealPoint(tmp, point, { version: "1.0", at: "", files: [], sudo: false }, t.paths);
+	const meta = JSON.parse(readFileSync(join(point, "meta.json"), "utf8"));
+	expect(meta.held).toEqual({ "folder-b": { entries: 2, bytes: 6 } });
+	expect(meta.heldUnnamed).toMatchObject({ "folder-a": { entries: 2, bytes: 4 } });
+	await wholePoint(point);
+	writeFileSync(Buffer.concat([Buffer.from(`${point}/folder-a/caf`), Buffer.from([0xe9])]), "");
+	expect(await failure(wholePoint(point))).toContain("damaged");
+});
+
+test("a point cut short, as a power cut leaves one, is refused before the first write", async () => {
+	const files = ["one", "two"].map((n) => join(t.dir, n));
+	const [one = "", two = ""] = files;
+	files.forEach((f) => writeFileSync(f, "old program"));
+	const folder = join(t.dir, "share");
+	script(join(folder, "bin/x"), "echo old");
+	await takeBackup(t.paths, { key: "app" }, "1.0", [...files, folder]);
+	files.forEach((f) => writeFileSync(f, "new program!"));
+	const point = join(backupDir(t.paths, "app"), "1.0");
+
+	const damaged = {
+		ok: false,
+		detail: "The restore point of 1.0 is damaged: a file in it is missing or cut short. Upkeep did not use it.",
+	};
+
+	truncateSync(join(point, "two"), 0);
+	expect(await restoreBackup(t.paths, { key: "app" }, "1.0", realRun(t.paths))).toEqual(damaged);
+	expect(readFileSync(one, "utf8")).toBe("new program!");
+	writeFileSync(join(point, "two"), "old program");
+	rmSync(join(point, "folder-share/bin/x"));
+	expect(await restoreBackup(t.paths, { key: "app" }, "1.0", realRun(t.paths))).toEqual(damaged);
+	expect(readFileSync(one, "utf8")).toBe("new program!");
+
+	// A point of an older Upkeep has no record and is used as it is.
+	const { held, ...old } = JSON.parse(readFileSync(join(point, "meta.json"), "utf8"));
+	expect(Object.keys(held).toSorted()).toEqual(["folder-share", "one", "two"]);
+	writeFileSync(join(point, "meta.json"), JSON.stringify(old));
+	expect(await restoreBackup(t.paths, { key: "app" }, "1.0", realRun(t.paths))).toEqual({ ok: true });
+	expect(readFileSync(two, "utf8")).toBe("old program");
+});
+
+test("a point is flushed before it takes its name, and one that cannot be keeps the point there and fails", async () => {
+	const f = join(t.dir, "tool");
+	writeFileSync(f, "first");
+	const point = join(backupDir(t.paths, "tool"), "1.0");
+	const seen: Array<string> = [];
+
+	const { run } = recordingRun(t.paths, (argv) => {
+		if (argv[0] !== "sync") {
+			return undefined;
+		}
+
+		const at = argv.at(-1) ?? "";
+		seen.push(`${at} ${existsSync(join(at, "meta.json"))} ${existsSync(point)}`);
+
+		return ok();
+	});
+
+	await takeBackup(t.paths, { key: "tool" }, "1.0", [f], undefined, undefined, false, run);
+	await takePoint(t.paths, { key: "cmd" }, "1.0", { command: ["true"] }, undefined, undefined, run);
+	const cmd = join(backupDir(t.paths, "cmd"), "1.0");
+	expect(seen).toEqual([`${point}.upkeep-tmp true false`, `${cmd}.upkeep-tmp true true`]);
+
+	writeFileSync(f, "second");
+
+	const broken = recordingRun(t.paths, (argv) => {
+		if (argv[0] !== "sync") {
+			return undefined;
+		}
+
+		chmodSync(join(argv.at(-1) ?? "", "tool"), 0);
+
+		return { ...ok(), code: 1 };
+	});
+
+	const taken = takeBackup(t.paths, { key: "tool" }, "1.0", [f], undefined, undefined, false, broken.run);
+	expect(await failure(taken)).toContain("EACCES");
+	expect(readFileSync(join(point, "tool"), "utf8")).toBe("first");
+	expect(readdirSync(backupDir(t.paths, "tool"))).toEqual(["1.0"]);
+});
+
+test("the plain files of a packed point, and later its tarball, go only once the other is on the disk", async () => {
+	const f = join(t.dir, "tool");
+
+	for (const v of ["1.0", "1.1"]) {
+		writeFileSync(f, v.repeat(50_000));
+		// oxlint-disable-next-line no-await-in-loop -- in order
+		await takeBackup(t.paths, { key: "tool" }, v, [f], `2026-11-1${v.at(-1)}T10:00:00.000Z`);
+	}
+
+	const point = join(backupDir(t.paths, "tool"), "1.0");
+	const tarball = join(point, ".upkeep-packed.tar.zst");
+	let fails = true;
+
+	const { run } = recordingRun(t.paths, (argv) => {
+		const at = argv.at(-1) ?? "";
+
+		if (argv[0] !== "sync") {
+			return undefined;
+		}
+
+		// Whichever is being made, the other copy is still there.
+		expect(existsSync(at.endsWith(".upkeep-unpack") ? tarball : join(point, "tool"))).toBe(true);
+
+		if (fails) {
+			rmSync(at);
+		}
+
+		return { ...ok(), code: fails ? 1 : 0 };
+	});
+
+	const lines: Array<string> = [];
+	await packOlder(t.paths, "tool", run, (l) => lines.push(l));
+	expect(lines).toEqual([expect.stringContaining("Could not pack the 1.0 restore point of tool")]);
+	expect(readdirSync(point).toSorted()).toEqual(["meta.json", "tool"]);
+	fails = false;
+	await packOlder(t.paths, "tool", run, () => undefined);
+	expect(readdirSync(point).toSorted()).toEqual([".upkeep-packed.tar.zst", "meta.json"]);
+	expect(await restoreBackup(t.paths, { key: "tool" }, "1.0", run)).toEqual({ ok: true });
+	expect(readFileSync(f, "utf8")).toBe("1.0".repeat(50_000));
+	expect(readdirSync(point).toSorted()).toEqual(["meta.json", "tool"]);
 });

@@ -90,6 +90,42 @@ function fromFile(path: string): Suggestion {
 	};
 }
 
+/** Where the fixture's list has Cursor's file. */
+export const CURSOR_DEST = "~/.local/bin/cursor.appimage";
+
+/**
+ * What Add app answers for a file given while Cursor's own is gone: the offer to correct its path, or, for a file
+ * named nightly, the refusal for one that names another source; one named unsure may be another app's. Null for any other file.
+ */
+export function goneCursor(path: string): Suggestion | null {
+	const base = path.split("/").pop() ?? path;
+
+	if (!/^cursor.*\.AppImage$/i.test(base)) {
+		return null;
+	}
+
+	const card = {
+		spec: { key: "cursor", name: "Cursor", kind: "appimage", dest: path } satisfies AppSpec,
+		installed: null,
+		latest: null,
+		asset: null,
+		alternatives: [],
+		source: "file",
+		path,
+		confidence: "sure",
+	} as const;
+
+	const problem = base.includes("nightly")
+		? MESSAGES.movedOther("Cursor", CURSOR_DEST)
+		: base.includes("unsure")
+			? MESSAGES.movedUnclear("Cursor, Cursor Preview")
+			: null;
+
+	return problem
+		? { ...card, alternatives: [], why: "", problem }
+		: { ...card, alternatives: [], why: MESSAGES.movedHere("Cursor", CURSOR_DEST), moved: CURSOR_DEST };
+}
+
 /** The card for a file the fixture has no recipe for: kind file, nothing installed, nothing to compare. */
 const unknown = (path: string): Suggestion => {
 	const base = path.split("/").pop() ?? path;
@@ -276,15 +312,124 @@ const UPDATES_ITSELF = "It can also update itself while it runs: its release car
 const OBSIDIAN_ALSO =
 	"Obsidian is also installed as a Flatpak (md.obsidian.Obsidian), which updates on its own: two copies, each with its own menu entry.";
 
-/** Four files with no source found (the common case on a real box) and two sure ones. */
-export function scanResults(onlyUnknown = false, also = false): Array<Suggestion> {
-	if (onlyUnknown) {
+export type ScanVariant = "unknown" | "also" | "appimages" | "limited" | "refused" | "twice" | "empty";
+
+/** An AppImage the scan found: sure when doubt is null, else a guess whose doubt says why. */
+function image(name: string, repo: string, path: string, version: string | null, doubt: string | null): Suggestion {
+	const file = `${name.replaceAll(" ", "-")}-${version}-x86_64.AppImage`;
+
+	return {
+		spec: {
+			key: name.toLowerCase().replaceAll(" ", "-"),
+			name,
+			kind: "appimage",
+			repo,
+			asset: String.raw`^${name.replaceAll(" ", "-")}-.*-x86_64\.AppImage$`,
+			dest: path.replace("/home/owner/", "~/"),
+		},
+		installed: null,
+		latest: version,
+		asset: version ? { name: file, size: 121_640_448 } : null,
+		alternatives: [],
+		source: "scan",
+		path,
+		confidence: doubt ? "guess" : "sure",
+		doubt: doubt ?? undefined,
+		why: `${doubt ?? MESSAGES.appImageNamesSource()}${version ? ` ${MESSAGES.matchedAsset(file)}` : ""}`,
+	};
+}
+
+/** A folder of AppImages as Gear Lever leaves one: two that name their source, one more in root's folder, guesses of each kind, and some unknown. */
+function imageFolder(limited: boolean): Array<Suggestion> {
+	const dir = "/home/owner/AppImages";
+	const packer = "linuxdeploy/linuxdeploy";
+
+	const drawing = image(
+		"Drawing",
+		packer,
+		"/media/owner/disk/Apps/drawing.AppImage",
+		"2.0.0",
+		MESSAGES.sourceOfAnotherName(packer),
+	);
+
+	drawing.asset = { name: "linuxdeploy-x86_64.AppImage", size: 12_640_448 };
+	drawing.spec.asset = String.raw`^linuxdeploy-x86_64\.AppImage$`;
+	drawing.why = `${drawing.doubt} ${MESSAGES.matchedAsset("linuxdeploy-x86_64.AppImage")}`;
+
+	// Its folder is root's, so an update could not be put there.
+	const krita = unknown("/opt/krita/krita.appimage");
+	krita.problem = MESSAGES.lockedFolder("/opt/krita");
+	krita.locked = true;
+
+	return [
+		image("KeePassXC", "keepassxreboot/keepassxc", `${dir}/keepassxc.appimage`, "2.7.10", null),
+		image("Helix", "helix-editor/helix", `${dir}/helix.appimage`, "25.7.1", null),
+		krita,
+		image(
+			"LM Studio",
+			"lmstudio-ai/lms",
+			`${dir}/lm_studio.appimage`,
+			"0.3.5",
+			MESSAGES.namedLikeCatalogue("LM Studio"),
+		),
+		image(
+			"Beekeeper Studio",
+			"beekeeper-studio/beekeeper-studio",
+			`${dir}/beekeeper_studio.appimage`,
+			"5.3.4",
+			MESSAGES.namedLikeCatalogue("Beekeeper Studio"),
+		),
+		limited
+			? unknown(`${dir}/joplin.appimage`)
+			: image(
+					"Joplin",
+					"laurent22/joplin",
+					`${dir}/joplin.appimage`,
+					"3.4.12",
+					MESSAGES.guessedFromFileName("laurent22/joplin"),
+				),
+		drawing,
+		unknown(`${dir}/family_tree.appimage`),
+		...(limited ? [unknown(`${dir}/tide_clock.appimage`)] : []),
+	];
+}
+
+/** What a scan finds, by variant. Without one: four files with no source found (the common case on a real box) and two sure ones. */
+export function scanResults(variant?: ScanVariant): Array<Suggestion> {
+	if (variant === "empty") {
+		return [];
+	}
+
+	if (variant === "twice") {
+		const other = btop();
+
+		return [
+			{ ...btop(), also: [MESSAGES.alsoFoundAt("~/bin/btop")] },
+			{
+				...other,
+				spec: { ...other.spec, key: "btop-2", dest: "~/bin/btop" },
+				path: "/home/owner/bin/btop",
+				also: [MESSAGES.alsoFoundAt("~/.local/bin/btop")],
+			},
+		];
+	}
+
+	// GitHub refused the releases, yet every row has a source: the catalogue's tables needed none.
+	if (variant === "refused") {
+		return imageFolder(false).filter((x) => !x.problem);
+	}
+
+	if (variant === "appimages" || variant === "limited") {
+		return imageFolder(variant === "limited");
+	}
+
+	if (variant === "unknown") {
 		return [unknown("/home/owner/.local/bin/mytool"), unknown("/home/owner/bin/backup-sync")];
 	}
 
 	// Obsidian is also a Flatpak here: its row says so and starts unticked. glow notes it updates itself and stays
 	// ticked. Three tickable rows, for a Shift-click range.
-	if (also) {
+	if (variant === "also") {
 		return [
 			{ ...fromFile("/home/owner/Applications/Obsidian-1.9.4.AppImage"), source: "scan", also: [OBSIDIAN_ALSO] },
 			btop(),

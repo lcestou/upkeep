@@ -1,5 +1,5 @@
 import type { Page } from "playwright/test";
-import { expect, load, test } from "./helpers";
+import { expect, load, sentence, test } from "./helpers";
 
 async function audit(page: Page) {
 	return page.evaluate(() => {
@@ -132,5 +132,82 @@ test("tab order follows reading order across the header, list and footer", async
 		if (a.region === b.region && a.region === 1) {
 			expect(b.y, `${a.id} then ${b.id}`).toBeGreaterThanOrEqual(a.y - 1);
 		}
+	}
+});
+
+/** Starts a list of what the page's live regions say from now on, one entry for each change a screen reader hears. */
+async function hearing(page: Page) {
+	const heard = await page.evaluateHandle(() => {
+		const said: Array<string> = [];
+		const last = new Map<Element, string>();
+
+		const listen = () => {
+			for (const el of document.querySelectorAll('[aria-live], [role="status"], [role="alert"]')) {
+				const text = el.textContent?.trim() ?? "";
+
+				if (last.get(el) !== text) {
+					last.set(el, text);
+
+					if (el.getAttribute("aria-live") !== "off") {
+						said.push(text);
+					}
+				}
+			}
+		};
+
+		listen();
+		said.length = 0;
+		new MutationObserver(listen).observe(document.body, { subtree: true, childList: true, characterData: true });
+
+		return said;
+	});
+
+	return () => heard.evaluate((said) => said.filter(Boolean));
+}
+
+test("a check is announced once, not once for every app it asks", async ({ page }) => {
+	await load(page);
+	const heard = await hearing(page);
+	await page.getByTestId("check").click();
+	await expect(sentence(page)).toHaveText(/^Checking \d+ of \d+$/);
+	await expect(sentence(page)).toHaveText("4 updates ready");
+	await expect.poll(async () => (await heard()).filter((s) => s.startsWith("Checking"))).toEqual(["Checking"]);
+	expect((await heard()).at(-1)).toBe("4 updates ready");
+});
+
+test("a run announces each step of an app once: an app that is through is not said to download again", async ({
+	page,
+}) => {
+	await load(page, "fixture&speed=4");
+	const heard = await hearing(page);
+	await page.getByTestId("install").click();
+	await expect(sentence(page)).toHaveText("3 updated, 1 failed", { timeout: 20_000 });
+	const zen = (await heard()).filter((s) => s.startsWith("Zen Browser: "));
+	expect(zen).toEqual([
+		"Zen Browser: Downloading",
+		"Zen Browser: Backing up",
+		"Zen Browser: Installing",
+		"Zen Browser: Verifying",
+	]);
+	expect(await heard()).toContain("3 updated, 1 failed");
+});
+
+test("a row says what its last column's version is, and that it has none", async ({ page }) => {
+	await load(page);
+	await expect(page.getByRole("button", { name: /^fd .* Restore point 10\.5\.0 Ready$/ })).toHaveCount(1);
+	await expect(page.getByRole("button", { name: /^wrangler .* Restore point None Ready$/ })).toHaveCount(1);
+});
+
+test("each run's button that goes back is described by the run it belongs to", async ({ page }) => {
+	await load(page);
+	await page.getByTestId("tab-history").click();
+	const buttons = page.getByTestId("history-go-back");
+	const heads = page.getByTestId("history").locator("section:has([data-testid='history-go-back']) h2");
+	// Waits for the list: a count reads once, and History may not be drawn yet.
+	await expect(buttons.nth(1)).toBeVisible();
+
+	for (let i = 0; i < (await buttons.count()); i++) {
+		const head = (await heads.nth(i).textContent())?.trim().replaceAll(/\s+/g, " ") ?? "";
+		await expect(buttons.nth(i)).toHaveAccessibleDescription(head);
 	}
 });

@@ -1,6 +1,6 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import type { Page } from "playwright/test";
-import { expect, load, test } from "./helpers";
+import { AIMED, expect, load, test } from "./helpers";
 
 /** What the fixture recorded of the window's presses; a power action at zero only lands here. */
 const ops = (page: Page) => page.evaluate(() => (globalThis as { upkeepOps?: Array<string> }).upkeepOps ?? []);
@@ -45,7 +45,7 @@ test("a run where every app updated counts down, and Cancel stops it", async ({ 
 	await expect(page.getByTestId("when-countdown")).toHaveCount(0);
 	await expect(page.getByTestId("when-note")).toHaveCount(0);
 	expect(await ops(page)).not.toContain("suspend");
-	await page.getByTestId("done").click();
+	await page.getByTestId("done").click(AIMED);
 	await expect(page.getByTestId("when-note")).toHaveCount(0);
 });
 
@@ -72,7 +72,7 @@ test("Stop now cancels a power action, and the summary's Done takes the note awa
 	await load(page, "fixture&speed=0.5");
 	await page.getByTestId("install").click();
 	await page.getByTestId("when-done").selectOption("suspend");
-	await page.getByTestId("stop").click();
+	await page.getByTestId("stop").click(AIMED);
 	await page.getByTestId("stop-now").click();
 	await expect(page.getByTestId("when-note")).toHaveText("The PC was not suspended. The run was stopped.", {
 		timeout: 10_000,
@@ -125,6 +125,8 @@ test("a screen reader is told the countdown at its start, not at every second", 
 });
 
 test("the countdown passes the WCAG 2.2 AA scan", async ({ page }) => {
+	// The buttons fade in after the countdown shows: a scan during the fade measures half-transparent text.
+	await page.emulateMedia({ reducedMotion: "reduce" });
 	await countDown(page);
 	const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
 

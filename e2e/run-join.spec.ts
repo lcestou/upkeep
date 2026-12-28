@@ -1,4 +1,4 @@
-import { expect, load, sentence, test } from "./helpers";
+import { AIMED, expect, load, sentence, test } from "./helpers";
 
 test("a Ready row ticked during a run joins it at the end, and the run's group lists the run's order", async ({
 	page,
@@ -26,7 +26,7 @@ test("once Stop after current is pending a Ready row cannot join the run", async
 	await page.getByTestId("tick-zen").click();
 	await page.getByTestId("install").click();
 	await expect(page.getByTestId("tick-zen")).toBeEnabled();
-	await page.getByTestId("stop").click();
+	await page.getByTestId("stop").click(AIMED);
 	await expect(page.getByTestId("tick-zen")).toBeDisabled();
 });
 

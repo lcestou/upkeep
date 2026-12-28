@@ -1,6 +1,17 @@
 import type { AppState, AppStatus } from "../../shared/types";
 
-export type GlyphName = "dot" | "wait" | "bud" | "drop" | "leaf" | "hand" | "pause" | "bang" | "cross" | "spark";
+export type GlyphName =
+	| "dot"
+	| "wait"
+	| "bud"
+	| "drop"
+	| "leaf"
+	| "hand"
+	| "pause"
+	| "bang"
+	| "cross"
+	| "spark"
+	| "gone";
 
 /** The care band's token and glyph for each status (plan F4b). */
 export const CARE = {
@@ -13,6 +24,7 @@ export const CARE = {
 	manual: { band: "var(--bloom)", glyph: "hand" },
 	held: { band: "var(--frost)", glyph: "pause" },
 	problem: { band: "var(--rust)", glyph: "bang" },
+	missing: { band: "var(--text-3)", glyph: "gone" },
 	failed: { band: "var(--fail)", glyph: "cross" },
 	rolled_back: { band: "var(--rust)", glyph: "bang" },
 	stopped: { band: "var(--frost)", glyph: "pause" },

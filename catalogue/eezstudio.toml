@@ -1,8 +1,9 @@
-# Drafted from eez-open/studio's v0.29.0 release.
+# Drafted from eez-open/studio's v0.30.0 release.
 [apps.eezstudio]
 name = "EEZ-Studio"
 kind = "appimage"
 repo = "eez-open/studio"
-asset = '^EEZ-Studio-.*\.AppImage$'
+asset = '^EEZ-Studio-[0-9.]+\.AppImage$'
+asset_aarch64 = '^EEZ-Studio-[0-9.]+-arm64\.AppImage$'
 dest = "~/.local/bin/eezstudio.AppImage"
-meta_path = "EEZ Studio.desktop"
+meta_path = "eezstudio.desktop"

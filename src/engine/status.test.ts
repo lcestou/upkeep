@@ -83,13 +83,13 @@ test("a waiting security fix is marked in the lines, the JSON and the metrics", 
 });
 
 test("metrics are Prometheus text: escaped labels, the check time in seconds, and a closing newline", () => {
-	const s = statusOf(snap([row(String.raw`we"ird\key`, "ready", { installed: null, latest: "2\n0" })]), true);
+	const s = statusOf(snap([row(String.raw`we"ird\key`, "ready", { installed: null, latest: "2\n0\u001b" })]), true);
 	const text = metricsText(s);
 	expect(text.endsWith("\n")).toBe(true);
 	expect(text).toContain("upkeep_last_check_timestamp_seconds 1795600800\n");
 	expect(text).toContain("upkeep_run_in_progress 1\n");
 	expect(text).toContain('upkeep_apps{state="ready"} 1\n');
-	expect(text).toContain('upkeep_update_ready{app="we\\"ird\\\\key",installed="",latest="2\\n0"} 1\n');
+	expect(text).toContain('upkeep_update_ready{app="we\\"ird\\\\key",installed="",latest="2\\n0\\\\u001b"} 1\n');
 
 	// Every sample line is a metric name, optional labels and a number.
 	for (const line of text.trimEnd().split("\n")) {
@@ -178,4 +178,11 @@ test("an app with a sign since its update gets a WATCH line and a watch entry, w
 		`  WATCH:  WEB 2.0 health address not answering since the update from unknown on ${day}`,
 		`  WATCH:  SVC 1.0 service failing since the update from 0.9 on ${day}`,
 	]);
+});
+
+test("a missing app is unchecked, never failing, and is counted once when it is listed too", () => {
+	const apps = [row("a", "fresh"), row("b", "missing", { latest: null })];
+	const listed = [{ key: "a" }, { key: "b" }];
+	expect(countsOf(apps, listed)).toMatchObject({ apps: 2, upToDate: 1, ready: 0, failing: 0, unchecked: 1 });
+	expect(countsOf(apps)).toEqual(countsOf(apps, listed));
 });

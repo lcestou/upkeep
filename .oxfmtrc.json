@@ -1,1 +1,10 @@
-{ "useTabs": true, "printWidth": 120, "ignorePatterns": ["src/mainview/locales/**", "tools/oxlint/anti-slop/vendor/**", "src/engine/fixtures/*.toml"] }
+{
+	"useTabs": true,
+	"printWidth": 120,
+	"ignorePatterns": [
+		"**/*.svelte",
+		"src/mainview/locales/**",
+		"tools/oxlint/anti-slop/vendor/**",
+		"src/engine/fixtures/*.toml"
+	]
+}

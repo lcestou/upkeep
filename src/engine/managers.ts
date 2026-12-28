@@ -2,7 +2,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { AppSpec } from "../shared/types";
 import { isRecord, keyFrom } from "./manifest";
+import type { Paths } from "./paths";
 import type { Run } from "./run";
+import { readHistory } from "./store";
 
 /**
  * The one place that names the tool managers Upkeep reads: uv, pipx, npm and cargo. Each lists what it installed;
@@ -19,12 +21,14 @@ export type Tool = {
 	name: string;
 	/** The version the manager reported. */
 	version: string;
-	/** uv: the requirement's extras written as "[github]", or empty. */
+	/** uv and pipx: the requirement's extras written as "[github]", or empty. */
 	extras: string;
 	/** uv: the Python the tool was installed with, when it was pinned. */
 	python: string | null;
 	/** uv: the GitHub repo "owner/name" a tool was installed from, or null for a package index. */
 	repo: string | null;
+	/** uv and cargo: the options the install was given that an update has to give again, or it loses them without a word. */
+	options?: Array<string>;
 };
 
 /**
@@ -88,11 +92,44 @@ function githubRepo(url: string): string | null {
 }
 
 /**
+ * The options that ask uv again for the other packages in a tool's environment (its --with plugins); one whose programs
+ * are linked too was asked for with --with-executables-from. Null when one came from a path, a URL or git, or cannot be
+ * written as a plain requirement: an update by name would drop it.
+ */
+function withOthers(others: Array<unknown>, entrypoints: unknown): Array<string> | null {
+	const linked = Array.isArray(entrypoints) ? entrypoints.map((e) => (isRecord(e) ? e.from : null)) : [];
+	const out: Array<string> = [];
+
+	for (const o of others) {
+		if (!isRecord(o) || typeof o.name !== "string" || Object.keys(o).some((k) => !INDEX_KEYS.has(k))) {
+			return null;
+		}
+
+		const extras = Array.isArray(o.extras) && o.extras.length > 0 ? `[${o.extras.join(",")}]` : "";
+		const req = `${o.name}${extras}${typeof o.specifier === "string" ? o.specifier.replaceAll(" ", "") : ""}`;
+
+		if (!/^[A-Za-z0-9][A-Za-z0-9._-]*(\[[A-Za-z0-9._,-]+\])?([<>=!~]=?=?[A-Za-z0-9.*+!_-]+,?)*$/.test(req)) {
+			return null;
+		}
+
+		out.push(linked.includes(o.name) ? "--with-executables-from" : "--with", req);
+	}
+
+	return out;
+}
+
+/** What a uv receipt says of a requirement from a package index. */
+const INDEX_KEYS = new Set(["name", "extras", "specifier"]);
+
+/**
  * What a uv receipt says about how the tool called name was installed: its extras, its pinned Python, and the GitHub
  * repo of a git install (null for a package index). Null when the receipt is not TOML, holds no requirement for the
  * tool, or installs from a path, a URL or a git host other than GitHub, which Upkeep cannot update by name.
  */
-export function parseUvReceipt(text: string, name: string): Pick<Tool, "extras" | "python" | "repo"> | null {
+export function parseUvReceipt(
+	text: string,
+	name: string,
+): Pick<Tool, "extras" | "python" | "repo" | "options"> | null {
 	let doc: unknown;
 
 	try {
@@ -123,6 +160,15 @@ export function parseUvReceipt(text: string, name: string): Pick<Tool, "extras" 
 		return null;
 	}
 
+	const options = withOthers(
+		requirements.filter((r) => r !== req),
+		tool.entrypoints,
+	);
+
+	if (!options) {
+		return null;
+	}
+
 	let repo: string | null = null;
 
 	if (typeof req.git === "string") {
@@ -139,28 +185,37 @@ export function parseUvReceipt(text: string, name: string): Pick<Tool, "extras" 
 
 	const python = typeof tool.python === "string" && /^[0-9][0-9.a-z+-]*$/.test(tool.python) ? tool.python : null;
 
-	return { extras: extras.length > 0 ? `[${extras.join(",")}]` : "", python, repo };
+	const how = { extras: extras.length > 0 ? `[${extras.join(",")}]` : "", python, repo };
+
+	return options.length > 0 ? { ...how, options } : how;
 }
 
 /**
  * True when pipx's package_or_url is a requirement for pkg from the package index that an update may move: its name,
  * optionally with extras or a range ("black[d]>=24"). An exact pin ("black==23.1.0") is the person's choice of
- * version, which an update would overwrite, so it is false, as are a URL, a path and another package's name. Names
- * compare as PEP 503 normalizes them; an environment marker is ignored.
+ * version, which an update would overwrite, so it is false unless ours says Upkeep's own update wrote it; false too are
+ * a URL, a path and another package's name. Names compare as PEP 503 normalizes them; an environment marker is ignored.
  */
-function fromIndex(spec: unknown, pkg: string): boolean {
+function fromIndex(spec: unknown, pkg: string, ours: () => boolean): boolean {
 	// An environment marker after ";" (sys_platform=='linux') is not part of the version.
 	const req = typeof spec === "string" ? (spec.split(";")[0] ?? "") : "";
 
-	if (!req || /[/\\:]|===?/.test(req)) {
+	if (!req || /[/\\:]/.test(req) || (/===?/.test(req) && !ours())) {
 		return false;
 	}
 
-	return norm(req.split(/[[\s<>!~@,]/)[0] ?? "") === norm(pkg);
+	return norm(req.split(/[[\s<>=!~@,]/)[0] ?? "") === norm(pkg);
 }
 
-/** The venvs "pipx list --json" holds whose main package came from the index: the venv name and the version. */
-export function parsePipxList(text: string): Array<{ name: string; version: string }> {
+/**
+ * The venvs "pipx list --json" holds whose main package came from the index: the venv name and the version. ours tells
+ * whether Upkeep installed that version of that package: its own "pipx install name==version" leaves a pin in the record.
+ * extras is the requirement's "[d]", which an update has to ask for again, or empty.
+ */
+export function parsePipxList(
+	text: string,
+	ours: (name: string, version: string) => boolean = () => false,
+): Array<{ name: string; version: string; extras: string }> {
 	let doc: unknown;
 
 	try {
@@ -175,7 +230,7 @@ export function parsePipxList(text: string): Array<{ name: string; version: stri
 		return [];
 	}
 
-	const out: Array<{ name: string; version: string }> = [];
+	const out: Array<{ name: string; version: string; extras: string }> = [];
 
 	for (const venv of Object.values(venvs)) {
 		const main = isRecord(venv) && isRecord(venv.metadata) ? venv.metadata.main_package : null;
@@ -186,12 +241,15 @@ export function parsePipxList(text: string): Array<{ name: string; version: stri
 
 		// package_or_url is the requirement for an index install ("black", "black==23.1.0", "black[d]>=24") and a URL
 		// or path for any other.
-		if (main.package_or_url !== undefined && !fromIndex(main.package_or_url, main.package)) {
+		const { package: name, package_version: version } = main;
+
+		if (main.package_or_url !== undefined && !fromIndex(main.package_or_url, name, () => ours(name, version))) {
 			continue;
 		}
 
-		if (safeName(main.package) && main.package_version) {
-			out.push({ name: main.package, version: main.package_version });
+		if (safeName(name) && version) {
+			const spec = typeof main.package_or_url === "string" ? main.package_or_url : "";
+			out.push({ name, version, extras: /^[^\s[;]+(\[[A-Za-z0-9._,-]+\])/.exec(spec)?.[1] ?? "" });
 		}
 	}
 
@@ -229,8 +287,24 @@ export function parseNpmList(text: string): Array<{ name: string; version: strin
 	return out;
 }
 
+/** The cargo options a crate was installed with, from its record. Null for a feature name that is not a plain one. */
+function crateOptions(how: unknown): Array<string> | null {
+	const h = isRecord(how) ? how : {};
+	const features: Array<unknown> = Array.isArray(h.features) ? h.features : [];
+
+	if (!features.every((f) => typeof f === "string" && /^[A-Za-z0-9_][A-Za-z0-9_+.?/-]*$/.test(f))) {
+		return null;
+	}
+
+	return [
+		...(h.all_features === true ? ["--all-features"] : []),
+		...(h.no_default_features === true ? ["--no-default-features"] : []),
+		...(features.length > 0 ? ["--features", features.join(",")] : []),
+	];
+}
+
 /** The crates from crates.io that cargo installed, read from .crates2.json. A crate from git, a path or another registry is skipped. */
-export function parseCrates(text: string): Array<{ name: string; version: string }> {
+export function parseCrates(text: string): Array<{ name: string; version: string; options?: Array<string> }> {
 	let doc: unknown;
 
 	try {
@@ -245,17 +319,20 @@ export function parseCrates(text: string): Array<{ name: string; version: string
 		return [];
 	}
 
-	const out: Array<{ name: string; version: string }> = [];
+	const out: Array<{ name: string; version: string; options?: Array<string> }> = [];
 
-	for (const id of Object.keys(installs)) {
+	for (const [id, how] of Object.entries(installs)) {
 		// "ripgrep 14.1.0 (registry+https://github.com/rust-lang/crates.io-index)"
 		const m =
 			/^(\S+) (\S+) \((registry\+https:\/\/github\.com\/rust-lang\/crates\.io-index|sparse\+https:\/\/index\.crates\.io\/)\)$/.exec(
 				id,
 			);
 
-		if (m?.[1] && m[2] && safeName(m[1])) {
-			out.push({ name: m[1], version: m[2] });
+		const options = crateOptions(how);
+
+		if (m?.[1] && m[2] && safeName(m[1]) && options) {
+			const crate = { name: m[1], version: m[2] };
+			out.push(options.length > 0 ? { ...crate, options } : crate);
 		}
 	}
 
@@ -274,11 +351,12 @@ export function toolSpec(tool: Tool, key: string): AppSpec | null {
 	}
 
 	const base = { key, name, kind: "command" } as const;
+	const options = tool.options ?? [];
 
 	if (manager === "uv") {
 		const req = `${name}${tool.extras}`;
 		const py = tool.python ? ["--python", tool.python] : [];
-		const install = ["uv", "tool", "install", "--reinstall", ...py];
+		const install = ["uv", "tool", "install", "--reinstall", ...py, ...options];
 
 		if (tool.repo) {
 			const argv = [...install, `${req} @ git+https://github.com/${tool.repo}@{tag}`];
@@ -298,7 +376,7 @@ export function toolSpec(tool: Tool, key: string): AppSpec | null {
 	}
 
 	if (manager === "pipx") {
-		const argv = ["pipx", "install", "--force", `${name}=={version}`];
+		const argv = ["pipx", "install", "--force", `${name}${tool.extras}=={version}`];
 
 		return { ...base, check: shCheck(PIPX_CHECK, name), latest: `pypi:${name}`, update: argv, restore: argv };
 	}
@@ -309,7 +387,7 @@ export function toolSpec(tool: Tool, key: string): AppSpec | null {
 		return { ...base, check: shCheck(NPM_CHECK, name), latest: `npm:${name}`, update: argv, restore: argv };
 	}
 
-	const argv = ["cargo", "install", "--locked", `${name}@{version}`];
+	const argv = ["cargo", "install", "--locked", ...options, `${name}@{version}`];
 
 	return { ...base, check: shCheck(CARGO_CHECK, name), latest: `crates:${name}`, update: argv, restore: argv };
 }
@@ -333,17 +411,19 @@ function read(path: string): string {
 	}
 }
 
-/** Tools of a manager whose records carry nothing beyond a name and a version. */
-const bare = (manager: Manager, tools: Array<{ name: string; version: string }>): Array<Tool> =>
-	tools.map((t) => ({ manager, ...t, extras: "", python: null, repo: null }));
+/** Tools of a manager whose records carry no Python and no repo: a name, a version, pipx's extras and cargo's options. */
+const bare = (
+	manager: Manager,
+	tools: Array<Pick<Tool, "name" | "version" | "options"> & { extras?: string }>,
+): Array<Tool> => tools.map((t) => ({ manager, extras: "", ...t, python: null, repo: null }));
 
 /**
  * The command table for every tool the managers report, keyed as the scan keys them (a scoped npm name drops its @).
  * The engine writes a command table from the window only when it equals one of these, so a caller cannot slip in
  * commands of its own.
  */
-export async function managedSpecs(run: Run, home: string): Promise<Array<AppSpec>> {
-	return (await listTools(run, home)).flatMap((t) => toolSpec(t, toolKey(t.name)) ?? []);
+export async function managedSpecs(run: Run, paths: Paths): Promise<Array<AppSpec>> {
+	return (await listTools(run, paths)).flatMap((t) => toolSpec(t, toolKey(t.name)) ?? []);
 }
 
 /** A tool's key in apps.toml, as the scan makes it: keyFrom's rules, so a scoped npm name drops its @. */
@@ -353,7 +433,15 @@ export const toolKey = (name: string) => keyFrom(name);
  * Every tool the four managers report, in uv, pipx, npm, cargo order. A manager that is missing or fails gives
  * nothing. A uv tool needs its receipt, which tells where it came from; one with no usable receipt is left out.
  */
-export async function listTools(run: Run, home: string): Promise<Array<Tool>> {
+export async function listTools(run: Run, paths: Paths): Promise<Array<Tool>> {
+	const { home } = paths;
+
+	// Asked only for a pinned tool. The history outlives the app's row, so a tool removed from the list is known again.
+	const ours = (name: string, version: string) =>
+		readHistory(paths, Infinity).some(
+			(h) => h.key === toolKey(name) && h.to === version && (h.result === "updated" || h.result === "restored"),
+		);
+
 	const [uv, pipx, npm] = await Promise.all([listed(run, UV_LIST), listed(run, PIPX_LIST), listed(run, NPM_LIST)]);
 	const tools: Array<Tool> = [];
 
@@ -366,7 +454,7 @@ export async function listTools(run: Run, home: string): Promise<Array<Tool>> {
 	}
 
 	tools.push(
-		...bare("pipx", parsePipxList(pipx)),
+		...bare("pipx", parsePipxList(pipx, ours)),
 		...bare("npm", parseNpmList(npm)),
 		...bare("cargo", parseCrates(read(join(home, ".cargo/.crates2.json")))),
 	);

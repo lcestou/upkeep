@@ -1,9 +1,9 @@
-# Drafted from rustic-rs/rustic's v0.11.4 release.
+# Drafted from rustic-rs/rustic's v0.12.0 release.
 [apps.rustic]
 name = "rustic"
 kind = "archive"
 repo = "rustic-rs/rustic"
-asset = '^rustic-.*-x86_64-unknown-linux-gnu\.tar\.gz$'
+asset = '^rustic-.*-x86_64-unknown-linux-musl\.tar\.gz$'
 asset_aarch64 = '^rustic-.*-aarch64-unknown-linux-gnu\.tar\.gz$'
 dest = "~/.local/bin/rustic"
 folder = "~/.local/share/rustic"

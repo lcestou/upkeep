@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { byHandLine, checkedTitle, failedPart, putBackPart, restartLine } from "../lib/copy";
+	import { GROUP_LABEL, byHandLine, checkedTitle, failedPart, putBackPart, restartLine } from "../lib/copy";
 	import { relativeTime } from "../lib/format";
 	import type { Model } from "../lib/model.svelte";
 	import { ms } from "../lib/motion";
@@ -35,6 +35,8 @@
 	const restarting = $derived(restart.length > 0 && !footerRestarts);
 	const manual = $derived(model.apps.filter((a) => a.status === "manual").length);
 
+	const checking = $derived(model.run.phase === "checking");
+
 	// Only the app's name may give way: "Installing", ", 1 of 4" and the like stay whole.
 	const name = $derived(model.current?.name ?? null);
 
@@ -57,11 +59,13 @@
 </script>
 
 <div class="lead">
-	<h1 class="sentence" data-testid="state-sentence" title={model.sentence} tabindex="-1" aria-live="polite">
+	<!-- A check counts every app in the heading, so the heading goes quiet and this says it once; the result is the heading's. -->
+	<span class="sr-only" role="status">{checking ? GROUP_LABEL.checking : ""}</span>
+	<h1 class="sentence" data-testid="state-sentence" title={model.sentence} tabindex="-1" aria-live={checking ? "off" : "polite"}>
 		<!-- Fade in only: an outgoing copy would sit in the DOM beside the new one and be read out with it.
 		     Counts while checking update in place instead of fading on every app. -->
-		{#key model.run.phase === "checking" ? "checking" : model.sentence}
-			<span class="said" class:split={split !== null} in:fade={{ duration: ms(160) }}
+		{#key checking ? "checking" : model.sentence}
+			<span class={['said', { split: split !== null }]} in:fade={{ duration: ms(160) }}
 				>{#if split}<span class="fixed">{split.pre}</span><span class="nm">{split.name}</span><span class="fixed"
 						>{split.post}</span
 					>{:else if parts}{#each parts as part, i (i)}{i > 0 ? ", " : ""}{#if part === failed}<em class="failed"
@@ -166,7 +170,7 @@
 		content: "\200b";
 	}
 	/* Narrow (a phone's browser): the note goes under the title instead of beside it. */
-	@media (max-width: 759px) {
+	@media (max-width: 47.4375rem) {
 		.lead {
 			flex-direction: column;
 			align-items: stretch;

@@ -1,7 +1,8 @@
-import { readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync, statSync, writeFileSync } from "node:fs";
+import { join, resolve as absolute } from "node:path";
 import { MESSAGES } from "./shared/messages";
 import type {
+	AppSpec,
 	AppState,
 	DownloadCheck,
 	EngineEvent,
@@ -21,7 +22,16 @@ import { realDeps } from "./engine/real";
 import { CATALOGUE_URL } from "./bun/about";
 import { logLine } from "./bun/log";
 import { heldLine, localDay, metricsText, securityNote, statusLines, statusOf, watchLine } from "./engine/status";
-import { claimLock, formatLogLine, loadState, lockHeld, readInflight, releaseLock } from "./engine/store";
+import {
+	claimLock,
+	clearInflight,
+	formatLogLine,
+	loadState,
+	lockHeld,
+	readInflight,
+	waitNote,
+	releaseLock,
+} from "./engine/store";
 import { exportSetup, importSetup } from "./engine/transfer";
 import pkg from "../package.json";
 
@@ -34,7 +44,7 @@ export const USAGE = [
 	"                         powers off the PC after 60 s, only when every app updated",
 	"  restore <key> [version]",
 	"  history                the last 200 runs",
-	"  recover                finish or undo an interrupted built update",
+	"  recover                finish or undo an interrupted update; for an app of one program, how to go back",
 	"  list                   the apps in apps.toml",
 	"  add <name|owner/repo|link|file>",
 	"  remove <key>           take an app off the list; the app stays installed",
@@ -81,6 +91,33 @@ export function checkLine(a: AppState): string {
 	}
 }
 
+/** Printed for an empty list, so a first `upkeep check` or `upkeep list` says what to do instead of nothing. */
+const NO_APPS = "No apps in the list yet. Add one: upkeep add <name|owner/repo|link|file>";
+
+/** The kinds Upkeep installs from a release file, the only ones install_if_missing can install the first time. */
+const RELEASE_KINDS = new Set<AppSpec["kind"]>(["appimage", "archive", "file", "deb", "rpm"]);
+
+/** The line for an app in the list that is not on this computer: the check gives it no row, so it is said here. */
+const absentLine = (a: AppSpec) =>
+	`  SKIP:   ${a.name} is not installed${RELEASE_KINDS.has(a.kind) ? "; install_if_missing = true in its table lets Upkeep install it" : ""}`;
+
+/**
+ * When GitHub's hourly limit stopped a check: the time it starts over and, without a sign-in (60 requests an hour), how
+ * to raise it, as the window's bar says. Null while requests are left.
+ */
+function rateLine(engine: Engine): string | null {
+	const { rate, apps } = engine.snapshot();
+
+	if (!rate?.resetAt || rate.remaining > 0 || !apps.some((a) => a.status === "problem")) {
+		return null;
+	}
+
+	const time = new Date(rate.resetAt).toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" });
+	const raise = " Run gh auth login, or paste a GitHub token in the window's Settings, to raise it to 5,000 an hour.";
+
+	return `GitHub's hourly limit for this network is used up until ${time}.${rate.limit > 60 ? "" : raise}`;
+}
+
 /** The line `install` prints for an event, or null for events a person has no use for (a working app, for instance). */
 function eventLine(e: EngineEvent): string | null {
 	if (e.type === "log") {
@@ -108,7 +145,7 @@ function eventLine(e: EngineEvent): string | null {
  */
 async function check(engine: Engine, deps: EngineDeps, json: boolean, out: Out): Promise<number> {
 	// A table apps.toml cannot read is skipped by the check, so it is named here and the exit says so, as list does.
-	const { errors } = loadManifest(ensureManifest(deps.paths, deps.seedManifest));
+	const { apps, errors } = loadManifest(ensureManifest(deps.paths, deps.seedManifest));
 	const printed = new Set<string>();
 
 	const off = engine.subscribe((e) => {
@@ -123,6 +160,22 @@ async function check(engine: Engine, deps: EngineDeps, json: boolean, out: Out):
 	await engine.check();
 	await engine.idle();
 	off();
+
+	if (!json) {
+		for (const a of apps.filter((x) => !printed.has(x.key))) {
+			out(absentLine(a));
+		}
+
+		const rate = rateLine(engine);
+
+		if (rate) {
+			out(rate);
+		}
+
+		if (apps.length === 0 && errors.length === 0) {
+			out(NO_APPS);
+		}
+	}
 
 	// After every row: the look at apps on probation runs once the rows are in.
 	for (const a of engine.snapshot().apps) {
@@ -141,12 +194,27 @@ async function check(engine: Engine, deps: EngineDeps, json: boolean, out: Out):
 /** The signals install turns into Stop now: Ctrl-C, a kill or systemd's stop, and the terminal closing. */
 type StopSignal = "SIGINT" | "SIGTERM" | "SIGHUP";
 
-/** Where install hears Ctrl-C, SIGTERM and SIGHUP, and how it quits at once; tests pass a fake that raises them. */
+/** Where install and restore hear Ctrl-C, SIGTERM and SIGHUP, and how it quits at once; tests pass a fake that raises them. */
 export type Signals = {
 	on(name: StopSignal, fn: () => void): void;
 	off(name: StopSignal, fn: () => void): void;
 	exit(code: number): void;
 };
+
+/** Calls fn at each Ctrl-C, SIGTERM and SIGHUP; returns the function that stops listening. */
+function onStopSignals(signals: Signals, fn: () => void): () => void {
+	const names: Array<StopSignal> = ["SIGINT", "SIGTERM", "SIGHUP"];
+
+	for (const n of names) {
+		signals.on(n, fn);
+	}
+
+	return () => {
+		for (const n of names) {
+			signals.off(n, fn);
+		}
+	};
+}
 
 /**
  * Between the check and the run's first app: starting is set while engine.install() recovers an earlier interrupted
@@ -224,17 +292,7 @@ export function stopOnSignal(
 		engine.stopNow();
 	};
 
-	const names: Array<StopSignal> = ["SIGINT", "SIGTERM", "SIGHUP"];
-
-	for (const n of names) {
-		signals.on(n, onSignal);
-	}
-
-	return () => {
-		for (const n of names) {
-			signals.off(n, onSignal);
-		}
-	};
+	return onStopSignals(signals, onSignal);
 }
 
 /**
@@ -286,20 +344,14 @@ export async function powerAfter(
 	});
 	const { promise: cancelled, resolve } = Promise.withResolvers<boolean>();
 	const cancel = () => resolve(true);
-	const names: Array<StopSignal> = ["SIGINT", "SIGTERM", "SIGHUP"];
-
-	for (const n of names) {
-		signals.on(n, cancel);
-	}
+	const unlisten = onStopSignals(signals, cancel);
 
 	let stop: boolean;
 
 	try {
 		stop = await Promise.race([wait(COUNTDOWN_MS).then(() => false), cancelled]);
 	} finally {
-		for (const n of names) {
-			signals.off(n, cancel);
-		}
+		unlisten();
 	}
 
 	if (stop) {
@@ -339,7 +391,7 @@ async function install(
 	let code: number;
 
 	try {
-		code = await installRun(engine, args, json, out, gate);
+		code = await installRun(engine, deps, args, json, out, gate);
 	} finally {
 		unlisten();
 	}
@@ -362,6 +414,7 @@ async function install(
 /** install's body, with Ctrl-C already turned into Stop now; a press while the install starts stops it once started. */
 async function installRun(
 	engine: Engine,
+	deps: EngineDeps,
 	args: Array<string>,
 	json: boolean,
 	out: Out,
@@ -385,6 +438,13 @@ async function installRun(
 			}
 		}
 	});
+
+	const unknown = named ? sayNotReady(engine, deps, keys, json, out) : false;
+	const rate = json ? null : rateLine(engine);
+
+	if (rate) {
+		out(rate);
+	}
 
 	gate.starting = true;
 
@@ -411,7 +471,8 @@ async function installRun(
 	if (!r.started) {
 		off();
 		const reason = r.reason ?? "Nothing to install.";
-		out(json ? JSON.stringify({ started: false, reason }) : reason);
+		const wait = waiting(deps.paths);
+		out(json ? JSON.stringify({ started: false, reason }) : wait ? `${reason}\n${wait}` : reason);
 
 		return 1;
 	}
@@ -420,10 +481,38 @@ async function installRun(
 	off();
 	const results = engine.snapshot().run.results;
 
-	return results.length > 0 && results.every((x) => x.result === "updated") ? 0 : 1;
+	return !unknown && results.length > 0 && results.every((x) => x.result === "updated") ? 0 : 1;
 }
 
-/** Puts back a named version, or the newest restore point when none is named. Exits 1 when there is none or the restore fails. */
+/**
+ * Before an install of named apps: says why each one that has no update to install will not run, so "Nothing to
+ * install." never stands alone: its row as check prints it, that it is not installed, or that the list has no such key.
+ * Returns true when a key is not in the list, which makes the install exit 1 though the other apps still install.
+ */
+function sayNotReady(engine: Engine, deps: EngineDeps, keys: Array<string>, json: boolean, out: Out): boolean {
+	const { apps } = loadManifest(ensureManifest(deps.paths, deps.seedManifest));
+	const rows = engine.snapshot().apps;
+	let unknown = false;
+
+	for (const key of keys) {
+		const spec = apps.find((a) => a.key === key);
+		const row = rows.find((a) => a.key === key);
+
+		if (!spec) {
+			unknown = true;
+			out(json ? JSON.stringify({ key, ok: false, detail: MESSAGES.noAppInList(key) }) : MESSAGES.noAppInList(key));
+		} else if (!json && (!row || row.status === "missing")) {
+			// Asked to install, a missing app reads as any app that is not here: the line says what would install it.
+			out(absentLine(spec));
+		} else if (!json && row && row.status !== "ready" && !row.settles) {
+			out(checkLine(row));
+		}
+	}
+
+	return unknown;
+}
+
+/** Puts back a named version, or the newest restore point when none is named. Exits 1 when there is none or the restore fails, after the lines that say why: no file keeps a restore's log. */
 async function restore(
 	engine: Engine,
 	deps: EngineDeps,
@@ -431,6 +520,7 @@ async function restore(
 	version: string | undefined,
 	json: boolean,
 	out: Out,
+	signals: Signals,
 ): Promise<number> {
 	const v = version ?? listBackups(deps.paths, key)[0]?.version;
 
@@ -444,7 +534,41 @@ async function restore(
 		return 1;
 	}
 
+	const said: Array<string> = [];
+
+	const off = engine.subscribe((e) => {
+		if (e.type === "log") {
+			said.push(formatLogLine(e.line));
+		}
+	});
+
+	let pressed = false;
+
+	// Stopped half way the app is of two versions, so the first Ctrl-C lets the restore end.
+	const unlisten = onStopSignals(signals, () => {
+		const quits = pressed;
+		pressed = true;
+
+		if (!json) {
+			out(
+				quits
+					? `Quit before ${v} was back in place. Run upkeep recover.`
+					: `Putting ${v} back first. Press Ctrl-C again to quit at once, which can leave ${key} between two versions.`,
+			);
+		}
+
+		if (quits) {
+			signals.exit(130);
+		}
+	});
+
 	const r = await engine.restore(key, v);
+	unlisten();
+	off();
+
+	if (!json && !r.ok) {
+		said.forEach(out);
+	}
 
 	if (json) {
 		out(JSON.stringify({ key, version: v, ...r }));
@@ -465,22 +589,61 @@ const RESULT_TEXT = {
 	skipped: "Skipped",
 } as const;
 
+/** What a put-back waits for, as its row says it, and the command that goes on; null when none waits for a person. */
+function waiting(paths: EngineDeps["paths"]): string | null {
+	const note = waitNote(readInflight(paths));
+
+	return note && `${note} Or run upkeep recover.`;
+}
+
 /**
- * Finishes or undoes a built update an interrupted run left behind, one line per app. Exits 0 when every app was
- * put back or there was nothing to do, 1 when one could not be put back or another Upkeep's run holds the lock.
+ * Finishes or undoes an update an interrupted run left behind, one line per app: a built one, or one of several
+ * programs that may be of two versions. Exits 0 when every app was put back or there was nothing to do, 1 when one could
+ * not be put back or another Upkeep's run holds the lock. Any other app's update is not undone here: it is named with
+ * the command that puts the old version back.
  */
-async function recover(engine: Engine, paths: EngineDeps["paths"], json: boolean, out: Out): Promise<number> {
-	const done = await engine.recover();
+async function recover(deps: EngineDeps, json: boolean, out: Out): Promise<number> {
+	const { paths } = deps;
+	const cut = readInflight(paths);
+	const engine = createEngine(deps);
+	const done = await engine.recover(true);
+	const left = readInflight(paths);
+
+	// The marker of one program is still there, for the note; said here, it has served. A lock refused is another run's.
+	if (cut && !cut.tree && done.length === 0 && (!left || claimLock(paths, process.pid, deps.procRoot))) {
+		if (left) {
+			// A check keeps the row of a tool that is gone by its marker (one that names no file), and ends it itself.
+			if (left.dest) {
+				clearInflight(paths);
+			}
+
+			releaseLock(paths);
+		}
+
+		const name = engine.snapshot().apps.find((a) => a.key === cut.key)?.name ?? cut.key;
+
+		const back = cut.backupVersion
+			? ` To go back to ${cut.backupVersion}, run upkeep restore ${cut.key} ${cut.backupVersion}.`
+			: "";
+
+		out(
+			json
+				? JSON.stringify({ busy: false, apps: [{ key: cut.key, name, version: cut.backupVersion, ok: false }] })
+				: `${name}: its update was interrupted. Check that it still starts.${back}`,
+		);
+
+		return 1;
+	}
 
 	if (json) {
-		const busy = done.length === 0 && readInflight(paths)?.tree;
+		const busy = done.length === 0 && left;
 		out(JSON.stringify({ busy: Boolean(busy), apps: done }));
 
 		return busy || !done.every((r) => r.ok) ? 1 : 0;
 	}
 
 	// recover() answers nothing both when there is nothing to do and when another process's run holds the lock.
-	if (done.length === 0 && readInflight(paths)?.tree) {
+	if (done.length === 0 && left) {
 		out("Another Upkeep run is in progress. Try again when it ends.");
 
 		return 1;
@@ -491,7 +654,8 @@ async function recover(engine: Engine, paths: EngineDeps["paths"], json: boolean
 	}
 
 	for (const r of done) {
-		out(r.ok ? `${r.name}: put back ${r.version ?? ""}` : `${r.name}: could not be put back. See the log.`);
+		const back = r.version ? `put back ${r.version}` : MESSAGES.interruptedCheckStarts(r.name);
+		out(`${r.name}: ${r.ok ? back : (waiting(paths) ?? "could not be put back. See the log.")}`);
 	}
 
 	return done.every((r) => r.ok) ? 0 : 1;
@@ -581,7 +745,23 @@ function list(deps: EngineDeps, json: boolean, out: Out): number {
 		out(json ? JSON.stringify({ problem: e }) : `apps.toml: ${e}`);
 	}
 
+	if (!json && apps.length === 0 && errors.length === 0) {
+		out(NO_APPS);
+	}
+
 	return errors.length > 0 ? 1 : 0;
+}
+
+/** Whether path, from the folder the command runs in, is a file. */
+const isFile = (path: string) => statSync(absolute(path), { throwIfNoEntry: false })?.isFile() ?? false;
+
+/**
+ * What add looks up for input. The engine takes a file by its full path only, since the window has no folder of its
+ * own, so ./tool and Downloads/tool are completed here from the folder the command runs in. A path to a file wins over
+ * a repo of the same spelling; a bare name stays a name (see add).
+ */
+function addInput(input: string): string {
+	return /^\.{1,2}\//.test(input) || (input.includes("/") && isFile(input)) ? absolute(input) : input;
 }
 
 /**
@@ -600,14 +780,23 @@ export function pickSure(suggestions: Array<Suggestion>): Suggestion | null {
  * else already keeps it up to date (a Flatpak, a Snap, another table) is printed after, as a note.
  */
 async function add(engine: Engine, input: string, json: boolean, out: Out): Promise<number> {
-	const { suggestions, problem } = await engine.suggest(input);
-	const pick = pickSure(suggestions);
+	let answer = await engine.suggest(addInput(input));
+
+	// A bare name nobody knows may be a file in this folder (tool.AppImage).
+	if (answer.suggestions.length === 0 && !input.includes("/") && isFile(input)) {
+		answer = await engine.suggest(absolute(input));
+	}
+
+	const { suggestions, problem } = answer;
+	const [found] = suggestions;
+	// A moved app's file is told as that, also when its name leaves a doubt: nothing is added for it.
+	const pick = found?.moved ? found : pickSure(suggestions);
 
 	if (!pick) {
-		const [found] = suggestions;
-
 		const reason =
 			problem ??
+			// A file whose source could not be told, or not now (GitHub's limit): there is no repo to call a guess.
+			(found && !found.spec.repo ? found.problem : undefined) ??
 			(found?.spec.kind === "source"
 				? `${input} has no release file for this machine. Upkeep drafted a source build, which is a guess: read its steps (--json shows the table) and add it from the window's Add app.`
 				: found
@@ -629,6 +818,17 @@ async function add(engine: Engine, input: string, json: boolean, out: Out): Prom
 			out(JSON.stringify({ added: [], problem: pick.problem, candidate: pick.spec }));
 		} else {
 			out(pick.problem);
+		}
+
+		return 1;
+	}
+
+	// The app is in the list and only its path is out of date: correcting it is asked for in the window, never done here.
+	if (pick.moved) {
+		if (json) {
+			out(JSON.stringify({ added: [], problem: pick.why, candidate: pick.spec, moved: pick.moved }));
+		} else {
+			out(`${pick.why} Give the file to Add app in the window to correct it.`);
 		}
 
 		return 1;
@@ -897,16 +1097,50 @@ function importFrom(deps: EngineDeps, file: string, sure: boolean, json: boolean
 	}
 }
 
-/** Runs one command line. Returns the exit code. */
+/** The options each command takes beside --json. Any other word that starts with a dash is refused, never a key or a file. */
+const OPTIONS = new Map([
+	["install", ["--all", "--auto", "--then"]],
+	["status", ["--metrics"]],
+	["import", ["--yes"]],
+]);
+
+/** Runs one command line. Returns the exit code. An error no command answers itself (a full disk under a setting) is said in its own words. */
 export async function main(
 	argv: Array<string>,
 	deps: EngineDeps,
 	out: Out = logLine,
 	signals: Signals = process,
 ): Promise<number> {
+	try {
+		return await dispatch(argv, deps, out, signals);
+	} catch (error) {
+		return refuse(error instanceof Error ? error.message : String(error), argv.includes("--json"), out);
+	}
+}
+
+/**
+ * Hands one command line to its command. An option the command does not take is a usage error before anything
+ * runs, so `install fd --dry-run` installs nothing and `export --help` writes no file of that name.
+ */
+async function dispatch(argv: Array<string>, deps: EngineDeps, out: Out, signals: Signals): Promise<number> {
 	const [cmd, ...rest] = argv;
 	const json = rest.includes("--json");
 	const args = rest.filter((a) => a !== "--json");
+
+	if (cmd === "help" || argv.includes("--help") || argv.includes("-h")) {
+		out(USAGE);
+
+		return 0;
+	}
+
+	const odd = args.find((a) => a.startsWith("-") && !OPTIONS.get(cmd ?? "")?.includes(a));
+
+	if (odd) {
+		out(`${cmd} has no option ${odd}.`);
+		out(USAGE);
+
+		return 2;
+	}
 
 	if (cmd === "check" && args.length === 0) {
 		return check(createEngine(deps), deps, json, out);
@@ -928,7 +1162,7 @@ export async function main(
 	}
 
 	if (cmd === "restore" && (args.length === 1 || args.length === 2) && args[0]) {
-		return restore(createEngine(deps), deps, args[0], args[1], json, out);
+		return restore(createEngine(deps), deps, args[0], args[1], json, out, signals);
 	}
 
 	if (cmd === "status" && args.filter((a) => a !== "--metrics").length === 0) {
@@ -940,7 +1174,7 @@ export async function main(
 	}
 
 	if (cmd === "recover" && args.length === 0) {
-		return recover(createEngine(deps), deps.paths, json, out);
+		return recover(deps, json, out);
 	}
 
 	if (cmd === "list" && args.length === 0) {

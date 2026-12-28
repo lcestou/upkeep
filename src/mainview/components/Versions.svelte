@@ -31,13 +31,13 @@
 {:else if app.versionless}
 	<span class="versions"><span class="versionless" title={TEXT.versionless}>{TEXT.versionless}</span></span>
 {:else}
-	<span class="versions mono" class:pending>
+	<span class={['versions mono', { pending }]}>
 		{#if absent && after}<span class="sr-only">{notInstalledLine(after)}</span>{/if}
 		<span class="installed" title={before ?? undefined} aria-hidden={absent ? "true" : undefined}>{#if absent}<span class="na">{NOT_APPLICABLE}</span>{:else}{before ?? ""}{/if}</span>
 		{#if pending}
 			<svg class="arrow" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M1.5 6h8.25M7 3.25 9.75 6 7 8.75" /></svg>
 			{#if !absent}<span class="sr-only">to</span>{/if}
-			<span aria-hidden={absent ? "true" : undefined} class="latest" class:done title={after ?? undefined}>{after}</span>
+			<span aria-hidden={absent ? "true" : undefined} class={['latest', { done }]} title={after ?? undefined}>{after}</span>
 		{/if}
 	</span>
 {/if}
@@ -123,9 +123,10 @@
 		}
 	}
 	/* On a phone the versions sit under the name, so every row starts them at the name's left edge. */
-	@media (max-width: 759px) {
+	@media (max-width: 47.4375rem) {
 		.versions {
 			display: flex;
+			flex-wrap: wrap;
 			align-items: center;
 			gap: 4px;
 		}

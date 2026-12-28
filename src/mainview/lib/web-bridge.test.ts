@@ -21,6 +21,9 @@ class FakeSocket {
 	send(frame: string) {
 		this.sent.push(frame);
 	}
+	close() {
+		this.fire("close", { code: 1006 });
+	}
 	fire(type: string, e: { data?: string; code?: number } = {}) {
 		for (const fn of this.handlers[type] ?? []) {
 			fn({ data: e.data, code: e.code ?? 1000 });
@@ -35,6 +38,7 @@ class FakeSocket {
 function page(over: { hello?: Response | "throw"; stored?: string | null; hash?: string; copied?: boolean } = {}) {
 	const did: Array<string> = [];
 	const sockets: Array<FakeSocket> = [];
+	const shown: Array<() => void> = [];
 	const tab = { opener: {}, location: { href: "" }, closed: false, close: () => void did.push("tab closed") };
 
 	const p: WebPage = {
@@ -64,9 +68,10 @@ function page(over: { hello?: Response | "throw"; stored?: string | null; hash?:
 			origin: "http://192.168.1.194:8753",
 		},
 		clearHash: () => void did.push("hash cleared"),
+		onShown: (fn) => void shown.push(fn),
 	};
 
-	return { p, did, sockets, tab };
+	return { p, did, sockets, tab, shown };
 }
 
 const limit = () => 50;
@@ -199,4 +204,24 @@ test("a sign-in reason is told apart from a bridge, and /hello is told the page'
 	expect(isSigninReason("wait")).toBe(true);
 	expect(isSigninReason(await bridgeOf(p))).toBe(false);
 	expect(helloHeaders(null, "http://x:1")).toEqual({ "X-Upkeep-Origin": "http://x:1" });
+});
+
+test("a tab shown again asks whether its line still lives: an answer keeps it, silence reads as lost", async () => {
+	const { p, sockets, shown } = page();
+	const b = await bridgeOf(p);
+	const s = nth(sockets, 0);
+	const why: Array<string> = [];
+	b.onClosed?.((w) => void why.push(w));
+	s.fire("open");
+	const wake = nth(shown, 0);
+
+	wake();
+	expect(s.sent.length).toBe(1);
+	s.reply(1, { phase: "none" });
+	await Bun.sleep(80);
+	expect(why).toEqual([]);
+
+	wake();
+	await Bun.sleep(80);
+	expect(why).toEqual(["lost"]);
 });

@@ -1,5 +1,5 @@
 import type { Page } from "playwright/test";
-import { expect, load, sentence, test } from "./helpers";
+import { AIMED, expect, load, sentence, test } from "./helpers";
 
 const sysOps = (page: Page) => page.evaluate(() => (globalThis as { upkeepSysOps?: Array<string> }).upkeepSysOps ?? []);
 
@@ -313,7 +313,7 @@ test("the footer's Install shows the System commands first, runs them, then the 
 	await expect(page.getByTestId("sys-row-apt:perl")).toHaveCount(0);
 	await expect(page.getByTestId("sys-tick-apt:libsoup3")).not.toBeChecked();
 	// One Done for the run: the footer's clears the System results too, in the main process as well.
-	await page.getByTestId("done").click();
+	await page.getByTestId("done").click(AIMED);
 	await expect(page.getByTestId("system-results")).toHaveCount(0);
 	await expect.poll(() => sysOps(page)).toContain("extrasDismiss:system");
 });

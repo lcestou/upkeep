@@ -45,11 +45,15 @@ export function realRun(p: Paths, basePath = "/usr/bin:/bin"): Run {
 	return createRunner(p.home, join(p.cache, "tmp"), basePath);
 }
 
+/** Programs a test never runs for real through recordingRun. */
+const PACKAGE_MANAGERS = new Set(["apt", "apt-get", "dpkg", "dpkg-query", "dnf", "zypper"]);
+
 export type Call = { argv: Array<string>; opts: RunOpts };
 
 /**
  * A recording runner. Each argv is offered to handle first; returning undefined
- * passes it to the real runner, which tests only use for bash, tar, unzip, install and cp in temp dirs.
+ * passes it to the real runner, which tests only use for bash, tar, unzip, install and cp in temp dirs. A package manager
+ * no handler answered throws: the real one reads this machine's packages, and is slow on a busy one.
  */
 export function recordingRun(
 	p: Paths,
@@ -60,8 +64,20 @@ export function recordingRun(
 
 	const run: Run = Object.assign(
 		async (argv: Array<string>, opts: RunOpts = {}) => {
-			calls.push({ argv, opts });
+			const call = { argv, opts };
+			calls.push(call);
 			const r = await handle(argv, opts);
+
+			// A flush of the disk every test shares is slow and changes no file: out of the call log, unless handle answers it.
+			if (!r && argv[0] === "sync") {
+				calls.splice(calls.indexOf(call), 1);
+
+				return ok();
+			}
+
+			if (!r && PACKAGE_MANAGERS.has(argv[0] ?? "")) {
+				throw new Error(`A test must answer ${argv.join(" ")} itself.`);
+			}
 
 			return r ?? real(argv, opts);
 		},

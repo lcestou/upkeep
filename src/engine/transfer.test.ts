@@ -1,8 +1,10 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import type { AppSpec } from "../shared/types";
 import {
 	loadState,
+	readModelKey,
 	readToken,
 	readWebhook,
 	updateState,
@@ -110,7 +112,7 @@ test("commandsOf lists what acts as root, relaunches, reaches a URL or moves a c
 	]);
 	expect(commandsOf({ key: "r", name: "R", kind: "rpm", repo: "o/r", asset: "r" })).toEqual([
 		"source: o/r",
-		"root: sudo -n rpm -U --oldpackage <release file>",
+		"root: sudo -n rpm '--define=_pkgverify_level digest' -U --oldpackage --replacepkgs <release file>",
 	]);
 	expect(commandsOf({ key: "f", name: "F", kind: "file", repo: "o/f", dest: "/usr/local/bin/f", sudo: true })).toEqual([
 		"source: o/f",
@@ -315,6 +317,7 @@ test("an import that turns the notes reader on asks first; its address and model
 		});
 		expect(importSetup(t.paths, seed, on, new Date(), true).ok).toBe(true);
 		expect(loadState(t.paths).settings.notesReader).toBe(true);
+		expect(readModelKey(t.paths)).toBe("sk-secret");
 		// A hand-made file with a new address and no model clears the model, as Settings does: it named the old server's.
 		const { notesReaderModel: _, ...noModel } = out.settings;
 
@@ -333,6 +336,8 @@ test("an import that turns the notes reader on asks first; its address and model
 			notesReaderAddress: "http://127.0.0.1:8080/v1",
 			notesReaderModel: "",
 		});
+		// The kept key was the old server's too; the import before it, to the same server, left it.
+		expect(readModelKey(t.paths)).toBeNull();
 	} finally {
 		t.cleanup();
 	}
@@ -494,4 +499,16 @@ test("an import forgets the security look, probation and restart of an app it dr
 	} finally {
 		t.cleanup();
 	}
+});
+
+test("commandsOf writes out a character that would hide or turn around a command the person is asked about", () => {
+	const spec: AppSpec = {
+		key: "x",
+		name: "X",
+		kind: "command",
+		check: ["x"],
+		update: ["sh", "-c", "a \u202eb\u001b[2K"],
+	};
+
+	expect(commandsOf(spec)).toEqual(["check: x", String.raw`update: sh -c 'a \u202eb\u001b[2K'`]);
 });

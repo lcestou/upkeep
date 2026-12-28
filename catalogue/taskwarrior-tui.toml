@@ -3,6 +3,6 @@
 name = "Taskwarrior Tui"
 kind = "archive"
 repo = "kdheepak/taskwarrior-tui"
-asset = '^taskwarrior-tui-x86_64-unknown-linux-gnu\.tar\.gz$'
+asset = '^taskwarrior-tui-x86_64-unknown-linux-musl\.tar\.gz$'
 dest = "~/.local/bin/taskwarrior-tui"
 bins = ["taskwarrior-tui"]

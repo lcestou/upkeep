@@ -1,4 +1,5 @@
 import {
+	chmodSync,
 	existsSync,
 	lstatSync,
 	mkdirSync,
@@ -8,6 +9,7 @@ import {
 	openSync,
 	readlinkSync,
 	readSync,
+	realpathSync,
 	renameSync,
 	rmSync,
 	statSync,
@@ -15,14 +17,19 @@ import {
 	writeFileSync,
 } from "node:fs";
 import { copyFile, cp, lstat, open, readdir, readlink } from "node:fs/promises";
-import { basename, dirname, join } from "node:path";
+import type { FileHandle } from "node:fs/promises";
+import { basename, dirname, join, resolve } from "node:path";
 import { MESSAGES } from "../shared/messages";
 import type { AppSpec, RestorePoint } from "../shared/types";
-import { dropTree } from "./drop";
+import { syncDir } from "./atomic";
+import { dropTree, mountUnder } from "./drop";
+import { copyAhead, dataOnly, flushTree, measure } from "./flush";
+import type { Held } from "./flush";
+import { broughtBy, exchange, folderAt, folderProblem, ownEntries, releaseEntries, settleWhole } from "./folder";
 import { isPackage, PACKAGE_TOOL, packageInstall } from "./kinds/package";
 import type { PackageKind } from "./kinds/package";
 import { isRecord } from "./manifest";
-import { expandHome } from "./paths";
+import { expandHome, tilde } from "./paths";
 import type { Paths } from "./paths";
 import { stampInstalled } from "./store";
 import { asRoot, installAside, SUDO_PASSWORD, sudoNeedsPassword } from "./run";
@@ -34,9 +41,11 @@ export type BackupMeta = {
 	/** dir: a folder app's whole folder, copied with its links as links. link: a symlink, kept as its target only. */
 	files: Array<{ name: string; dest: string; mode: string; dir?: boolean; link?: string }>;
 	sudo: boolean;
+	/** A copy whose version nobody knows: version is only its file's date, and is never recorded as what is installed. */
+	unversioned?: boolean;
 	/** A .deb point: its one file is the old version's package, put back with dpkg -i. Older points on disk carry this. */
 	deb?: boolean;
-	/** An .rpm point: its one file is the old version's package, put back with rpm -U --oldpackage. */
+	/** An .rpm point: its one file is the old version's package, put back with rpm -U --oldpackage --replacepkgs. */
 	rpm?: boolean;
 	/** A command app's point: no files, only the argv that puts this version back. */
 	command?: Array<string>;
@@ -44,6 +53,10 @@ export type BackupMeta = {
 	tag?: string;
 	/** keep_with_restore paths saved in the point, each under upkeep-config/<i>, with where it goes back. */
 	config?: Array<SavedConfig>;
+	/** What each file and folder of the point held when it was taken, by name, for wholePoint. Older points have none. */
+	held?: Record<string, Held>;
+	/** The same for one with a name that is not UTF-8, apart, as 0.1.12 counts less there and would call the point damaged. */
+	heldUnnamed?: Record<string, Held>;
 	tree?: {
 		/** The app's table as it was at the run, so recovery and restore never depend on a later edit. */
 		spec: AppSpec;
@@ -53,6 +66,8 @@ export type BackupMeta = {
 		/** The stage this run builds into, so a recovery at step build can remove a half-built one. */
 		stage?: string | null;
 		commit: string | null;
+		/** What leftOf said of the checkout when the point was taken with the last build's own changes in it. */
+		left?: string;
 		kept: Array<{ rel: string; link: boolean }>;
 		records: Array<string>;
 		needs: Array<string>;
@@ -60,6 +75,62 @@ export type BackupMeta = {
 		placed: Array<{ to: string; name: string }>;
 	};
 };
+
+/**
+ * Finishes a point built in tmp: records what it holds, writes its meta.json, flushes all of it and renames it in as dir
+ * in place of the point there. Nothing may be replaced before this resolves. Throws, with the old point kept, when a
+ * file cannot be flushed or Stop now came first. unchecked names an entry a put-back can do without, so damage to it refuses nothing.
+ */
+export async function sealPoint(
+	tmp: string,
+	dir: string,
+	meta: BackupMeta,
+	paths: Pick<Paths, "cache">,
+	run?: Run,
+	unchecked?: string,
+): Promise<void> {
+	const held: Record<string, Held> = {};
+	const heldUnnamed: Record<string, Held> = {};
+
+	for (const name of readdirSync(tmp).filter((n) => n !== unchecked)) {
+		// oxlint-disable-next-line no-await-in-loop -- one copy at a time, each measured many files at once
+		const now = await measure(join(tmp, name));
+		(now.unnamed ? heldUnnamed : held)[name] = now;
+	}
+
+	const whole: BackupMeta = { ...meta, held };
+
+	if (Object.keys(heldUnnamed).length > 0) {
+		whole.heldUnnamed = heldUnnamed;
+	}
+
+	writeFileSync(join(tmp, "meta.json"), JSON.stringify(whole, null, "\t"));
+	await flushTree(tmp, run, true);
+	dropTree(dir, paths);
+	renameSync(tmp, dir);
+	syncDir(dirname(dir));
+}
+
+/**
+ * Throws when a plain point holds less than it did when it was taken: a file missing or cut short. More is fine: a build
+ * step or an undo step may write into its point. What came in later (a folder place moved in, a mark) is not on record.
+ */
+export async function wholePoint(point: string): Promise<void> {
+	const meta = readMeta(point);
+
+	for (const [name, was] of Object.entries({ ...meta?.held, ...meta?.heldUnnamed })) {
+		// oxlint-disable-next-line no-await-in-loop -- as in sealPoint
+		const now = await measure(join(point, name)).catch((cause: unknown) => {
+			const why = cause instanceof Error ? cause.message : String(cause);
+
+			throw new Error(MESSAGES.couldNotRestoreFile(name, why), { cause });
+		});
+
+		if (now.entries < was.entries || now.bytes < was.bytes) {
+			throw new Error(MESSAGES.pointNotWhole(basename(point)));
+		}
+	}
+}
 
 /** Under data, not cache, so clearing the cache never costs a restore point. The key is not checked here. */
 export function backupDir(paths: Pick<Paths, "data">, key: string): string {
@@ -79,6 +150,16 @@ export function pointName(version: string): string {
 }
 
 /**
+ * The time a new point of version is stamped with: at, or a moment after the app's newest other point when the clock was
+ * set back since. Points are ordered by it, so the one just taken is never the oldest, which prune would delete.
+ */
+export function pointTime(paths: Paths, key: string, version: string, at: string): string {
+	const newest = Date.parse(listBackups(paths, key).find((p) => p.version !== version)?.at ?? "");
+
+	return newest >= Date.parse(at) ? new Date(newest + 1).toISOString() : at;
+}
+
+/**
  * A point for an app whose files are not Upkeep's to copy: a .deb or .rpm (pass the kind and the old version's package) or a
  * command app (pass the argv that installs this version again as command). Built aside and renamed in, as takeBackup's.
  */
@@ -87,13 +168,15 @@ export async function takePoint(
 	spec: Pick<AppSpec, "key" | "keep_with_restore">,
 	version: string,
 	how: { package: PackageKind; file: string } | { command: Array<string>; tag?: string },
-	at = new Date().toISOString(),
+	now = new Date().toISOString(),
 	log: (line: string) => void = () => undefined,
+	run?: Run,
 ): Promise<RestorePoint> {
 	const dir = join(backupDir(paths, spec.key), pointName(version));
 	const tmp = `${dir}.upkeep-tmp`;
 	// A pack of this app's points may still run from the last update, and may hold a point of this same version.
 	await whenPacked(paths, spec.key);
+	const at = pointTime(paths, spec.key, version, now);
 	rmSync(tmp, { recursive: true, force: true });
 	mkdirSync(tmp, { recursive: true });
 
@@ -116,9 +199,7 @@ export async function takePoint(
 			meta.config = config;
 		}
 
-		writeFileSync(join(tmp, "meta.json"), JSON.stringify(meta, null, "\t"));
-		dropTree(dir, paths);
-		renameSync(tmp, dir);
+		await sealPoint(tmp, dir, meta, paths, run);
 	} catch (error) {
 		rmSync(tmp, { recursive: true, force: true });
 		throw error;
@@ -137,22 +218,31 @@ export async function takeBackup(
 	spec: Pick<AppSpec, "key" | "sudo" | "keep_with_restore">,
 	version: string,
 	files: Array<string>,
-	at = new Date().toISOString(),
+	now = new Date().toISOString(),
 	log: (line: string) => void = () => undefined,
+	unversioned = false,
+	run?: Run,
 ): Promise<RestorePoint> {
 	const dir = join(backupDir(paths, spec.key), pointName(version));
 	// Built aside and renamed in: a copy that fails (disk full, unreadable file) must not cost the old point.
 	const tmp = `${dir}.upkeep-tmp`;
 	await whenPacked(paths, spec.key);
+	const at = pointTime(paths, spec.key, version, now);
 	rmSync(tmp, { recursive: true, force: true });
 	mkdirSync(tmp, { recursive: true });
 
 	try {
 		const meta: BackupMeta = { version, at, files: [], sudo: spec.sudo === true };
 
+		if (unversioned) {
+			meta.unversioned = true;
+		}
+
 		for (const file of files) {
 			const name = basename(file);
-			const st = lstatSync(file);
+			const link = lstatSync(file);
+			// A folder app's folder moved to another disk behind a link: the point holds what is in it, not the link.
+			const st = link.isSymbolicLink() && existsSync(file) && statSync(file).isDirectory() ? statSync(file) : link;
 			// The raw mode carries file-type bits that install -m rejects.
 			const mode = (st.mode & 0o7777).toString(8);
 
@@ -161,7 +251,11 @@ export async function takeBackup(
 			} else if (st.isDirectory()) {
 				// Its own name in the point: a folder app's folder and its program share a base name (kitty).
 				// oxlint-disable-next-line no-await-in-loop -- one copy at a time, in the order meta.files lists them
-				await cp(file, join(tmp, `folder-${name}`), { recursive: true, verbatimSymlinks: true });
+				await copyAhead(folderAt(file), join(tmp, `folder-${name}`), {
+					recursive: true,
+					verbatimSymlinks: true,
+					filter: dataOnly(log),
+				});
 				meta.files.push({ name: `folder-${name}`, dest: file, mode, dir: true });
 			} else {
 				// oxlint-disable-next-line no-await-in-loop -- as above
@@ -176,9 +270,7 @@ export async function takeBackup(
 			meta.config = config;
 		}
 
-		writeFileSync(join(tmp, "meta.json"), JSON.stringify(meta, null, "\t"));
-		dropTree(dir, paths);
-		renameSync(tmp, dir);
+		await sealPoint(tmp, dir, meta, paths, run);
 	} catch (error) {
 		rmSync(tmp, { recursive: true, force: true });
 		throw error;
@@ -188,14 +280,21 @@ export async function takeBackup(
 }
 
 /**
- * takeBackup wrote meta.json as a BackupMeta. Version, at and files are checked; the rest is trusted as written, so a
+ * takeBackup wrote meta.json as a BackupMeta. Version, at and each file's name and place are checked: a place
+ * that is not text would be written as a file called "undefined". The rest is trusted as written, so a
  * point an older Upkeep took, without the newer fields, still reads.
  */
 function isBackupMeta(m: unknown): m is BackupMeta {
-	return isRecord(m) && typeof m.version === "string" && typeof m.at === "string" && Array.isArray(m.files);
+	return (
+		isRecord(m) &&
+		typeof m.version === "string" &&
+		typeof m.at === "string" &&
+		Array.isArray(m.files) &&
+		m.files.every((f) => isRecord(f) && typeof f.name === "string" && typeof f.dest === "string")
+	);
 }
 
-/** Null for a missing or malformed meta.json, which listBackups then leaves out. File entries are not checked. */
+/** Null for a missing or malformed meta.json, which listBackups then leaves out. */
 export function readMeta(dir: string): BackupMeta | null {
 	try {
 		const m: unknown = JSON.parse(readFileSync(join(dir, "meta.json"), "utf8"));
@@ -224,7 +323,9 @@ export function listBackups(paths: Paths, key: string): Array<RestorePoint> {
 
 		const meta = readMeta(join(root, name));
 
-		if (!meta) {
+		// A point's folder is named after its version. Another name is a copy made by hand: listed, it would be a second
+		// point of that version, and pruning would delete the real one for it.
+		if (!meta || meta.version !== name) {
 			continue;
 		}
 
@@ -240,22 +341,98 @@ export function listBackups(paths: Paths, key: string): Array<RestorePoint> {
 	return points.toSorted((a, b) => b.at.localeCompare(a.at));
 }
 
+/** The file p leads to through every link, there or not. An install writes that one, so its point names it. */
+function realPlace(p: string, hops = 40): string {
+	let at = p;
+
+	try {
+		at = join(realpathSync(dirname(p)), basename(p));
+
+		return hops > 0 ? realPlace(resolve(dirname(at), readlinkSync(at)), hops - 1) : at;
+	} catch {
+		// no link, or no such folder
+		return at;
+	}
+}
+
+/** What is at p, a link itself and not what it leads to; null when nothing is. */
+const lookAt = (p: string) => lstatSync(p, { throwIfNoEntry: false }) ?? null;
+
 /**
- * Puts a restore point back (each file where it came from, with its old mode), then records its version at dest.
+ * A point as this table takes it back, or why it cannot. At an unchanged path it is the point as it is. After a
+ * correction or a hand edit of dest, a point of exactly one plain file goes to the new path with the table's sudo, since
+ * at the old one it would change nothing the app starts. Anything else saved from another path (a link, a folder,
+ * several files, a new path behind a link) is refused: which file belongs where is then a guess. So is a new path that
+ * cannot be looked at, with the system's reason. An archive's programs lie beside dest, which need not be one of them (a
+ * script of the person's own that starts one), so for those the folder says whether the path is unchanged. A point of
+ * only the app's own folder, or of the link to it, names no program at all and goes back where the table has that folder.
+ */
+export function pointFor(
+	meta: BackupMeta,
+	spec: Pick<AppSpec, "dest" | "sudo"> & Partial<Pick<AppSpec, "kind" | "folder">>,
+	paths: Paths,
+): BackupMeta | { refused: string } {
+	const [f] = meta.files;
+
+	if (!f || !spec.dest || meta.command || meta.deb || meta.rpm || meta.tree) {
+		return meta;
+	}
+
+	const dest = expandHome(spec.dest, paths.home);
+
+	const real = realPlace(dest);
+
+	if (meta.files.some((x) => x.dest === dest || x.dest === real)) {
+		return meta;
+	}
+
+	const folder = spec.folder && expandHome(spec.folder, paths.home);
+
+	if (meta.files.every((x) => x.dest === folder)) {
+		return meta;
+	}
+
+	const beside = (file: string) => dirname(file) === dirname(dest) || dirname(file) === dirname(real);
+
+	if (spec.kind === "archive" && meta.files.some((x) => !x.dir && beside(x.dest))) {
+		return meta;
+	}
+
+	try {
+		const now = lookAt(dest);
+		const linked = now?.isSymbolicLink() || lookAt(dirname(dest))?.isSymbolicLink();
+
+		if (meta.files.length > 1 || f.link !== undefined || f.dir || linked || now?.isDirectory()) {
+			// The path to set again is the program's: a folder app's point starts with its folder.
+			const from = (meta.files.find((x) => !x.dir) ?? f).dest;
+
+			return { refused: MESSAGES.savedElsewhere(tilde(from, paths.home), tilde(dest, paths.home)) };
+		}
+	} catch (error) {
+		return { refused: error instanceof Error ? error.message : String(error) };
+	}
+
+	return { ...meta, files: [{ ...f, dest }], sudo: spec.sudo === true };
+}
+
+/**
+ * Puts a restore point back (each file where it came from, with its old mode; pointFor says what a new dest changes), then records its version at dest.
  * config is the current table's keep_with_restore: only those of the point's saved settings go back, and none when it
- * is absent. A rollback after an install step failed passes none, since the new version never ran.
+ * is absent. A rollback after an install step failed passes none, since the new version never ran. log gets what a
+ * package tool or a restore command prints, since the answer names only that it failed.
  */
 export async function restoreBackup(
 	paths: Paths,
-	spec: Pick<AppSpec, "key" | "dest">,
+	spec: Pick<AppSpec, "key" | "dest" | "sudo"> & Partial<Pick<AppSpec, "kind" | "folder">>,
 	version: string,
 	run: Run,
 	config?: Array<string>,
+	log?: (line: string) => void,
 ): Promise<{ ok: boolean; detail?: string }> {
-	const r = await putBack(paths, spec, version, run, config ?? []);
+	const r = await putBack(paths, spec, version, run, config ?? [], log);
 
 	// The file back at dest is the point's version: recorded, for a program that cannot name its own.
-	if (r.ok && spec.dest) {
+	if (r.ok && spec.dest && !readMeta(join(backupDir(paths, spec.key), version))?.unversioned) {
 		stampInstalled(paths, spec.key, expandHome(spec.dest, paths.home), version);
 	}
 
@@ -265,21 +442,29 @@ export async function restoreBackup(
 /** Puts one restore point back: its command, its package, or its files one at a time, then the settings config names. */
 async function putBack(
 	paths: Paths,
-	spec: Pick<AppSpec, "key">,
+	spec: Pick<AppSpec, "key" | "dest" | "sudo"> & Partial<Pick<AppSpec, "kind" | "folder">>,
 	version: string,
 	run: Run,
 	config: Array<string>,
+	log: (line: string) => void = () => undefined,
 ): Promise<{ ok: boolean; detail?: string }> {
 	const dir = join(backupDir(paths, spec.key), version);
 	// A half-built point has a meta file and maybe not every file: it is never a version to go back to.
-	const meta = version.endsWith(".upkeep-tmp") ? null : readMeta(dir);
+	const saved = version.endsWith(".upkeep-tmp") ? null : readMeta(dir);
 
-	if (!meta) {
+	if (!saved) {
 		return { ok: false, detail: MESSAGES.noRestorePoint(version) };
+	}
+
+	const meta = pointFor(saved, spec, paths);
+
+	if ("refused" in meta) {
+		return { ok: false, detail: meta.refused };
 	}
 
 	try {
 		await unpackPoint(dir, paths, run);
+		await wholePoint(dir);
 	} catch (error) {
 		return { ok: false, detail: error instanceof Error ? error.message : String(error) };
 	}
@@ -287,7 +472,7 @@ async function putBack(
 	const settingsBack = () => configBack(dir, meta, paths, spec.key, config);
 
 	if (meta.command) {
-		const r = await run(meta.command, { timeoutMs: 600_000, cwd: paths.home });
+		const r = await run(meta.command, { timeoutMs: 600_000, cwd: paths.home, onLine: log });
 
 		if (sudoNeedsPassword(r)) {
 			return { ok: false, detail: SUDO_PASSWORD };
@@ -302,7 +487,7 @@ async function putBack(
 
 	if (kind && isPackage(kind)) {
 		const file = join(dir, meta.files[0]?.name ?? "");
-		const r = await run(asRoot(packageInstall(kind, file), true), { timeoutMs: 600_000 });
+		const r = await run(asRoot(packageInstall(kind, file), true), { timeoutMs: 600_000, onLine: log });
 
 		if (sudoNeedsPassword(r)) {
 			return { ok: false, detail: SUDO_PASSWORD };
@@ -313,14 +498,29 @@ async function putBack(
 			: { ok: false, detail: MESSAGES.packageCouldNotPutBack(PACKAGE_TOOL[kind], version) };
 	}
 
+	// Looked at before the first one goes back: a point missing a file must not leave two versions side by side.
+	for (const f of meta.files) {
+		try {
+			if (f.link === undefined) {
+				lstatSync(join(dir, f.name));
+			}
+		} catch (error) {
+			return {
+				ok: false,
+				detail: MESSAGES.couldNotRestoreFile(f.name, error instanceof Error ? error.message : String(error)),
+			};
+		}
+	}
+
 	for (const f of meta.files) {
 		if (f.link !== undefined || f.dir) {
 			try {
 				if (f.link !== undefined) {
-					relink(f.link, f.dest);
-				} else {
 					// oxlint-disable-next-line no-await-in-loop -- files go back one at a time so a failure stops the rest
-					await swapFolder(join(dir, f.name), f.dest, paths, true);
+					await linkBack(paths, spec.key, f.link, f.dest, log);
+				} else {
+					// oxlint-disable-next-line no-await-in-loop -- as above
+					await folderBack(paths, spec.key, join(dir, f.name), f.dest, run, log);
 				}
 			} catch (error) {
 				return {
@@ -332,6 +532,14 @@ async function putBack(
 			continue;
 		}
 
+		// A file still as the point holds it needs no write: a failed install's put-back then works on a full disk too.
+		// oxlint-disable-next-line no-await-in-loop -- as below
+		const same = await sameTree(join(dir, f.name), f.dest).catch(() => false);
+
+		if (same && (statSync(f.dest).mode & 0o7777).toString(8) === f.mode) {
+			continue;
+		}
+
 		// oxlint-disable-next-line no-await-in-loop -- files go back one at a time so a failure stops the rest
 		const r = await installAside(run, join(dir, f.name), f.dest, f.mode, meta.sudo);
 
@@ -340,7 +548,10 @@ async function putBack(
 		}
 
 		if (r.code !== 0) {
-			return { ok: false, detail: MESSAGES.couldNotRestoreFile(f.name, (r.stderr || r.stdout).trim()) };
+			// A full disk also loses what the command said.
+			const why = (r.stderr || r.stdout).trim() || MESSAGES.commandExited("install", r.code);
+
+			return { ok: false, detail: MESSAGES.couldNotRestoreFile(f.name, why) };
 		}
 	}
 
@@ -429,14 +640,33 @@ function configPathProblem(p: string, paths: Paths): string | null {
 /** Bytes compared per read in sameFile: big enough to be quick, small enough to never hold a whole profile. */
 const COMPARE_CHUNK = 1 << 20;
 
+/** Runs work on two files open for reading, and closes what it opened also when the second one does not open. */
+async function withBoth(
+	a: string,
+	b: string,
+	work: (fa: FileHandle, fb: FileHandle) => Promise<boolean>,
+): Promise<boolean> {
+	const fa = await open(a, "r");
+
+	try {
+		const fb = await open(b, "r");
+
+		try {
+			return await work(fa, fb);
+		} finally {
+			await fb.close();
+		}
+	} finally {
+		await fa.close();
+	}
+}
+
 /**
  * Whether two regular files of the same size hold the same bytes, read a chunk at a time from both: a settings file can
  * run to CONFIG_CAP (200 MB), and neither is held whole nor read on the main thread in one go.
  */
-async function sameFile(a: string, b: string, size: number): Promise<boolean> {
-	const [fa, fb] = await Promise.all([open(a, "r"), open(b, "r")]);
-
-	try {
+function sameFile(a: string, b: string, size: number): Promise<boolean> {
+	return withBoth(a, b, async (fa, fb) => {
 		const ba = Buffer.alloc(Math.min(COMPARE_CHUNK, size));
 		const bb = Buffer.alloc(ba.length);
 
@@ -454,13 +684,230 @@ async function sameFile(a: string, b: string, size: number): Promise<boolean> {
 		}
 
 		return true;
-	} finally {
-		await Promise.all([fa.close(), fb.close()]);
+	});
+}
+
+/**
+ * Whether an app of several programs, cut part way through an install or a restore, may hold some from the point and
+ * some from the other version. False when every file is the point's, when none is and every file the install writes is
+ * there, and when the point is gone: there is nothing to go back to. A program the two versions share counts as the
+ * point's, so a finished swap can read as mixed; putting the point back is right then too. Reads only, unless run is
+ * given to unpack a packed point; without it a packed point cannot be compared, and counts as mixed.
+ */
+export async function mixedWith(
+	paths: Paths,
+	key: string,
+	version: string,
+	files: Array<string>,
+	run?: Run,
+): Promise<boolean> {
+	const dir = join(backupDir(paths, key), version);
+	const meta = readMeta(dir);
+
+	if (!meta?.files.length) {
+		return false;
+	}
+
+	if (run) {
+		await unpackPoint(dir, paths, run);
+	} else if (existsSync(join(dir, PACKED))) {
+		return true;
+	}
+
+	const same = await Promise.all(
+		meta.files.map((f) => sameTree(join(dir, f.name), f.dir ? folderAt(f.dest) : f.dest).catch(() => false)),
+	);
+
+	return !same.every(Boolean) && (same.some(Boolean) || !files.every((f) => existsSync(f)));
+}
+
+/**
+ * Whether what a release brought to folder is no longer as the point of version holds it: missing, cut short or without
+ * its content. A person's entries, and one that only may be theirs, never count. False when the point cannot tell.
+ */
+export async function spoiltFolder(paths: Paths, key: string, version: string, folder: string): Promise<boolean> {
+	const point = join(backupDir(paths, key), version);
+	const held = readMeta(point)?.files.find((f) => f.dir && f.dest === folder);
+
+	if (!held || !existsSync(join(point, held.name))) {
+		return false;
+	}
+
+	for (const n of releaseEntries(join(point, held.name))) {
+		// oxlint-disable-next-line no-await-in-loop -- stops at the first damage
+		if (await emptied(join(point, held.name, n), join(folderAt(folder), n))) {
+			return true;
+		}
+	}
+
+	return false;
+}
+
+/** Whether the disk gives all of the file or link at path, or the names in the folder there, whose files are read on their own. */
+async function readsWell(path: string): Promise<boolean> {
+	try {
+		if (lstatSync(path).isDirectory()) {
+			await readdir(path);
+
+			return true;
+		}
+
+		return await sameTree(path, path);
+	} catch {
+		return false;
 	}
 }
 
-/** Whether the trees at a and b hold the same names, links and bytes. Links are compared, never followed. */
-async function sameTree(a: string, b: string): Promise<boolean> {
+/**
+ * Saves what a damaged folder holds and the point of version does not, before that point replaces it: a file a person
+ * put beside the app's own, or edited, since the cut is in no restore point. The top entries that move over by
+ * themselves are left out. A file the disk cannot read is named in the log and left; any other failure throws, a full
+ * disk too, and nothing may be put back then.
+ */
+export async function keepChanged(
+	paths: Paths,
+	key: string,
+	version: string,
+	folder: string,
+	log: (line: string) => void,
+): Promise<void> {
+	const point = join(backupDir(paths, key), version);
+	const held = readMeta(point)?.files.find((f) => f.dir && f.dest === folder);
+
+	if (!held) {
+		return;
+	}
+
+	const at = folderAt(folder);
+	const to = savedName(paths, key, `${version}.files`);
+	const holdsData = dataOnly(log);
+
+	/** The folder rel of the saved copy, made as closed to others as it is, and open to its owner for what goes in. */
+	const folderFor = (rel: string): void => {
+		const copy = join(to, rel);
+
+		if (!existsSync(copy)) {
+			if (rel !== ".") {
+				folderFor(dirname(rel));
+			}
+
+			mkdirSync(copy, { mode: lstatSync(join(at, rel)).mode | 0o700 });
+		}
+	};
+
+	const save = async (rel: string): Promise<void> => {
+		const [kept, live] = [join(point, held.name, rel), join(at, rel)];
+
+		try {
+			if (!holdsData(live)) {
+				return;
+			}
+
+			if (lstatSync(live).isDirectory()) {
+				// Not copied whole: one file in it the disk cannot read would leave out all that come after it.
+				if (!there(kept) || !lstatSync(kept).isDirectory()) {
+					folderFor(rel);
+				}
+
+				for (const n of await readdir(live)) {
+					// oxlint-disable-next-line no-await-in-loop -- one file at a time: most are the point's and only read
+					await save(join(rel, n));
+				}
+
+				return;
+			}
+
+			// A point's own file the disk cannot read is no reason to stop: what stands there is saved as if it differed.
+			if (there(kept) && (await sameTree(kept, live).catch(() => false))) {
+				return;
+			}
+
+			folderFor(dirname(rel));
+			await copyAhead(live, join(to, rel), { recursive: true, verbatimSymlinks: true });
+		} catch (error) {
+			// The disk the copy goes to gives EIO too: what reads well then is not given up.
+			if (!(error instanceof Error && "code" in error && error.code === "EIO") || (await readsWell(live))) {
+				throw error;
+			}
+
+			log(`${live} cannot be read, so it is not saved: ${error.message}`);
+		}
+	};
+
+	try {
+		for (const n of [...releaseEntries(at), ...ownEntries(at).maybe]) {
+			// oxlint-disable-next-line no-await-in-loop -- as above
+			await save(n);
+		}
+
+		if (existsSync(to)) {
+			await flushTree(to);
+			log(`What ${folder} held and the restore point of ${version} does not is saved in ${to}`);
+		}
+	} catch (error) {
+		rmSync(to, { recursive: true, force: true });
+		throw error;
+	}
+}
+
+/**
+ * Whether live lacks what a power cut takes from the tree at kept: a file that is gone, ends early, or is zeros where it
+ * first differs. A file the app or the person wrote since, or added, is no damage, and neither is one that cannot be
+ * read: it says nothing, and must not hide the ones beside it.
+ */
+async function emptied(kept: string, live: string): Promise<boolean> {
+	try {
+		const a = await lstat(kept);
+		// Undefined only for a name that is not there: a folder that may not be looked into throws.
+		const b = lstatSync(live, { throwIfNoEntry: false });
+
+		if (!b) {
+			return true;
+		}
+
+		if (a.isDirectory() && b.isDirectory()) {
+			for (const n of await readdir(kept)) {
+				// oxlint-disable-next-line no-await-in-loop -- stops at the first damage
+				if (await emptied(join(kept, n), join(live, n))) {
+					return true;
+				}
+			}
+
+			return false;
+		}
+
+		return a.isFile() && b.isFile() && (await zeroed(kept, live, a.size));
+	} catch {
+		return false;
+	}
+}
+
+/** Whether the file live ends before kept, of size bytes, with all before that the same, or is zeros in the first 4 KB that differ. */
+function zeroed(kept: string, live: string, size: number): Promise<boolean> {
+	return withBoth(kept, live, async (fa, fb) => {
+		const ba = Buffer.alloc(Math.min(COMPARE_CHUNK, size));
+		const bb = Buffer.alloc(ba.length);
+
+		for (let at = 0; at < size; at += ba.length) {
+			// oxlint-disable-next-line no-await-in-loop -- one chunk of each file at a time, in order
+			const [ra, rb] = await Promise.all([fa.read(ba, 0, ba.length, at), fb.read(bb, 0, bb.length, at)]);
+
+			for (let i = 0; i < ra.bytesRead; i += 4096) {
+				const x = ba.subarray(i, Math.min(i + 4096, ra.bytesRead));
+				const y = bb.subarray(i, Math.max(i, Math.min(i + 4096, rb.bytesRead)));
+
+				if (!x.equals(y)) {
+					return y.every((v) => v === 0) || (y.length < x.length && x.subarray(0, y.length).equals(y));
+				}
+			}
+		}
+
+		return false;
+	});
+}
+
+/** Whether the trees at a and b hold the same names, links and bytes, and with modes the same rights. Links are compared, never followed. */
+export async function sameTree(a: string, b: string, modes = false): Promise<boolean> {
 	const [sa, sb] = await Promise.all([lstat(a).catch(() => null), lstat(b).catch(() => null)]);
 
 	if (!sa || !sb) {
@@ -471,7 +918,7 @@ async function sameTree(a: string, b: string): Promise<boolean> {
 		return sa.isSymbolicLink() && sb.isSymbolicLink() && (await readlink(a)) === (await readlink(b));
 	}
 
-	if (sa.isDirectory() !== sb.isDirectory()) {
+	if (sa.isDirectory() !== sb.isDirectory() || (modes && sa.mode !== sb.mode)) {
 		return false;
 	}
 
@@ -484,7 +931,7 @@ async function sameTree(a: string, b: string): Promise<boolean> {
 
 		for (const n of na) {
 			// oxlint-disable-next-line no-await-in-loop -- stops at the first difference
-			if (!(await sameTree(join(a, n), join(b, n)))) {
+			if (!(await sameTree(join(a, n), join(b, n), modes))) {
 				return false;
 			}
 		}
@@ -536,7 +983,12 @@ export async function saveConfig(
 		try {
 			mkdirSync(join(into, CONFIG_DIR), { recursive: true });
 			// oxlint-disable-next-line no-await-in-loop -- one path at a time, each up to CONFIG_CAP
-			await cp(path, join(into, name), { recursive: true, verbatimSymlinks: true, preserveTimestamps: true });
+			await cp(path, join(into, name), {
+				recursive: true,
+				verbatimSymlinks: true,
+				preserveTimestamps: true,
+				filter: dataOnly(log),
+			});
 			saved.push({ path, name });
 		} catch (error) {
 			rmSync(join(into, name), { recursive: true, force: true });
@@ -606,7 +1058,7 @@ export async function putConfigBack(
 			}
 
 			// oxlint-disable-next-line no-await-in-loop -- each path is put back in turn, as the copy after it is
-			if (await sameTree(src, c.path)) {
+			if (await sameTree(src, c.path).catch(() => false)) {
 				continue;
 			}
 
@@ -614,6 +1066,8 @@ export async function putConfigBack(
 			mkdirSync(dirname(c.path), { recursive: true });
 			// oxlint-disable-next-line no-await-in-loop -- paths go back one at a time so a failure stops the rest
 			await cp(src, next, { recursive: true, verbatimSymlinks: true, preserveTimestamps: true });
+			// oxlint-disable-next-line no-await-in-loop -- as above
+			await flushTree(next);
 
 			if (there(c.path)) {
 				mkdirSync(aside, { recursive: true });
@@ -625,7 +1079,14 @@ export async function putConfigBack(
 				} catch {
 					// Data on another file system: a whole copy in the aside first, then the live path goes by a rename beside it.
 					// oxlint-disable-next-line no-await-in-loop -- as above
-					await cp(c.path, to, { recursive: true, verbatimSymlinks: true, preserveTimestamps: true });
+					await cp(c.path, to, {
+						recursive: true,
+						verbatimSymlinks: true,
+						preserveTimestamps: true,
+						filter: dataOnly(() => undefined),
+					});
+					// oxlint-disable-next-line no-await-in-loop -- as above
+					await flushTree(to);
 					// From here the aside holds all of it, so a failure below puts the live path back from there.
 					moved = true;
 					rename(c.path, `${c.path}.upkeep-old`);
@@ -672,56 +1133,221 @@ function asideSeqs(root: string): Array<number> {
 	return [...seqs, 0].toSorted((a, b) => b - a);
 }
 
-/** Points link at target, by a new link renamed over it, so the name is never missing. One already pointing there is left alone. */
+/**
+ * Points link at target, by a new link renamed over it, so the name is never missing. One already pointing there is left
+ * alone. Throws, with nothing beside it, where a folder has the name.
+ */
 export function relink(target: string, link: string): void {
-	try {
-		if (lstatSync(link).isSymbolicLink() && readlinkSync(link) === target) {
-			return;
-		}
-	} catch {
-		// not there yet
+	if (linkTarget(link) === target) {
+		return;
 	}
 
 	const next = `${link}.upkeep-new`;
 	rmSync(next, { force: true });
 	symlinkSync(target, next);
-	renameSync(next, link);
+
+	try {
+		renameSync(next, link);
+	} catch (error) {
+		rmSync(next, { force: true });
+		throw error;
+	}
+}
+
+/** Where the link at p points, as written in it; null when p is no link. */
+function linkTarget(p: string): string | null {
+	return lstatSync(p, { throwIfNoEntry: false })?.isSymbolicLink() ? readlinkSync(p) : null;
+}
+
+/** A new name in the folder for what Upkeep saves of a person's, which nothing of Upkeep's deletes. No two share one. */
+function savedName(paths: Paths, key: string, name: string): string {
+	const dir = join(paths.data, "changes", key);
+	mkdirSync(dir, { recursive: true });
+	const stem = join(dir, `${new Date().toISOString().replaceAll(":", "")}-${name}`);
+	let to = stem;
+
+	for (let i = 2; there(to); i++) {
+		to = `${stem}-${i}`;
+	}
+
+	return to;
 }
 
 /**
+ * Copies a file that a link is about to take the place of into <data>/changes/<key>, unless a restore point of the app
+ * holds it already. Nothing of Upkeep's deletes that copy. A link or a folder at file is not copied.
+ */
+export async function keepFile(paths: Paths, key: string, file: string, log: (line: string) => void): Promise<void> {
+	if (!lstatSync(file, { throwIfNoEntry: false })?.isFile()) {
+		return;
+	}
+
+	for (const p of listBackups(paths, key)) {
+		const point = join(backupDir(paths, key), p.version);
+		const held = readMeta(point)?.files.find((f) => f.dest === file && f.link === undefined);
+
+		// oxlint-disable-next-line no-await-in-loop -- stops at the first point that holds it
+		if (held && (await sameTree(join(point, held.name), file).catch(() => false))) {
+			return;
+		}
+	}
+
+	const to = savedName(paths, key, basename(file));
+	await copyFile(file, to);
+	await flushTree(to);
+	log(`${file} is replaced by a link. A copy of it is saved in ${to}`);
+}
+
+/**
+ * Puts a link of a point back. Where a real folder stands and the link leads to a folder, 0.1.11 had replaced the link
+ * by the update: the folder is swapped for the link, and what the person keeps in it moves to where the link leads. A
+ * link to a folder that is gone is refused first, since the app would be gone with it.
+ */
+async function linkBack(
+	paths: Paths,
+	key: string,
+	target: string,
+	link: string,
+	log: (line: string) => void,
+): Promise<void> {
+	if (there(`${link}.upkeep-old`)) {
+		await settleWhole(link, paths, log);
+	}
+
+	if (!lstatSync(link, { throwIfNoEntry: false })?.isDirectory()) {
+		await keepFile(paths, key, link, log);
+		relink(target, link);
+
+		return;
+	}
+
+	const next = `${link}.upkeep-new`;
+	const mount = mountUnder(link);
+
+	if (mount) {
+		throw new Error(`${mount} is a mount point`);
+	}
+
+	rmSync(next, { recursive: true, force: true });
+	symlinkSync(target, next);
+	const at = folderAt(next);
+
+	if (!existsSync(at) || !statSync(at).isDirectory()) {
+		rmSync(next, { force: true });
+		throw new Error(MESSAGES.folderLinkGone(link, at));
+	}
+
+	await exchange(link, at, paths, log);
+}
+
+/**
+ * Puts a point's folder back, unless the live one is still the same: a failed install's put-back then works on a full
+ * disk. Through a link, except where a point 0.1.11 took is only that link: the folder it leads to is that version's one
+ * copy, so the link makes way and the folder stays.
+ */
+async function folderBack(
+	paths: Paths,
+	key: string,
+	src: string,
+	folder: string,
+	run: Run,
+	log: (line: string) => void,
+): Promise<void> {
+	await settleWhole(folder, paths, log);
+
+	// A file the disk cannot read is not the same: its folder makes way, or a bad sector would keep the point from going back.
+	if (await sameTree(src, folderAt(folder), true).catch(() => false)) {
+		return;
+	}
+
+	const target = linkTarget(folder);
+
+	const only =
+		target !== null &&
+		listBackups(paths, key).some((p) =>
+			readMeta(join(backupDir(paths, key), p.version))?.files.some((f) => f.dest === folder && f.link === target),
+		);
+
+	await swapFolder(src, folder, paths, { copy: true, over: only, log, run });
+}
+
+/** How swapFolder treats its source and a link. */
+type SwapOptions = {
+	/** Keep src: a restore point's copy. */
+	copy?: boolean;
+	/** Replace a link at folder instead of writing where it leads. */
+	over?: boolean;
+	log: (line: string) => void;
+	/** Flushes a copy in one call; without it each file is asked for on its own. */
+	run?: Run;
+};
+
+/**
  * Puts src in place as folder: beside it first, then two renames, so a running copy keeps the files it has open and
- * the folder is missing only between the renames. The old folder is dropped. copy keeps src (a restore point's copy);
- * without it src is moved, falling back to a copy across file systems.
+ * the folder is missing only between the renames. A link at folder stays, and the swap happens where it leads. What
+ * the person added to the old folder moves over, and wins over an older copy of it in a restore point; the rest is dropped. copy keeps
+ * src; without it src is moved, falling back to a copy across file systems. A copy is on the disk before the first
+ * rename, or a power cut would leave the folder in place with empty files in it.
  */
 export async function swapFolder(
 	src: string,
 	folder: string,
 	paths: Pick<Paths, "cache">,
-	copy = false,
+	{ copy = false, over = false, log, run }: SwapOptions,
 ): Promise<void> {
-	const next = `${folder}.upkeep-new`;
+	const at = over ? folder : folderAt(folder);
+	const mount = mountUnder(at);
+	const problem = mount ? `${mount} is a mount point` : over ? null : folderProblem(folder);
+
+	if (problem) {
+		throw new Error(problem);
+	}
+
+	await settleWhole(folder, paths, log);
+	const next = `${at}.upkeep-new`;
 	rmSync(next, { recursive: true, force: true });
-	mkdirSync(dirname(folder), { recursive: true });
+	mkdirSync(dirname(at), { recursive: true });
 
-	if (copy) {
-		await cp(src, next, { recursive: true, verbatimSymlinks: true });
-	} else {
-		try {
-			renameSync(src, next);
-		} catch {
-			await cp(src, next, { recursive: true, verbatimSymlinks: true });
+	try {
+		if (copy) {
+			await copyWithout(
+				src,
+				next,
+				new Set(ownEntries(at).sure.filter((n) => there(join(src, n)) && !broughtBy(src, n))),
+			);
+			await flushTree(next, run);
+		} else {
+			try {
+				renameSync(src, next);
+			} catch {
+				await copyAhead(src, next, { recursive: true, verbatimSymlinks: true });
+				await flushTree(next, run);
+			}
 		}
+	} catch (error) {
+		rmSync(next, { recursive: true, force: true });
+		throw error;
 	}
 
-	const old = `${folder}.upkeep-old`;
-	dropTree(old, paths);
+	await exchange(at, at, paths, log);
+}
 
-	if (existsSync(folder)) {
-		renameSync(folder, old);
+/** Copies the folder src to next without the top entries in skip: a newer one of the person's takes their place, so they need no room. */
+async function copyWithout(src: string, next: string, skip: Set<string>): Promise<void> {
+	if (skip.size === 0) {
+		await copyAhead(src, next, { recursive: true, verbatimSymlinks: true });
+
+		return;
 	}
 
-	renameSync(next, folder);
-	dropTree(old, paths);
+	mkdirSync(next);
+
+	for (const n of readdirSync(src).filter((name) => !skip.has(name))) {
+		// oxlint-disable-next-line no-await-in-loop -- one copy at a time
+		await copyAhead(join(src, n), join(next, n), { recursive: true, verbatimSymlinks: true });
+	}
+
+	chmodSync(next, statSync(src).mode & 0o7777);
 }
 
 /**
@@ -856,7 +1482,10 @@ export async function packOlder(paths: Paths, key: string, run: Run, log: (line:
 				continue;
 			}
 
+			// oxlint-disable-next-line no-await-in-loop -- as above
+			await flushTree(tmp, run);
 			renameSync(tmp, packed);
+			syncDir(point);
 
 			for (const n of entries) {
 				dropTree(join(point, n), paths);
@@ -933,11 +1562,15 @@ export async function unpackPoint(point: string, paths: Pick<Paths, "cache">, ru
 		throw new Error(MESSAGES.couldNotUnpackPoint(basename(point), (r.stderr || r.stdout).trim()));
 	}
 
+	// On the disk before the tarball goes: until then it is the only whole copy.
+	await flushTree(aside, run);
+
 	for (const name of readdirSync(aside)) {
 		dropTree(join(point, name), paths);
 		renameSync(join(aside, name), join(point, name));
 	}
 
+	syncDir(point);
 	dropTree(aside, paths);
 	rmSync(packed, { force: true });
 }

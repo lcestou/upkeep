@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { chmodSync, existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { dropsSettled, dropTree, sweepTrash } from "./drop";
+import { dropsSettled, dropTree, mountUnder, sweepTrash } from "./drop";
 import { tempHome } from "./testkit";
 
 let t: ReturnType<typeof tempHome>;
@@ -71,4 +71,23 @@ test("a background delete that fails leaves the tree in the trash for the next s
 	sweepTrash(t.paths);
 	await dropsSettled();
 	expect(readdirSync(trash)).toEqual([left ?? ""]);
+});
+
+test("a tree with a mount in it is left whole, and one beside it still goes", async () => {
+	const kept = join(t.dir, "old app");
+	const file = join(kept, "models/big.gguf");
+	mkdirSync(join(kept, "models"), { recursive: true });
+	writeFileSync(file, "a disk's only copy");
+	mkdirSync(join(t.dir, "old"));
+	const table = join(t.dir, "mountinfo");
+	writeFileSync(
+		table,
+		`36 35 8:2 /Work ${kept.replaceAll(" ", String.raw`\040`)}/models rw,relatime - ext4 /dev/sda2 rw\n`,
+	);
+	expect(mountUnder(kept, table)).toBe(join(kept, "models"));
+	dropTree(kept, t.paths, table);
+	dropTree(join(t.dir, "old"), t.paths, table);
+	await dropsSettled();
+	expect(existsSync(file)).toBe(true);
+	expect(existsSync(join(t.dir, "old"))).toBe(false);
 });

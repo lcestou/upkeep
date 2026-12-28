@@ -8,3 +8,4 @@ asset_aarch64 = '^podman-tui-release-linux_arm64\.zip$'
 dest = "~/.local/bin/podman-tui"
 bins = ["podman-tui-v2.0.0/podman-tui"]
 version_args = ["version"]
+prerelease = true

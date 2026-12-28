@@ -4,6 +4,7 @@ import type { ExtrasSettings } from "../../shared/types";
 import { isRecord } from "../manifest";
 import type { Paths } from "../paths";
 import { writeAtomic } from "../atomic";
+import { keepUnreadable } from "../store";
 
 /**
  * Kept apart from state.json so Settings and its tests stay as they are. Resetting state.json leaves these as
@@ -45,11 +46,13 @@ export function clampExtras(raw: unknown): ExtrasSettings {
 	return out;
 }
 
-/** An absent or unreadable file is the defaults. */
+/** An absent or unreadable file is the defaults; an unreadable one is kept beside it, as the next write replaces it. */
 export function loadExtras(paths: Paths): ExtrasSettings {
 	try {
 		return clampExtras(JSON.parse(readFileSync(file(paths), "utf8")));
 	} catch {
+		keepUnreadable(file(paths));
+
 		return { ...DEFAULT_EXTRAS };
 	}
 }

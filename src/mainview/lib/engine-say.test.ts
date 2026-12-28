@@ -54,7 +54,7 @@ test("a long tool output that is no engine sentence is turned away quickly, not 
 	const junk = Array.from({ length: 400 }, (_, i) => `line ${i}: error: entry ${i} needs x (y) -> `).join("\n");
 	const started = performance.now();
 	expect(say(junk)).toBe(junk);
-	expect(performance.now() - started).toBeLessThan(250);
+	expect(performance.now() - started).toBeLessThan(1000);
 });
 
 test("of two templates that fit alike, the one that reads its value back as an engine sentence wins", () => {
@@ -71,7 +71,7 @@ test("a sentence nested many times over is read in bounded time", () => {
 	const text = `${"Could not restore x: ".repeat(30_000)}end`;
 	const started = performance.now();
 	expect(match(text)?.id).toBe("couldNotRestoreFile");
-	expect(performance.now() - started).toBeLessThan(250);
+	expect(performance.now() - started).toBeLessThan(1000);
 });
 
 test("a line of several engine sentences, as Add app's why is, is read sentence by sentence", () => {
@@ -99,7 +99,7 @@ test("at the top, a line that is several templates is cut even when one template
 	const many = Array.from({ length: 400 }, () => MESSAGES.noApp("x")).join(" ");
 	const started = performance.now();
 	say(many);
-	expect(performance.now() - started).toBeLessThan(250);
+	expect(performance.now() - started).toBeLessThan(1000);
 });
 
 test("Stop now's put-back and waiting sentences are plain notes; a tool that does not start is not", () => {

@@ -3,7 +3,7 @@
 name = "presenterm"
 kind = "archive"
 repo = "mfontanini/presenterm"
-asset = '^presenterm-.*-x86_64-unknown-linux-gnu\.tar\.gz$'
+asset = '^presenterm-.*-x86_64-unknown-linux-musl\.tar\.gz$'
 asset_aarch64 = '^presenterm-.*-aarch64-unknown-linux-gnu\.tar\.gz$'
 dest = "~/.local/bin/presenterm"
 bins = ["presenterm-0.16.1/presenterm"]

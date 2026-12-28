@@ -11,7 +11,7 @@ test("with nothing to say about Upkeep's own update there is no row", async ({ p
 test("a new version is offered, downloaded and tested, then waits for the restart, and says when it is done", async ({
 	page,
 }) => {
-	await load(page, "fixture&self=available&speed=2");
+	await load(page, "fixture&self=available&speed=0.4");
 	const row = page.getByTestId("self-row");
 	await expect(row).toBeVisible();
 	await expect(page.getByTestId("self-version")).toHaveText("0.1.0 → 0.1.1");

@@ -9,11 +9,12 @@ When a newer version of Upkeep is released, a row appears above the app list:
 | The row says                                                         | What it means                                                                                            | What you can press                |
 | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | --------------------------------- |
 | A new version of Upkeep is ready.                                    | A newer release exists. Nothing was downloaded yet.                                                      | **Update Upkeep**, **What's new** |
-| Downloading and testing                                              | Upkeep is downloading the new version and starting it once as a test.                                    | nothing                           |
+| Downloading the new version and testing that it starts               | Upkeep is downloading the new version and starting it once as a test.                                    | nothing                           |
 | Restart Upkeep to finish.                                            | The new version is downloaded, verified and has started correctly once.                                  | **Restart now**, **What's new**   |
-| Restarting                                                           | The swap is under way. The window closes and comes back.                                                 | nothing                           |
+| Restarting Upkeep                                                    | The swap is under way. The window closes and comes back.                                                 | nothing                           |
 | Upkeep was updated to 0.1.1.                                         | You are on the new version.                                                                              | **What's new**, **Dismiss**       |
 | Could not download the update. Nothing was changed.                  | The download failed or did not match its checksum.                                                       | **Try again**                     |
+| Not enough free space to update Upkeep.                              | The disk has too little room for the download and its test. Nothing was changed.                         | **Try again**                     |
 | Upkeep 0.1.1 failed its start test, so nothing was changed.          | The new version did not come up when tested. You are still on the version you had, and it never stopped. | **Try again**                     |
 | Upkeep 0.1.1 would not start, so the version before it was put back. | The new version was swapped in and then did not start. The start script put the old one back.            | **Try again**, **Dismiss**        |
 

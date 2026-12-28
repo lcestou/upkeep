@@ -1,10 +1,10 @@
-# Drafted from nubjs/nub's v0.11.0 release.
+# Drafted from nubjs/nub's v0.11.0 release, its programs in bin/ as in v0.11.8. Not the musl build: on glibc it fetches a Node that cannot start.
 [apps.nub]
 name = "nub"
 kind = "archive"
 repo = "nubjs/nub"
-asset = '^nub-linux-x64-musl\.tar\.gz$'
-asset_aarch64 = '^nub-linux-arm64-musl\.tar\.gz$'
+asset = '^nub-linux-x64\.tar\.gz$'
+asset_aarch64 = '^nub-linux-arm64\.tar\.gz$'
 dest = "~/.local/bin/nub"
 folder = "~/.local/share/nub"
-bins = ["nub", "nub-launcher-linux-x64-musl"]
+bins = ["bin/nub"]

@@ -2,30 +2,77 @@ import { readdirSync, readFileSync, readlinkSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import type { AppSpec } from "../shared/types";
 
-/** Reads the parent pid from /proc/<pid>/stat. Null for a gone process or pid 1's parent. */
-function parentOf(pid: number, procRoot: string): number | null {
+/** A /proc file's text, or null when the process is gone or the file is not ours to read. */
+function textOf(file: string): string | null {
 	try {
-		const stat = readFileSync(join(procRoot, String(pid), "stat"), "utf8");
-		const ppid = Number(stat.slice(stat.lastIndexOf(")") + 2).split(" ")[1]);
-
-		return ppid > 0 ? ppid : null;
+		return readFileSync(file, "utf8");
 	} catch {
 		return null;
 	}
 }
 
 /**
- * A process's state letter from /proc/<pid>/stat, or null when it is gone. "D" is uninterruptible sleep: a process
- * stuck on a dying FUSE mount, whose cmdline read can block the reader until the mount gives up.
+ * A process's state letter and parent pid from /proc/<pid>/stat: both null when it is gone, the parent also for pid 1.
+ * "D" is uninterruptible sleep: a process stuck on a dying FUSE mount, whose cmdline read can block the reader until
+ * the mount gives up.
  */
-function stateOf(dir: string): string | null {
-	try {
-		const stat = readFileSync(join(dir, "stat"), "utf8");
+function statOf(dir: string) {
+	const stat = textOf(join(dir, "stat"));
+	const [state = "", ppid] = stat?.slice(stat.lastIndexOf(")") + 2).split(" ", 2) ?? [];
 
-		return stat.slice(stat.lastIndexOf(")") + 2, stat.lastIndexOf(")") + 3) || null;
+	return { state: state || null, parent: Number(ppid) > 0 ? Number(ppid) : null };
+}
+
+/** The parent pid of one process. */
+const parentOf = (pid: number, procRoot: string) => statOf(join(procRoot, String(pid))).parent;
+
+/** One process as a listing found it: its command line, its name and where its exe link points. */
+export type Proc = { pid: number; parent: number | null; args: Array<string>; comm: string | null; exe: string | null };
+
+/**
+ * Every process, read once, for a caller that asks about many apps (a check, the rows at start): reading all of /proc
+ * for each row took seconds with a long list. It shows the moment it was read, so a caller about to act on one app
+ * (an install, Restart now) lets isRunning read its own. A process stuck in uninterruptible sleep is listed without
+ * its command line.
+ */
+export function listProcs(procRoot = "/proc"): Array<Proc> {
+	let entries: Array<string>;
+
+	try {
+		entries = readdirSync(procRoot);
 	} catch {
-		return null;
+		return [];
 	}
+
+	return entries
+		.filter((e) => /^\d+$/.test(e))
+		.map((e) => {
+			const dir = join(procRoot, e);
+			const { state, parent } = statOf(dir);
+
+			return {
+				pid: Number(e),
+				parent,
+				args: state === "D" ? [] : (textOf(join(dir, "cmdline"))?.split("\0") ?? []),
+				comm: textOf(join(dir, "comm"))?.trim() ?? null,
+				exe: exeOf(dir),
+			};
+		});
+}
+
+/** Whether a process called comm has dir, or a folder below it, as its working directory. */
+export function worksIn(comm: string, dir: string, procRoot = "/proc"): boolean {
+	const top = real(dir) ?? dir;
+
+	return listProcs(procRoot).some((p) => {
+		if (p.comm !== comm) {
+			return false;
+		}
+
+		const cwd = real(join(procRoot, String(p.pid), "cwd"));
+
+		return cwd !== null && (cwd === top || cwd.startsWith(`${top}/`));
+	});
 }
 
 /** Where /proc/<pid>/exe points, read without following it: a stat into a busy FUSE mount can block. Null when gone. */
@@ -61,14 +108,15 @@ const PROBE_FLAGS = new Set(["--appimage-mount", "--appimage-extract", "--appima
 /**
  * True when the app has a live process. dest must already be expanded.
  * The current process, its ancestors and its descendants never count: our own command line,
- * and the probes we start, can name dest.
+ * and the probes we start, can name dest. procs is a listing read before, when many apps are asked about at once.
  */
 export function isRunning(
 	spec: Pick<AppSpec, "kind" | "dest" | "process">,
 	procRoot = "/proc",
 	selfPid = process.pid,
+	procs = listProcs(procRoot),
 ): boolean {
-	return matching(spec, procRoot, selfPid, true).length > 0;
+	return matching(spec, procRoot, selfPid, procs).length > 0;
 }
 
 /** Every pid isRunning would count. */
@@ -77,7 +125,7 @@ export function runningPids(
 	procRoot = "/proc",
 	selfPid = process.pid,
 ): Array<number> {
-	return matching(spec, procRoot, selfPid, false);
+	return matching(spec, procRoot, selfPid, listProcs(procRoot));
 }
 
 /**
@@ -89,20 +137,19 @@ export function topPids(
 	procRoot = "/proc",
 	selfPid = process.pid,
 ): Array<number> {
-	const all = matching(spec, procRoot, selfPid, false);
+	const all = matching(spec, procRoot, selfPid, listProcs(procRoot));
 	const set = new Set(all);
 
 	return all.filter((p) => !set.has(parentOf(p, procRoot) ?? 0));
 }
 
-/** The pids isRunning counts; first stops at the first one. */
+/** The pids isRunning counts, out of procs. */
 function matching(
 	spec: Pick<AppSpec, "kind" | "dest" | "process">,
 	procRoot: string,
 	selfPid: number,
-	first: boolean,
+	procs: Array<Proc>,
 ): Array<number> {
-	const found: Array<number> = [];
 	const skip = new Set<number>();
 
 	for (let p: number | null = selfPid; p !== null && !skip.has(p); p = parentOf(p, procRoot)) {
@@ -110,18 +157,11 @@ function matching(
 	}
 
 	const destReal = spec.dest ? real(spec.dest) : null;
-	let entries: Array<string>;
 
-	try {
-		entries = readdirSync(procRoot);
-	} catch {
-		return found;
-	}
-
-	const descends = (pid: number): boolean => {
+	const descends = (proc: Proc): boolean => {
 		const seen = new Set<number>();
 
-		for (let p = parentOf(pid, procRoot); p !== null && !seen.has(p); p = parentOf(p, procRoot)) {
+		for (let p = proc.parent; p !== null && !seen.has(p); p = parentOf(p, procRoot)) {
 			if (p === selfPid) {
 				return true;
 			}
@@ -132,58 +172,22 @@ function matching(
 		return false;
 	};
 
-	for (const e of entries) {
-		if (!/^\d+$/.test(e) || skip.has(Number(e))) {
-			continue;
+	return procs.flatMap((proc) => {
+		if (skip.has(proc.pid) || proc.args.some((a) => PROBE_FLAGS.has(a))) {
+			return [];
 		}
 
-		const dir = join(procRoot, e);
-		let args: Array<string> = [];
-
-		// A process in uninterruptible sleep is matched by name and exe only.
-		if (stateOf(dir) !== "D") {
-			try {
-				args = readFileSync(join(dir, "cmdline"), "utf8").split("\0");
-			} catch {
-				// gone, or not ours to read
-			}
-		}
-
-		if (args.some((a) => PROBE_FLAGS.has(a))) {
-			continue;
-		}
-
-		let hit = false;
-
-		if (spec.process) {
-			try {
-				hit = readFileSync(join(dir, "comm"), "utf8").trim() === spec.process;
-			} catch {
-				// gone, or not ours to read
-			}
-		}
-
-		if (!hit && spec.dest) {
-			hit =
-				(destReal !== null && exeOf(dir) === destReal) ||
-				args[0] === spec.dest ||
-				// An AppImage re-execs from its mount; only its FUSE daemon still carries the image path.
-				(spec.kind === "appimage" && args.some((a) => a === spec.dest));
-		}
+		const hit =
+			(Boolean(spec.process) && proc.comm === spec.process) ||
+			(Boolean(spec.dest) &&
+				((destReal !== null && proc.exe === destReal) ||
+					proc.args[0] === spec.dest ||
+					// An AppImage re-execs from its mount; only its FUSE daemon still carries the image path.
+					(spec.kind === "appimage" && proc.args.some((a) => a === spec.dest))));
 
 		// The parent walk costs a read per ancestor, so it runs only for a process that matched.
-		if (!hit || descends(Number(e))) {
-			continue;
-		}
-
-		found.push(Number(e));
-
-		if (first) {
-			break;
-		}
-	}
-
-	return found;
+		return hit && !descends(proc) ? [proc.pid] : [];
+	});
 }
 
 /** Clock ticks per second for /proc/<pid>/stat start times; 100 on Linux. */
@@ -198,7 +202,7 @@ export function earliestStart(
 	procRoot = "/proc",
 	selfPid = process.pid,
 ): number | null {
-	const pids = matching(spec, procRoot, selfPid, false);
+	const pids = matching(spec, procRoot, selfPid, listProcs(procRoot));
 
 	if (pids.length === 0) {
 		return null;
@@ -272,12 +276,12 @@ export function argsRunning(text: string, procRoot = "/proc", selfPid = process.
 		}
 
 		// A process in uninterruptible sleep is looked at again once the rest are read: it is usually out of it by then.
-		if (stateOf(join(procRoot, e)) === "D") {
+		if (statOf(join(procRoot, e)).state === "D") {
 			later.push(e);
 		} else if (hasText(join(procRoot, e), text)) {
 			return true;
 		}
 	}
 
-	return later.some((e) => stateOf(join(procRoot, e)) !== "D" && hasText(join(procRoot, e), text));
+	return later.some((e) => statOf(join(procRoot, e)).state !== "D" && hasText(join(procRoot, e), text));
 }

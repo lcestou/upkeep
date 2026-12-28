@@ -1,13 +1,14 @@
 /**
  * The first dotted version in the text, else its first number-looking run. A pre-release suffix stays on
  * ("2.0.0-rc.1", "1.3.0-beta2"), so it is never read as the release it comes before; a word that only starts like one
- * ("1.2.3-prebuilt") is no suffix.
+ * ("1.2.3-prebuilt") is no suffix. Python's short form counts too: 1.2.3a1 is the first alpha of 1.2.3.
  */
 export function extractVersion(text: string): string | null {
 	// A dotted version wins over an earlier bare number: lazygit prints "commit=0fbfd…, version=0.66.3".
 	const match =
-		/[0-9]+(\.[0-9]+)+(?:[-.~_]?(?i:alpha|beta|preview|pre|rc)(?:[-.]?[0-9]+)?(?![A-Za-z])|[a-z]*)/.exec(text) ??
-		/[0-9]+[a-z]*/.exec(text);
+		/[0-9]+(\.[0-9]+)+(?:[-.~_]?(?i:alpha|beta|preview|pre|rc)(?:[-.]?[0-9]+)?(?![A-Za-z])|[ab][0-9]+(?![A-Za-z0-9])|[a-z]*)/.exec(
+			text,
+		) ?? /[0-9]+[a-z]*/.exec(text);
 
 	return match ? match[0] : null;
 }
@@ -97,7 +98,7 @@ function sortV(a: string, b: string): number {
 }
 
 /** A pre-release suffix at the end of a version, in the forms extractVersion keeps, in any case (0.7.2-Beta, 1.0.0-RC1). */
-const PRE = /[-.~_]?((?i:alpha|beta|preview|pre|rc))(?:[-.]?([0-9]+))?$/;
+const PRE = /[-.~_]?((?i:alpha|beta|preview|pre|rc)|[ab](?=[0-9]))(?:[-.]?([0-9]+))?$/;
 
 /** Pre-release words from earliest to latest: a beta comes after an alpha and before a release candidate. */
 const PRE_RANK = ["alpha", "beta", "pre", "preview", "rc"];
@@ -113,7 +114,12 @@ function splitPre(v: string): Split {
 		return { base: v, pre: null };
 	}
 
-	return { base, pre: { rank: PRE_RANK.indexOf((m[1] ?? "").toLowerCase()), n: Number(m[2] ?? 0) } };
+	const word = (m[1] ?? "").toLowerCase();
+
+	return {
+		base,
+		pre: { rank: PRE_RANK.findIndex((w) => w === word || (word.length === 1 && w[0] === word)), n: Number(m[2] ?? 0) },
+	};
 }
 
 /**

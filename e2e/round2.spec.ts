@@ -1,4 +1,4 @@
-import { expect, load, sentence, test } from "./helpers";
+import { AIMED, expect, load, sentence, test } from "./helpers";
 
 test("one version axis: with nothing installed the installed slot holds a dash before the arrow", async ({ page }) => {
 	await load(page, "fixture=problems", { wait: "sentence" });
@@ -65,7 +65,7 @@ test("restart reminders outlive Done, in their own group, in the header and in H
 	await page.getByTestId("tick-wrangler").click();
 	await page.getByTestId("install").click();
 	await expect(sentence(page)).toHaveText("3 updated", { timeout: 20_000 });
-	await page.getByTestId("done").click();
+	await page.getByTestId("done").click(AIMED);
 	await expect(page.getByTestId("group-restart")).toHaveText("Restart to finish");
 	// The heading says it; the row keeps the words for a screen reader only.
 	await expect(page.getByTestId("status-zen")).toHaveText("Restart to finish");
@@ -76,12 +76,12 @@ test("restart reminders outlive Done, in their own group, in the header and in H
 });
 
 test("a stopped run leaves the rest ticked and unlocked, with Install as the primary", async ({ page }) => {
-	await load(page, "fixture&speed=1");
+	// The first app does not finish before Stop is pressed, however busy the machine is.
+	await load(page, "fixture&hold=1");
 	await page.getByTestId("install").click();
-	await page.getByTestId("stop").click();
-	await expect(sentence(page)).toHaveText("1 updated, 3 not started", {
-		timeout: 10_000,
-	});
+	await expect(sentence(page)).toHaveText(/^Installing .+, 1 of 4$/);
+	await page.getByTestId("stop").click(AIMED);
+	await expect(sentence(page)).toHaveText("1 updated, 3 not started", { timeout: 30_000 });
 	await expect(page.getByTestId("tick-fd")).toBeEnabled();
 	await expect(page.getByTestId("tick-fd")).toBeChecked();
 	await expect(page.getByTestId("install")).toHaveClass(/primary/);

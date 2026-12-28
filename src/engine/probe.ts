@@ -5,7 +5,10 @@ import { basename, dirname, join } from "node:path";
 import type { Run } from "./run";
 import { extractVersion } from "./version";
 
-export type ProbeResult = { version: string } | { state: "absent" | "broken" | "unknown"; detail?: string };
+/** late: the program was cut off at the time limit, so no version says nothing about whether it starts. */
+export type ProbeResult =
+	| { version: string }
+	| { state: "absent" | "broken" | "unknown"; detail?: string; late?: boolean };
 
 export type ProbeOpts = { run: Run; timeoutMs?: number };
 
@@ -82,7 +85,18 @@ export function stripEscapes(text: string): string {
 }
 // oxlint-enable no-control-regex
 
-/** Reads a version out of probe output, after the broken rule: a failed run whose output matches `BROKEN` is a broken install, not a version. */
+// How a crash report starts in Python, Go, Rust and Node (its file and line, then the stack): the numbers in it are line
+// numbers and library versions, never the program's own.
+const CRASH =
+	/^(?:Traceback \(most recent call last\):|panic: |thread '.*panicked at |.+:\d+\n(?:.*\n){1,8}?\s+at .+:\d+:\d+)/m;
+
+// A program that will not start on this runtime or C library: the versions on that line are never its own.
+const REQUIRES = /^.*\b(?:requires?|required by|needs)\b.*$/gim;
+
+/** The line of a Python or Node crash report that says what went wrong. */
+const THROWN = /^[\w.]*(?:Error|Exception)\b.*:.*$/m;
+
+/** Reads a version out of probe output, after the broken rule: a failed run whose output matches `BROKEN` is a broken install, not a version, and one that crashed, or asks for a newer runtime, has only the version it printed besides that. */
 export function readProbe(code: number, output: string): ProbeResult {
 	const text = stripEscapes(output);
 
@@ -95,19 +109,35 @@ export function readProbe(code: number, output: string): ProbeResult {
 		return { state: "unknown", detail: MESSAGES.versionProbePrintedNothing() };
 	}
 
-	const version = extractVersion(text);
+	const crash = code === 0 ? null : CRASH.exec(text);
+	const own = crash ? text.slice(0, crash.index) : text;
+	const version = extractVersion(code === 0 ? own : own.replaceAll(REQUIRES, ""));
 
-	return version ? { version } : { state: "unknown", detail: text.split("\n")[0]?.trim() ?? "" };
+	if (version) {
+		return { version };
+	}
+
+	const thrown = crash ? THROWN.exec(text)?.[0] : undefined;
+
+	return { state: "unknown", detail: (thrown ?? text.split("\n")[0] ?? "").trim() };
 }
 
 // A Qt program with no display to open aborts before it prints its version (DB Browser for SQLite in a background
 // check): "qt.qpa.xcb: could not connect to display".
 const NO_DISPLAY = /qt\.qpa\.|could not connect to display|platform plugin/i;
 
+// Go's flag library, word for word: the program started and has no --version (argocd). Most such tools have a version command.
+const NO_VERSION_FLAG = /unknown flag: --version\b/;
+
+// What counts as its answer: a dotted number that is no IP address. A program without that command takes the word as a
+// file or an address, and says so with a date or an address.
+const DOTTED = /^(?!\d+(?:\.\d+){3}$)\d+\.\d/;
+
 /**
  * Runs file with args and reads its version. Output goes through a temp file: an AppImage's FUSE daemon would hold a
  * pipe open. A Qt program that failed for want of a display is asked once more in Qt's offscreen mode, which needs
  * none; a program that answered the first time is never run that way, since an AppImage may not carry the plugin.
+ * One that refuses the --version flag itself is asked once with the version command.
  */
 export async function probeVersion(file: string, args: Array<string>, opts: ProbeOpts): Promise<ProbeResult> {
 	if (!existsSync(file)) {
@@ -115,7 +145,14 @@ export async function probeVersion(file: string, args: Array<string>, opts: Prob
 	}
 
 	const first = await opts.run([file, ...args], { timeoutMs: opts.timeoutMs ?? 10_000, merge: true });
-	const read = readProbe(first.code, first.stdout);
+	const read = markLate(readProbe(first.code, first.stdout), first.timedOut);
+
+	if (args.join(" ") === "--version" && !("version" in read) && NO_VERSION_FLAG.test(first.stdout)) {
+		const asked = await opts.run([file, "version"], { timeoutMs: opts.timeoutMs ?? 10_000, merge: true });
+		const answer = readProbe(asked.code, asked.stdout);
+
+		return !asked.timedOut && "version" in answer && DOTTED.test(answer.version) ? answer : read;
+	}
 
 	if ("version" in read || !NO_DISPLAY.test(first.stdout)) {
 		return read;
@@ -127,7 +164,12 @@ export async function probeVersion(file: string, args: Array<string>, opts: Prob
 		env: { QT_QPA_PLATFORM: "offscreen" },
 	});
 
-	return readProbe(again.code, again.stdout);
+	return markLate(readProbe(again.code, again.stdout), again.timedOut);
+}
+
+/** What a probe read, noted as late when it read no version from a program that ran into the time limit. */
+export function markLate(read: ProbeResult, timedOut: boolean): ProbeResult {
+	return timedOut && !("version" in read) ? { ...read, late: true } : read;
 }
 
 /** The same capture for a command found on PATH. A command that is not there is absent. */

@@ -61,6 +61,10 @@ test("a pre-release suffix stays on the version it is read with", () => {
 	expect(extractVersion("tool-1.3.0-beta2-linux.tar.gz")).toBe("1.3.0-beta2");
 	expect(extractVersion("app 2.10rc1")).toBe("2.10rc1");
 	expect(extractVersion("v0.9.0-alpha")).toBe("0.9.0-alpha");
+	// Python's short form. One letter with no number after it is a release's own (tmux 3.6a), and a hash is neither.
+	expect(tagVersion("v1.2.3a1")).toBe("1.2.3a1");
+	expect(extractVersion("tool 1.2.3b12 (x)")).toBe("1.2.3b12");
+	expect(extractVersion("1.2.3b2f7c")).toBe("1.2.3b");
 	// Some projects write the word in capitals.
 	expect(tagVersion("v1.0.0-RC1")).toBe("1.0.0-RC1");
 	expect(tagVersion("v0.7.2-Beta")).toBe("0.7.2-Beta");
@@ -83,6 +87,13 @@ test.each([
 	["2.0.0-rc.1", "2.0.0-rc.1", false],
 	["2.0.0-rc.1", "2.0.1", true],
 	["2.10rc1", "2.10", true],
+	["1.2.3", "1.2.3a1", false],
+	["1.2.3b2", "1.2.3", true],
+	["1.2.3a2", "1.2.3b1", true],
+	["1.2.3b2", "1.2.3rc1", true],
+	["1.2.3b2", "1.2.3b10", true],
+	["1.2.2", "1.2.3a1", true],
+	["3.6", "3.6a", true],
 	["2.0.0-rc.1", "2.0.0-rc1", false],
 	["1.0.0-RC1", "1.0.0", true],
 	["0.7.2-Beta", "0.7.2-rc.1", true],

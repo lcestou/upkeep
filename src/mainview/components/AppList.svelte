@@ -63,6 +63,17 @@
 		}
 	});
 
+	// While the person is in the filter field, or on Add app after a Tab, the head row stays, though all is up to date and
+	// the text is gone: it would leave from under their fingers. It goes a moment after they leave it, so the click that
+	// left it lands where it was aimed.
+	let inHead = $state(false);
+
+	/** Notes that the person left the head row, once the click that left it has landed. */
+	function leaveHead(e: FocusEvent & { currentTarget: HTMLElement }) {
+		const head = e.currentTarget;
+		setTimeout(() => (inHead = head.contains(document.activeElement)), 300);
+	}
+
 	const filtering = $derived(model.filter.trim() !== "");
 	const freshShown = $derived(freshOpen || filtering);
 
@@ -412,7 +423,7 @@
 						{/if}
 					</div>{/if}
 				</section>
-			{:else if model.allFresh}
+			{:else if model.allFresh && !filtering && !inHead}
 				<!-- The header already says Everything is fresh, when it was checked, and Check again. -->
 				<section class="morning" data-testid="all-fresh">
 					<span class="morning-mark"><Mark size={32} /></span>
@@ -429,7 +440,7 @@
 					</div>
 				</section>
 			{:else}
-				<div class="heads ledger-cols">
+				<div class="heads ledger-cols" onfocusin={() => (inHead = true)} onfocusout={leaveHead}>
 					<label class="h-tick">
 						<input
 							type="checkbox"
@@ -495,11 +506,11 @@
 			{/if}
 
 			{#each sections as section (section.id)}
-				{@const group = groupById.get(section.id)}
+				{const group = $derived(groupById.get(section.id))}
 				<div class="group" animate:shift>
 					{#if group}
 						<div class="item head">
-							<div class="ghead" class:first={group.id === model.groups[0]?.id}>
+							<div class={['ghead', { first: group.id === model.groups[0]?.id }]}>
 								{#if group.id === "fresh"}
 									<h2>
 										<button
@@ -509,7 +520,7 @@
 											data-testid="group-fresh-toggle"
 											onclick={toggleFresh}
 										>
-											<svg class="chev" class:open={freshShown} viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"
+											<svg class={['chev', { open: freshShown }]} viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"
 												><path d="M4.5 2.5 8 6l-3.5 3.5" /></svg
 											>
 											<span data-testid="group-fresh">{group.label}</span>
@@ -524,10 +535,10 @@
 						</div>
 					{/if}
 					{#each section.lines as item (item.id)}
-						{@const app = item.key ? appByKey.get(item.key) : undefined}
+						{const app = $derived(item.key ? appByKey.get(item.key) : undefined)}
 						<!-- A row moving to another group glides there from its old place; global, so it also glides when its
 							group's box is new. -->
-						<div class="item" class:action={item.action} animate:shift in:glide|global={item.id}>
+						<div class={['item', { action: item.action }]} animate:shift in:glide|global={item.id}>
 							{#if item.action && group}
 								<RestartAll apps={group.apps} {model} />
 							{:else if app}
@@ -690,7 +701,7 @@
 	.h-status {
 		grid-column: status;
 	}
-	@container list (max-width: 899px) {
+	@container list (max-width: 56.1875rem) {
 		.h-kind,
 		.h-size {
 			display: none;
@@ -711,7 +722,7 @@
 			grid-column: mark / ver;
 		}
 	}
-	@container list (max-width: 639px) {
+	@container list (max-width: 39.9375rem) {
 		.h-restore {
 			display: none;
 		}
@@ -777,17 +788,25 @@
 			inset 0 1px 0 var(--line-soft),
 			inset 0 -1px 0 var(--line-soft);
 	}
-	/* Add app sits at the right end of the head row, in the Status column. */
+	/* In a browser a sentence stands where Add app would. It is wider than the Status column, so it takes a line of its
+	   own under the column names, and the sticky head grows by that line. */
 	.add-elsewhere {
-		grid-column: status;
-		grid-row: 1;
-		justify-self: end;
 		font-size: var(--fs-12);
 		color: var(--text-3);
 	}
-	.morning-actions .add-elsewhere {
-		grid-column: auto;
+	.heads .add-elsewhere {
+		grid-column: mark / end;
+		grid-row: 2;
+		padding-bottom: var(--s2);
 	}
+	.heads:has(.add-elsewhere) {
+		grid-template-rows: 34px auto;
+		height: auto;
+	}
+	.list:has(.heads .add-elsewhere) {
+		scroll-padding-top: 104px;
+	}
+	/* Add app sits at the right end of the head row, in the Status column. */
 	.add {
 		grid-column: status;
 		grid-row: 1;
@@ -824,7 +843,9 @@
 		color: var(--text-2);
 	}
 	.nomatch p {
+		min-width: 0;
 		margin: 0;
+		overflow-wrap: anywhere;
 	}
 	/* The all-fresh morning: one composed block instead of an empty table. */
 	.morning {
@@ -873,8 +894,9 @@
 	}
 	/* Narrow (a phone's browser): the head row is Select all, the filter and Add app; the column names go, since each
 	   row is a card that labels itself. A window dragged under 760 px gets it too (app.css). */
-	@media (max-width: 759px) {
-		.list {
+	@media (max-width: 47.4375rem) {
+		.list,
+		.list:has(.heads .add-elsewhere) {
 			scroll-padding-top: 120px;
 		}
 		.item.head {

@@ -15,6 +15,7 @@
 		typeLabel,
 	} from "../lib/copy";
 	import { say } from "../lib/engine-say";
+	import { escapes, keepFocus } from "../lib/focus";
 	import { lendAction } from "../lib/footer.svelte";
 	import { formatBytes, relativeTime, splitEnd } from "../lib/format";
 	import { rangeClicks } from "../lib/range";
@@ -42,26 +43,11 @@
 		}
 	});
 
-	// The person's own ticks over each part's default, for the measure they were made on: a new measure starts fresh.
-	let ticks = $state.raw<{ at: string | null; on: ReadonlyMap<string, boolean> }>({ at: null, on: new Map() });
-	const own = $derived(ticks.at === (cl?.measuredAt ?? null) ? ticks.on : new Map<string, boolean>());
-
 	/** A part's key in the tick map; a newline cannot occur in an item id. */
 	const keyOf = (id: string, part: string) => `${id}\n${part}`;
 
 	/** A part's tick: the person's, else the engine's default for it. */
-	const isTicked = (it: CleanupItem, p: CleanupItem["parts"][number]) => own.get(keyOf(it.id, p.id)) ?? p.ticked;
-
-	/** Sets these tick-map keys in one new map, since a mutation of plain state would not notify. */
-	function setKeys(keys: Array<string>, on: boolean) {
-		const next = new Map(own);
-
-		for (const k of keys) {
-			next.set(k, on);
-		}
-
-		ticks = { at: cl?.measuredAt ?? null, on: next };
-	}
+	const isTicked = (it: CleanupItem, p: CleanupItem["parts"][number]) => model.cleanupTicks.get(keyOf(it.id, p.id)) ?? p.ticked;
 
 	const itemSpan = rangeClicks();
 	const partSpan = rangeClicks();
@@ -70,12 +56,12 @@
 	function tickItems(it: CleanupItem, on: boolean, range: boolean) {
 		const listed = GROUPS.flatMap((g) => (g === "shown" ? [] : items.filter((x) => x.group === g)));
 		const span = new Set(itemSpan(listed.map((x) => x.id), it.id, range));
-		setKeys(listed.filter((x) => span.has(x.id)).flatMap((x) => x.parts.map((p) => keyOf(x.id, p.id))), on);
+		model.tickCleanup(listed.filter((x) => span.has(x.id)).flatMap((x) => x.parts.map((p) => keyOf(x.id, p.id))), on);
 	}
 
 	/** Ticks or unticks one part, or with `range` every part of the same item since the last one clicked. */
 	function tickParts(it: CleanupItem, partId: string, on: boolean, range: boolean) {
-		setKeys(partSpan(it.parts.map((p) => keyOf(it.id, p.id)), keyOf(it.id, partId), range), on);
+		model.tickCleanup(partSpan(it.parts.map((p) => keyOf(it.id, p.id)), keyOf(it.id, partId), range), on);
 	}
 
 	const picks: Array<CleanupPick> = $derived(
@@ -99,6 +85,7 @@
 	// Shown only for the measure it was made from: a measure or cleanup from another tab closes it, as the ticks reset.
 
 	const sheet = $derived(asked && asked.at === (cl?.measuredAt ?? null) && cl?.phase === "idle" ? asked : null);
+	const canMeasure = $derived(cl?.phase === "idle" && sheet === null);
 	let typed = $state("");
 	let reason = $state<string | null>(null);
 	let backBtn = $state<HTMLButtonElement | null>(null);
@@ -125,6 +112,12 @@
 		backBtn?.focus();
 	}
 
+	/** Back, or Escape: nothing is deleted, and focus goes back to Review. */
+	function back() {
+		asked = null;
+		void keepFocus("cleanup-review");
+	}
+
 	/** Deletes exactly what the sheet showed; the main process refuses it if anything moved meanwhile. */
 	async function confirm() {
 		const s = sheet;
@@ -139,6 +132,8 @@
 		if (!answer?.started) {
 			reason = answer?.reason ?? null;
 		}
+
+		await keepFocus("cleanup-measure", "tab-cleanup");
 	}
 
 	// A result shows until Done, by the time it started; a new run shows its own.
@@ -203,12 +198,13 @@
 					relativeTime(cl.measuredAt),
 				)}{:else}{CLEAN.notMeasured}{/if}
 		</p>
+		<!-- aria-disabled, not disabled: a disabled button drops the focus of the person who pressed it. -->
 		<button
 			type="button"
 			class="btn small"
 			data-testid="cleanup-measure"
-			disabled={cl?.phase !== "idle" || sheet !== null}
-			onclick={() => model.send("cleanupMeasure", {})}>{CLEAN.measure}</button
+			aria-disabled={!canMeasure}
+			onclick={() => canMeasure && model.send("cleanupMeasure", {})}>{CLEAN.measure}</button
 		>
 	</div>
 
@@ -225,7 +221,7 @@
 				{#each last.outcomes as o (o.id)}
 					<li data-testid="cleanup-result-{o.id}">
 						<span class="pname">{CLEAN.name[o.id]}</span>
-						<span class="rstate" class:failed={o.status === "failed"} data-testid="cleanup-result-state">{CLEAN.state[o.status]}</span>
+						<span class={['rstate', { failed: o.status === "failed" }]} data-testid="cleanup-result-state">{CLEAN.state[o.status]}</span>
 						{#if o.status === "done" && o.freed > 0}<span class="mono psize" data-testid="cleanup-result-size">{formatBytes(o.freed)}</span
 							>{/if}
 						{#if o.detail}<span class="rdetail" data-testid="cleanup-result-detail">{say(o.detail)}</span>{/if}
@@ -238,6 +234,8 @@
 					if (last) {
 						model.dismissCleanup(last.at);
 					}
+
+					void keepFocus("cleanup-measure");
 				}}
 				>{CLEAN.dismiss}</button
 			>
@@ -245,7 +243,7 @@
 	{/if}
 
 	{#if sheet}
-		<div class="block" role="group" aria-labelledby="cleanup-review-title" data-testid="cleanup-sheet">
+		<div class="block" role="group" aria-labelledby="cleanup-review-title" data-testid="cleanup-sheet" {@attach escapes(back)}>
 			<h2 id="cleanup-review-title" data-testid="cleanup-review-title">{CLEAN.reviewTitle}</h2>
 			<ul class="picked">
 				{#each picked as it (it.id)}
@@ -279,7 +277,7 @@
 					disabled={typing && typed.trim() !== WORD}
 					onclick={confirm}>{deleteLabel(formatBytes(sheet.bytes))}</button
 				>
-				<button type="button" class="btn small" data-testid="cleanup-back" bind:this={backBtn} onclick={() => (asked = null)}
+				<button type="button" class="btn small" data-testid="cleanup-back" bind:this={backBtn} onclick={back}
 					>{CLEAN.back}</button
 				>
 			</div>
@@ -291,13 +289,13 @@
 	{/if}
 
 	{#each GROUPS as g (g)}
-		{@const list = items.filter((it) => it.group === g)}
+		{const list = $derived(items.filter((it) => it.group === g))}
 		{#if list.length > 0}
 			<h2 class="group" data-testid="cleanup-group-{g}">{CLEAN.group[g]}</h2>
 			<ul class="sheet" inert={sheet !== null || cleaning}>
 				{#each list as it (it.id)}
-					{@const on = it.parts.filter((p) => isTicked(it, p)).length}
-					{@const o = outcomes.get(it.id)}
+					{const on = $derived(it.parts.filter((p) => isTicked(it, p)).length)}
+					{const o = $derived(outcomes.get(it.id))}
 					<li class="item" data-testid="cleanup-item-{it.id}">
 						<div class="head">
 							{#if g !== "shown"}
@@ -312,7 +310,7 @@
 							{/if}
 							<span class="name">{CLEAN.name[it.id]}</span>
 							{#if it.root}<span class="chip" data-testid="cleanup-root-{it.id}">{CLEAN.root}</span>{/if}
-							{#if g !== "shown"}<span class="chip" class:final={it.undo === "none"} data-testid="cleanup-undo-{it.id}">{CLEAN.undo[it.undo]}</span>{/if}
+							{#if g !== "shown"}<span class={['chip', { final: it.undo === "none" }]} data-testid="cleanup-undo-{it.id}">{CLEAN.undo[it.undo]}</span>{/if}
 							<span class="mono size" data-testid="cleanup-size-{it.id}">{it.bytes === null ? "" : formatBytes(it.bytes)}</span>
 						</div>
 						<p class="what" data-testid="cleanup-what-{it.id}">{CLEAN.what[it.id]}</p>
@@ -321,7 +319,7 @@
 						{#if listsParts(it) && it.id !== "autoremove"}
 							<ul class="parts">
 								{#each it.parts as p, n (p.id)}
-									{@const [head, tail] = splitEnd(p.label, TAIL)}
+									{const [head, tail] = $derived(splitEnd(p.label, TAIL))}
 									<li data-testid="cleanup-part-{it.id}-{n}">
 										<label>
 											<input
@@ -596,7 +594,7 @@
 	}
 	/* Narrow (a phone's browser): a line's chips wrap under its name, sizes never break, and each tick's line is a
 	   44 px target. A window dragged under 760 px gets it too (app.css). */
-	@media (max-width: 759px) {
+	@media (max-width: 47.4375rem) {
 		.cleanup {
 			padding: var(--s5) var(--s4);
 		}

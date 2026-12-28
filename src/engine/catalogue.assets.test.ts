@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { join } from "node:path";
-import { kindOf, machineAssets } from "./discover";
+import { kindOf, machineAssets } from "./assets";
 import fixtures from "./fixtures/catalogue-assets.json";
 import { loadCatalogue } from "./manifest";
 
@@ -80,5 +80,5 @@ test("every catalogue aarch64 pattern matches exactly one aarch64 asset of the t
 	}
 
 	expect(broken).toEqual([]);
-	expect(checked).toBe(1723);
+	expect(checked).toBe(1725);
 });

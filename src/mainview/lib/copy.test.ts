@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { SCAN_DIRS } from "../../engine/discover";
 import type { AppState, RunResult, RunState } from "../../shared/types";
 import {
 	canRestoreTo,
@@ -603,4 +604,11 @@ test("the run's phone line names the app; the run's Restart names one app and co
 	expect(runPosition("Zen Browser", 1, 4)).toBe("Zen Browser, 1 of 4");
 	expect(restartRunLabel(["Zen Browser"])).toBe("Restart Zen Browser");
 	expect(restartRunLabel(["Zen Browser", "Cursor"])).toBe("Restart 2 apps");
+});
+
+test("what a scan says it reads names every folder it does read, and the tool managers it asks", () => {
+	for (const place of [...SCAN_DIRS.map((dir) => `~/${dir}`), "menu entries", "uv, pipx, npm and cargo"]) {
+		expect(ADD.lookingDisk).toContain(place);
+		expect(ADD.lookedIn).toContain(place);
+	}
 });

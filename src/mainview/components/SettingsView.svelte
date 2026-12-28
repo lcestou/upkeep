@@ -33,6 +33,7 @@
 	} from "../lib/copy";
 	import { LOCKUP_SVG } from "../lib/brand";
 	import type { QrDrawing } from "../lib/qr";
+	import { escapes, keepFocus } from "../lib/focus";
 	import { followSetting } from "../lib/language.svelte";
 	import type { Model } from "../lib/model.svelte";
 	import LanguagePicker from "./LanguagePicker.svelte";
@@ -46,12 +47,19 @@
 	let uninstallSaid = $state<string | null>(null);
 	let closing = $state(false);
 
-	/** Opens the uninstall question and brings it into view: it sits at the very end of Settings. */
+	/** Opens the uninstall question, with focus on Keep, and brings it into view: it sits at the very end of Settings. */
 	async function askUninstall() {
 		askingUninstall = true;
 		await tick();
 		// The whole question with its buttons, not only its first line.
 		document.querySelector('[aria-labelledby="uninstall-ask"]')?.scrollIntoView({ block: "nearest" });
+		await keepFocus("uninstall-cancel");
+	}
+
+	/** Keep, or Escape: the question closes and focus goes back to the button that asked it. */
+	function keepUpkeep() {
+		askingUninstall = false;
+		void keepFocus("uninstall");
 	}
 
 	/** Asks the main process to uninstall; on ok Upkeep quits by itself, otherwise the reason shows under the question. */
@@ -169,6 +177,16 @@
 				importAsk = shown;
 			}
 		}
+
+		if (sure) {
+			await keepFocus("import-setup");
+		}
+	}
+
+	/** Cancel, or Escape: nothing is written, and focus goes back to Import. */
+	function dropImport() {
+		importAsk = null;
+		void keepFocus("import-setup");
 	}
 
 	/** The last four characters of the kept GitHub token, or null; the token itself never reaches the window. */
@@ -210,6 +228,7 @@
 
 		if (r.ok) {
 			tokenDraft = "";
+			await keepFocus("token-remove", "token-input");
 		}
 	}
 
@@ -316,6 +335,8 @@
 		if (reader) {
 			reader = { ...reader, keyKept: r.kept };
 		}
+
+		await keepFocus("notes-reader-key-remove", "notes-reader-key-toggle");
 	}
 
 	/** The kept notice address, masked past its host, or null; the address itself never reaches the window. */
@@ -354,6 +375,7 @@
 
 		if (r.ok) {
 			webhookDraft = "";
+			await keepFocus("webhook-remove", "webhook-input");
 		}
 	}
 
@@ -713,8 +735,9 @@
 						type="button"
 						class="btn small"
 						data-testid="notes-reader-test"
-						disabled={readerTesting || readerAddress.trim() === ""}
-						onclick={() => void testReader()}>{readerTesting ? READER.testing : READER.test}</button
+						disabled={readerAddress.trim() === ""}
+						aria-disabled={readerTesting}
+						onclick={() => !readerTesting && void testReader()}>{readerTesting ? READER.testing : READER.test}</button
 					>
 				</span>
 				{#if readerStatus}<p class="help" role="status" data-testid="notes-reader-status">{readerStatus}</p>{/if}
@@ -924,7 +947,7 @@
 			<p class="help" data-testid="setup-note" aria-live="polite">{note ?? TEXT.setupHelp}</p>
 			{/if}
 			{#if importAsk}
-				<div class="confirm import-ask" role="group" aria-labelledby="import-ask">
+				<div class="confirm import-ask" role="group" aria-labelledby="import-ask" {@attach escapes(dropImport)}>
 					{#if importAsk.apps.length > 0}
 						<p id="import-ask" data-testid="import-ask">{IMPORT.ask}</p>
 						<ul class="cmds">
@@ -995,7 +1018,7 @@
 							class="btn small"
 							data-testid="import-cancel"
 							{@attach focusFirst}
-							onclick={() => (importAsk = null)}>{IMPORT.no}</button
+							onclick={dropImport}>{IMPORT.no}</button
 						>
 					</div>
 				</div>
@@ -1326,7 +1349,7 @@
 			{:else if closing}
 				<p role="status" data-testid="uninstall-closing">{UNINSTALL.closing}</p>
 			{:else if askingUninstall}
-				<div class="confirm" role="group" aria-labelledby="uninstall-ask">
+				<div class="confirm" role="group" aria-labelledby="uninstall-ask" {@attach escapes(keepUpkeep)}>
 					<p id="uninstall-ask" data-testid="uninstall-ask">{UNINSTALL.ask}</p>
 					<label class="purge">
 						<input type="checkbox" bind:checked={purge} data-testid="uninstall-purge" />
@@ -1336,7 +1359,7 @@
 						<button type="button" class="btn small danger" data-testid="uninstall-confirm" onclick={uninstall}
 							>{UNINSTALL.yes}</button
 						>
-						<button type="button" class="btn small" data-testid="uninstall-cancel" onclick={() => (askingUninstall = false)}
+						<button type="button" class="btn small" data-testid="uninstall-cancel" onclick={keepUpkeep}
 							>{UNINSTALL.keep}</button
 						>
 					</div>
@@ -1646,7 +1669,7 @@
 	}
 	/* Narrow (a phone's browser): a switch stays beside its words; a choice, a field or a set of buttons goes under
 	   its label at full width. Every control is a 44 px target. A window dragged under 760 px gets it too (app.css). */
-	@media (max-width: 759px) {
+	@media (max-width: 47.4375rem) {
 		/* More is a control: a 44 px line to tap, its caret and word still at the hint's size. */
 		.more > summary {
 			line-height: 44px;

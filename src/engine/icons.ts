@@ -8,7 +8,7 @@ import { lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathS
 import { basename, dirname, join, resolve } from "node:path";
 import type { AppSpec } from "../shared/types";
 import { writeAtomic } from "./atomic";
-import { head, isAppImage } from "./discover";
+import { head, isAppImage } from "./magic";
 import { isRecord } from "./manifest";
 import { appImageParts, appsDir, execParts, imageExt, mainValue, sweep } from "./menu";
 import { str } from "./github";

@@ -3,7 +3,7 @@
 name = "hwatch"
 kind = "archive"
 repo = "blacknon/hwatch"
-asset = '^hwatch-.*\.x86_64-unknown-linux-gnu\.tar\.gz$'
+asset = '^hwatch-.*\.x86_64-unknown-linux-musl\.tar\.gz$'
 dest = "~/.local/bin/hwatch"
 folder = "~/.local/share/hwatch"
 bins = ["bin/hwatch"]

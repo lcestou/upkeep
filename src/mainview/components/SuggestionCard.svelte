@@ -10,6 +10,7 @@
 		failure = null,
 		onadd,
 		onasset,
+		onmove,
 		onmanifest,
 	}: {
 		suggestion: Suggestion;
@@ -18,6 +19,8 @@
 		failure?: string | null;
 		onadd: (spec: AppSpec) => void;
 		onasset: (asset: string) => void;
+		/** Corrects a listed app's path to this file; only for a suggestion with moved set. */
+		onmove?: (s: Suggestion) => void;
 		/** Opens apps.toml, offered when writing it failed. */
 		onmanifest?: () => void;
 	} = $props();
@@ -43,7 +46,28 @@
 	}
 </script>
 
-<article class="card" class:guess data-testid="suggestion-{key}">
+{#snippet refused()}
+	{#if s.problem || failure}
+		<p class="problem" data-testid="sug-problem">{say(failure ?? s.problem)}</p>
+		{#if onmanifest && aboutManifest(failure)}<div>
+				<button type="button" class="btn small" data-testid="sug-open-manifest" onclick={onmanifest}>{TEXT.openManifest}</button>
+			</div>{/if}
+	{/if}
+{/snippet}
+
+{#if s.moved}
+<!-- Nothing to add or edit: the app is in the list, and the one thing in question is where its file is. -->
+<article class="card" data-testid="suggestion-{key}">
+	<span class="tag-name moved-name" data-testid="moved-name">{s.spec.name}</span>
+	<p class="why" data-testid="moved-why">{say(s.why)}</p>
+	<span class="mono value" data-testid="moved-to">{s.spec.dest}</span>
+	{@render refused()}
+	<div class="move">
+		<button type="button" class="btn primary" data-testid="sug-move" disabled={busy} onclick={() => onmove?.(s)}>{ADD.correctPath}</button>
+	</div>
+</article>
+{:else}
+<article class={['card', { guess }]} data-testid="suggestion-{key}">
 	{#if guess}<span class="band" aria-hidden="true"></span>{/if}
 	<label class="field name-field">
 		<span class="sr-only">Name</span>
@@ -82,7 +106,7 @@
 	</label>
 
 	<div class="versions mono">
-		<span class="installed" class:version={s.installed !== null}
+		<span class={['installed', { version: s.installed !== null }]}
 			>{s.installed ?? ADD.notInstalled}</span
 		>
 		<svg class="arrow" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M1.5 6h8.25M7 3.25 9.75 6 7 8.75" /></svg>
@@ -115,18 +139,14 @@
 		<p class="runs" data-testid="sug-runs">{ADD.runs} <code>{runs}</code></p>
 	{/if}
 
-	{#if s.problem || failure}
-		<p class="problem" data-testid="sug-problem">{say(failure ?? s.problem)}</p>
-		{#if onmanifest && aboutManifest(failure)}<div>
-				<button type="button" class="btn small" data-testid="sug-open-manifest" onclick={onmanifest}>{TEXT.openManifest}</button>
-			</div>{/if}
-	{/if}
+	{@render refused()}
 	{#if !s.problem}
 		<div>
 			<button type="button" class="btn primary" data-testid="sug-add" disabled={busy} onclick={add}>{ADD.add}</button>
 		</div>
 	{/if}
 </article>
+{/if}
 
 <style>
 	.card {
@@ -156,6 +176,13 @@
 		background: transparent;
 		color: var(--text);
 		font-size: var(--fs-16);
+	}
+	.move {
+		margin-top: var(--s2);
+	}
+	.moved-name {
+		font-size: var(--fs-16);
+		overflow-wrap: anywhere;
 	}
 	.name:hover,
 	.name:focus {

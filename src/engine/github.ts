@@ -63,6 +63,13 @@ export function isFailure(v: unknown): v is Failure {
 	return isObject(v) && "failure" in v;
 }
 
+/** ms since 1970 as an ISO time, or undefined past the last date there is, where toISOString throws. */
+export function isoAt(ms: number): string | undefined {
+	const d = new Date(ms);
+
+	return Number.isNaN(d.getTime()) ? undefined : d.toISOString();
+}
+
 /** Anything that is not a string reads as empty, so a missing field and a wrong-typed one are the same. */
 export function str(v: unknown): string {
 	return typeof v === "string" ? v : "";
@@ -192,10 +199,16 @@ export async function revalidate(
 	const etag = res.headers.get("etag");
 
 	if (res.ok && etag) {
-		mkdirSync(dirname(cacheFile), { recursive: true });
 		const tmp = `${cacheFile}.${process.pid}.tmp`;
-		writeFileSync(tmp, JSON.stringify({ etag, body: text }));
-		renameSync(tmp, cacheFile);
+
+		try {
+			mkdirSync(dirname(cacheFile), { recursive: true });
+			writeFileSync(tmp, JSON.stringify({ etag, body: text }));
+			renameSync(tmp, cacheFile);
+		} catch {
+			// A full disk: the answer is good without its copy, which only saves budget next time.
+			rmSync(tmp, { force: true });
+		}
 	}
 
 	return { res, text, fromCache: false };
@@ -209,7 +222,7 @@ function readRate(res: Response, opts: ReleaseOpts): RateRead {
 	const remaining = Number(res.headers.get("x-ratelimit-remaining"));
 	const hasRate = res.headers.has("x-ratelimit-remaining") && Number.isFinite(limit) && Number.isFinite(remaining);
 	const reset = Number(res.headers.get("x-ratelimit-reset"));
-	const resetAt = reset > 0 ? new Date(reset * 1000).toISOString() : undefined;
+	const resetAt = reset > 0 ? isoAt(reset * 1000) : undefined;
 
 	if (hasRate) {
 		opts.onRate?.(resetAt ? { limit, remaining, resetAt } : { limit, remaining });

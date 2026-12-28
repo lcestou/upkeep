@@ -1,8 +1,8 @@
-# Drafted from Froststrap/Froststrap's v2.0.8 release.
+# Drafted from Froststrap/Froststrap's v2.0.12 release.
 [apps.froststrap]
 name = "Froststrap"
 kind = "appimage"
 repo = "Froststrap/Froststrap"
-asset = '^Froststrap-linux-x64\.AppImage$'
+asset = '^froststrap-linux-x86_64\.AppImage$'
 dest = "~/.local/bin/froststrap.AppImage"
 meta_path = "Froststrap.desktop"
