@@ -71,6 +71,7 @@ import type { Inline } from '../lib/notes';
 	const checkBusy = $derived(model.run.phase === "checking" ? TEXT.whyChecking : inRun ? ADD.waitRun : null);
 
 	const pending = $derived(app.latest !== null && app.latest !== app.installed && !app.versionless);
+
 	// The engine keeps a problem in sight when the installed copy itself cannot be read, so there is no release to skip.
 	const skippable = $derived(pending && !(app.status === "problem" && app.installed === null));
 	const lines = $derived(model.log.filter((l) => l.key === app.key));
