@@ -1193,17 +1193,21 @@ test("examples: what the owner gets for six repos", async () => {
 		],
 	};
 
-	// rustdesk is the owner's dpkg install; nothing else is on disk. Only tar runs for real, on the test's own archives.
+	// rustdesk is a dpkg install, outside the home folder; nothing else is on disk. Its file is the test's own, so the
+	// machine the test runs on need not have it. Only tar runs for real, on the test's own archives.
+	const rustdesk = join(t.dir, "usr/bin/rustdesk");
+	script(rustdesk, "");
+
 	const rec = recordingRun(t.paths, (argv) => {
 		if (argv[0] === "tar" || argv[0] === "unzip") {
 			return undefined;
 		}
 
 		if (argv[0] === "which") {
-			return argv[1] === "rustdesk" || argv[1] === "dpkg" ? ok(`/usr/bin/${argv[1]}\n`) : none;
+			return argv[1] === "rustdesk" ? ok(`${rustdesk}\n`) : argv[1] === "dpkg" ? ok("/usr/bin/dpkg\n") : none;
 		}
 
-		return argv[0] === "/usr/bin/rustdesk" ? ok("1.5.1\n") : none;
+		return argv[0] === rustdesk ? ok("1.5.1\n") : none;
 	});
 
 	const c: DiscoverCtx = { ...ctx().c, run: rec.run };
@@ -1247,7 +1251,7 @@ name = "rustdesk"
 kind = "deb"
 repo = "rustdesk/rustdesk"
 asset = '^rustdesk-[0-9][0-9A-Za-z.]*-x86_64\\.deb$'
-dest = "/usr/bin/rustdesk"
+dest = "${rustdesk}"
 sudo = true
 
 [apps.obsidian]
@@ -1280,7 +1284,7 @@ install_if_missing = true
 		rec.calls
 			.filter((x) => !["which", "tar", "unzip", "findmnt"].includes(x.argv[0] ?? "") && !LISTS.has(x.argv[0] ?? ""))
 			.map((x) => x.argv[0]),
-	).toEqual(["/usr/bin/rustdesk"]);
+	).toEqual([rustdesk]);
 });
 
 test("a .deb is offered only where dpkg is: without it, a release of only a .deb runs nothing here", async () => {
