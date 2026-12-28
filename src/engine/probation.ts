@@ -2,7 +2,7 @@ import { realpathSync } from "node:fs";
 import { basename } from "node:path";
 import type { AppSpec, Watch, WatchSign } from "../shared/types";
 import type { FetchLike } from "./github";
-import { installedFiles } from "./kinds/release";
+import { installedFiles } from "./kinds/files";
 import { isRecord } from "./manifest";
 import { expandHome } from "./paths";
 import type { Paths } from "./paths";

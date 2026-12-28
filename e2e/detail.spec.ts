@@ -14,6 +14,16 @@ test("Skip moves the app to Held back and Stop skipping brings it back", async (
 	await expect(page.getByTestId("group-held")).toHaveCount(0);
 });
 
+test("an app whose installed copy cannot be read offers Hold but no Skip, since no release brought the trouble", async ({
+	page,
+}) => {
+	await load(page);
+	await page.getByTestId("open-lrcget").click();
+	await expect(page.getByTestId("not-now-lrcget")).toBeVisible();
+	await expect(page.getByTestId("hold-lrcget")).toBeVisible();
+	await expect(page.getByTestId("skip-lrcget")).toHaveCount(0);
+});
+
 test("Hold updates and Release hold", async ({ page }) => {
 	await load(page);
 	await page.getByTestId("open-zen").click();

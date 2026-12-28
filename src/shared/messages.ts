@@ -134,6 +134,9 @@ export const MESSAGES = {
 		`The file behind ${v0} changed after Upkeep first saw it. Check the release page before you release the hold.`,
 	/** release.ts, source.ts. {0} the version passed over, {1} the table's bad_reason */
 	badVersionPassed: (v0: Value, v1: Value) => `${v0} is marked as a bad version, so Upkeep passes over it: ${v1}`,
+	/** release.ts. {0} the latest version, {1} the table's asset pattern. Said while an older release stands in for it */
+	releaseWithoutFile: (v0: Value, v1: Value) =>
+		`${v0} has no file that matches ${v1}, so Upkeep takes the newest release that has one.`,
 	/** engine.ts. {0} the repo as host/owner/name */
 	repoReplaced: (v0: Value) =>
 		`${v0} now belongs to a different repository than the one Upkeep first saw. Check it before you release the hold.`,

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- When a project's latest release has no file for your machine (a Windows-only one, for example), Upkeep offers the newest stable release that has one and says which release it passed over. The row used to stop at "No release asset matches", even with a newer Linux version to install. Thanks to @VilleNur (#150)
+- **Skip** works on a release that has no file for your machine: the row rests until a newer one comes out. The skip was saved, but the row kept its error. Thanks to @VilleNur (#150)
+
 ## 0.1.11, 2026-12-11
 
 - The catalogue is checked against today's releases: 24 tables whose repo is gone, archived, no longer ships a Linux build, or now updates itself are removed (HexoEditor, LastWave, RClone Manager and Bible Song Pro Studio among them); 11 follow renamed files (FreeCAD, Affinity, Bambu Studio, Slack CLI, Rclone UI, Kotlin, LibreRemotePlay, Vibe Assistant now HiveDock, and more); 8 read the newest release that holds their file when the repo also releases another product or a Windows-only patch (cloudquery, watchexec, BitBox, Zoo Design Studio, Anytype alpha); and 12 point at the new home of a repo that moved.

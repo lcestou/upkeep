@@ -53,13 +53,13 @@ import {
 	checkRelease,
 	destOf,
 	dlPath,
-	installedFiles,
 	installRelease,
 	allReleases,
 	fitting,
 	probeInstalled,
 	versionTarget,
 } from "./kinds/release";
+import { installedFiles } from "./kinds/files";
 import { canFetchEarly, createAhead } from "./ahead";
 import type { Ahead } from "./ahead";
 import { gpuMismatch } from "./preflight";
@@ -466,12 +466,15 @@ function fixOf(state: State, key: string, c: Pick<Checked, "installed" | "latest
 		: undefined;
 }
 
-/** The statuses refresh re-derives from a row's check result; every other status waits for its run or check to end. */
+/**
+ * The statuses refresh always re-derives from a row's check result. A problem is re-derived only when the check itself
+ * found it; every other status waits for its run or check to end.
+ */
 const RESTING: ReadonlySet<AppState["status"]> = new Set(["ready", "held", "manual", "fresh"]);
 
 /**
  * The moment a resting row changes by itself: its pause's end, else a held row's wait end. Only statuses refresh
- * re-derives, so a checking or problem row's old date never fires the timer again and again.
+ * always re-derives, so a checking or problem row's old date never fires the timer again and again.
  */
 const lapse = (a: AppState) =>
 	RESTING.has(a.status) ? (a.paused ?? (a.status === "held" ? a.settles : undefined)) : undefined;
@@ -1080,6 +1083,12 @@ export function createEngine(deps: EngineDeps): Engine {
 				: undefined;
 
 		const none = { settles: undefined, paused, security };
+
+		// A release that cannot be installed (no file for this machine) can be skipped like any other. With no installed
+		// version known, the trouble may be the copy itself, so a skip never hides that.
+		if (c.status === "problem" && c.installed !== null && skip !== undefined && skip === c.latest) {
+			return { status: "held", held, skipped: skip, detail, ...none };
+		}
 
 		if (c.status !== "ready") {
 			return { status: c.status, held, detail, ...none };
@@ -2598,7 +2607,7 @@ export function createEngine(deps: EngineDeps): Engine {
 			});
 			const a = apps.get(key);
 
-			// A row refresh cannot re-derive (a problem, a failure, a check under way) shows the pause at once all the same.
+			// A row refresh may leave alone (a problem, a failure, a check under way) shows the pause at once all the same.
 			if (a && !RESTING.has(a.status) && specOf(key)?.kind !== "manual") {
 				a.paused = until;
 				emitApp(a);
@@ -3459,11 +3468,18 @@ export function createEngine(deps: EngineDeps): Engine {
 			return;
 		}
 
-		if (!RESTING.has(a.status)) {
+		// A problem the check itself found is derived like a resting row. One an interrupted install left on a row that
+		// checked fine is not.
+		const trouble = a.status === "problem" && c.status === "problem";
+
+		if (!RESTING.has(a.status) && !trouble) {
 			return;
 		}
 
-		Object.assign(a, { skipped: undefined }, resting(spec, c));
+		const next = resting(spec, c);
+		// Still a problem: its line may say more than the check did (the last try failed, an install was cut short).
+		const detail = trouble && next.status === "problem" ? a.detail : next.detail;
+		Object.assign(a, { skipped: undefined }, next, { detail });
 		emitApp(a);
 		armSettle();
 	}
@@ -3620,7 +3636,7 @@ export function createEngine(deps: EngineDeps): Engine {
 
 		settleTimer = null;
 
-		// Only resting waiting rows: refresh leaves a checking or problem row alone, so its old date would fire forever.
+		// Only resting waiting rows: refresh can leave a checking or problem row alone, so its old date would fire forever.
 		const next = Math.min(
 			...[...apps.values()].map((a) => {
 				const at = lapse(a);

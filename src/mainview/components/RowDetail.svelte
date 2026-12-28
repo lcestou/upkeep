@@ -71,6 +71,13 @@ import type { Inline } from '../lib/notes';
 	const checkBusy = $derived(model.run.phase === "checking" ? TEXT.whyChecking : inRun ? ADD.waitRun : null);
 
 	const pending = $derived(app.latest !== null && app.latest !== app.installed && !app.versionless);
+
+	// Skip shows only where the engine heeds it: not on a problem with no installed version known, which stays in sight,
+	// nor on a row with nothing on offer (the installed copy is newer than the latest).
+	const skippable = $derived(
+		pending && app.status !== "fresh" && !(app.status === "problem" && app.installed === null),
+	);
+
 	const lines = $derived(model.log.filter((l) => l.key === app.key));
 
 	// A window started after the app's last run has none of its lines, so the pane reads that run's log file. Read once
@@ -778,7 +785,7 @@ import type { Inline } from '../lib/notes';
 		<div class="block" role="group" aria-labelledby="not-now-{app.key}" data-testid="not-now-{app.key}">
 			<h3 id="not-now-{app.key}">{TEXT.notNow}</h3>
 			<div class="defer">
-				{#if app.skipped || (pending && app.latest)}
+				{#if app.skipped || (skippable && app.latest)}
 					<button
 						type="button"
 						class="btn small"

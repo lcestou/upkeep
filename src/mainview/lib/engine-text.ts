@@ -72,6 +72,8 @@ export const ENGINE_COPY = {
 	releaseChanged: (v0: string) =>
 		`The file behind ${v0} changed after Upkeep first saw it. Check the release page before you release the hold.`,
 	badVersionPassed: (v0: string, v1: string) => `${v0} is marked as a bad version, so Upkeep passes over it: ${v1}`,
+	releaseWithoutFile: (v0: string, v1: string) =>
+		`${v0} has no file that matches ${v1}, so Upkeep takes the newest release that has one.`,
 	repoReplaced: (v0: string) =>
 		`${v0} now belongs to a different repository than the one Upkeep first saw. Check it before you release the hold.`,
 	tagMoved: (v0: string) =>

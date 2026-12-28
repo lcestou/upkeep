@@ -17,7 +17,7 @@ bun scripts/catalogue-fresh.ts --out fresh.md --json fresh.json
 The markdown report goes to `--out`, or to the terminal. `--json` writes every finding to its file, or to the terminal in place of the report when the file is `-`. Findings are graded:
 
 - **security**: the owner the table names no longer exists on GitHub. Anyone may register a free name and publish a release that Add app would offer as a sure match. Delete the table, or point it at the repo's new home.
-- **broken**: a check would offer nothing: the repo is gone, there is no latest release, the tag holds no version, or the pattern for x86_64 (or for aarch64, when the table has one) matches no file or more than one.
+- **broken**: a check would not offer the latest release: the repo is gone, there is no latest release, the tag holds no version, or the pattern for x86_64 (or for aarch64, when the table has one) matches no file or more than one.
 - **unchecked**: GitHub did not answer for it. Run again later.
 - **notice**: the repo moved (updates still follow GitHub's redirect) or is archived.
 

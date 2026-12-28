@@ -4187,3 +4187,8 @@ msgstr[0] "Ponów # aplikację"
 msgstr[1] "Ponów # aplikacje"
 msgstr[2] "Ponów # aplikacji"
 msgstr[3] "Ponów # aplikacji"
+
+#. 0: v0; 1: v1
+#: src/mainview/lib/engine-text.ts
+msgid "{0} has no file that matches {1}, so Upkeep takes the newest release that has one."
+msgstr "{0} nie ma pliku pasującego do {1}, więc Upkeep bierze najnowsze wydanie, które taki plik ma."

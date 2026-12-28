@@ -4187,3 +4187,8 @@ msgstr[0] "Повторить # приложение"
 msgstr[1] "Повторить # приложения"
 msgstr[2] "Повторить # приложений"
 msgstr[3] "Повторить # приложений"
+
+#. 0: v0; 1: v1
+#: src/mainview/lib/engine-text.ts
+msgid "{0} has no file that matches {1}, so Upkeep takes the newest release that has one."
+msgstr "В {0} нет файла, подходящего под {1}, поэтому Upkeep берёт самый новый выпуск, в котором он есть."
